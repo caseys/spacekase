@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="darkreader-lock" />
+    <title>Modding %NAME%</title>
+    <meta
+      name="description"
+      content="Make a mod for %NAME% in a folder and a few lines of JavaScript: change the game, draw on its screen, keep what a player did."
+    />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="stylesheet" href="/src/ui/modpage.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="kicker">Modding</div>
+      <h1>%TITLE%</h1>
+      <p>
+        Make a mod in a folder and a few lines of JavaScript. Change the game,
+        draw on its screen, keep what a player did.
+      </p>
+    </header>
+
+    <div class="layout">
+      <aside>
+        <!-- prettier-ignore -->
+        <div style="display: contents"><!--nav--><!--/nav--></div>
+      </aside>
+      <main>
+        <section id="first">
+          <h2><small>Start here</small>Your first mod, in five minutes</h2>
+          <p class="lead">It counts your launches, and says so on screen.</p>
+          <!-- prettier-ignore -->
+          <div><!--first--><!--/first--></div>
+          <p>
+            Next: the <a href="#glance">interface at a glance</a>, then
+            <a href="#reference">every line</a>. For your editor,
+            <a href="/modding/mod.d.ts">mod.d.ts</a> has the types of all of it.
+            Agents: <a href="/agents/MODDING.md">MODDING.md</a>.
+          </p>
+        </section>
+
+        <section id="glance">
+          <h2><small>Learn</small>The interface at a glance</h2>
+          <p>
+            One object, <code>ctx</code>, in nine parts by what they are about.
+            Every part uses the same four spellings.
+          </p>
+          <div class="four">
+            <div class="sp">
+              <h4>Read</h4>
+              <pre><code>ctx.world.ships</code></pre>
+              <p>
+                The last copy the game sent. A plain property, never a call.
+              </p>
+            </div>
+            <div class="sp">
+              <h4>Hear</h4>
+              <pre><code>ctx.world.on("ships", fn)</code></pre>
+              <p>News. Gives back a function that stops it.</p>
+            </div>
+            <div class="sp">
+              <h4>Ask</h4>
+              <pre><code>await ctx.world.ground(p)</code></pre>
+              <p>A command. Its answer, or a refusal thrown with the reason.</p>
+            </div>
+            <div class="sp">
+              <h4>Hold</h4>
+              <pre><code>ctx.physics.set("wind", t)</code></pre>
+              <p>A value that stays set. <code>null</code> takes it back.</p>
+            </div>
+          </div>
+          <ul class="rules">
+            <li>
+              A read is empty until its first copy comes, so start in
+              <code>ctx.mod.on("begin", …)</code>: the game tells it once the
+              mod's kept data is there.
+            </li>
+            <li>Whatever can be read can be heard under the same name.</li>
+            <li>
+              A part you have no permission for is there, and refuses with the
+              reason.
+            </li>
+            <li>
+              Names are the game's own words, written
+              <code>usePart</code> for <code>use_part</code>.
+            </li>
+            <li>
+              A mod's own values fall away with it, and what it holds is never
+              kept by the game.
+            </li>
+          </ul>
+
+          <h3>The nine parts</h3>
+          <p class="legend">
+            <span class="pill r">read</span><span class="pill h">hear</span
+            ><span class="pill a">ask</span><span class="pill o">hold</span>
+            Tap a part for its lines.
+          </p>
+          <!-- prettier-ignore -->
+          <div><!--glance--><!--/glance--></div>
+        </section>
+
+        <section id="reference">
+          <h2><small>Reference</small>Every line, by part</h2>
+          <p>
+            Each line shows its spelling, what it takes or gives, the permission
+            it needs, how often it may be used, and a real example from one of
+            our mods. A permission other than <b>look</b>, <b>own</b> or
+            <b>show</b> is asked for in <code>can</code> in
+            <code>plugin.json</code>. Made from the game's own code as the page
+            is built.
+          </p>
+          <!-- prettier-ignore -->
+          <div><!--reference--><!--/reference--></div>
+        </section>
+
+        <section id="files">
+          <h2><small>More</small>Files without code</h2>
+          <p>
+            Parts, paints, worlds and the like need only JSON. Many mods have no
+            JavaScript at all. Each folder of a mod takes one file format,
+            below. Every one is checked when the mod is added, and the Mods list
+            says what is wrong.
+          </p>
+          <div class="table">
+            <table class="files">
+              <tr>
+                <td><code>parts/*.json</code></td>
+                <td>A part: a tank, an engine, a capsule</td>
+                <td><a href="#format-PartJson">PartJson</a></td>
+              </tr>
+              <tr>
+                <td><code>changes/*.json</code></td>
+                <td>Rules that change parts of the game or of other mods</td>
+                <td><a href="#format-ChangeRule">ChangeRule</a></td>
+              </tr>
+              <tr>
+                <td><code>air/*.json</code></td>
+                <td>The air of a body</td>
+                <td><a href="#format-AirJson">AirJson</a></td>
+              </tr>
+              <tr>
+                <td><code>flames/*.json</code></td>
+                <td>Flames for an engine</td>
+                <td><a href="#format-FlamesJson">FlamesJson</a></td>
+              </tr>
+              <tr>
+                <td><code>paints/*.json</code></td>
+                <td>How surfaces look, with their images beside</td>
+                <td><a href="#format-PaintJson">PaintJson</a></td>
+              </tr>
+              <tr>
+                <td><code>decor/*.json</code></td>
+                <td>What rockets wear by themselves</td>
+                <td><a href="#format-DecorJson">DecorJson</a></td>
+              </tr>
+              <tr>
+                <td><code>crew/*.json, suits/*.json, gear/*.json</code></td>
+                <td>People, their suits, and what they wear</td>
+                <td><a href="#format-CrewJson">CrewJson</a></td>
+              </tr>
+              <tr>
+                <td><code>scenery/*.json</code></td>
+                <td>What grows and lies on the ground</td>
+                <td><a href="#format-SceneryJson">SceneryJson</a></td>
+              </tr>
+              <tr>
+                <td><code>worlds/*.json</code></td>
+                <td>A planet, moon or star</td>
+                <td><a href="#format-WorldJson">WorldJson</a></td>
+              </tr>
+              <tr>
+                <td><code>buildings/*.json</code></td>
+                <td>A building for bases and sites</td>
+                <td><a href="#format-BuildingJson">BuildingJson</a></td>
+              </tr>
+              <tr>
+                <td><code>models/*.glb, sounds/*, songs/*</code></td>
+                <td>Models, sounds and music, named in the folder</td>
+                <td><a href="#format-PluginJson">PluginJson</a></td>
+              </tr>
+            </table>
+          </div>
+          <h3>A part that does something, without code</h3>
+          <p>
+            <code>behave</code> in a part file gives it controls and says what
+            comes of them. Every number can be a small formula over the controls
+            and the ship. This one holds a ship up off the ground:
+          </p>
+          <!-- prettier-ignore -->
+          <pre><code>"modules": {
+  "behave": {
+    "controls": {
+      "on": { "label": "Hover", "start": false },
+      "strength": { "label": "Strength", "start": 50, "unit": "%" }
+    },
+    "push": {
+      "when": "on &amp;&amp; height &lt; 10",
+      "force": [0, "strength / 100 * 20000 * (1 - height / 10)", 0]
+    }
+  }
+}</code></pre>
+          <p>
+            It can also move pieces of its model, use and make resources, work
+            its own engine's throttle, act on touchdown or docking, and show
+            readings: <a href="#format-BehaviourJson">BehaviourJson</a>.
+          </p>
+        </section>
+
+        <section id="formats">
+          <h2><small>More</small>File formats</h2>
+          <p>
+            The files of a mod as TypeScript types
+            (<code>src/plugins/formats.ts</code>). <code>?</code> marks a field
+            that may be left out. The game's own checks win. In an editor,
+            <code>"$schema": "/modding/plugin.schema.json"</code> checks
+            <code>plugin.json</code> as you type.
+          </p>
+          <!-- prettier-ignore -->
+          <div><!--formats--><!--/formats--></div>
+        </section>
+
+        <section id="share">
+          <h2><small>More</small>Share a mod</h2>
+          <p>
+            Put the folder on the web as it is and give people its address; they
+            add it under <b>Menu, Mods</b>. The folder's
+            <code>plugin.json</code> lists every file in <code>files</code>
+            (a web folder can't be looked through), and the site must send
+            <code>Access-Control-Allow-Origin: *</code> (GitHub Pages does). The
+            address is <code>https://</code>, or <code>http://localhost</code>
+            while you work. Or give them a zip of the folder.
+          </p>
+          <p>
+            The game fetches and checks everything once, then runs from its own
+            copy; <b>Update</b> fetches it again. Limits: 400 files and 64 MB,
+            or 5000 files and 512 MB from a zip. A mod a player adds runs in a
+            wall, only in worlds of their own, never in the online world, and
+            the game asks once before its code runs. Your mod is yours: give it
+            any license you like. If a mod stops the game from loading, open the
+            game with <code>?mods=off</code> at the end of the address.
+          </p>
+          <p>
+            <a href="/modding/spacerace-example-mods.zip"
+              >Example mods (.zip)</a
+            >
+            to start from.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

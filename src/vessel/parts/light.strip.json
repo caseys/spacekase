@@ -1,0 +1,27 @@
+{
+  "id": "light.strip",
+  "name": "Light strip",
+  "short": "Light strip",
+  "kind": "light",
+  "look": "dark",
+  "desc": "A soft bar of light for a station module. It glows and lights nothing far off. On with the lights switch.",
+  "mass": 4,
+  "packs": { "volume": 6 },
+  "prop": 0,
+  "h": 1.2,
+  "rTop": 0.06,
+  "rBot": 0.06,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "light": {
+    "type": "strip",
+    "color": "#ffe2b0"
+  },
+  "power": {
+    "use": 25
+  },
+  "sources": ["Spacecraft and aircraft LED lamps (public figures, rounded)."]
+}

@@ -1,0 +1,309 @@
+/* The Infra tab: the builder's panel over a view of the launch site itself (infraTab.ts). */
+.in-pane {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+  overflow-y: auto;
+}
+#editor.infra-tab .in-pane {
+  display: flex;
+}
+#editor.infra-tab
+  :is(
+    .pt-bar,
+    .pt-tabs,
+    .pt-sizes,
+    .pt-src,
+    .pt-grid,
+    .pt-info,
+    .ed-right,
+    .ed-tools,
+    .ed-mbar,
+    .ed-legend,
+    .ed-trash,
+    .pt-card
+  ),
+#editor.infra-tab
+  .ed-top
+  > :not(.ed-site):not([data-act="launch"]):not(.in-title):not(.in-back) {
+  display: none !important;
+}
+#editor.infra-tab.p-closed .ed-parts {
+  background: #0b111ad9;
+  border-right: 1px solid #22324a;
+  pointer-events: auto;
+  justify-content: flex-start;
+}
+#editor.infra-tab.p-closed .ed-parts > :is(.pt-top, .in-pane) {
+  display: flex;
+}
+#editor.infra-tab.p-closed .ed-parts > .pt-top {
+  display: grid;
+}
+.in-title {
+  display: none;
+  margin-right: auto;
+  color: #fff;
+  font: 700 16px/1.2 var(--font-family);
+}
+#editor.infra-tab .in-title {
+  display: block;
+}
+#editor .ed-top .in-back {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0 16px 0 10px;
+}
+.in-back svg {
+  width: 14px;
+  height: 14px;
+}
+.in-tiles {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+#editor .in-tiles .part {
+  touch-action: none;
+}
+#editor .in-tiles .part.on {
+  border-color: #6be38f;
+  background: #1c3a2c;
+}
+.in-tiles .part b {
+  min-height: 0;
+}
+#editor .in-tiles .part.late {
+  opacity: 0.55;
+}
+.in-tiles .part i {
+  font-style: normal;
+  font-size: 10px;
+  color: #e0b45a;
+}
+.in-tiles .part i.ok {
+  color: inherit;
+  opacity: 0.6;
+}
+#editor .in-raise {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #1f5a38;
+  border-color: #3f9a5c;
+  text-align: left;
+}
+#editor .in-raise:hover:not(:disabled) {
+  background: #28724a;
+}
+#editor .in-raise:disabled {
+  background: #121c2a;
+  border-color: #24344a;
+  color: #8fa5c4;
+  cursor: default;
+}
+.in-why {
+  flex: none;
+  margin: 0 2px 12px;
+  font-size: 11px;
+  color: #e0b45a;
+}
+.in-pane .info-box {
+  flex: none;
+  margin: 0 2px 8px;
+}
+.in-list {
+  flex: none;
+  display: grid;
+  gap: 4px;
+}
+#editor .in-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 34px;
+  padding: 6px 10px;
+  text-align: left;
+  border-radius: 6px;
+  background: #121c2a;
+  border-color: #24344a;
+}
+#editor .in-list button:hover {
+  background: #1c2a3e;
+}
+#editor .in-list button.on {
+  background: #2a4a6e;
+  border-color: #5a8ac0;
+  color: #fff;
+}
+.in-list i {
+  font-style: normal;
+  font-size: 10px;
+  color: #8fa5c4;
+}
+.in-card {
+  flex: none;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid #24344a;
+  border-radius: 8px;
+  background: #0a1019;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #b7c8e2;
+}
+.in-card b {
+  display: block;
+  color: #e8f1ff;
+  font-size: 12px;
+}
+.in-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+#editor .in-acts button {
+  flex: 1 1 auto;
+  margin: 0;
+  min-height: 32px;
+  border-radius: 6px;
+}
+#editor .in-acts button.del:hover {
+  background: #7a2a2a;
+}
+.in-help {
+  margin: 12px 2px 10px;
+  color: #8fa5c4;
+  font-size: 11px;
+  line-height: 1.5;
+}
+/* With a building in hand: what it needs, and its buttons, at the foot of the view. */
+.in-hand {
+  position: absolute;
+  left: calc(50% + 146px);
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 60vw;
+  padding: 8px 8px 8px 14px;
+  color: #e8f1ff;
+  background: #0d1520f2;
+  border: 1px solid #3f9a5c;
+  border-radius: 12px;
+  z-index: 4;
+}
+#editor.infra-tab.in-holding .in-hand {
+  display: flex;
+}
+.in-hand.bad {
+  border-color: #c0503e;
+}
+#editor .in-hand button {
+  flex: none;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+/* Zoom and turn, in the corner the panel leaves free. */
+.in-view {
+  position: absolute;
+  right: calc(14px + env(safe-area-inset-right));
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: none;
+  grid-template-columns: 44px 44px;
+  gap: 4px;
+  padding: 5px;
+  background: #0d1520f2;
+  border: 1px solid #24344a;
+  border-radius: 12px;
+  z-index: 4;
+  pointer-events: auto;
+}
+#editor.infra-tab .in-view {
+  display: grid;
+}
+#editor .in-view button {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  border-radius: 8px;
+  touch-action: manipulation;
+}
+#editor .in-view button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.in-view svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.in-view .flip svg {
+  transform: scaleX(-1);
+}
+#editor.infra-tab .ed-tip {
+  bottom: calc(76px + env(safe-area-inset-bottom));
+}
+body.infra #mapbar,
+body.infra #mapinfo {
+  display: none !important;
+}
+
+/* Narrow: the panel is a sheet along the bottom, with the site above it. */
+@media (max-width: 640px) {
+  #editor.infra-tab .ed-parts {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 46vh;
+    box-sizing: border-box;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    border-radius: 14px 14px 0 0;
+  }
+  #editor.infra-tab.in-holding .ed-parts {
+    display: none;
+  }
+  #editor.infra-tab .in-title {
+    display: none;
+  }
+  #editor.infra-tab .ed-top .in-back {
+    display: flex;
+    margin-right: auto;
+  }
+  #editor.infra-tab .in-view {
+    bottom: calc(46vh + 12px);
+  }
+  #editor.infra-tab .in-hand {
+    left: 50%;
+    max-width: 94vw;
+    box-sizing: border-box;
+  }
+  .in-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

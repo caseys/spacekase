@@ -1,0 +1,22 @@
+{
+  "id": "cube.XS",
+  "kind": "part",
+  "category": "Structure",
+  "look": "steel",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "name": "Strut cube",
+  "short": "Cube",
+  "desc": "A small block to build out from: something can go on every side of it.",
+  "mass": 18,
+  "h": 0.375,
+  "rTop": 0.188,
+  "box": [0.188, 0.188],
+  "shape": "cube",
+  "sources": ["Made-up part. The figures are game values."],
+  "rBot": 0.188,
+  "srfR": 0.188
+}

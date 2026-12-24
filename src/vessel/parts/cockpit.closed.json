@@ -1,0 +1,30 @@
+{
+  "id": "cockpit.closed",
+  "name": "Flight deck",
+  "short": "Flight deck",
+  "category": "Command",
+  "look": "white",
+  "desc": "A closed cockpit in a 1.2 m piece of fuselage, with a windscreen and side windows. The pilot breathes the cabin's air. It goes behind a propeller, an intake or a nose cone.",
+  "mass": 210,
+  "prop": 0,
+  "h": 2.2,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 0.6,
+  "shape": "flightdeck",
+  "crew": {
+    "seats": 1,
+    "hatch": [0, 0.8, -1.1]
+  },
+  "power": {
+    "store": 2000,
+    "use": 60
+  },
+  "sources": [
+    "Cabins of single-turboprop transports (public figures, rounded)."
+  ]
+}

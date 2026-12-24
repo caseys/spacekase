@@ -1,0 +1,35 @@
+{
+  "id": "sci.boom",
+  "name": "Survey boom",
+  "short": "Boom",
+  "era": 4,
+  "kind": "part",
+  "category": "Science",
+  "look": "steel",
+  "desc": "Three thin arms that fold out, with a ball at the end that feels magnetic fields, far from the iron of the ship. In the foot it weighs how hard a world pulls. Works once it is all the way out.",
+  "mass": 18,
+  "packs": { "volume": 12 },
+  "h": 0.9,
+  "rTop": 0.08,
+  "rBot": 0.08,
+  "srfR": 0.08,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "modules": {
+    "deploy": {
+      "label": "Boom out",
+      "seconds": 7
+    },
+    "instrument": {
+      "label": "Measure",
+      "reads": "gravity,field",
+      "watts": 5,
+      "door": true
+    }
+  },
+  "sources": [
+    "The folding magnetometer booms of Voyager and Juno; size and mass are game values."
+  ]
+}

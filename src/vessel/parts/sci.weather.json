@@ -1,0 +1,30 @@
+{
+  "id": "sci.weather",
+  "name": "Weather box",
+  "short": "Weather",
+  "era": 2,
+  "kind": "part",
+  "category": "Science",
+  "look": "steel",
+  "desc": "White louvers with a thermometer, a barometer and an air analyzer inside. It says how warm it is, how hard the air presses and what it is made of. Measure low down and again high up, and the notebook knows how far a world's air goes.",
+  "mass": 5,
+  "packs": { "volume": 4 },
+  "h": 0.36,
+  "rTop": 0.09,
+  "rBot": 0.09,
+  "srfR": 0.09,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "modules": {
+    "instrument": {
+      "label": "Measure",
+      "reads": "temperature,pressure,air",
+      "watts": 3
+    }
+  },
+  "sources": [
+    "Louvered weather screens (Stevenson), and the weather booms of Viking and Curiosity; size and mass are game values."
+  ]
+}

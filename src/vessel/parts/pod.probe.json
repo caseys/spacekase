@@ -1,0 +1,23 @@
+{
+  "id": "pod.probe",
+  "name": "Probe core",
+  "short": "Probe",
+  "era": 2,
+  "kind": "pod",
+  "look": "gold",
+  "desc": "Uncrewed guidance unit: avionics, batteries and reaction wheels.",
+  "mass": 180,
+  "prop": 0,
+  "h": 0.5,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "wheel": { "torque": 1500 },
+  "sources": [
+    "Generic avionics ring; mass chosen to match small upper-stage guidance units."
+  ]
+}

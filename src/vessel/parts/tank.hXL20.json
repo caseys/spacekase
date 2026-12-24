@@ -1,0 +1,22 @@
+{
+  "id": "tank.hXL20",
+  "name": "Hydrolox tank 6 × 20 m",
+  "short": "Hydrolox tank",
+  "kind": "tank",
+  "look": "foam",
+  "desc": "Foam-insulated core tank. 198 t of liquid hydrogen and oxygen.",
+  "mass": 17000,
+  "prop": 198000,
+  "fuel": "hydrolox",
+  "h": 20,
+  "rTop": 3.0,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 3.0,
+  "sources": [
+    "Scaled from the 3.7 m tanks: same propellant per volume and structural fraction."
+  ]
+}

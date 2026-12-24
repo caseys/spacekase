@@ -1,0 +1,44 @@
+{
+  "id": "panel.M",
+  "kind": "part",
+  "category": "Structure",
+  "look": "steel",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "name": "Panel 2.4 m",
+  "short": "Panel",
+  "desc": "A flat plate: a floor, a wall, a wing for something heavy. Other parts fix to its faces and edges.",
+  "mass": 190,
+  "h": 0.08,
+  "rTop": 1.2,
+  "box": [1.2, 1.2],
+  "shape": "panel",
+  "nodes": {
+    "front": {
+      "at": [0, 0.04, 1.2],
+      "dir": [0, 0, 1],
+      "size": 0.1
+    },
+    "rear": {
+      "at": [0, 0.04, -1.2],
+      "dir": [0, 0, -1],
+      "size": 0.1
+    },
+    "right": {
+      "at": [1.2, 0.04, 0],
+      "dir": [1, 0, 0],
+      "size": 0.1
+    },
+    "left": {
+      "at": [-1.2, 0.04, 0],
+      "dir": [-1, 0, 0],
+      "size": 0.1
+    }
+  },
+  "sources": ["Made-up part. The figures are game values."],
+  "rBot": 1.2,
+  "srfR": 1.2
+}

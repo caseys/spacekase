@@ -1,0 +1,24 @@
+{
+  "id": "comms.dish",
+  "prop": 0,
+  "name": "Dish antenna",
+  "short": "Dish",
+  "era": 3,
+  "category": "Communications",
+  "desc": "A 1 m dish on a short mast. Fix it to a side and point it at a relay or a ground station.",
+  "mass": 30,
+  "h": 1.05,
+  "rTop": 0.55,
+  "rBot": 0.55,
+  "srfR": 0.14,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "shape": "dish",
+  "kind": "part",
+  "look": "white",
+  "sources": [
+    "Parabolic dishes of deep-space probes (Voyager, Cassini high-gain antennas); size and mass are game values."
+  ]
+}

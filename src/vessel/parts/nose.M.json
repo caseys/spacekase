@@ -1,0 +1,19 @@
+{
+  "id": "nose.M",
+  "name": "Nose cone 2.4 m",
+  "short": "Nose cone",
+  "kind": "nose",
+  "look": "white",
+  "desc": "Fits the large solid booster.",
+  "mass": 280,
+  "prop": 0,
+  "h": 3.0,
+  "rTop": 0,
+  "rBot": 1.2,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.2,
+  "sources": ["Estimate, scaled from the other nose cones."]
+}

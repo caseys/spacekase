@@ -1,0 +1,35 @@
+{
+  "id": "wheel.small",
+  "kind": "part",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Small rover wheel",
+  "short": "Wheel",
+  "category": "Wheels",
+  "look": "steel",
+  "desc": "Light electric wheel for probe rovers of a few hundred kilos: slow, sips power.",
+  "mass": 12,
+  "h": 0.7,
+  "rTop": 0.08,
+  "rBot": 0.25,
+  "srfR": 0.08,
+  "srfY": 0.45,
+  "tire": {
+    "radius": 0.25,
+    "width": 0.18,
+    "travel": 0.15,
+    "grip": 1.0,
+    "motor": 200,
+    "top": 7,
+    "brake": 500,
+    "steer": 30,
+    "hub": [0.42, 0.12, 0],
+    "align": true
+  },
+  "sources": [
+    "Mars Exploration Rovers (public figures): 26 cm wheels. Much faster here, to be worth driving."
+  ]
+}

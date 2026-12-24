@@ -1,0 +1,29 @@
+{
+  "id": "locker.side.S",
+  "kind": "part",
+  "prop": 0,
+  "name": "Locker, small",
+  "short": "Locker",
+  "category": "Cargo",
+  "look": "white",
+  "desc": "A small closed box for the side of a stage: four places.",
+  "mass": 12,
+  "locker": {
+    "slots": 4,
+    "volume": 25,
+    "mass": 60
+  },
+  "h": 0.5,
+  "rTop": 0.2,
+  "rBot": 0.2,
+  "srfR": 0.2,
+  "box": [0.2, 0.2],
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "shape": "lockerbox",
+  "sources": [
+    "Estimate: an aluminium stowage box with strapped doors, as on station racks and expedition vehicles; a third of the volume usable."
+  ]
+}

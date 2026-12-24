@@ -1,0 +1,25 @@
+{
+  "id": "pod.probeM",
+  "name": "Probe core 2.4 m",
+  "short": "Probe",
+  "era": 4,
+  "kind": "pod",
+  "look": "gold",
+  "desc": "Flies a 2.4 m ship with nobody aboard.",
+  "mass": 320,
+  "prop": 0,
+  "h": 0.6,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.2,
+  "wheel": {
+    "torque": 2500
+  },
+  "sources": [
+    "Generic avionics ring; mass chosen to match small upper-stage guidance units."
+  ]
+}

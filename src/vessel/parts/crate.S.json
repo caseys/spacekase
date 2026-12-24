@@ -1,0 +1,29 @@
+{
+  "id": "crate.S",
+  "kind": "part",
+  "prop": 0,
+  "name": "Material crate 1.8 m",
+  "short": "Crate",
+  "category": "Cargo",
+  "look": "white",
+  "desc": "Beams, panels and tools for building a base on another world. Unload it there from its menu.",
+  "mass": 150,
+  "h": 1.4,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "crate",
+  "holds": {
+    "material": 3000
+  },
+  "carries": {
+    "material": 3000
+  },
+  "sources": [
+    "Estimate: aluminium pallet, frame and netting, as station resupply racks are built."
+  ]
+}

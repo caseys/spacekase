@@ -1,0 +1,45 @@
+{
+  "id": "cockpit.shuttle",
+  "name": "Spaceplane nose",
+  "short": "Spaceplane nose",
+  "category": "Command",
+  "look": "white",
+  "desc": "The flight deck of a cargo spaceplane, 8.5 m long and 5.5 m across the chines: two seats side by side under a wide windscreen, with windows over and beside them, and a hatch on the right. Black tiles underneath for coming home. Goes in front of a 5.5 m cargo bay.",
+  "mass": 7500,
+  "prop": 0,
+  "h": 8.5,
+  "rTop": 0,
+  "rBot": 1.85,
+  "top": false,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 1.85,
+  "maxTemp": 1900,
+  "shape": "shuttlenose",
+  "crew": {
+    "seats": 2,
+    "hatch": [-2.6, 1.8, -0.8],
+    "sit": {
+      "at": [0.62, 4.95, -0.42],
+      "up": [0, 0, -1],
+      "face": [0, 1, 0],
+      "more": [{ "at": [-0.62, 4.95, -0.42], "face": [0, 1, 0] }]
+    }
+  },
+  "lift": { "area": 6 },
+  "power": {
+    "store": 20000,
+    "use": 300
+  },
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 40
+    }
+  },
+  "sources": [
+    "Made-up part, in the shape of the big spaceplanes (public figures of the Space Shuttle orbiter's forward fuselage, rounded). The figures are game values."
+  ]
+}

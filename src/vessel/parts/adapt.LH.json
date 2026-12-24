@@ -1,0 +1,21 @@
+{
+  "id": "adapt.LH",
+  "name": "Adapter 3.7 → 4.85 m",
+  "short": "Adapter",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "3.7 m on top, 4.85 m below.",
+  "mass": 1100,
+  "prop": 0,
+  "h": 2.1,
+  "rTop": 1.85,
+  "rBot": 2.425,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 2.425,
+  "sources": ["Estimate, scaled from the other adapter cones."],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

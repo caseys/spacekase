@@ -1,0 +1,21 @@
+{
+  "id": "adapt.LM",
+  "name": "Adapter 2.4 → 3.7 m, widening",
+  "short": "Adapter",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "3.7 m on top, 2.4 m below.",
+  "mass": 650,
+  "prop": 0,
+  "h": 1.8,
+  "rTop": 1.85,
+  "rBot": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.2,
+  "sources": ["Estimate, scaled from the other adapter cones."],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

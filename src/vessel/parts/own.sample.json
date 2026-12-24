@@ -1,0 +1,23 @@
+{
+  "id": "own.sample",
+  "kind": "part",
+  "prop": 0,
+  "name": "Sample",
+  "short": "Sample",
+  "category": "Cargo",
+  "look": "steel",
+  "desc": "Something taken from the ground, sea or air by hand, in a small container.",
+  "mass": 0.4,
+  "packs": { "volume": 0.4 },
+  "h": 0.1,
+  "rTop": 0.04,
+  "rBot": 0.04,
+  "srfR": 0.04,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "hidden": true,
+  "thing": "loose",
+  "sources": ["Game value: a sample tube."]
+}

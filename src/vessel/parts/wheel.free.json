@@ -1,0 +1,33 @@
+{
+  "id": "wheel.free",
+  "kind": "part",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Free wheel",
+  "short": "Wheel",
+  "category": "Wheels",
+  "look": "steel",
+  "desc": "A sprung wheel with a brake and no motor. It neither drives nor steers: for trailers, or the back of a rover that has motors in front.",
+  "mass": 25,
+  "h": 1.15,
+  "rTop": 0.12,
+  "rBot": 0.4,
+  "srfR": 0.1,
+  "srfY": 0.75,
+  "tire": {
+    "radius": 0.42,
+    "width": 0.3,
+    "travel": 0.28,
+    "grip": 1.1,
+    "motor": 0,
+    "top": 16,
+    "brake": 1400,
+    "steer": 0,
+    "hub": [0.75, 0.2, 0],
+    "align": true
+  },
+  "sources": ["As the rover wheel, without its motor and steering."]
+}

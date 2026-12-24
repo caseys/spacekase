@@ -1,0 +1,22 @@
+{
+  "id": "tank.hM8",
+  "name": "Hydrolox tank 2.4 × 8 m",
+  "short": "Hydrolox tank",
+  "kind": "tank",
+  "look": "steel",
+  "desc": "2.4 m × 8 m hydrogen/LOX tank. 12.5 t propellant, 1.3 t dry.",
+  "mass": 1300,
+  "prop": 12500,
+  "fuel": "hydrolox",
+  "h": 8,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.2,
+  "sources": [
+    "As the other hydrolox tanks: about 350 kg of propellant per m³ of cylinder, about 10% dry."
+  ]
+}

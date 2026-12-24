@@ -1,0 +1,41 @@
+{
+  "id": "eng.f1",
+  "name": "Giant kerolox engine (F-1 class)",
+  "short": "Giant kerolox",
+  "era": 3,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "One enormous gas-generator engine. 7.8 MN vac, Isp 263 s SL / 304 s vac.",
+  "mass": 8400,
+  "prop": 0,
+  "h": 5.8,
+  "rTop": 3.0,
+  "rBot": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 3.0,
+  "engine": {
+    "thrustVac": 7770000,
+    "ispVac": 304,
+    "ispSL": 263,
+    "throttleable": true,
+    "throttleMin": 1,
+    "starts": 1,
+    "spool": 1.2,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 1.8,
+        "len": 3.8
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "F-1: 6.77 MN SL / 7.77 MN vac, Isp 263 / 304 s, about 8,400 kg (NASA public figures).",
+    "Fixed thrust, lit once on the ground."
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "id": "lifepod.chrysalis",
+  "name": "Chrysalis survival pod",
+  "short": "Chrysalis",
+  "kind": "part",
+  "category": "Command",
+  "look": "dark",
+  "desc": "A folded skin, thin as a coat and tougher than a hull, in a canister for the side of a hull. Inflate it, move up to three crew in, then seal it and let go. Sealed it takes most reentries, landings at up to 1000 m/s, fire and radiation, and has air for 60 days.",
+  "mass": 120,
+  "prop": 0,
+  "h": 0.8,
+  "rTop": 0.22,
+  "rBot": 0.22,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.22,
+  "shape": "lifepod",
+  "crew": { "seats": 3, "hatch": [0.6, 0.4, 0] },
+  "inflates": "lifepod.sealed",
+  "modules": {
+    "deploy": {
+      "label": "Inflate",
+      "clip": "inflate",
+      "seconds": 5,
+      "closedAtLaunch": true,
+      "sturdy": true,
+      "openSound": "pod_inflate"
+    }
+  },
+  "sources": [
+    "Original. Its mass is that of an inflatable personal escape sphere (NASA's rescue enclosure concept, public), with a canister."
+  ]
+}

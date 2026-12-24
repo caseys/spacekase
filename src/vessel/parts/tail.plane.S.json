@@ -1,0 +1,29 @@
+{
+  "id": "tail.plane.S",
+  "name": "Tailplane, small",
+  "short": "Tailplane",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "Half of a level tail, with an elevator. Put one on each side.",
+  "mass": 12,
+  "prop": 0,
+  "h": 1.0,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 1.8,
+    "tip": 0.7,
+    "sweep": 0.3,
+    "area": 1.53,
+    "flap": 0.4,
+    "turn": 25
+  },
+  "sources": ["Light aircraft tails (public figures, rounded)."]
+}

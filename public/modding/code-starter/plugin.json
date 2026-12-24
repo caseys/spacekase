@@ -1,0 +1,10 @@
+{
+  "$schema": "https://example.com/modding/plugin.schema.json",
+  "id": "code-starter",
+  "name": "Code starter",
+  "version": "1.0.0",
+  "api": 2,
+  "author": "SpaceKase",
+  "description": "An example with code: a boost switch in every engine's menu, and a word when the ship gets high.",
+  "files": ["ui.js", "sim.js"]
+}

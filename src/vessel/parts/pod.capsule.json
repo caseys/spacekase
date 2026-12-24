@@ -1,0 +1,35 @@
+{
+  "id": "pod.capsule",
+  "name": "Crew capsule",
+  "short": "Capsule",
+  "era": 1,
+  "kind": "pod",
+  "look": "capsule",
+  "desc": "One-seat capsule, Soyuz descent-module shape. Blunt ablative heat shield.",
+  "mass": 2800,
+  "locker": { "slots": 4, "volume": 120 },
+  "prop": 0,
+  "h": 2.6,
+  "rTop": 0.32,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "wheel": { "torque": 25000 },
+  "sources": [
+    "Soyuz descent module: ~2.9 t, 2.2 m diameter (public figures, rounded); scaled to the 1.8 m stack.",
+    "Crushable seats and shock-absorbing structure: game rating 9 m/s touchdown (with parachute).",
+    "Ablative heat shields: phenolic/ablator surfaces survive ~2500\u20133000 K at the face (game rating 2800 K)."
+  ],
+  "crew": { "seats": 1, "hatch": [0, 0.94, -0.75] },
+  "ladder": {
+    "base": [0, 0.3, -0.88],
+    "up": [0, 0.9628, 0.2702],
+    "out": [0, 0.2702, -0.9628],
+    "len": 0.9
+  },
+  "tough": true,
+  "hatches": { "top": 0.6 }
+}

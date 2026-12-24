@@ -1,0 +1,90 @@
+{
+  "id": "pod.duo",
+  "name": "Two-seat cabin",
+  "short": "Cabin",
+  "era": 3,
+  "kind": "pod",
+  "look": "white",
+  "desc": "A cabin for two on the 3.7 m stack, with a joint at the front and one at the back. As a lander it has eight sides, a door and windows that look down at the ground. As a rover it is lighter, with a big windscreen and headlights, and faces the way it drives: long and narrow, or short and wide.",
+  "mass": 2500,
+  "locker": { "slots": 6, "volume": 200 },
+  "prop": 0,
+  "h": 1.9,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.75,
+  "shape": "duolander",
+  "nodes": {
+    "nose": { "at": [0, 0.75, 1.69], "dir": [0, 0, 1], "size": 0.6 },
+    "hatch": { "at": [0, 0.75, -1.69], "dir": [0, 0, -1], "size": 0.6 }
+  },
+  "hatches": { "top": 0.72, "bottom": 0.72, "nose": 0.72, "hatch": 0.72 },
+  "wheel": { "torque": 25000 },
+  "tough": true,
+  "crew": { "seats": 2, "hatch": [0, 0.8, -1.75] },
+  "ladder": {
+    "base": [0, 0, -1.89],
+    "up": [0, 1, 0],
+    "out": [0, 0, -1],
+    "len": 0.35
+  },
+  "versions": {
+    "shape": {
+      "name": "Shape",
+      "options": {
+        "lander": { "name": "Lander" },
+        "rover": {
+          "name": "Rover, long",
+          "set": {
+            "shape": "duolong",
+            "desc": "A long, narrow rover cab for two, 1.9 by 4 m, with flat sides for wheels, panels and batteries: a big windscreen, headlights, a door in its side and a joint at the front and one at the back.",
+            "box": [0.95, 2.0],
+            "srfR": 0.95,
+            "nodes": {
+              "nose": { "at": [0, 0.6, 2.0] },
+              "hatch": { "at": [0, 0.6, -2.0] }
+            },
+            "crew": { "hatch": [1.01, 0.6, 0] },
+            "ladder": {
+              "base": [1.01, 0, 0],
+              "out": [1, 0, 0],
+              "len": 1.4
+            },
+            "light": { "type": "flood", "color": "#fff4e0" },
+            "power": { "store": 6000, "use": 200 }
+          },
+          "add": { "mass": -700 }
+        },
+        "wide": {
+          "name": "Rover, wide",
+          "set": {
+            "shape": "duorover",
+            "desc": "A short, wide rover cab for two, 3.2 by 2.7 m, to stand on a rover frame: a big windscreen, headlights, a door in its side and a joint at the front and one at the back.",
+            "box": [1.6, 1.35],
+            "srfR": 1.35,
+            "nodes": {
+              "nose": { "at": [0, 0.6, 1.35] },
+              "hatch": { "at": [0, 0.6, -1.35] }
+            },
+            "crew": { "hatch": [1.66, 0.6, -0.76] },
+            "ladder": {
+              "base": [1.66, 0, -0.76],
+              "out": [1, 0, 0],
+              "len": 1.4
+            },
+            "light": { "type": "flood", "color": "#fff4e0" },
+            "power": { "store": 6000, "use": 200 }
+          },
+          "add": { "mass": -700 }
+        }
+      }
+    }
+  },
+  "sources": [
+    "Made-up part, its figures game values: lunar lander cabins of two (Apollo LM ascent stage, ~2.3 t dry, public figures) and pressurised rover studies."
+  ]
+}

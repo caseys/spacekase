@@ -1,0 +1,30 @@
+{
+  "name": "Ore localizer",
+  "short": "Localizer",
+  "desc": "A probe head and antenna for the ground. Land it, open it, and the map from orbit turns sharp for 40 km round.",
+  "mass": 25,
+  "h": 0.9,
+  "rTop": 0.14,
+  "rBot": 0.14,
+  "srfR": 0.06,
+  "model": "localizer.glb",
+  "power": {
+    "use": 30
+  },
+  "srf": true,
+  "category": "Mining",
+  "modules": {
+    "deploy": {
+      "label": "Localizer out",
+      "seconds": 4,
+      "openSound": "legs_deploy",
+      "closeSound": "legs_deploy"
+    },
+    "isru.localizer": {
+      "tone": 0
+    }
+  },
+  "sources": [
+    "Surface stations used as references for orbital surveys: the idea; the numbers are the game's."
+  ]
+}

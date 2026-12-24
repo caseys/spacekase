@@ -1,0 +1,8 @@
+{
+  "id": "example",
+  "name": "Example",
+  "version": "1.0.0",
+  "api": 4,
+  "online": false,
+  "enabled": false
+}

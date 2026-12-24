@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" style="background: #03060d; color-scheme: dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="darkreader-lock" />
+    <title>Licenses in %NAME%</title>
+    <meta
+      name="description"
+      content="The work of other people that is part of %NAME%, with its licenses."
+    />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/src/pages/about.css" />
+  </head>
+  <body>
+    <main class="text">
+      <a class="play" href="/">‹ Back to the game</a>
+      <h1>Licenses</h1>
+      <p class="lead">
+        %NAME% contains work that other people have made and share. Thank you.
+        These are its licenses.
+      </p>
+      <!-- Filled in as the game is built (vite.config.ts): the libraries in package.json, and the texts in src/pages/licenses/. -->
+      %LICENSES%
+      <footer>%LINKS%</footer>
+    </main>
+  </body>
+</html>

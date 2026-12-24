@@ -1,0 +1,46 @@
+{
+  "id": "srb.M",
+  "name": "Solid booster (GEM 63XL class)",
+  "short": "Solid",
+  "era": 3,
+  "kind": "solid",
+  "look": "white",
+  "desc": "A long, slim strap-on solid motor. 2 MN for about a minute and a half. Lights once and burns out.",
+  "mass": 6500,
+  "prop": 58000,
+  "h": 13,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "engine": {
+    "thrustVac": 2000000,
+    "ispVac": 280,
+    "ispSL": 245,
+    "throttleable": false,
+    "spool": 0.2,
+    "burn": [
+      [0, 0.12],
+      [0.03, 0.5],
+      [0.08, 0.9],
+      [0.2, 1],
+      [1, 1]
+    ],
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.7,
+        "len": 1.4
+      }
+    ],
+    "exhaust": "solid"
+  },
+  "sources": [
+    "GEM 63XL: 48 t of propellant, 53.4 t in all (Northrop Grumman datasheet), about 2,026 kN and Isp 280 s vac (Wikipedia: Graphite-Epoxy Motor).",
+    "Here with 58 t of propellant, and dry mass in proportion: game values."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "dock.XM",
+  "look": "dark",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Docking port 1.2 m",
+  "short": "Port",
+  "kind": "dock",
+  "desc": "A 1.2 m docking port. It only fits another of its own size.",
+  "mass": 220,
+  "h": 0.4,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "srfR": 0.6,
+  "sources": ["Estimate, scaled from the other ports."],
+  "hatches": { "top": 0.6, "bottom": 0.6 },
+  "through": true
+}

@@ -1,0 +1,41 @@
+{
+  "id": "frame.S",
+  "kind": "part",
+  "prop": 0,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "name": "Rover frame, short",
+  "short": "Frame",
+  "category": "Rover",
+  "look": "white",
+  "desc": "A flat 1.2 by 2 m chassis. Wheels and lamps fix to its sides and ends; seats and boxes stand on its deck.",
+  "mass": 45,
+  "h": 0.2,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "srfR": 0.6,
+  "box": [0.6, 1.0],
+  "shape": "frame",
+  "nodes": {
+    "front": {
+      "at": [0, 0.2, 0.65],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "middle": {
+      "at": [0, 0.2, 0],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "rear": {
+      "at": [0, 0.2, -0.65],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    }
+  },
+  "sources": [
+    "Apollo Lunar Roving Vehicle chassis (public figures): 3.1 m long, 210 kg complete, aluminium tube."
+  ]
+}

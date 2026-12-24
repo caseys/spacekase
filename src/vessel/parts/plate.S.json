@@ -1,0 +1,43 @@
+{
+  "id": "plate.S",
+  "name": "Engine plate 1.8 m, four 0.6 m",
+  "short": "Engine plate",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "Holds one to eight engines under a 1.8 m stack: pick how many, and how big their mounts are. A decoupler goes below its open skirt.",
+  "mass": 190,
+  "prop": 0,
+  "h": 1.2,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "sources": [
+    "Estimate, scaled from the adapters and the multi-engine thrust structures."
+  ],
+  "nodes": {
+    "engine1": {
+      "at": [0.387, 0.834, 0.387],
+      "dir": [0, -1, 0],
+      "size": 0.3
+    },
+    "engine2": {
+      "at": [-0.387, 0.834, 0.387],
+      "dir": [0, -1, 0],
+      "size": 0.3
+    },
+    "engine3": {
+      "at": [-0.387, 0.834, -0.387],
+      "dir": [0, -1, 0],
+      "size": 0.3
+    },
+    "engine4": {
+      "at": [0.387, 0.834, -0.387],
+      "dir": [0, -1, 0],
+      "size": 0.3
+    }
+  }
+}

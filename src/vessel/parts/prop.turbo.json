@@ -1,0 +1,51 @@
+{
+  "id": "prop.turbo",
+  "name": "Turboprop",
+  "short": "Turboprop",
+  "era": 3,
+  "kind": "engine",
+  "category": "Aircraft engines",
+  "look": "white",
+  "desc": "A small turbine that turns a big propeller: 700 hp for the nose of a plane that carries something. It needs air with oxygen, takes a moment to spool up, and fades as you go faster.",
+  "mass": 260,
+  "prop": 0,
+  "h": 1.5,
+  "rTop": 0.22,
+  "rBot": 0.6,
+  "top": false,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "shape": "propeller",
+  "engine": {
+    "thrustVac": 11500,
+    "ispVac": 20000,
+    "ispSL": 20000,
+    "throttleable": true,
+    "gimbal": 0,
+    "nozzles": [],
+    "exhaust": "jet",
+    "air": {
+      "oxygen": true,
+      "mach": [
+        [0, 1],
+        [0.1, 0.84],
+        [0.2, 0.6],
+        [0.35, 0.36],
+        [0.6, 0]
+      ],
+      "density": [
+        [0, 0],
+        [0.3, 0.42],
+        [1, 1],
+        [3, 2]
+      ],
+      "spool": 2.5
+    }
+  },
+  "intake": true,
+  "sources": [
+    "Pratt & Whitney Canada PT6A-114A as on the Cessna 208 (public figures): 675 hp, about 0.36 kg of fuel per kWh; with its propeller about 11 kN standing still."
+  ]
+}

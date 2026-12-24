@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>To talk with other players, when you turn calls on.</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>app.modcard.spacekase.login</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>spacekase</string>
+      </array>
+    </dict>
+  </array>
+</dict>
+</plist>

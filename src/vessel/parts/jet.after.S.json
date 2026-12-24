@@ -1,0 +1,94 @@
+{
+  "id": "jet.after.S",
+  "name": "Afterburning jet engine 1.8 m",
+  "short": "Jet",
+  "era": 4,
+  "kind": "engine",
+  "category": "Aircraft engines",
+  "look": "white",
+  "desc": "A fighter jet engine. Choose Afterburner in its menu for half as much push again, at more than twice the fuel. It needs air with oxygen and an intake.",
+  "mass": 3100,
+  "prop": 0,
+  "h": 5.2,
+  "rTop": 0.9,
+  "rBot": 0.75,
+  "top": true,
+  "bottom": false,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "shape": "jet",
+  "engine": {
+    "thrustVac": 155000,
+    "ispVac": 4400,
+    "ispSL": 4400,
+    "throttleable": true,
+    "gimbal": 0,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.66,
+        "len": 1.5
+      }
+    ],
+    "exhaust": "jet",
+    "air": {
+      "oxygen": true,
+      "flow": 258,
+      "mach": [
+        [0, 1],
+        [0.5, 0.92],
+        [1, 1.05],
+        [1.5, 1.15],
+        [2, 0.85],
+        [2.6, 0]
+      ],
+      "density": [
+        [0, 0],
+        [0.05, 0.03],
+        [0.3, 0.42],
+        [1, 1],
+        [3, 2]
+      ],
+      "spool": 4
+    },
+    "modes": [
+      {
+        "id": "dry",
+        "name": "Dry"
+      },
+      {
+        "id": "burner",
+        "name": "Afterburner",
+        "thrustVac": 241000,
+        "ispVac": 2000,
+        "ispSL": 2000,
+        "exhaust": "kerolox",
+        "air": {
+          "oxygen": true,
+          "flow": 268,
+          "mach": [
+            [0, 1],
+            [0.5, 0.98],
+            [1, 1.2],
+            [1.8, 1.45],
+            [2.4, 0.9],
+            [3, 0]
+          ],
+          "density": [
+            [0, 0],
+            [0.05, 0.03],
+            [0.3, 0.42],
+            [1, 1],
+            [3, 2]
+          ],
+          "spool": 4
+        }
+      }
+    ]
+  },
+  "sources": [
+    "General Electric F404 class (public figures): about 1,000 kg, 49 kN dry and 79 kN with afterburner."
+  ]
+}

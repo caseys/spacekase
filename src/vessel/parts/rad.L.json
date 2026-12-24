@@ -1,0 +1,30 @@
+{
+  "id": "rad.L",
+  "prop": 0,
+  "name": "Large radiator",
+  "short": "Radiator",
+  "era": 5,
+  "category": "Power",
+  "desc": "A panel that throws a station's or a mine's spare heat away into space. Fix it to a side.",
+  "mass": 210,
+  "h": 4.0,
+  "rTop": 0.5,
+  "rBot": 0.5,
+  "srfR": 0.12,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "shape": "radiator",
+  "modules": {
+    "radiator": {
+      "cools": 25000,
+      "power": 150
+    }
+  },
+  "kind": "part",
+  "look": "white",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ]
+}

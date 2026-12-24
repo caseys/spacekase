@@ -1,0 +1,43 @@
+{
+  "id": "eng.ion",
+  "name": "Gridded ion engine 0.6 m",
+  "short": "Ion engine",
+  "era": 7,
+  "hidden": true,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A xenon ion engine: a tiny push for a very long time, and 4,000 s of Isp. It needs 20 kW of power, and gives nothing when the battery is flat.",
+  "mass": 110,
+  "prop": 0,
+  "h": 0.8,
+  "rTop": 0.4,
+  "rBot": 0.3,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.4,
+  "engine": {
+    "thrustVac": 1.28,
+    "ispVac": 4000,
+    "ispSL": 4000,
+    "throttleable": true,
+    "gimbal": 0,
+    "spool": 3,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.28,
+        "len": 0.5
+      }
+    ],
+    "exhaust": "hypergolic",
+    "fuel": "xenon",
+    "watts": 20000
+  },
+  "sources": [
+    "NASA NEXT gridded ion thruster: 0.236 N at 6.9 kW and 4,100 s, about 36 kg with its power unit (public figures); the same Isp scaled up to 20 kW.",
+    "Thrust is twice what that power gives in reality, so that flying on it is less of a wait (game choice)."
+  ]
+}

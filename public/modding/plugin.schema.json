@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/modding/plugin.schema.json",
+  "title": "SpaceKase mod: plugin.json",
+  "description": "What a mod is. The game checks the same rules (src/plugins/manifestCheck.ts) and says in the Mods list what is wrong.",
+  "type": "object",
+  "required": ["id", "name", "version", "api"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][\\w-]{0,39}$",
+      "description": "The same as the mod's folder name."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Shown in the Mods list."
+    },
+    "version": { "type": "string", "minLength": 1 },
+    "api": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The mod API it was made for. The game runs any up to its own; the API only grows."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "On unless false, until the player chooses."
+    },
+    "needs": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Mods it can't work without: not loaded if one is missing or off."
+    },
+    "after": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Mods to load after, when they are there."
+    },
+    "can": {
+      "type": "array",
+      "items": { "enum": ["fly", "physics", "build", "delete", "files"] },
+      "description": "For a mod with code: what it may do beyond looking, showing and keeping its own data. The player is told when adding it."
+    },
+    "runs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "enum": ["title", "builder", "flight", "map"] },
+      "description": "Where it runs: title (the first page), builder (the builder and ship list), flight, map (in flight or from the builder). All four if left out. A mod with code is started when the player comes into a place it runs in and stopped when they leave to one it doesn't; moving between places it runs in never restarts it."
+    },
+    "online": {
+      "type": "boolean",
+      "description": "false: it stays out of the online world. Only mods built into the game are ever there."
+    },
+    "options": {
+      "type": "array",
+      "description": "Switches of its own in the Mods list.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "on": {
+            "type": "boolean",
+            "description": "On at first unless false."
+          },
+          "season": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "On by itself only between these days, both included: [\"12-01\", \"01-06\"]."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "files": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "For a mod at a web address: every file it has, such as parts/panel.json."
+    },
+    "support": {
+      "type": "object",
+      "description": "Written by the game for a converted KSP pack: how much of it works here."
+    },
+    "author": { "type": "string" },
+    "description": {
+      "type": "string",
+      "description": "Shown in the Mods list."
+    }
+  },
+  "additionalProperties": false
+}

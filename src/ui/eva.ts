@@ -1,0 +1,484 @@
+import { wears, type Kit } from "../vessel/kit";
+import { Face } from "./face";
+import { SICK, sickOf } from "../crew/warmth";
+import { el } from "./worlds";
+import { holdMenu } from "./holdMenu";
+import type { MenuRow } from "./partMenu";
+import { GAUGE_ICONS, KEYCAP, STEADY } from "./evaIcons";
+import { whenBound } from "./bindings";
+import { STAGES, perDay, stageOf } from "../science/radiation";
+import type { Mood } from "../render/crewModel";
+import { ROLES, crewLevel, doseOf, type CrewMember } from "../crew/roster";
+
+const keycap = (mark: string) => {
+  const k = el("kbd");
+  whenBound(() => (k.textContent = KEYCAP(mark)));
+  return k;
+};
+
+/**
+ * The crew on screen in flight: a strip of faces (click one inside to send them out, one outside to take
+ * them over), and for whoever is being controlled outside a panel with their numbers and what they can do,
+ * each with its key. On touch screens there is a stick as well.
+ */
+export interface EvaButton {
+  key: string;
+  label: string;
+  act: () => void;
+  on?: boolean;
+  hot?: boolean;
+  /** Stays in the bar where it is narrow, with the lit ones. */
+  keep?: boolean;
+}
+export interface EvaPanelData {
+  who: CrewMember;
+  state: string;
+  fuel: number;
+  /** What they wear and carry: without a jetpack there is no figure for it and no switch, and with both hands full no tool. */
+  kit?: Kit;
+  /** Share of the oxygen left, 0..1; null: breathing the air. */ o2:
+    number | null;
+  o2Left: string;
+  pack: boolean;
+  speed: string;
+  speedOf: string;
+  alt: string;
+  apart: string | null;
+  buttons: EvaButton[];
+  /** A ladder in reach, on one, or flying the jetpack: the ▲ ▼ buttons show. */
+  climb: boolean;
+}
+
+const put = (e: Element, s: string) => {
+  if (e.textContent !== s) e.textContent = s;
+};
+
+/** The touch stick, and the buttons for up and down beside it: what they say goes into `to`, −1..1 (right, forward, up).
+ * A quick flick up and let go counts in `jump`. */
+export function touchStick(to: {
+  x: number;
+  y: number;
+  up: number;
+  jump?: number;
+}): [HTMLElement, HTMLElement] {
+  const st = el("div", "evp-stick");
+  const knob = el("i");
+  const ud = el("div", "evp-ud");
+  st.append(knob);
+  let downT = 0;
+  let topY = 0;
+  const move = (e: PointerEvent) => {
+    const r = st.getBoundingClientRect();
+    const x = (e.clientX - r.left - r.width / 2) / 44;
+    const y = (e.clientY - r.top - r.height / 2) / 44;
+    const l = Math.max(1, Math.hypot(x, y));
+    to.x = x / l;
+    to.y = -y / l;
+    knob.style.transform = `translate(${to.x * 40}px, ${-to.y * 40}px)`;
+    topY = Math.max(topY, to.y);
+  };
+  st.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    st.setPointerCapture(e.pointerId);
+    downT = performance.now();
+    topY = 0;
+    move(e);
+  });
+  st.addEventListener("pointermove", (e) => {
+    if (st.hasPointerCapture(e.pointerId)) move(e);
+  });
+  for (const ev of ["pointerup", "pointercancel"]) {
+    st.addEventListener(ev, () => {
+      if (
+        ev === "pointerup" &&
+        topY > 0.8 &&
+        performance.now() - downT < 280 &&
+        to.jump !== undefined
+      )
+        to.jump++;
+      to.x = to.y = 0;
+      knob.style.transform = "";
+    });
+  }
+  for (const [t, v, l] of [
+    ["▲", 1, "Up"],
+    ["▼", -1, "Down"],
+  ] as const) {
+    const b = el("button", "", t);
+    b.setAttribute("aria-label", l);
+    b.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      to.up = v;
+    });
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) {
+      b.addEventListener(ev, () => {
+        to.up = 0;
+      });
+    }
+    ud.append(b);
+  }
+  return [st, ud];
+}
+
+export class EvaUI {
+  private readonly strip = el("div");
+  private readonly panel = el("div", "pal");
+  private readonly pad = el("div");
+  private stripKey = "";
+  private readonly faces = new Map<string, Face>();
+  private readonly ones = new Map<string, HTMLElement>();
+  private readonly doses = new Map<string, HTMLElement>();
+  private readonly rad = el("button", "cs-rad") as HTMLButtonElement;
+  private readonly ctx = el("div", "ep-ctx");
+  private readonly acts = el("div", "ep-acts");
+  private readonly rare = el("div", "ep-rare");
+  private readonly gauges = new Map<
+    string,
+    { g: HTMLElement; bar: HTMLElement; text: HTMLElement }
+  >();
+  /** Phones: the panel shows the core tools; this opens the rest. */
+  private readonly more = el("button", "ep-more") as HTMLButtonElement;
+  private readonly btns = new Map<
+    string,
+    { b: HTMLButtonElement; act: () => void; label: Element }
+  >();
+  /** The touch stick, −1..1 (right, forward), and up / down. */
+  readonly stick = { x: 0, y: 0, up: 0, jump: 0 };
+  /** Opened from their face or their menu; closed again each time somebody goes out. */
+  private shown = false;
+  private data: EvaPanelData | null = null;
+  private active: string | null = null;
+
+  constructor(
+    private readonly onPick: (id: string) => void,
+    notebook: () => void,
+    private readonly onMenu: (id: string, x: number, y: number) => void,
+  ) {
+    this.rad.title = "What the counter says. Click for the notebook";
+    this.rad.onclick = () => {
+      this.rad.blur();
+      notebook();
+    };
+    this.strip.id = "crewStrip";
+    this.panel.id = "evaPanel";
+    this.pad.id = "evaPad";
+    this.panel.setAttribute("role", "group");
+    const head = el("div", "ep-head");
+    const gauge = (k: "fuel" | "o2", name: string) => {
+      const g = el("div", "ep-g");
+      const bar = el("div", "ep-fuel");
+      const text = el("span", "num");
+      bar.append(el("i"));
+      g.title = name;
+      g.append(icon("ep-gi", GAUGE_ICONS[k]), bar, text);
+      this.gauges.set(k, { g, bar, text });
+      return g;
+    };
+    const x = el("button", "ep-x", "✕") as HTMLButtonElement;
+    x.title = "Close (their face opens it again)";
+    x.setAttribute("aria-label", "Close the character palette");
+    x.onclick = () => this.setShown(false);
+    head.append(gauge("fuel", "Jetpack fuel"), gauge("o2", "Oxygen"), x);
+    for (const s of STEADY) {
+      const b = el("button", s.core ? "core" : "rest") as HTMLButtonElement;
+      b.append(icon("ep-ic", s.icon), keycap(s.key));
+      this.hook(b, s.key);
+      this.acts.append(b);
+      this.btns.set(s.key, { b, act: () => {}, label: b });
+    }
+    this.more.append(icon("ep-ic", GAUGE_ICONS.more));
+    this.more.title = "More";
+    this.more.setAttribute("aria-label", "More");
+    this.more.onclick = () => {
+      this.more.blur();
+      const o = this.panel.classList.toggle("open");
+      this.more.setAttribute("aria-expanded", String(o));
+    };
+    this.acts.append(this.more);
+    this.panel.append(this.ctx, this.acts, this.rare, head);
+    this.panel.hidden = true;
+    this.pad.hidden = true;
+    this.pad.append(...touchStick(this.stick));
+    document.body.append(this.strip, this.panel, this.pad);
+    new ResizeObserver(() => {
+      for (const [k, n] of [
+        ["h", this.strip.offsetHeight],
+        ["w", this.strip.offsetWidth],
+      ] as const) {
+        document.body.style.setProperty(`--crew-${k}`, `${n}px`);
+      }
+    }).observe(this.strip);
+    new ResizeObserver(() =>
+      document.body.style.setProperty(
+        "--eva-h",
+        `${this.panel.offsetHeight}px`,
+      ),
+    ).observe(this.panel);
+  }
+
+  private jumps = 0;
+  private grabT = 0;
+  /** Touch: a flick up on the stick jumps; ▲ by a ladder takes hold of it. */
+  touchActs(
+    o: { mode: string; hull?: unknown; grab?: unknown },
+    act: (a: "jump" | "grab") => void,
+  ) {
+    if (this.stick.jump !== this.jumps) {
+      this.jumps = this.stick.jump;
+      if (o.mode === "ground" || o.hull || o.mode === "ladder") act("jump");
+    }
+    if (
+      this.stick.up > 0 &&
+      o.grab &&
+      o.mode !== "ladder" &&
+      performance.now() > this.grabT
+    ) {
+      this.grabT = performance.now() + 600;
+      act("grab");
+    }
+  }
+
+  /** A button's click: whatever the key does now. */
+  private hook(b: HTMLButtonElement, key: string) {
+    b.onclick = () => {
+      b.blur();
+      this.btns.get(key)?.act();
+    };
+  }
+
+  isShown() {
+    return this.shown;
+  }
+  setShown(on: boolean) {
+    this.shown = on;
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.update(this.data);
+  }
+  /** The person's menu: "More" opens the palette. */
+  paletteRow(): MenuRow {
+    return {
+      kind: "button",
+      label: "More",
+      act: () => this.setShown(true),
+    };
+  }
+
+  /** Who is in this flight. Rebuilt only when something about it changed. */
+  crew(
+    list: { who: CrewMember; out: boolean }[],
+    active: string | null,
+    show: boolean,
+  ) {
+    const key = show
+      ? JSON.stringify([list.map((c) => [c.who.id, c.out]), active])
+      : "";
+    if (key === this.stripKey) return;
+    this.stripKey = key;
+    if (active !== this.active) this.shown = false;
+    this.active = active;
+    document.body.classList.toggle("crewed", show && list.length > 0);
+    if (!show) {
+      this.strip.replaceChildren();
+      return;
+    } // (their faces are kept for when it is back)
+    const had = new Map(this.faces);
+    this.faces.clear();
+    this.doses.clear();
+    this.ones.clear();
+    this.strip.replaceChildren(
+      ...list.map(({ who, out }) => {
+        const b = el(
+          "button",
+          `cs-one${out ? " out" : ""}${who.id === active ? " on" : ""}`,
+        ) as HTMLButtonElement;
+        const look = `${who.id} ${who.role} ${who.outfit ?? ""} ${(who.gear ?? []).join()}`;
+        let face = had.get(look);
+        face ??= new Face(who);
+        this.faces.set(look, face);
+        this.ones.set(who.id, b);
+        const does = who.id === active ? "TOOLS" : out ? "OUTSIDE" : "GO OUT";
+        b.title = `${who.name}, ${ROLES[who.role].name.toLowerCase()}: ${who.id === active ? "tools (right-click for more)" : out ? "take over" : "go outside (EVA)"}`;
+        b.dataset.t = b.title;
+        const dose = el("div", "cs-dose");
+        dose.append(el("i"));
+        dose.hidden = true;
+        this.doses.set(who.id, dose);
+        b.dataset.does = does;
+        b.append(face.el, dose, el("b", "", who.name), el("i", "", does));
+        if (who.id === active) {
+          const bars = el("div", "cs-bars");
+          bars.append(el("i"), el("i"));
+          for (const x of bars.children) x.append(el("b"));
+          b.append(bars);
+        }
+        b.onclick = () => {
+          b.blur();
+          if (who.id === active) this.setShown(!this.shown);
+          else this.onPick(who.id);
+        };
+        holdMenu(b, (x, y) => this.onMenu(who.id, x, y));
+        return b;
+      }),
+    );
+  }
+
+  /** The radiation they have taken, under their faces, and what a counter says. now: % a day each gets. open: in the open (null: no counter). */
+  radiation(now: Map<string, number>, open: number | null) {
+    for (const [id, e] of this.doses) {
+      const d = doseOf(id);
+      const k = now.get(id) ?? 0;
+      const s = stageOf(d);
+      e.hidden = d < 1;
+      (e.firstElementChild as HTMLElement).style.width = `${Math.min(100, d)}%`;
+      e.dataset.s = String(s);
+      e.title = `Radiation: ${Math.round(d)}% of the limit, ${perDay(k)}% more a day${s ? `. ${STAGES[s]}` : ""}`;
+    }
+    const show = open !== null && this.strip.children.length > 0;
+    if (show !== this.rad.isConnected) {
+      if (show) this.strip.append(this.rad);
+      else this.rad.remove();
+    }
+    if (show) {
+      put(this.rad, `☢ ${perDay(open)}% a day outside`);
+      this.rad.classList.toggle("hot", open > 5);
+    }
+  }
+  /** How somebody in the strip feels: their face shows it. */
+  feel(id: string, mood: Mood) {
+    for (const [k, f] of this.faces) if (k.startsWith(`${id} `)) f.feel(mood);
+  }
+
+  update(d: EvaPanelData | null) {
+    this.data = d;
+    this.pad.hidden = !d;
+    this.pad.classList.toggle("climb", !!d?.climb);
+    this.panel.hidden = !d || !this.shown;
+    for (const [id, one] of this.ones) {
+      // Unwell: their card takes the color, and says so where it says what a click does.
+      const sick = sickOf(id);
+      if (sick) one.dataset.sick = sick.why;
+      else delete one.dataset.sick;
+      put(
+        one.querySelector(":scope > i")!,
+        // (how bad, without telling colors apart: "!" bad, "!!" as bad as it gets)
+        sick
+          ? SICK[sick.why].word + ["", "", "!", "!!"][sick.stage]
+          : one.dataset.does!,
+      );
+      const low = !!d && id === d.who.id && lowAir(d);
+      one.classList.toggle("low", low);
+      one.title = low
+        ? `Running out of oxygen: ${d.o2Left} left`
+        : (one.dataset.t ?? "");
+    }
+    if (!d) return;
+    const nojet = !!d.kit && !wears(d, "jet");
+    const f = this.gauges.get("fuel")!;
+    f.g.hidden = nojet;
+    put(f.text, `${Math.round(d.fuel * 100)}%`);
+    (f.bar.firstElementChild as HTMLElement).style.width = `${d.fuel * 100}%`;
+    f.bar.classList.toggle("low", d.fuel < 0.2);
+    const o = this.gauges.get("o2")!;
+    put(o.text, d.o2Left);
+    (o.bar.firstElementChild as HTMLElement).style.width =
+      `${(d.o2 ?? 1) * 100}%`;
+    o.g.classList.toggle("air", d.o2 === null);
+    o.g.classList.toggle("low", lowAir(d));
+    o.bar.classList.toggle("low", lowAir(d));
+    const mini = this.ones.get(d.who.id)?.querySelector(".cs-bars");
+    if (mini) {
+      const [ob, fb] = mini.children as unknown as HTMLElement[];
+      (ob.firstElementChild as HTMLElement).style.width =
+        `${(d.o2 ?? 1) * 100}%`;
+      ob.classList.toggle("air", d.o2 === null);
+      ob.classList.toggle("low", lowAir(d));
+      (fb.firstElementChild as HTMLElement).style.width = `${d.fuel * 100}%`;
+      fb.hidden = nojet;
+      fb.classList.toggle("low", d.fuel < 0.2);
+    }
+    this.panel.setAttribute(
+      "aria-label",
+      `${d.who.name}, ${ROLES[d.who.role].name.toLowerCase()}, level ${crewLevel(d.who.id)}`,
+    );
+    this.buttons(d, nojet);
+  }
+
+  /** The buttons: steady tools keep their places (dim when not to be had); lit ones with words come up above. */
+  private buttons(d: EvaPanelData, nojet: boolean) {
+    const seen = new Set<string>();
+    let rare = false;
+    let hot = false;
+    for (const x of d.buttons) {
+      if (MENU_ONLY.has(x.key)) continue; // climbing in, the ladder: the person's menu has them
+      seen.add(x.key);
+      let r = this.btns.get(x.key);
+      const steady = STEADY.some((s) => s.key === x.key);
+      if (!r) {
+        const b = el("button") as HTMLButtonElement;
+        const label = el("span");
+        b.append(keycap(x.key), label);
+        r = { b, act: x.act, label };
+        this.btns.set(x.key, r);
+        this.hook(b, x.key);
+        (HOLDING.has(x.key) ? this.ctx : this.rare).append(b);
+      }
+      r.act = x.act;
+      if (steady) {
+        const off =
+          (nojet && x.key === "R") || (!!d.kit?.hands && x.key === "U");
+        const tip = `${x.label} (${KEYCAP(x.key)})`;
+        if (r.b.title !== tip) {
+          r.b.title = tip;
+          r.b.setAttribute("aria-label", x.label);
+        }
+        r.b.classList.toggle("on", !!x.on && !off);
+        r.b.classList.toggle("off", off);
+        r.b.disabled = off;
+        r.b.setAttribute("aria-pressed", String(!!x.on));
+        continue;
+      }
+      put(r.label, x.label);
+      const cls = `${x.on ? "on" : ""}${x.hot ? " hot" : ""}`;
+      if (r.b.className !== cls) r.b.className = cls;
+      r.b.hidden = false;
+      if (!HOLDING.has(x.key)) {
+        rare = true;
+        hot ||= !!x.hot;
+      }
+    }
+    for (const [k, r] of this.btns) {
+      if (seen.has(k)) continue;
+      if (STEADY.some((s) => s.key === k)) {
+        r.b.classList.add("off");
+        r.b.classList.remove("on");
+        r.b.disabled = true;
+      } else r.b.hidden = true;
+    }
+    this.panel.classList.toggle("has-rare", rare);
+    this.more.classList.toggle("hot", hot);
+    this.ctx.hidden = !this.ctx.querySelector("button:not([hidden])");
+  }
+}
+
+/** A ladder in reach, on one, or flying the jetpack: ▲ ▼ by the stick. */
+export const climbs = (o: {
+  mode: string;
+  grab?: unknown;
+  pack: boolean;
+  hull?: unknown;
+}) =>
+  o.mode === "ladder" || !!o.grab || (o.mode === "free" && o.pack && !o.hull);
+
+/** Not in the palette: from the person's menu (or the key). */
+const MENU_ONLY = new Set(["B", "F"]);
+/** With something in the welding beam: its own words, in a row above the tools. */
+const HOLDING = new Set(["Enter", "Q", "E", "V", "H"]);
+
+/** Oxygen running low: the panel and the face say so. */
+const lowAir = (d: EvaPanelData) => d.o2 !== null && d.o2 < 0.125;
+
+const icon = (cls: string, svg: string) => {
+  const s = el("span", cls);
+  s.innerHTML = svg;
+  return s;
+};

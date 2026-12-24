@@ -1,0 +1,13 @@
+{
+  "name": "Candy cane",
+  "desc": "Peppermint, and 1.8 m tall.",
+  "category": "Holidays",
+  "srf": true,
+  "mass": 20,
+  "h": 1.81,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "srfR": 0.1,
+  "model": "candy-cane.glb",
+  "sources": ["Decoration."]
+}

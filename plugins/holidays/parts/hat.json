@@ -1,0 +1,12 @@
+{
+  "name": "Santa hat",
+  "desc": "Sits on top of a stack. Nose cones get one by themselves.",
+  "category": "Holidays",
+  "mass": 12,
+  "h": 1.25,
+  "rTop": 0.1,
+  "rBot": 0.62,
+  "bottom": true,
+  "model": "hat-part.glb",
+  "sources": ["Decoration."]
+}

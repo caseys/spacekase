@@ -1,0 +1,26 @@
+{
+  "id": "bat.truss",
+  "prop": 0,
+  "kind": "part",
+  "name": "Battery rack",
+  "short": "Battery",
+  "category": "Power",
+  "desc": "Boxes of cells in a frame, to hang on a truss or any side. 50 kWh.",
+  "look": "steel",
+  "mass": 450,
+  "h": 1.0,
+  "rTop": 0.55,
+  "rBot": 0.55,
+  "srfR": 0.2,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "shape": "rack",
+  "power": {
+    "store": 50000
+  },
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ]
+}

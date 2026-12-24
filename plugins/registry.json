@@ -1,0 +1,98 @@
+{
+  "format": 1,
+  "mods": [
+    {
+      "id": "agent",
+      "name": "AI pilot (MCP)",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "Lets an AI agent design ships, build bases and fly, in a world of your own: stage, throttle, steer, plan burns, warp time, and wait for the right moment. It needs Chrome or Edge, and an agent that can use WebMCP. Press any flight key to take the ship back."
+    },
+    {
+      "id": "autopilot",
+      "name": "Autopilot",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "Flies your rocket to orbit by itself: steers, stages, and plans and flies the burn at the top. Open the map, choose Autopilot, switch it on and launch. Press any flight key to take the ship back. In worlds of your own."
+    },
+    {
+      "id": "comms",
+      "name": "Communications",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "Probes need a signal to take orders. Antennas, dishes and relays, with planets and moons in the way. Crews fly as before, and a burn already planned goes ahead."
+    },
+    {
+      "id": "farther",
+      "name": "Farther",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "A world more in worlds of your own: Verda, green and stormy, between Ochre and Magnus, and its moons: Ember, which glows, and Grin, which is pleased to see you. An example for those who want to make worlds. Switched off again, what you left there waits until it is back."
+    },
+    {
+      "id": "holidays",
+      "name": "Holidays",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "Christmas, Hanukkah, Kwanzaa and winter: decorated trees, a menorah and a kinara, lights on your rocket, old tunes, and someone in a sleigh. Models by Kenney (CC0).",
+      "looks": [
+        "christmas",
+        "hanukkah",
+        "kwanzaa",
+        "winter",
+        "dress",
+        "music",
+        "songs"
+      ]
+    },
+    {
+      "id": "isru",
+      "name": "Living off the land",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "Dig ore where you land and make propellant or power from it: processors with their own drills, ore tanks, a generator, and scanners to find good ground from orbit, from the surface and on foot."
+    },
+    {
+      "id": "liveries",
+      "name": "Liveries",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "Paints for tanks, boosters and the crew capsule: roll pattern, bare metal and night stripe."
+    },
+    {
+      "id": "reach",
+      "name": "Reach",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "In the builder: spends your ship's delta-v leg by leg on a trip to orbit, round Selene or down to it, and shows where the fuel runs out."
+    },
+    {
+      "id": "recorder",
+      "name": "Flight recorder",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "Draws your flight as you fly it: altitude, speed or climb, with a line where each stage went. Save it as a CSV file."
+    },
+    {
+      "id": "reminders",
+      "name": "Reminders",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "Your own list for missions. A line can also show up by itself at the right moment: leaving the air, at the highest point, when a stage is nearly empty, at touchdown."
+    },
+    {
+      "id": "stuck",
+      "name": "A hand when stuck",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "Where progress is earned: if you have set a goal and a good while of play brings nothing earned or learned, it says what is short, then that something pays it, then what. Crashing and flying for fun are fine as long as something comes of them now and then."
+    },
+    {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "description": "Five suits for the crew, from classic white to polka dots. Choose them in the builder's Crew tab."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Ore processor",
+  "short": "Processor",
+  "desc": "Digs its own ore and makes propellant of it. The drill swings out and goes down as far as it takes to reach the ground. What it makes goes straight into the tanks, mixed the way they take it; it needs both kinds of ore. Give it an ore bin to work from.",
+  "mass": 125,
+  "h": 1.2,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "srfR": 0.3,
+  "model": "processor-small.glb",
+  "srf": true,
+  "category": "Mining",
+  "modules": {
+    "isru.drill": {
+      "rate": 40,
+      "power": 500
+    },
+    "isru.processor": {
+      "rate": 20,
+      "power": 1000
+    }
+  },
+  "sources": [
+    "Making propellant from regolith and ice: NASA in-situ resource utilization studies (public figures). The real thing takes many times the power."
+  ]
+}

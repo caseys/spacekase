@@ -1,0 +1,45 @@
+{
+  "id": "holidays",
+  "name": "Holidays",
+  "version": "1.0.0",
+  "api": 5,
+  "online": false,
+  "enabled": true,
+  "options": [
+    {
+      "id": "christmas",
+      "name": "Christmas",
+      "season": ["12-01", "01-06"]
+    },
+    {
+      "id": "hanukkah",
+      "name": "Hanukkah",
+      "season": ["12-01", "01-06"]
+    },
+    {
+      "id": "kwanzaa",
+      "name": "Kwanzaa",
+      "season": ["12-01", "01-06"]
+    },
+    {
+      "id": "winter",
+      "name": "Winter decorations",
+      "season": ["12-01", "01-06"]
+    },
+    {
+      "id": "dress",
+      "name": "Hats and lights on rockets",
+      "season": ["12-01", "01-06"]
+    },
+    {
+      "id": "music",
+      "name": "Old tunes",
+      "season": ["12-01", "01-06"]
+    },
+    {
+      "id": "songs",
+      "name": "Metal songs",
+      "season": ["12-01", "01-06"]
+    }
+  ]
+}

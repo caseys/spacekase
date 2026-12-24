@@ -1,0 +1,13 @@
+{
+  "name": "Winter night",
+  "size": 3,
+  "surfaces": {
+    "skin": {
+      "image": "winter-night.png",
+      "roughness": 0.5
+    },
+    "band": {
+      "color": "#cfe0f5"
+    }
+  }
+}

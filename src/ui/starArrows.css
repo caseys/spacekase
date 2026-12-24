@@ -1,0 +1,64 @@
+/* At the map's edge: the way to other stars and to the black hole. */
+#starArrows {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+#starArrows[hidden],
+#starArrows button[hidden] {
+  display: none;
+}
+#starArrows button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 13px 6px 9px;
+  min-height: 44px;
+  color: var(--ink);
+  font: var(--font-ui);
+  text-align: left;
+  white-space: nowrap;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+  cursor: pointer;
+}
+#starArrows button:is(:hover, :focus-visible) {
+  border-color: var(--star);
+}
+#starArrows i {
+  color: var(--star);
+  filter: drop-shadow(0 0 5px var(--star));
+}
+#starArrows svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+#starArrows .sa-icon svg {
+  width: 21px;
+  height: 21px;
+}
+#starArrows b,
+#starArrows small {
+  display: block;
+}
+#starArrows b {
+  font-size: 14px;
+  font-weight: 650;
+}
+#starArrows small {
+  color: var(--ink-dim);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mk.body small {
+  font-size: inherit;
+  opacity: 0.7;
+}

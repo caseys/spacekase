@@ -1,0 +1,14 @@
+{
+  "name": "Launch orange",
+  "colors": {
+    "main": "#e8641c",
+    "limbs": "#e8641c",
+    "trim": "#2c3440",
+    "boots": "#23272e",
+    "gloves": "#2c3440",
+    "helmet": "#f2f2ee",
+    "rim": "#2c3440",
+    "pack": "#3a424e",
+    "belt": "#2c3440"
+  }
+}

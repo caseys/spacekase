@@ -1,0 +1,60 @@
+{
+  "id": "jet.small",
+  "name": "Small jet engine",
+  "short": "Jet",
+  "era": 3,
+  "kind": "engine",
+  "category": "Aircraft engines",
+  "look": "white",
+  "desc": "A jet for the tail of a light plane. It needs air with oxygen and an intake on the ship, and takes a few seconds to spool up.",
+  "mass": 450,
+  "prop": 0,
+  "h": 2.2,
+  "rTop": 0.6,
+  "rBot": 0.4,
+  "top": true,
+  "bottom": false,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "shape": "jet",
+  "engine": {
+    "thrustVac": 18000,
+    "ispVac": 4500,
+    "ispSL": 4500,
+    "throttleable": true,
+    "gimbal": 0,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.34,
+        "len": 0.6
+      }
+    ],
+    "exhaust": "jet",
+    "air": {
+      "oxygen": true,
+      "flow": 30,
+      "mach": [
+        [0, 1],
+        [0.4, 0.88],
+        [0.85, 0.9],
+        [1.3, 0.8],
+        [1.8, 0.35],
+        [2.2, 0]
+      ],
+      "density": [
+        [0, 0],
+        [0.05, 0.03],
+        [0.3, 0.42],
+        [1, 1],
+        [3, 2]
+      ],
+      "spool": 4
+    }
+  },
+  "sources": [
+    "Business and trainer jets of 15 to 20 kN (Williams FJ44, Larzac 04 class; public figures): 240 to 480 kg, Isp about 4,500 to 7,000 s at cruise."
+  ]
+}

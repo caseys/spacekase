@@ -1,0 +1,27 @@
+{
+  "id": "bat.S",
+  "name": "Battery bay 1.8 m",
+  "short": "Battery",
+  "era": 1,
+  "kind": "part",
+  "category": "Power",
+  "look": "steel",
+  "desc": "A ring of batteries for a 1.8 m stack.",
+  "mass": 110,
+  "h": 0.4,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "power": {
+    "store": 12000
+  },
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "sources": [
+    "Spacecraft lithium-ion packs: roughly 100 to 150 Wh/kg with case and wiring (public figures)."
+  ],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

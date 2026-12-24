@@ -1,0 +1,29 @@
+{
+  "id": "wing.delta.S",
+  "name": "Delta wing, small",
+  "short": "Delta",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "A triangle with an aileron. Strong, fast, and lands fast.",
+  "mass": 90,
+  "prop": 0,
+  "h": 4.0,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 2.8,
+    "tip": 0.3,
+    "sweep": 3.5,
+    "area": 6.02,
+    "flap": 0.12,
+    "turn": 15
+  },
+  "sources": ["Small delta aircraft (public figures, rounded)."]
+}

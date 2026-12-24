@@ -1,0 +1,27 @@
+{
+  "id": "fin.grid",
+  "look": "dark",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Grid fin",
+  "short": "Grid fin",
+  "kind": "fin",
+  "desc": "Steerable lattice fin. Small and strong: good near the top of a booster you fly back tail first.",
+  "mass": 180,
+  "h": 0.3,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "grid",
+    "span": 1.4,
+    "tip": 1.2,
+    "sweep": 0,
+    "area": 1.2,
+    "steer": true
+  },
+  "sources": ["Falcon 9 class grid fins, scaled."]
+}

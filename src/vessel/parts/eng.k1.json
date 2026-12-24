@@ -1,0 +1,41 @@
+{
+  "id": "eng.k1",
+  "name": "Kerolox booster engine (Merlin-1D class)",
+  "short": "Kerolox",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Gas-generator kerosene/LOX engine for first stages. 914 kN vac, Isp 282 s SL / 311 s vac.",
+  "mass": 470,
+  "prop": 0,
+  "h": 2.2,
+  "rTop": 0.9,
+  "rBot": 0.46,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "engine": {
+    "thrustVac": 914000,
+    "ispVac": 311,
+    "ispSL": 282,
+    "throttleable": true,
+    "throttleMin": 0.4,
+    "starts": 4,
+    "spool": 0.8,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.46,
+        "len": 1.3
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "Merlin 1D: 845 kN SL / 914 kN vac, Isp 282 s SL / 311 s vac, ~470 kg (SpaceX public figures).",
+    "Lowest throttle 40% (Merlin 1D, Wikipedia: SpaceX Merlin). 4 starts: launch and the three relights of a booster that flies home."
+  ]
+}

@@ -1,0 +1,529 @@
+/** Other ships on screen, everyone else's among them, and the bases built of material. */
+import { type WorldSite, type Vessel } from "../world/store";
+import { type Vec3, len, scale, norm, sub, add } from "../sim/vec";
+import {
+  snap,
+  appMode,
+  editor,
+  partMenu,
+  live,
+  fleet,
+  othersFleet,
+  mapMode,
+  others,
+  browsing,
+  targetShip,
+  BY_BASE,
+  setPickedShip,
+  targetPart,
+  pickedShip,
+  shipLines,
+  setLoading,
+} from "./ctx";
+import { online } from "./online";
+import { crewMember } from "../crew/roster";
+import { ask } from "../ui/worlds";
+import { siteById, HOME } from "../terrain/sites";
+import { BODIES, bodyPos, surfaceVelocity, bodyVel } from "../sim/bodies";
+import { type Other } from "../world/others";
+import { onSimEvent } from "../sim/events";
+import { focusBody, fillLine } from "./targeting";
+import { type Snapshot } from "../sim/protocol";
+import { type MenuRow } from "../ui/partMenu";
+import { MATERIAL, bring, newStock } from "../world/stock";
+import { fmtKg } from "../vessel/resources";
+import { atBody, atWorld } from "../sim/axis";
+import { elements } from "../sim/kepler";
+import { isBehind } from "../render/bodyOrbits";
+import { fmtDist, fmtTime } from "../ui/hud";
+import { relW, toScreen } from "./nodePanel";
+import { type Patch } from "../sim/predict";
+import { safeText } from "../vessel/partFile";
+import { stretchAt } from "../world/course";
+import { deckAt } from "../render/pads";
+import { padOf } from "./launching";
+import { cargoMoved } from "./safe";
+import { attachedAt } from "../vessel/craft";
+import { aimAt, html } from "./ownShips";
+import { flyAgain, routeOf } from "./routes";
+import { openMap } from "./builderMap";
+import { look, noteFlight } from "./openWorld";
+import { toggleMap } from "./keyboard";
+import { marker } from "./frameHud";
+import { worldTime, ownSites } from "./worldNow";
+
+// ---- Other ships on screen ----
+
+/** Where an idle ship is: r, v in the root frame, r0, v0 about its body. orbit: it is in one. */
+export function shipWorld(id: string, t: number) {
+  const pad = siteAimed(id);
+  if (pad) {
+    const B = BODIES[pad.body];
+    const r0 = atWorld(B, t, scale(pad.up, B.radius + pad.deck));
+    const v0 = surfaceVelocity(B, r0);
+    return {
+      body: pad.body,
+      r0,
+      v0,
+      r: add(bodyPos(B, t), r0),
+      v: add(bodyVel(B, t), v0),
+      orbit: false,
+    };
+  }
+  const i = live.idle.get(id);
+  const o = others.idle.get(id);
+  const s = o && others.seen(o, t);
+  if (!i && s?.is !== "here") return null;
+  const p = i ? live.pose(i, t) : (s as Extract<typeof s, { is: "here" }>);
+  const B = BODIES[p.body];
+  return {
+    body: p.body,
+    r0: p.r,
+    v0: p.v,
+    r: add(bodyPos(B, t), p.r),
+    v: add(bodyVel(B, t), p.v),
+    orbit: i ? i.v.state.mode !== "landed" : !!others.path(o!, t),
+  };
+}
+
+/** A launch site or base aimed at goes by this id among the ships. */
+export function siteAimed(id: string | null) {
+  const p = id?.startsWith("site:") ? siteById(id.slice(5)) : null;
+  return p?.id === id!.slice(5) ? p : null;
+}
+
+/** Of one's own ships, or of somebody else's that can be seen (null: neither). */
+export function shipName(id: string): string | null {
+  if (id.startsWith("site:")) return siteAimed(id)?.name ?? null;
+  const o = others.idle.get(id);
+  return (
+    live.idle.get(id)?.v.name ?? (o && others.visible(o) ? o.news.name : null)
+  );
+}
+export function shipPath(id: string, t: number): Patch[] | null {
+  const o = others.idle.get(id);
+  return live.idle.get(id)?.track?.patches ?? (o ? others.path(o, t) : null);
+}
+
+/** The ships under each marker. */
+export const markedShips = new Map<string, string[]>();
+export function drawShips(t: number, camWorld: Vec3, s: Snapshot) {
+  markedShips.clear();
+  const mark = (ids: string[], cls: string, text: string, at: Vec3) => {
+    const id = `ship${ids[0]}`;
+    markedShips.set(id, ids);
+    marker(
+      id,
+      `ship ${cls}`,
+      `<i></i><span>${safeText(text).replace(/&/g, "&amp;")}</span>`,
+      relW(at),
+      true,
+    );
+  };
+  if (!mapMode) {
+    const v0 = add(bodyVel(BODIES[s.body], t), s.v);
+    for (const { i, dist, at, near } of fleet.inSight()) {
+      const tgt = i.v.id === targetShip;
+      if (near && dist < 60 && !tgt) continue; // right beside it: it speaks for itself
+      mark(
+        [i.v.id],
+        `${near ? "near" : "far"}${tgt ? " tgt" : ""}`,
+        `${i.v.name} · ${fmtDist(dist)}${tgt ? ` · ${len(sub(v0, shipWorld(i.v.id, t)!.v)).toFixed(1)} m/s` : ""}`,
+        at,
+      );
+    }
+    return;
+  }
+  const groups: {
+    x: number;
+    y: number;
+    ids: string[];
+    at: Vec3;
+    behind: boolean;
+  }[] = [];
+  for (const i of live.idle.values()) {
+    if (!i.craft) continue;
+    const w = shipWorld(i.v.id, t)!;
+    const p = toScreen(relW(w.r));
+    if (!p) continue;
+    const behind = isBehind(w.body, w.r, t, camWorld); // never counted with one in front
+    const g = groups.find(
+      (g) => g.behind === behind && Math.hypot(g.x - p[0], g.y - p[1]) < 18,
+    );
+    if (g) g.ids.push(i.v.id);
+    else groups.push({ x: p[0], y: p[1], ids: [i.v.id], at: w.r, behind });
+  }
+  for (const g of groups) {
+    const tgt = targetShip !== null && g.ids.includes(targetShip);
+    const one = live.idle.get(g.ids[0])!.v;
+    mark(
+      g.ids,
+      `${tgt ? "tgt" : ""}${g.behind ? " behind" : ""}`,
+      g.ids.length > 1 ? `${g.ids.length} ships` : one.name,
+      g.at,
+    );
+  }
+}
+
+// ---- Everyone else's ships (src/world/others.ts) ----
+
+/** Marks of others' ships, and of their launch sites, on the map at most. */
+export const MOST_OTHERS = 80;
+interface Bunch {
+  ships: Other[];
+  behind: boolean;
+}
+
+/** Gathered a few hundred a frame, as there may be thousands: shown when all have been. */
+let bunches: Bunch[] = [];
+let gathering = { all: [] as Other[], i: 0, at: new Map<string, Bunch>() };
+export const markedOthers = new Map<string, Other[]>();
+function otherWorld(o: Other, t: number) {
+  const s = others.seen(o, t);
+  return s.is === "here"
+    ? { s, at: add(bodyPos(BODIES[s.body], t), s.r) }
+    : null;
+}
+export function drawOthers(t: number, camWorld: Vec3) {
+  markedOthers.clear();
+  const mark = (ships: Other[], cls: string, text: string, at: Vec3) => {
+    const id = `other${ships[0].key}`;
+    const a = others.agencyOf(ships[0]);
+    const one = ships.every((o) => o.news.a === ships[0].news.a);
+    markedOthers.set(id, ships);
+    marker(
+      id,
+      `ship other ${cls}`,
+      `<i style="--who:${(one && a?.color) || "#c9d2dc"}"></i><span>${html(text)}${one && a ? `<small>${html(a.name)}</small>` : ""}</span>`,
+      relW(at),
+      true,
+    );
+  };
+  if (!mapMode) {
+    for (const { i, dist, at, near } of othersFleet.inSight()) {
+      if (!near || dist >= 60) {
+        mark(
+          [i],
+          `${near ? "near" : "far"}${others.seen(i, t).is === "here" ? "" : " behind"}`,
+          `${i.news.name} · ${fmtDist(dist)}`,
+          at,
+        );
+      }
+    }
+    return;
+  }
+  for (let n = 0; n < 400 && gathering.i < gathering.all.length; n++) {
+    const o = gathering.all[gathering.i++];
+    const w = others.visible(o) ? otherWorld(o, t) : null;
+    const p = w && toScreen(relW(w.at));
+    if (
+      !p ||
+      p[0] < -20 ||
+      p[1] < -20 ||
+      p[0] > innerWidth + 20 ||
+      p[1] > innerHeight + 20
+    )
+      continue;
+    const behind = isBehind(w.s.body, w.at, t, camWorld);
+    const key = `${behind}${Math.round(p[0] / 24)},${Math.round(p[1] / 24)}`;
+    const b = gathering.at.get(key);
+    if (b) b.ships.push(o);
+    else gathering.at.set(key, { ships: [o], behind });
+  }
+  if (gathering.i >= gathering.all.length) {
+    bunches = [...gathering.at.values()]
+      .sort((a, b) => b.ships.length - a.ships.length)
+      .slice(0, MOST_OTHERS);
+    gathering = { all: [...others.idle.values()], i: 0, at: new Map() };
+  }
+  for (const b of bunches) {
+    const first = others.idle.get(b.ships[0].key);
+    const w = first && others.visible(first) && otherWorld(first, t);
+    if (w) {
+      mark(
+        [first, ...b.ships.slice(1)],
+        `${b.behind ? "behind" : w.s.sure ? "" : "guess"}`,
+        b.ships.length > 1 ? `${b.ships.length} ships` : first.news.name,
+        w.at,
+      );
+    }
+  }
+}
+
+/** What is known of it at the player's time. */
+export function whereOther(o: Other, t: number): string {
+  const s = others.seen(o, t);
+  if (s.is === "ahead") return `${fmtTime(s.by)} ahead of you`;
+  if (s.is === "gone")
+    return online?.hides(o.news.a) ? "Gone" : `Gone: ${s.why}`;
+  if (s.is === "undecided") {
+    return s.last.on === "power"
+      ? `Last seen under thrust at ${BODIES[s.last.body].name}, ${fmtTime(t - s.since)} ago`
+      : s.last.on === "coast"
+        ? `Last seen coming down on ${BODIES[s.last.body].name}`
+        : "";
+  }
+  const B = BODIES[s.body];
+  const now = o.news.course.stretches[stretchAt(o.news.course, t)];
+  if (now.on === "ground") return `On the ground on ${B.name}`;
+  if (s.underPower) return `Under thrust at ${B.name}`;
+  const el = elements(s.r, s.v, B.mu);
+  return el.e >= 1
+    ? `Passing ${B.name}`
+    : `Orbiting ${B.name}, ${fmtDist(el.periapsis - B.radius)} × ${fmtDist(el.apoapsis - B.radius)}`;
+}
+export function othersMenu(ships: Other[], x: number, y: number) {
+  if (ships.length > 1) {
+    return partMenu.show(x, y, () => ({
+      title: `${ships.length} ships`,
+      sub: "",
+      rows: ships.slice(0, 30).map((o) => ({
+        kind: "button" as const,
+        label: o.news.name,
+        act: () => othersMenu([o], x, y),
+      })),
+    }));
+  }
+  const key = ships[0]?.key;
+  if (!key) return;
+  setPickedShip(key);
+  partMenu.show(x, y, () => {
+    const o = others.idle.get(key) ?? ships[0];
+    const t = worldTime();
+    const a = others.agencyOf(o);
+    const s = others.seen(o, t);
+    return {
+      title: o.news.name,
+      sub: a?.name ?? "",
+      rows: [
+        { kind: "info", text: whereOther(o, t) },
+        ...(browsing || s.is !== "here"
+          ? []
+          : [targetButton(key), ...(online?.dock.rows(key) ?? [])]),
+        ...(online?.shipRows(o, t) ?? []),
+      ],
+    };
+  });
+}
+export async function showOther(o: Other, body: number) {
+  if (appMode !== "flight") await openMap();
+  else if (!mapMode) toggleMap();
+  if (!mapMode) return;
+  setPickedShip(o.key);
+  focusBody(body);
+}
+export function agencyName(id: string) {
+  return online?.nameOf(id) ?? "Another agency";
+}
+export const targetButton = (id: string): MenuRow => {
+  const on = targetShip === id && targetPart === null;
+  return {
+    kind: "button",
+    label: on ? "Clear target" : "Set target",
+    act: () => {
+      partMenu.hide();
+      aimAt(on ? null : id);
+    },
+  };
+};
+
+/** The launch site one is at: on the ground by its pad, or in the builder there. */
+export function atBase() {
+  if (browsing || appMode === "editor")
+    return ownSites().find((o) => o.id === live.world.site);
+  const s = snap;
+  return s?.mode !== "landed"
+    ? undefined
+    : ownSites().find(
+        (o) =>
+          o.body === s.body &&
+          len(
+            sub(
+              deckAt(siteById(o.id), s.t),
+              add(bodyPos(BODIES[s.body], s.t), s.r),
+            ),
+          ) < BY_BASE,
+      );
+}
+
+/** Something moves it off its orbit: engines, thrusters or air. Beside another ship it can be simulated though it only coasts. */
+export const pushed = (s: Snapshot) =>
+  s.mode === "flight" &&
+  (s.thrust > 0 ||
+    !!s.rcs?.fire.slice(3).some(Boolean) ||
+    len(s.r) - BODIES[s.body].radius < BODIES[s.body].railsFloor);
+
+/** Map: the orbits of the ship picked and of the target. */
+const orbitOf: (string | null)[] = [null, null];
+export function shipOrbits(t: number) {
+  [pickedShip, targetShip === pickedShip ? null : targetShip].forEach(
+    (id, k) => {
+      const o = id === null ? undefined : others.idle.get(id);
+      const l = shipLines[k];
+      const p =
+        !mapMode || id === null || (o && !others.visible(o))
+          ? undefined
+          : shipPath(id, t)?.reduce((b, x) => (t >= x.t0 ? x : b));
+      if (!p) {
+        l.visible = false;
+        orbitOf[k] = null;
+        return;
+      }
+      const key = `${id}:${p.t0}:${snap?.body}:${Math.floor(performance.now() / 8000)}`;
+      if (orbitOf[k] !== key) {
+        orbitOf[k] = key;
+        fillLine(l, p, id === targetShip ? 0x7fe0ff : 0x9fe8c0);
+      }
+      l.visible = true;
+    },
+  );
+}
+export function whereIs(v: Vessel): string {
+  const i = live.idle.get(v.id);
+  const t = worldTime();
+  const B = BODIES[i ? live.pose(i, t).body : v.state.body];
+  if (v.auto && i?.plan) {
+    const r = routeOf(v.auto);
+    const what = i.plan.phases[i.at ?? 0].what;
+    return `${what === "launch" ? "Taking off for" : what === "landing" ? "Landing at" : "On its way to"} ${r ? siteById(r.to).name : B.name}${v.auto.short ? "" : `, down in ${fmtTime(i.plan.arrive - t)}`}`;
+  }
+  if (v.state.mode === "landed") {
+    const s = padOf(v);
+    return s ? `On the pad at ${s.name}` : `Landed on ${B.name}`;
+  }
+  if (v.state.mode === "flight" && (!i || i.held))
+    return `Flying over ${B.name}`;
+  const p = i?.track?.patches.reduce((b, x) => (t >= x.t0 ? x : b));
+  const el = p?.el ?? elements(v.state.r, v.state.v, B.mu);
+  if (i?.track?.stop) {
+    return t >= i.track.stop
+      ? `Coming down on ${B.name}`
+      : `Reaches ${BODIES[i.track.patches[i.track.patches.length - 1].body].name} in ${fmtTime(i.track.stop - t)}`;
+  }
+  const tied = online?.dock.partners(v);
+  if (tied?.length) return `Docked with ${tied.join(" and ")}, over ${B.name}`;
+  return el.e >= 1
+    ? `Passing ${B.name}`
+    : `Orbiting ${B.name}, ${fmtDist(el.periapsis - B.radius)} × ${fmtDist(el.apoapsis - B.radius)}`;
+}
+
+// ---- Material, and the bases built of it (world/stock.ts) ----
+
+/** Bases away from home are built of what was brought there: in worlds of one's own, for now. */
+export const takesMaterial = (s: { body: number }) =>
+  s.body !== HOME.body && flyAgain();
+
+/** One's own base that takes material, by unit direction d on this world. */
+export function baseBy(body: number, d: Vec3) {
+  return ownSites()
+    .filter((s) => s.body === body && takesMaterial(s))
+    .map((s) => ({ s, m: len(sub(norm(s.dir), d)) * BODIES[body].radius }))
+    .filter((x) => x.m < BY_BASE)
+    .sort((a, b) => a.m - b.m)[0]?.s;
+}
+export const baseUnder = (v: Vessel) =>
+  !v.auto && v.state.mode === "landed" && v.state.pf
+    ? baseBy(v.state.body, norm(v.state.pf))
+    : undefined;
+
+/** Is there an engineer, in a ship that stands there or outside one? */
+export const engineerAt = (s: { id: string }) =>
+  live.all.some((v) => {
+    const now =
+      v === live.active && appMode === "flight" && !browsing ? snap : null;
+    const c = now?.crew ?? v.state.crew;
+    if (
+      ![...(c?.aboard ?? []), ...(c?.out ?? [])].some(
+        (x) => crewMember(x.id)?.role === "engineer",
+      )
+    )
+      return false;
+    return (
+      (now
+        ? now.mode === "landed"
+          ? baseBy(now.body, norm(atBody(BODIES[now.body], now.t, now.r)))
+          : undefined
+        : baseUnder(v)
+      )?.id === s.id
+    );
+  });
+export const bringTo = (id: string, kg: number) => {
+  bring(((live.world.stock ??= {})[id] ??= newStock()), worldTime(), kg);
+  live.keep();
+};
+
+/** A ship nobody flies hands over what it brought. */
+export function unloadIdle(v: Vessel, base: { id: string }) {
+  const kg = v.state.stores?.[MATERIAL] ?? 0;
+  if (!(kg > 0) || !live.idle.has(v.id)) return;
+  live.settled(v.id, v.state, {
+    ...v.state,
+    stores: { ...v.state.stores, [MATERIAL]: 0 },
+  });
+  bringTo(base.id, kg);
+}
+
+/** What a ship at a base away from home comes to, taken apart: half its empty weight, and the material aboard. undefined: it can't be. */
+export function scrapOf(
+  v: Vessel,
+): { base: WorldSite; kg: number } | undefined {
+  const base = baseUnder(v);
+  const c = live.idle.get(v.id)?.craft;
+  if (!base || !c || v.state.crew?.aboard.length || v.state.crew?.out.length)
+    return undefined;
+  return {
+    base,
+    kg: Math.round(
+      c.segments.reduce(
+        (m, s, i) => m + (attachedAt(c, i, v.state.stageIdx) ? s.dry : 0),
+        0,
+      ) /
+        2 +
+        (v.state.stores?.[MATERIAL] ?? 0),
+    ),
+  };
+}
+export async function scrap(v: Vessel) {
+  const x = scrapOf(v);
+  if (!x) return;
+  if (!engineerAt(x.base)) {
+    return void (await ask(
+      `Nobody can take ${v.name} apart`,
+      `It takes an engineer at ${x.base.name}.`,
+      ["OK"],
+    ));
+  }
+  if (
+    (await ask(
+      `Take ${v.name} apart?`,
+      `${x.base.name} gets ${fmtKg(x.kg)} of material.`,
+      ["Take apart", "Cancel"],
+    )) !== 0 ||
+    scrapOf(v)?.kg !== x.kg
+  ) {
+    return;
+  }
+  live.drop(v.id, { t: worldTime(), why: "Taken apart" });
+  bringTo(x.base.id, x.kg);
+  if (pickedShip === v.id) setPickedShip(null);
+  await look();
+  void live.save();
+  if (appMode === "editor") editor.show();
+}
+
+/** What of it runs once, as the page loads: main.ts calls it at its place in the order there. */
+export function startOthersView() {
+  onSimEvent((e) => {
+    cargoMoved(e);
+    if (e.type === "unloaded" && e.resource === MATERIAL) {
+      bringTo(e.to, e.kg);
+      void noteFlight();
+    } else if (e.type === "loaded" && e.resource === MATERIAL) {
+      setLoading(-1);
+      if (e.kg > 0) {
+        bringTo(e.from, -e.kg);
+        void noteFlight();
+      }
+    }
+  }); // (ship and base are saved together, or a reload would find it in both)
+}

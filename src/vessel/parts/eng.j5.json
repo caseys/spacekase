@@ -1,0 +1,65 @@
+{
+  "id": "eng.j5",
+  "name": "Five-engine hydrolox vacuum cluster 6 m",
+  "short": "Hydrolox vac ×5",
+  "era": 5,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Upper-stage cluster for heavy lifters. 5.2 MN vac, Isp 421 s.",
+  "mass": 9500,
+  "prop": 0,
+  "h": 3.4,
+  "rTop": 3.0,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 3.0,
+  "engine": {
+    "thrustVac": 5165000,
+    "ispVac": 421,
+    "ispSL": 200,
+    "throttleable": true,
+    "throttleMin": 1,
+    "starts": 2,
+    "spool": 0.8,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.9,
+        "len": 2.2
+      },
+      {
+        "x": 2,
+        "z": 0,
+        "r": 0.9,
+        "len": 2.2
+      },
+      {
+        "x": 0,
+        "z": 2,
+        "r": 0.9,
+        "len": 2.2
+      },
+      {
+        "x": -2,
+        "z": 0,
+        "r": 0.9,
+        "len": 2.2
+      },
+      {
+        "x": 0,
+        "z": -2,
+        "r": 0.9,
+        "len": 2.2
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "J-2: 1.033 MN vac, Isp 421 s, about 1,800 kg each (NASA public figures), five on a plate.",
+    "Fixed thrust; 2 starts, as the J-2 of the Saturn V's third stage."
+  ]
+}

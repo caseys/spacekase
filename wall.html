@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <title>%NAME%</title>
+    <!-- Opened by the game in a sandboxed iframe, with a rule by header (public/_headers) that lets it fetch nothing. The script
+         is src/wall/frame.ts, put in here at build time (vite.config.ts), because the rule allows only scripts in the page. The whole tag is replaced, so the game page's rule can name it by its hash. -->
+    <script>
+      %WALL%
+    </script>
+  </head>
+  <body></body>
+</html>

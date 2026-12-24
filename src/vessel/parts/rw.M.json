@@ -1,0 +1,31 @@
+{
+  "id": "rw.M",
+  "kind": "part",
+  "category": "Command",
+  "look": "steel",
+  "shape": "flywheel",
+  "prop": 0,
+  "name": "Reaction wheel 2.4 m",
+  "short": "Wheel",
+  "era": 4,
+  "desc": "Heavy wheels inside spin up one way, and the ship turns the other. Holds a ship steady with no fuel, as long as there is power.",
+  "mass": 210,
+  "h": 0.6,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "srfR": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "wheel": {
+    "torque": 70000,
+    "power": 650
+  },
+  "power": {
+    "use": 12
+  },
+  "sources": [
+    "Made-up part. The figures are game values, set between our capsules' wheels and the station gyroscope."
+  ]
+}

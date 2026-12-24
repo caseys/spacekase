@@ -1,0 +1,19 @@
+{
+  "id": "dec.S",
+  "name": "Stack decoupler 1.8 m",
+  "short": "Decoupler",
+  "kind": "decoupler",
+  "look": "dark",
+  "desc": "Separates everything below it. Stays with the lower part.",
+  "mass": 160,
+  "prop": 0,
+  "h": 0.3,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "sources": ["Generic pyrotechnic separation ring."]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "intake.nose.S",
+  "name": "Nose intake 1.8 m",
+  "short": "Intake",
+  "kind": "part",
+  "category": "Aircraft engines",
+  "look": "white",
+  "desc": "A round mouth for the nose of a 1.8 m jet. Big engines, and very high speeds, may want more than one.",
+  "mass": 140,
+  "prop": 0,
+  "h": 1.35,
+  "rTop": 0.68,
+  "rBot": 0.9,
+  "top": false,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "shape": "inlet",
+  "intake": { "area": 0.7 },
+  "sources": ["Nose intakes of early jet fighters."]
+}

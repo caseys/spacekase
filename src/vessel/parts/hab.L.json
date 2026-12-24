@@ -1,0 +1,50 @@
+{
+  "id": "hab.L",
+  "prop": 0,
+  "name": "Crew cabin 3.7 m",
+  "short": "Cabin",
+  "era": 5,
+  "desc": "Seven seats, for a 3.7 m stack. Under a three-seat capsule that makes ten. Nobody can steer from in here. With a heat shield under it, it comes home.",
+  "mass": 6200,
+  "locker": { "slots": 24, "volume": 1500 },
+  "h": 3.6,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "srfR": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "look": "white",
+  "sources": [
+    "Seven seats at 3.7 m, as Crew Dragon was designed for (public figures); mass is a game estimate."
+  ],
+  "kind": "part",
+  "category": "Station",
+  "shape": "habitat",
+  "crew": {
+    "seats": 7,
+    "hatch": [0, 1.15, -2.0]
+  },
+  "ladder": {
+    "base": [0, 0.3, -1.91],
+    "up": [0, 1, 0],
+    "out": [0, 0, -1],
+    "len": 1.6
+  },
+  "power": {
+    "use": 800
+  },
+  "hatches": {
+    "top": 0.72,
+    "bottom": 0.72
+  },
+  "tough": true,
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 150
+    }
+  }
+}

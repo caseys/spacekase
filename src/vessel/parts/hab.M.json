@@ -1,0 +1,50 @@
+{
+  "id": "hab.M",
+  "prop": 0,
+  "name": "Crew cabin 2.4 m",
+  "short": "Cabin",
+  "era": 4,
+  "desc": "Four seats, for a 2.4 m stack. Nobody can steer from in here: put a capsule or a probe core on it. With a heat shield under it, it comes home.",
+  "mass": 3400,
+  "locker": { "slots": 16, "volume": 800 },
+  "h": 3.2,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "srfR": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "look": "white",
+  "sources": [
+    "Game estimate, between the one-seat capsule and the habitat module for mass per seat."
+  ],
+  "kind": "part",
+  "category": "Station",
+  "shape": "habitat",
+  "crew": {
+    "seats": 4,
+    "hatch": [0, 1.15, -1.35]
+  },
+  "ladder": {
+    "base": [0, 0.3, -1.26],
+    "up": [0, 1, 0],
+    "out": [0, 0, -1],
+    "len": 1.6
+  },
+  "power": {
+    "use": 500
+  },
+  "hatches": {
+    "top": 0.72,
+    "bottom": 0.72
+  },
+  "tough": true,
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 100
+    }
+  }
+}

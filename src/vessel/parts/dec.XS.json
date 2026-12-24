@@ -1,0 +1,19 @@
+{
+  "id": "dec.XS",
+  "name": "Stack decoupler 0.6 m",
+  "short": "Decoupler",
+  "kind": "decoupler",
+  "look": "dark",
+  "desc": "Splits the stack at a 0.6 m joint when its stage fires.",
+  "mass": 30,
+  "prop": 0,
+  "h": 0.2,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.3,
+  "sources": ["Generic pyrotechnic separation ring."]
+}

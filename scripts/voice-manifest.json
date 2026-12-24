@@ -1,0 +1,946 @@
+[
+  {
+    "id": "welcome",
+    "trigger": "Pad idle, 3 s after the flight loads (once per session)",
+    "text": "Howdy, flyer, Mission Control here. Today's job: get this bird to orbit. Start the countdown when you're ready, and we'll do the rest together.",
+    "variants": 1
+  },
+  {
+    "id": "cd3",
+    "trigger": "Deluge event + 0.0 s (no radio beep, timed)",
+    "text": "Three.",
+    "variants": 1
+  },
+  {
+    "id": "cd2",
+    "trigger": "+1.0 s",
+    "text": "Two.",
+    "variants": 1
+  },
+  {
+    "id": "cd1",
+    "trigger": "+2.0 s",
+    "text": "One.",
+    "variants": 1
+  },
+  {
+    "id": "ignition",
+    "trigger": "`ignition` stage 0 (T-0)",
+    "text": "Ignition!",
+    "variants": 2
+  },
+  {
+    "id": "clamps",
+    "trigger": "`clampRelease` (liftoff follows the same instant)",
+    "text": "Hold-down release, and liftoff!",
+    "variants": 1
+  },
+  {
+    "id": "tower",
+    "trigger": "Altitude > 120 m (first flight only)",
+    "text": "Tower clear. You're flying now.",
+    "variants": 1
+  },
+  {
+    "id": "speed_fact",
+    "trigger": "Altitude > 3 km, ascending",
+    "text": "Here's a secret: getting up is easy. The hard part is going sideways, at several kilometres every second. That's what makes an orbit.",
+    "variants": 1
+  },
+  {
+    "id": "maxq_approach",
+    "trigger": "Dynamic pressure > 60% of max-Q and rising",
+    "text": "Approaching max Q. That's the most air pressure the rocket will feel. She's rattling, so ease the throttle back a touch.",
+    "variants": 1
+  },
+  {
+    "id": "maxq",
+    "trigger": "Dynamic pressure passed its peak",
+    "text": "Max Q! That's the peak. Pressure's falling from here.",
+    "variants": 1
+  },
+  {
+    "id": "alt_20",
+    "trigger": "Altitude > 20 km, ascending",
+    "text": "Look how high you're getting! Nearly all the air is already below you. Drag is fading fast.",
+    "variants": 1
+  },
+  {
+    "id": "alt_40",
+    "trigger": "Altitude > 40 km, ascending",
+    "text": "Way up there now. There's hardly any air left at all. Your engine bells are breathing easy now.",
+    "variants": 1
+  },
+  {
+    "id": "alt_70",
+    "trigger": "Altitude > 70 km, ascending",
+    "text": "That's the top of the atmosphere. Above here there's no drag, no weather, and no heat on the way up.",
+    "variants": 1
+  },
+  {
+    "id": "stage_sep",
+    "trigger": "`stage` event with detaches",
+    "text": "Stage separation confirmed! Dropping dead weight means the rocket gets lighter and quicker. Nicely done.",
+    "variants": 2
+  },
+  {
+    "id": "stage_light",
+    "trigger": "`stage` event, no detach",
+    "text": "Upper stage ignition, let's go.",
+    "variants": 1
+  },
+  {
+    "id": "fairing",
+    "trigger": "`stage` event with a fairing label",
+    "text": "Fairing separation confirmed. We're not hiding the payload from the sky anymore.",
+    "variants": 1
+  },
+  {
+    "id": "burnout",
+    "trigger": "`burnout` while not on the ground",
+    "text": "Propellant depleted. Stage, and light the next engine.",
+    "variants": 1
+  },
+  {
+    "id": "ap_ok",
+    "trigger": "Under thrust on the way up, apoapsis well above the air and sideways speed two thirds of orbit speed",
+    "text": "Apoapsis is above the atmosphere! Cut the engine. We'll coast up to the top of the arc.",
+    "variants": 1
+  },
+  {
+    "id": "not_yet",
+    "trigger": "Under thrust, apoapsis well above the air but sideways speed short of two thirds of orbit speed",
+    "text": "Don't cut yet! We're high enough, but nowhere near fast enough sideways. Bring the nose down east, nearly to the horizon, and keep burning till I call it.",
+    "variants": 1
+  },
+  {
+    "id": "burn_soon",
+    "trigger": "Coasting, periapsis in the air: 14 s before `burn_now` is due",
+    "text": "Apoapsis is coming right up. Set SAS to prograde, and get ready to burn.",
+    "variants": 1
+  },
+  {
+    "id": "burn_now",
+    "trigger": "Time to apoapsis under half the burn there takes (plus 4 s, at least 8 s)",
+    "text": "Circularization burn, now! Full throttle. We're raising the periapsis, the other side of the orbit.",
+    "variants": 1
+  },
+  {
+    "id": "pe_ok",
+    "trigger": "Periapsis > 70 km (and stable)",
+    "text": "Periapsis is above the atmosphere. Cut the engine! Orbital insertion confirmed. Nice flying!",
+    "variants": 1
+  },
+  {
+    "id": "orbit_fact",
+    "trigger": "8 s after `pe_ok`",
+    "text": "You're not floating because gravity's gone. You're falling around the planet, and just missing it, forever. That's all an orbit is.",
+    "variants": 1
+  },
+  {
+    "id": "overheat_hint",
+    "trigger": "`overheat`",
+    "text": "Hot, hot, hot! Slow down, or point the heat shield into the wind.",
+    "variants": 1
+  },
+  {
+    "id": "fuel_low",
+    "trigger": "Total propellant < 12% and engine burning",
+    "text": "Propellant's getting low, partner. Think about where you want to cut the engine.",
+    "variants": 1
+  },
+  {
+    "id": "stuck_low",
+    "trigger": "Periapsis < 0 and ascending above 60 km, engine off",
+    "text": "Careful, that orbit still dips into the ground. Burn prograde at the top of the arc to lift the other side.",
+    "variants": 1
+  },
+  {
+    "id": "touchdown_ok",
+    "trigger": "`touchdown` soft, speed < 4 m/s",
+    "text": "Touchdown! Smooth as butter. Welcome home.",
+    "variants": 1
+  },
+  {
+    "id": "crash",
+    "trigger": "`destroyed`",
+    "text": "We lost the vehicle. That's rocketry for you. Go again, and we'll get her next time.",
+    "variants": 1
+  },
+  {
+    "id": "pitch_too_much",
+    "trigger": "Altitude < 4 km and nose more than 25 degrees off vertical, once",
+    "text": "Easy, partner, that's too much tip too soon. Let the rocket do the turning. Ease back toward prograde.",
+    "variants": 1
+  },
+  {
+    "id": "pitch_follow",
+    "trigger": "Altitude > 8 km, pitched over and SAS not on prograde, once",
+    "text": "Now set SAS to prograde and let her follow her own path. The arc bends over all by itself.",
+    "variants": 1
+  },
+  {
+    "id": "pitch_45",
+    "trigger": "Nose crosses 45 degrees from vertical, once",
+    "text": "Halfway over and looking good. Keep following prograde.",
+    "variants": 1
+  },
+  {
+    "id": "pitch_horizon",
+    "trigger": "Altitude > 60 km and nose within 15 degrees of the horizon, once",
+    "text": "Nose on the horizon. Now you're building sideways speed, and sideways is what makes an orbit.",
+    "variants": 1
+  },
+  {
+    "id": "pitch_fast",
+    "trigger": "Nose turning faster than 5 degrees/s below 15 km with dynamic pressure > 3 kPa, once",
+    "text": "Whoa, slow that turn! Small taps, partner. She's moving fast through thick air.",
+    "variants": 1
+  },
+  {
+    "id": "fuel_critical",
+    "trigger": "Propellant < 4% and engine burning; repeats after 30 s",
+    "text": "Fuel's almost gone! Decide now: cut the engine, or stage if you've got another one.",
+    "variants": 1,
+    "draft": true
+  },
+  {
+    "id": "no_climb",
+    "trigger": "Engine lit, in the air below the atmosphere top, climbing less than 2 m/s (or sinking) for 4 s; repeats after 30 s",
+    "text": "We're not gaining altitude! Check that the engine's lit, and open the throttle with Z.",
+    "variants": 1,
+    "draft": true
+  },
+  {
+    "id": "throttle_low",
+    "trigger": "Throttle under 50% for 5 s while still climbing through the atmosphere (apoapsis not yet above it); repeats after 30 s",
+    "text": "Throttle's way down low, partner. Push it up with Z. We need that thrust to climb.",
+    "variants": 1,
+    "draft": true
+  },
+  {
+    "id": "engine_off_low",
+    "trigger": "Engine off, below 50 km, apoapsis still inside the atmosphere, falling; repeats after 30 s",
+    "text": "Engine's off and we're still in the thick of it. Stage or light her up, or we'll come back down.",
+    "variants": 1,
+    "draft": true
+  },
+  {
+    "id": "no_climb_t",
+    "text": "We're not gaining altitude! Check that the engine's lit, and drag the throttle arc up.",
+    "draft": true
+  },
+  {
+    "id": "throttle_low_t",
+    "text": "Throttle's way down low, partner. Drag the orange arc up. We need that thrust to climb.",
+    "draft": true
+  },
+  {
+    "id": "climb",
+    "trigger": "`liftoff` (queued behind the clamps line)",
+    "text": "She's on her way. Keep the throttle at full, partner."
+  },
+  {
+    "id": "coast",
+    "text": "Coasting. Open the map. In the maneuver panel, pick Circularize at apoapsis, and that plans our burn for us."
+  },
+  {
+    "id": "node_set",
+    "text": "There's our burn, marked on the map. Now hit Auto burn, and the flight computer will fly it for us."
+  },
+  {
+    "id": "auto_on",
+    "text": "The computer has the stick now. It'll point us along the burn, light the engine on time, and shut it down when the orbit's round. Sit back and watch."
+  },
+  {
+    "id": "auto_lit",
+    "text": "There's the burn. We're adding sideways speed up here, and that lifts the low side of our orbit clear of the air."
+  },
+  {
+    "id": "pe_ok_auto",
+    "text": "Periapsis is above the atmosphere. Orbital insertion confirmed. Nice flying!"
+  },
+  {
+    "id": "reentry",
+    "text": "Entry interface. Set SAS to retrograde, heat shield first. And leave that parachute packed. Open it now and you'll lose it."
+  },
+  {
+    "id": "chute_wait",
+    "text": "Not yet on the chute. Let the thick air slow us down first. I'll call it."
+  },
+  {
+    "id": "chute_now",
+    "text": "Now! Open that parachute."
+  },
+  {
+    "id": "chute_open",
+    "text": "Good canopy! She opens small first, then blooms all the way. Sit tight and enjoy the ride down."
+  },
+  {
+    "id": "splashdown",
+    "text": "Splashdown! Welcome home, flyer."
+  },
+  {
+    "id": "crash_burnup",
+    "text": "Well, she's extra crispy. Next time, come in heat shield first, and don't dive so steep."
+  },
+  {
+    "id": "crash_aero",
+    "text": "Well, now we've got two half rockets. Next time, turn gently while the air's thick."
+  },
+  {
+    "id": "crash_debris",
+    "text": "Hit by our own trash. Next time, let a dropped stage drift clear before you turn."
+  },
+  {
+    "id": "crash_nochute",
+    "text": "Say, next time you might bring a parachute. They're real handy. Or save some fuel to slow down."
+  },
+  {
+    "id": "crash_vacuum",
+    "text": "No air out here, so only the engine was going to stop us. Next time, start braking sooner, and save some fuel for it."
+  },
+  {
+    "id": "crash_chutelost",
+    "text": "Turns out the parachute works better attached. Next time, open it low and slow."
+  },
+  {
+    "id": "crash_packed",
+    "text": "That parachute's in perfect shape, still in the bag. Next time, open it on the way down."
+  },
+  {
+    "id": "crash_impact",
+    "text": "Well, we found the ground. Next time, slow down a little before you get there."
+  },
+  {
+    "id": "crash_tipped",
+    "text": "Timber! Next time, set her down upright and gentle, with the landing legs out."
+  },
+  {
+    "id": "chute_torn",
+    "text": "There goes the parachute! We opened it too fast, and the air ripped it right off. Wait until we're low and slow."
+  },
+  {
+    "id": "chute_burned",
+    "text": "The parachute burned up! Heat or engine flame got to it. Keep it packed until the fire's behind us."
+  },
+  {
+    "id": "fuel_out",
+    "text": "That's the last of the fuel. From here, gravity and air do the flying. Save the parachute for low and slow."
+  },
+  {
+    "id": "fuel_out_nochute",
+    "text": "That's the last of the fuel, and there's no parachute aboard. Without one, this is going to be a hard landing."
+  },
+  {
+    "id": "fuel_out_vacuum",
+    "text": "That's the last of the fuel, and there's no air out here to slow us down. Hold on to something."
+  },
+  {
+    "id": "vac_can",
+    "text": "Good news, partner: you can land from here. Set SAS to retrograde, and leave it there. That takes out your sideways speed along with the fall. Hold your burn till I call it."
+  },
+  {
+    "id": "vac_tight",
+    "text": "You can get this one down, but it'll be close. Set SAS to retrograde, don't waste a drop, and hold your burn till I call it."
+  },
+  {
+    "id": "vac_brake_soon",
+    "text": "Your burn's coming up quick. Stay retrograde, and get the landing gear down."
+  },
+  {
+    "id": "vac_brake",
+    "text": "Now! Full throttle. Kill that speed."
+  },
+  {
+    "id": "vac_straight",
+    "text": "Sideways speed's about gone. Now ride her straight down. Ease off the throttle so you touch down soft, just a few metres a second."
+  },
+  {
+    "id": "vac_no_fuel",
+    "text": "I hate to tell you this, partner. There isn't enough fuel aboard to stop before the ground. If there's still time, burn prograde and get back up."
+  },
+  {
+    "id": "vac_no_thrust",
+    "text": "I've run the numbers, and that engine can't stop a ship this heavy before the ground. Burn prograde while you can, and get clear."
+  },
+  {
+    "id": "vac_no_late",
+    "text": "I'm sorry, partner. It's too late to stop her from here. Burn with everything you've got. It'll soften the blow."
+  },
+  {
+    "id": "vac_no",
+    "text": "Bad news. The way she's set up, this one isn't going to be a landing. Burn prograde if you can, and we'll think it over from orbit."
+  },
+  {
+    "id": "land_cleared",
+    "text": "Mission Control here. You've got the fuel to get down and back up again. You're cleared to land anywhere you like."
+  },
+  {
+    "id": "land_cleared_base",
+    "text": "Mission Control here. You've got the fuel to get down and back up again. You're cleared to land at the base, or anywhere else you like."
+  },
+  {
+    "id": "land_base_only",
+    "text": "Listen up. You've the fuel to get down here, but not to get back up. Put her down at the base. That's your only option."
+  },
+  {
+    "id": "land_no_return",
+    "text": "I wouldn't land here. You could get down, but not back up, and there's no base down there. Stay in orbit."
+  },
+  {
+    "id": "land_no_fuel",
+    "text": "Don't try to land here. There isn't the fuel to get down safely. Stay in orbit."
+  },
+  {
+    "id": "land_no_power",
+    "text": "Don't try to land. The batteries are too low to fly her down. Get some sun on those panels first."
+  },
+  {
+    "id": "land_no_control",
+    "text": "Don't try to land. We haven't got proper control of her right now. Sort that out first."
+  },
+  {
+    "id": "land_no_engine",
+    "text": "I'd not land this one. That engine's too weak to hold her up down there."
+  },
+  {
+    "id": "land_no_legs",
+    "text": "I'd not land this one. She's got nothing to stand on."
+  },
+  {
+    "id": "vac_oneway",
+    "text": "You can get down from here, but you won't get back up, and there's no base. If you'd like to go home, burn prograde while you can."
+  },
+  {
+    "id": "pod_away",
+    "text": "Pod's sealed and away. That's you in there now, partner. Snug as a bug."
+  },
+  {
+    "id": "pod_air_5d",
+    "text": "Heads up. The pod's only got a few days of air left. Time to get somebody out there."
+  },
+  {
+    "id": "pod_air_1d",
+    "text": "That pod's air is running mighty low. If there's a rescue coming, it had better come now."
+  },
+  {
+    "id": "pod_air_1h",
+    "text": "The pod's almost out of air. Whatever you're going to do, do it now."
+  },
+  {
+    "id": "pod_lost",
+    "text": "The pod's out of air. We've lost them."
+  },
+  {
+    "id": "pod_falling",
+    "text": "No parachute, and that pod doesn't need one. She'll bounce. Hang on tight."
+  },
+  {
+    "id": "pod_down",
+    "text": "Down, and bounced like a beach ball. Everybody in one piece? That pod earned its keep."
+  },
+  {
+    "id": "crash_pod",
+    "text": "Even that pod has its limits. Nothing survives hitting that hard."
+  },
+  {
+    "id": "no_chute",
+    "text": "We're coming down with no parachute. Use any fuel you've got to slow her before the ground."
+  },
+  {
+    "id": "maxq_approach_eased",
+    "text": "Approaching max Q, and you've already eased off the throttle. Nicely flown."
+  },
+  {
+    "id": "maxq_eased",
+    "text": "Max Q! That's the peak. Pressure's falling, so bring the throttle back up to full."
+  },
+  {
+    "id": "climb_full",
+    "text": "She's on her way, and you've got her at full throttle. Just the way we like it."
+  },
+  {
+    "id": "ap_ok_cut",
+    "text": "Apoapsis is above the atmosphere, and your engine's off. Now we coast up to the top of the arc."
+  },
+  {
+    "id": "burn_soon_held",
+    "text": "Apoapsis is coming right up. Prograde's holding nicely. Get ready to burn."
+  },
+  {
+    "id": "reentry_held",
+    "text": "Entry interface, heat shield first, just right. Leave that parachute packed. Open it now and you'll lose it."
+  },
+  {
+    "id": "coast_map",
+    "text": "Coasting. Here's our orbit. In the maneuver panel, hit Circularize at apoapsis, and that plans our burn for us."
+  },
+  {
+    "id": "coast_map_t",
+    "text": "Coasting. Here's our orbit. In the maneuver panel, tap Circularize at apoapsis, and that plans our burn for us."
+  },
+  {
+    "id": "chute_stage",
+    "text": "Parachute's staged. Finally, a part of this rocket that wants to slow down!"
+  },
+  {
+    "id": "meco",
+    "text": "Meeko! Main engine cut off."
+  },
+  {
+    "id": "seco",
+    "text": "Seeko! Second engine cut off."
+  },
+  {
+    "id": "alt_40_coast",
+    "text": "Way up and coasting. There's hardly a whisper of air left above us."
+  },
+  {
+    "id": "burn_coming",
+    "text": "Burn's coming up. Close the map and get back to the flight view."
+  },
+  {
+    "id": "h_10000",
+    "text": "Ten thousand metres."
+  },
+  {
+    "id": "h_5000",
+    "text": "Five thousand metres."
+  },
+  {
+    "id": "h_1000",
+    "text": "One thousand metres."
+  },
+  {
+    "id": "h_500",
+    "text": "Five hundred metres."
+  },
+  {
+    "id": "h_100",
+    "text": "One hundred metres."
+  },
+  {
+    "id": "h_20",
+    "text": "Twenty."
+  },
+  {
+    "id": "h_10",
+    "text": "Ten."
+  },
+  {
+    "id": "h_5",
+    "text": "Five."
+  },
+  {
+    "id": "h_3",
+    "text": "Three metres."
+  },
+  {
+    "id": "h_1",
+    "text": "One metre."
+  },
+  {
+    "id": "land_fast",
+    "text": "Slow it down!",
+    "variants": 2
+  },
+  {
+    "id": "land_waste",
+    "text": "You're wasting fuel. Let her drop."
+  },
+  {
+    "id": "land_drift",
+    "text": "You're drifting sideways!"
+  },
+  {
+    "id": "land_gear",
+    "text": "Gear! Get the landing gear down."
+  },
+  {
+    "id": "touchdown_away",
+    "text": "Touchdown! Smooth as butter."
+  },
+  {
+    "id": "touchdown_hard",
+    "text": "We're down! That was a hard one, but you're in one piece."
+  },
+  {
+    "id": "welcome_moon",
+    "trigger": "Pad idle, in place of welcome: by rocket and target",
+    "text": "Howdy, flyer, Mission Control here. Selene it is! I'll talk you all the way there and back. Start the countdown when you're ready.",
+    "variants": 1
+  },
+  {
+    "id": "moon_can_land",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "You've got landing legs and the fuel to use them. We can set down on Selene and come home.",
+    "variants": 1
+  },
+  {
+    "id": "moon_can_orbit",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "This rocket can orbit Selene and come home. It can't land there, so we'll enjoy the view.",
+    "variants": 1
+  },
+  {
+    "id": "welcome_hop",
+    "trigger": "Pad idle, in place of welcome: by rocket and target",
+    "text": "Howdy, flyer, Mission Control here. Oh, I see you brought the little hopper. So it's a suborbital run: up, have a look around, and back down. Start the countdown when you're ready.",
+    "variants": 1
+  },
+  {
+    "id": "welcome_orbit",
+    "trigger": "Pad idle, in place of welcome: by rocket and target",
+    "text": "Howdy, flyer, Mission Control here. I see you've got yourself an orbit rocket, so I figure we're going round the planet today. Start the countdown when you're ready.",
+    "variants": 1
+  },
+  {
+    "id": "welcome_selene",
+    "trigger": "Pad idle, in place of welcome: by rocket and target",
+    "text": "Howdy, flyer, Mission Control here. Well, look at the size of that. You must be headed out around Selene. Set it as your target and I'll talk you there. Start the countdown when you're ready.",
+    "variants": 1
+  },
+  {
+    "id": "welcome_lander",
+    "trigger": "Pad idle, in place of welcome: by rocket and target",
+    "text": "Howdy, flyer, Mission Control here. Landing gear and all that fuel? You must be going to set down on Selene. Set it as your target and I'll talk you there. Start the countdown when you're ready.",
+    "variants": 1
+  },
+  {
+    "id": "welcome_far",
+    "trigger": "Pad idle, in place of welcome: by rocket and target",
+    "text": "Howdy, flyer, Mission Control here. Now that's a deep space rig. Going somewhere a long way off, I take it. Start the countdown when you're ready.",
+    "variants": 1
+  },
+  {
+    "id": "moon_small",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "This rocket hasn't the fuel to reach Selene and come back. Try a bigger ship, or build a bigger upper stage.",
+    "variants": 1
+  },
+  {
+    "id": "moon_spent",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "We burned a lot getting up here. There isn't enough left for Selene and back.",
+    "variants": 1
+  },
+  {
+    "id": "moon_plan",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "We're in orbit. Open the map and hit Intercept. It picks the moment to leave for Selene.",
+    "variants": 1
+  },
+  {
+    "id": "moon_leave",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Departure burn's set. Hit Warp to skip up to it, or Auto burn and the computer will fly it.",
+    "variants": 1
+  },
+  {
+    "id": "moon_more",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "You can lay out the whole trip now. Hit plus, add Circularize at periapsis, then Return home, and we'll check the fuel.",
+    "variants": 1
+  },
+  {
+    "id": "moon_over",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Careful. That plan takes more fuel than we've got.",
+    "variants": 1
+  },
+  {
+    "id": "moon_now",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Burn now! Throttle up.",
+    "variants": 1
+  },
+  {
+    "id": "moon_coast",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Nice burn. We're on our way to Selene. It's a long ride, so run up the time warp.",
+    "variants": 1
+  },
+  {
+    "id": "moon_miss",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "This path misses Selene. Open the map and hit Intercept again to fix it.",
+    "variants": 1
+  },
+  {
+    "id": "moon_wide",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "We'll pass Selene a long way out. Hit Intercept again for a small correction.",
+    "variants": 1
+  },
+  {
+    "id": "moon_low",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Careful, this path runs into Selene! Hit Intercept again to lift it.",
+    "variants": 1
+  },
+  {
+    "id": "moon_arrive",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Selene's got hold of us. Open the map and hit Circularize at periapsis, or we'll sail right past.",
+    "variants": 1
+  },
+  {
+    "id": "moon_arrive_set",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Selene's got hold of us. Your capture burn's set. Don't miss it.",
+    "variants": 1
+  },
+  {
+    "id": "moon_low_near",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "We're headed into the ground! Point radial out and give it a short burn, until the low point clears.",
+    "variants": 1
+  },
+  {
+    "id": "moon_around",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "We're in orbit around Selene! Take a good look. When you're ready, hit Return home.",
+    "variants": 1
+  },
+  {
+    "id": "moon_again",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Back in orbit. Nicely done. Hit Return home when you're ready.",
+    "variants": 1
+  },
+  {
+    "id": "moon_down",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "We're in orbit around Selene! To land, point retrograde and burn until the path dips to the ground. Then brake on the way down, legs out.",
+    "variants": 1
+  },
+  {
+    "id": "moon_no_land",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Hold on. There isn't the fuel to land and still get home. Stay up here, and hit Return home.",
+    "variants": 1
+  },
+  {
+    "id": "moon_landed",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "You're standing on Selene! Step outside if you like. To leave, throttle up and lean over east.",
+    "variants": 1
+  },
+  {
+    "id": "moon_up",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Off we go. Lean over early, there's no air to push through here.",
+    "variants": 1
+  },
+  {
+    "id": "moon_home",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "We're headed home. Warp through the coast, and meet the air heat shield first.",
+    "variants": 1
+  },
+  {
+    "id": "moon_home_high",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "This path misses the air. Burn a touch backward to bring the low point down.",
+    "variants": 1
+  },
+  {
+    "id": "moon_home_steep",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "We're coming in steep. Burn a touch forward to raise the low point.",
+    "variants": 1
+  },
+  {
+    "id": "moon_fuel",
+    "trigger": "A trip to Selene (src/audio/mission.ts)",
+    "text": "Watch your fuel. Burn much more and we won't make it home.",
+    "variants": 1
+  },
+  {
+    "id": "welcome_glider",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Howdy, flyer, Mission Control here. A glider! No engine and no throttle, just you and the air. The winch pulls you up. Hook on when you're ready.",
+    "variants": 1
+  },
+  {
+    "id": "welcome_plane",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Howdy, flyer, Mission Control here. A fine day for flying. Start her up, open the throttle, and lift the nose once she's running fast.",
+    "variants": 1
+  },
+  {
+    "id": "winch_on",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Cable's on. Keep the wings level and let the winch do the work.",
+    "variants": 1
+  },
+  {
+    "id": "winch_off",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Off the cable. From here you only go down, so spend your height gently. Turn easy, and stay near the runway.",
+    "variants": 1
+  },
+  {
+    "id": "wing_slow",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "You're too slow! Nose down, and let her pick up speed.",
+    "variants": 1
+  },
+  {
+    "id": "wing_line_up",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Getting low now. Wings level, and pick your spot.",
+    "variants": 1
+  },
+  {
+    "id": "wing_flare",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Ease the nose up, nice and gentle.",
+    "variants": 1
+  },
+  {
+    "id": "wheels_down",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Wheels are down. Brake, and hold it till she stops.",
+    "variants": 1
+  },
+  {
+    "id": "hazard_part",
+    "trigger": "A sea or air that does harm (src/audio/hazardVoice.ts)",
+    "text": "We're losing parts! Something out there is eating the ship. Get her clear.",
+    "variants": 1
+  },
+  {
+    "id": "hazard_warn",
+    "trigger": "A sea or air that does harm (src/audio/hazardVoice.ts)",
+    "text": "That suit is wearing through. Get back inside, quick as you can.",
+    "variants": 1
+  },
+  {
+    "id": "hazard_lost",
+    "trigger": "A sea or air that does harm (src/audio/hazardVoice.ts)",
+    "text": "The suit gave out. We've lost them. I'm so sorry.",
+    "variants": 1
+  },
+  {
+    "id": "help_ask",
+    "trigger": "The standard sandbox card that asks if you want flying help (src/ui, wired by the help-card session): the question",
+    "text": "Howdy, flyer, Mission Control. Want me on the radio talking you through this flight, or are you flying it solo?",
+    "variants": 1
+  },
+  {
+    "id": "help_yes",
+    "trigger": "The standard sandbox card that asks if you want flying help (src/ui, wired by the help-card session): answer yes",
+    "text": "Copy that. I'll be on the radio the whole way.",
+    "variants": 1
+  },
+  {
+    "id": "help_no",
+    "trigger": "The standard sandbox card that asks if you want flying help (src/ui, wired by the help-card session): answer no",
+    "text": "Copy, you have the stick. I'll keep quiet. Good luck, flyer.",
+    "variants": 1
+  },
+  {
+    "id": "brief_turn",
+    "trigger": "Pad, after the welcome",
+    "text": "When I call it, tip the nose east. Then set SAS to prograde, and she'll fly the curve.",
+    "variants": 1
+  },
+  {
+    "id": "brief_quick",
+    "trigger": "Pad, after the welcome",
+    "text": "She's a quick one, so the turn comes early. Be ready for my call.",
+    "variants": 1
+  },
+  {
+    "id": "brief_heavy",
+    "trigger": "Pad, after the welcome",
+    "text": "She's heavy today, so she'll take her time. Wait for my call to turn.",
+    "variants": 1
+  },
+  {
+    "id": "turn_5",
+    "trigger": "When the forecast says to turn, by its angle",
+    "text": "Pitch over, now! Nose east, about five degrees.",
+    "variants": 1
+  },
+  {
+    "id": "turn_10",
+    "trigger": "When the forecast says to turn, by its angle",
+    "text": "Pitch over, now! Nose east, about ten degrees.",
+    "variants": 1
+  },
+  {
+    "id": "turn_20",
+    "trigger": "When the forecast says to turn, by its angle",
+    "text": "Pitch over, now! Nose east, about twenty degrees.",
+    "variants": 1
+  },
+  {
+    "id": "turn_hold",
+    "trigger": "Tipped as far as called",
+    "text": "That's the angle. Now SAS to prograde, and let her fly the curve.",
+    "variants": 1
+  },
+  {
+    "id": "turn_more",
+    "trigger": "The climb forecast from here is too steep",
+    "text": "A little further over. Keep that nose going east.",
+    "variants": 1
+  },
+  {
+    "id": "turn_late",
+    "trigger": "The turn was missed",
+    "text": "We're late on that turn, so lean her over harder. East, now!",
+    "variants": 1
+  },
+  {
+    "id": "turn_flat",
+    "trigger": "The climb forecast from here is too flat",
+    "text": "We're too flat, too low. Bring the nose up a little.",
+    "variants": 1
+  },
+  {
+    "id": "stage_soon",
+    "trigger": "A stage about to run dry",
+    "text": "This stage is almost dry. Be ready to stage.",
+    "variants": 1
+  },
+  {
+    "id": "orbit_short",
+    "trigger": "Orbit no longer within reach",
+    "text": "We won't make orbit on what's left. Enjoy the view, and let's plan the ride down.",
+    "variants": 1
+  },
+  {
+    "id": "joy_1",
+    "trigger": "Flying that fits no plan",
+    "text": "It looks like you're taking a joyride. Have fun, flyer. I'll keep quiet.",
+    "variants": 1
+  },
+  {
+    "id": "joy_2",
+    "trigger": "Flying that fits no plan",
+    "text": "Well, that's not the way to orbit, but it sure looks like fun. She's all yours.",
+    "variants": 1
+  },
+  {
+    "id": "joy_3",
+    "trigger": "Flying that fits no plan",
+    "text": "I'm putting the flight plan back in the drawer. Enjoy the ride, partner.",
+    "variants": 1
+  },
+  {
+    "id": "joy_4",
+    "trigger": "Flying that fits no plan",
+    "text": "Out for a Sunday drive, I see. I'll just sit back and watch.",
+    "variants": 1
+  },
+  {
+    "id": "joy_back",
+    "trigger": "On the way to orbit after all",
+    "text": "Well now, this is starting to look like an orbit. I'm back with you.",
+    "variants": 1
+  }
+]

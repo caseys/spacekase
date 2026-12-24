@@ -1,0 +1,32 @@
+{
+  "id": "chute.drogue",
+  "name": "Drogue parachute",
+  "short": "Drogue",
+  "kind": "chute",
+  "look": "white",
+  "desc": "A small, strong parachute for the side of a capsule. It opens high up, while the ship is still much too fast for its main parachute, and slows it until that one can open. Use two, across from each other. On its own it doesn't land anything.",
+  "mass": 35,
+  "packs": { "volume": 14 },
+  "prop": 0,
+  "h": 0.4,
+  "rTop": 0.1,
+  "rBot": 0.12,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.12,
+  "chute": {
+    "cdA": 18,
+    "maxQ": 40000,
+    "radius": 3.2
+  },
+  "modules": {
+    "autoOpen": {
+      "below": 15000
+    }
+  },
+  "sources": [
+    "Apollo drogues: two of 5 m, opened at about 7 km and up to 10 kPa; Soyuz drogue at 10.5 km (public figures). The limit here is higher, as the air of a small world is crossed faster."
+  ]
+}

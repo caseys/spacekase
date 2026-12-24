@@ -1,0 +1,24 @@
+{
+  "id": "fair.XS",
+  "name": "Payload fairing 0.6 m",
+  "short": "Fairing",
+  "kind": "fairing",
+  "look": "white",
+  "desc": "Base ring of a shell that covers whatever is stacked above it, 0.6 m.",
+  "mass": 25,
+  "prop": 0,
+  "h": 0.2,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.3,
+  "fairing": {
+    "areal": 12
+  },
+  "sources": [
+    "Composite payload fairings: roughly 10–15 kg per m² of shell (e.g. a 5 m class fairing ~2 t for ~150 m²)."
+  ]
+}

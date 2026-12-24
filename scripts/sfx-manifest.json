@@ -1,0 +1,1204 @@
+[
+  {
+    "id": "eng_kerolox_ignite",
+    "prompt": "Large kerosene rocket engine ignition: sharp pop, then a rising ragged roar with crackle, close microphone, no music",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "eng_kerolox_lo",
+    "prompt": "Large kerosene-liquid-oxygen rocket engine at low throttle, steady rough rumbling roar with deep crackle, seamless loop",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "eng_kerolox_hi",
+    "prompt": "Large kerosene rocket engine at full thrust, thunderous harsh roar with heavy crackle and low rumble, seamless loop",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "eng_kerolox_down",
+    "prompt": "Rocket engine throttling down: roar falls in pitch and volume to a steady lower rumble, 3 seconds",
+    "duration": 3
+  },
+  {
+    "id": "eng_kerolox_up",
+    "prompt": "Rocket engine throttling up: roar rises in pitch and intensity to full thrust, 3 seconds",
+    "duration": 3
+  },
+  {
+    "id": "eng_kerolox_off",
+    "prompt": "Large rocket engine shutdown: roar cuts off with a sharp thump and a hissing, ticking cooldown",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "eng_hydrolox_ignite",
+    "prompt": "Hydrogen-fuelled rocket engine ignition: a soft whoomp and a smooth rising roar with a high airy hiss, no crackle",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "eng_hydrolox_lo",
+    "prompt": "Hydrogen rocket engine at low throttle, smooth breathy roar with high hissing whoosh, seamless loop",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "eng_hydrolox_hi",
+    "prompt": "Hydrogen rocket engine at full thrust, smooth powerful whooshing roar, less crackle and more airy rush than kerosene, seamless loop",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "eng_hydrolox_off",
+    "prompt": "Hydrogen rocket engine shutdown: the smooth roar drops away with a soft thump and a venting hiss",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "eng_hypergolic_ignite",
+    "prompt": "Small hypergolic rocket thruster ignition: a harsh sharp bang followed by a buzzing rasp",
+    "duration": 2,
+    "variants": 2
+  },
+  {
+    "id": "eng_hypergolic_lo",
+    "prompt": "Small hypergolic rocket engine at low throttle, raspy buzzing roar, seamless loop",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "eng_hypergolic_hi",
+    "prompt": "Hypergolic rocket engine at full thrust, harsh rasping buzz with a metallic edge, seamless loop",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "eng_hypergolic_off",
+    "prompt": "Small rocket engine cut-off: buzz stops abruptly with a short metallic ping",
+    "duration": 2,
+    "variants": 2
+  },
+  {
+    "id": "eng_solid_ignite",
+    "prompt": "Solid rocket booster ignition: crackling whoosh builds quickly into a rough roar",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "eng_solid_loop",
+    "prompt": "Solid rocket booster burning, constant rough crackling roar with popping and hissing, seamless loop",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "eng_solid_off",
+    "prompt": "Solid rocket motor burnout: the roar sputters and fades into popping and hiss",
+    "duration": 4,
+    "variants": 2
+  },
+  {
+    "id": "eng_hull_vac",
+    "prompt": "Rocket engine heard through the spacecraft structure in a vacuum: deep muffled rumble and vibration with no air sound, seamless loop",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "eng_hull_ignite",
+    "prompt": "Rocket engine lighting felt through the hull: a deep thump and rattle, muffled",
+    "duration": 2,
+    "variants": 2
+  },
+  {
+    "id": "eng_far_crackle",
+    "prompt": "Distant rocket launch heard from miles away: low rolling crackling rumble, popping and crackling, seamless loop",
+    "duration": 10,
+    "loop": true,
+    "variants": 2
+  },
+  {
+    "id": "pad_release",
+    "prompt": "Launch hold-down clamps releasing: heavy metallic bangs and a groan as a large rocket lifts off",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "pad_trench_roar",
+    "prompt": "Rocket exhaust blasting into a concrete flame trench: a thunderous echoing roar with crackle, seamless loop",
+    "duration": 10,
+    "loop": true
+  },
+  {
+    "id": "pad_deluge",
+    "prompt": "Large water deluge system sound suppression: a huge torrent of water spraying and hissing, seamless loop",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "pad_umbilical",
+    "prompt": "Launch tower umbilical arms swinging away with a metallic clank and hiss of venting gas",
+    "duration": 2,
+    "variants": 2
+  },
+  {
+    "id": "air_maxq_buffet",
+    "prompt": "Rocket under maximum aerodynamic pressure: violent shuddering, rattling and rumbling buffet inside a metal structure, seamless loop",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "air_wind_lo",
+    "prompt": "Gentle rushing wind passing a fast-moving vehicle, soft broadband air noise, seamless loop",
+    "duration": 10,
+    "loop": true
+  },
+  {
+    "id": "air_wind_hi",
+    "prompt": "Violent high-speed air rush with turbulent roaring whistle, seamless loop",
+    "duration": 10,
+    "loop": true
+  },
+  {
+    "id": "air_wind_hull",
+    "prompt": "Wind and air rushing past the outside of a metal hull heard from inside, muffled, with faint whistling, seamless loop",
+    "duration": 10,
+    "loop": true
+  },
+  {
+    "id": "air_sonic_crack",
+    "prompt": "Sonic boom: a single sharp thunderclap crack followed by a rumbling echo",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "air_vapor_whoomp",
+    "prompt": "Shock wave passing through a vapour cone: a soft airy whoomp and ripple",
+    "duration": 2
+  },
+  {
+    "id": "stage_decouple",
+    "prompt": "Rocket stage separation: a sharp explosive bolt bang followed by a metallic clunk and echo",
+    "duration": 1.5,
+    "variants": 3
+  },
+  {
+    "id": "stage_thud",
+    "prompt": "Heavy rocket stage drifting away: dull metallic thud and clank, deep muffled",
+    "duration": 1.5,
+    "variants": 2
+  },
+  {
+    "id": "stage_fairing",
+    "prompt": "Rocket payload fairing jettison: a sharp pyrotechnic bang followed by a large panel creaking and rattling away",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "legs_deploy",
+    "prompt": "Landing legs deploying: mechanical servo whirring and a heavy latch clunk",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "legs_lock",
+    "prompt": "Landing leg lock: single heavy metallic clunk",
+    "duration": 1,
+    "variants": 2
+  },
+  {
+    "id": "chute_deploy",
+    "prompt": "Parachute deploying: a fabric rush and a loud sudden snap as the canopy fills",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "chute_flutter",
+    "prompt": "Large parachute canopy flapping and rippling in strong wind, fabric snapping, seamless loop",
+    "duration": 6,
+    "loop": true
+  },
+  {
+    "id": "chute_tear",
+    "prompt": "Parachute tearing: loud ripping fabric and snapping lines",
+    "duration": 2
+  },
+  {
+    "id": "reentry_roar",
+    "prompt": "Spacecraft re-entry plasma: a deep tearing roar like a giant blowtorch with buffeting, seamless loop",
+    "duration": 10,
+    "loop": true
+  },
+  {
+    "id": "reentry_hull",
+    "prompt": "Inside a capsule during re-entry: rumbling, vibrating shudder with creaking metal and a faint rushing, seamless loop",
+    "duration": 10,
+    "loop": true
+  },
+  {
+    "id": "hull_creak",
+    "prompt": "Heated metal spacecraft hull creaking and groaning",
+    "duration": 3,
+    "variants": 3
+  },
+  {
+    "id": "hull_tick",
+    "prompt": "Hot metal pinging and ticking as it expands",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "rcs_puff",
+    "prompt": "Cold-gas thruster puff: a short sharp hiss",
+    "duration": 0.8,
+    "variants": 4
+  },
+  {
+    "id": "rcs_burst",
+    "prompt": "Several small attitude thrusters firing in a quick burst: hissing puffs and soft thumps",
+    "duration": 1.2,
+    "variants": 3
+  },
+  {
+    "id": "sas_engage",
+    "prompt": "Soft electronic click and a short rising servo whir",
+    "duration": 0.8,
+    "variants": 2
+  },
+  {
+    "id": "wheel_hum",
+    "prompt": "Spacecraft reaction wheel: a smooth electric motor hum with a faint whine, seamless loop",
+    "duration": 6,
+    "loop": true
+  },
+  {
+    "id": "light_switch",
+    "prompt": "A firm heavy toggle switch click with a faint electrical thunk",
+    "duration": 0.5,
+    "variants": 2
+  },
+  {
+    "id": "light_buzz",
+    "prompt": "High-power floodlight warming up: faint electrical buzz and tick",
+    "duration": 1.5
+  },
+  {
+    "id": "boom_small",
+    "prompt": "Small explosion of rocket parts: a sharp crack and a short fireball whoosh",
+    "duration": 2.5,
+    "variants": 3
+  },
+  {
+    "id": "boom_medium",
+    "prompt": "Medium rocket explosion: a heavy blast, fireball roar and debris scatter",
+    "duration": 4,
+    "variants": 3
+  },
+  {
+    "id": "boom_large",
+    "prompt": "Huge rocket explosion: a deep earth-shaking boom, a rolling fireball roar and a long rumbling echo",
+    "duration": 6,
+    "variants": 2
+  },
+  {
+    "id": "boom_vacuum",
+    "prompt": "Explosion heard as muffled thuds through structure only: low thump and cracking",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "boom_tank",
+    "prompt": "A pressurised propellant tank bursts: a sharp pop and a rush of gas",
+    "duration": 2,
+    "variants": 3
+  },
+  {
+    "id": "debris_clatter",
+    "prompt": "Metal debris landing and clattering on concrete and dirt: clanging and rolling pieces",
+    "duration": 4,
+    "variants": 3
+  },
+  {
+    "id": "fire_crackle",
+    "prompt": "Large propellant fire burning: crackling and roaring flames, seamless loop",
+    "duration": 10,
+    "loop": true
+  },
+  {
+    "id": "fire_whoosh",
+    "prompt": "Fireball gust: a sudden burst of burning gas",
+    "duration": 2,
+    "variants": 2
+  },
+  {
+    "id": "land_soft",
+    "prompt": "Spacecraft setting down gently on soft ground: a low thud with creaking legs",
+    "duration": 1.5,
+    "variants": 3
+  },
+  {
+    "id": "land_hard",
+    "prompt": "Hard landing: heavy crunch, impact thud and a creaking metal frame settling",
+    "duration": 2,
+    "variants": 2
+  },
+  {
+    "id": "land_splash",
+    "prompt": "Capsule splashdown in the ocean: a heavy splash and bubbling",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "splash_big",
+    "prompt": "A heavy space capsule slams into the open ocean at speed: one deep, powerful whump of impact, a huge wall of water thrown up, then tons of water raining back down on the sea",
+    "duration": 5,
+    "variants": 2
+  },
+  {
+    "id": "splash_under",
+    "prompt": "Heard from inside a metal capsule plunging under the sea: muffled deep rumble, thick rushing bubbles streaming past the hull, low groan of water pressure",
+    "duration": 4
+  },
+  {
+    "id": "splash_surface",
+    "prompt": "A floating metal capsule bursts up out of the ocean: water surging and pouring off its sides, then sloshing as it bobs",
+    "duration": 4
+  },
+  {
+    "id": "land_leg",
+    "prompt": "A single landing leg touching down: muted metallic clunk and a spring-damper compress",
+    "duration": 1,
+    "variants": 3
+  },
+  {
+    "id": "land_settle",
+    "prompt": "Metal structure settling and creaking after landing",
+    "duration": 3
+  },
+  {
+    "id": "amb_pad_day",
+    "prompt": "Rocket launch pad at dawn: gentle wind, distant birds chirping, faint insects, a distant metal clink",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "amb_pad_night",
+    "prompt": "Rocket launch pad at night: soft wind, crickets, faint hum of machinery",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "amb_cockpit",
+    "prompt": "Spacecraft cabin: soft ventilation fans and a steady electronic hum, faint relay clicks, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "amb_space",
+    "prompt": "Deep space drone: a very quiet low resonant tone, slowly evolving, vast and calm, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "space_radio",
+    "prompt": "Very faint distant spacecraft radio: a short soft beep or two and a brief hiss of static, no voices, no words",
+    "duration": 3,
+    "variants": 4
+  },
+  {
+    "id": "ck_key",
+    "prompt": "A single spacecraft cockpit push button pressed: firm mechanical click-clunk, close, dry",
+    "duration": 0.7,
+    "variants": 4
+  },
+  {
+    "id": "ck_toggle",
+    "prompt": "A single heavy metal toggle switch flipped in a spacecraft cockpit: one crisp snap, close, dry",
+    "duration": 0.7,
+    "variants": 3
+  },
+  {
+    "id": "ck_cover",
+    "prompt": "A hinged metal safety guard flipped open over a switch: small hinge squeak and clack, close, dry",
+    "duration": 0.8,
+    "variants": 2
+  },
+  {
+    "id": "ck_screen",
+    "prompt": "A single short soft electronic avionics touchscreen blip, quiet and clean",
+    "duration": 0.5,
+    "variants": 3
+  },
+  {
+    "id": "ck_knob",
+    "prompt": "A rotary knob turning one detent: a single small precise mechanical click, close, dry",
+    "duration": 0.5,
+    "variants": 3
+  },
+  {
+    "id": "ck_lever",
+    "prompt": "A throttle lever passing one notch: a single soft dull mechanical tick, close, dry",
+    "duration": 0.5,
+    "variants": 4
+  },
+  {
+    "id": "booth_button",
+    "prompt": "A big heavy industrial launch button slammed down: deep solid mechanical clunk with a latch, close",
+    "duration": 1.0
+  },
+  {
+    "id": "booth_lid_open",
+    "prompt": "A large heavy metal safety lid swung open on its hinge and reaching its stop, close",
+    "duration": 1.2
+  },
+  {
+    "id": "booth_lid_shut",
+    "prompt": "A large heavy metal safety lid dropping shut with a solid clank, close",
+    "duration": 1.0
+  },
+  {
+    "id": "booth_chair",
+    "prompt": "An office chair rolling briefly a short way across a metal deck and stopping",
+    "duration": 1.2
+  },
+  {
+    "id": "vr_whoosh",
+    "prompt": "A short soft airy transition whoosh, subtle and smooth",
+    "duration": 0.8
+  },
+  {
+    "id": "fl_unbuckle",
+    "prompt": "A seat harness buckle unclipping and the straps slackening, close, quiet, dry",
+    "duration": 1.0
+  },
+  {
+    "id": "fl_buckle",
+    "prompt": "A seat harness buckle clicking shut and a strap pulled tight, close, dry",
+    "duration": 1.0
+  },
+  {
+    "id": "fl_push",
+    "prompt": "A hand gripping a padded handrail and pushing off with a soft cloth rustle, close, quiet, dry",
+    "duration": 0.7,
+    "variants": 3
+  },
+  {
+    "id": "fl_bump",
+    "prompt": "A soft muffled thud of a person in a padded suit bumping into a metal spacecraft wall",
+    "duration": 0.7,
+    "variants": 3
+  },
+  {
+    "id": "fl_hatch",
+    "prompt": "A person drifting through a narrow spacecraft hatch: soft cloth brushing a metal rim with a faint hollow ring",
+    "duration": 1.2,
+    "variants": 2
+  },
+  {
+    "id": "pod_inflate",
+    "prompt": "A large survival pod inflating: rushing compressed gas and thick fabric unfolding and stretching taut, ending with a firm thump",
+    "duration": 5.0
+  },
+  {
+    "id": "pod_seal",
+    "prompt": "A heavy airlock hatch sealing with a pneumatic hiss and a solid clunk, then a soft push away",
+    "duration": 2.0
+  },
+  {
+    "id": "pod_bounce",
+    "prompt": "A huge thick rubber inflatable ball hitting the ground hard and bouncing with a deep soft boom",
+    "duration": 1.5
+  },
+  {
+    "id": "crash_ground",
+    "prompt": "A spacecraft slamming hard into the ground: a massive crunch of buckling sheet metal, snapping struts and a deep earth thud, close, dry, no music, no voices",
+    "duration": 2.5,
+    "variants": 3
+  },
+  {
+    "id": "part_torn",
+    "prompt": "A metal part violently ripped off a spacecraft: tearing sheet metal screech, popping rivets and a sharp wrench, close, dry, no music, no voices",
+    "duration": 1.6,
+    "variants": 2
+  },
+  {
+    "id": "part_broken",
+    "prompt": "Something breaking on a spacecraft: one sharp metallic crack followed by a brief electrical spark fizzle, close, dry, no music",
+    "duration": 1.2,
+    "variants": 2
+  },
+  {
+    "id": "dock_latch",
+    "prompt": "Two spacecraft docking, heard from inside the hull: a deep soft contact thud, then a quick ripple of heavy mechanical latches clacking shut and a short pressure seal hiss, no music, no voices",
+    "duration": 2.5,
+    "variants": 2
+  },
+  {
+    "id": "dock_release",
+    "prompt": "Spacecraft undocking, heard from inside the hull: heavy mechanical latches clunking open one after another, a springy push off and a short hiss of air, no music, no voices",
+    "duration": 2,
+    "variants": 2
+  },
+  {
+    "id": "power_down",
+    "prompt": "Spacecraft electrical power failing: relays clicking off, fans and electronics winding down in a descending whine to silence, no music, no voices",
+    "duration": 2.5
+  },
+  {
+    "id": "power_up",
+    "prompt": "Spacecraft electrical power coming back: a relay clunk, fans and electronics spinning up in a rising hum, then a soft two tone beep, no music, no voices",
+    "duration": 2.5
+  },
+  {
+    "id": "nat_nimbus_day",
+    "prompt": "Surface of an alien world with a very thick heavy atmosphere by day: slow dense deep wind, low muffled whooshing, faint soft breathy tones drifting. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_nimbus_night",
+    "prompt": "Alien world with very thick air at night: very low slow heavy wind, a soft deep hum, rare distant muffled rumble, eerie calm. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_nimbus_winter",
+    "prompt": "Thick heavy air while big soft flakes fall: slow deep muffled wind and a soft steady patter of flakes landing. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_nebula_day",
+    "prompt": "Alien grove of giant mushrooms in thick misty air by day: airy soft wind, a gentle low organic hum, faint whispery shimmer. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_nebula_night",
+    "prompt": "Alien grove of giant mushrooms at night: hushed deep hum slowly swelling, soft dripping, faint crackle of spores, very quiet wind. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_nebula_winter",
+    "prompt": "Strange glowing flakes falling on a misty alien world: soft fizzing hissing patter over quiet wind. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_ochre_day",
+    "prompt": "Dry red desert in very thin air by day: thin dry wind whistling past tall rocks, fine sand hissing and grains skittering. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_ochre_night",
+    "prompt": "Cold desert in very thin air at night: quiet high thin wind, a lonely faint whistle, deep stillness. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_ochre_winter",
+    "prompt": "Frozen desert in thin air: keen icy thin wind, tiny crackle and tinkle of frost, sparse and quiet. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rime_day",
+    "prompt": "Frozen ice world by day: cold steady wind over hard ice, glassy ticks and tiny cracks of ice crystals. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rime_night",
+    "prompt": "Ice world at night: low cold wind, deep slow groaning and creaking of huge ice, an occasional distant crack. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rime_winter",
+    "prompt": "Snowstorm on an ice world: strong howling icy wind with driving snow hissing over the ground. Natural field recording, even and continuous, no animals, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_call_chime",
+    "prompt": "A soft strange glassy chime ringing once from an alien plant, gentle whispering tail, lots of quiet around it, no music, no voices",
+    "duration": 4,
+    "variants": 2
+  },
+  {
+    "id": "nat_call_spore",
+    "prompt": "A giant alien mushroom releasing spores: one soft muffled pop followed by a gentle puffing hiss, lots of quiet around it, no music, no voices",
+    "duration": 3,
+    "variants": 2
+  },
+  {
+    "id": "nat_call_whistle",
+    "prompt": "One gust of wind moaning through a hollow stone spire, a low tone rising and falling, lots of quiet around it, no music, no voices",
+    "duration": 4,
+    "variants": 2
+  },
+  {
+    "id": "nat_call_creak",
+    "prompt": "One deep groaning creak of a huge tower of ice settling, ending in a sharp distant crack, lots of quiet around it, no music, no voices",
+    "duration": 4,
+    "variants": 2
+  },
+  {
+    "id": "amb_hangar",
+    "prompt": "Large rocket assembly hangar: faint echoing room tone, distant ventilation",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "ui_click",
+    "prompt": "A crisp, short soft button click, dry",
+    "duration": 0.5,
+    "variants": 3
+  },
+  {
+    "id": "ui_toggle",
+    "prompt": "A short switch toggle click with a tiny rising tick",
+    "duration": 0.5,
+    "variants": 2
+  },
+  {
+    "id": "ui_stage",
+    "prompt": "A guarded launch button press: a firm mechanical clack followed by a faint electronic confirmation blip",
+    "duration": 0.9,
+    "variants": 2
+  },
+  {
+    "id": "ui_menu_open",
+    "prompt": "A soft panel slide open: gentle whoosh and tick",
+    "duration": 0.6
+  },
+  {
+    "id": "ui_menu_close",
+    "prompt": "A soft panel slide shut: gentle whoosh and tick",
+    "duration": 0.6
+  },
+  {
+    "id": "ui_warn_heat",
+    "prompt": "An urgent two-tone electronic warning chime, slightly harsh, repeated twice",
+    "duration": 2
+  },
+  {
+    "id": "ui_warn_fuel",
+    "prompt": "A slower descending three-note cockpit warning tone, calm but insistent",
+    "duration": 2
+  },
+  {
+    "id": "ui_warn_generic",
+    "prompt": "A single short electronic alert beep",
+    "duration": 1
+  },
+  {
+    "id": "ui_ok",
+    "prompt": "A soft rising two-note confirmation chime",
+    "duration": 1.2
+  },
+  {
+    "id": "ui_warp_up",
+    "prompt": "A sci-fi time acceleration whoosh rising in pitch, short",
+    "duration": 2,
+    "variants": 2
+  },
+  {
+    "id": "ui_warp_down",
+    "prompt": "A time deceleration whoosh falling in pitch, short",
+    "duration": 2
+  },
+  {
+    "id": "ui_map",
+    "prompt": "A soft holographic display switching on: airy whoosh and a faint digital chirp",
+    "duration": 0.8,
+    "variants": 2
+  },
+  {
+    "id": "ed_pick",
+    "prompt": "Picking up a metal rocket part: a soft clank and light grab",
+    "duration": 0.5,
+    "variants": 3
+  },
+  {
+    "id": "ed_attach",
+    "prompt": "A rocket part snapping onto another with a solid metallic click and latch",
+    "duration": 0.8,
+    "variants": 3
+  },
+  {
+    "id": "ed_drop",
+    "prompt": "A metal part dropped back onto a shelf: a muted clunk",
+    "duration": 0.6,
+    "variants": 2
+  },
+  {
+    "id": "ed_sym",
+    "prompt": "A small mechanical ratchet tick, light",
+    "duration": 0.5
+  },
+  {
+    "id": "ed_save",
+    "prompt": "A short confirmation tone with a soft click",
+    "duration": 0.8
+  },
+  {
+    "id": "title_sting",
+    "prompt": "A short cinematic orchestral sting: a soft rising string swell with a low brass hit and shimmering bell, hopeful and vast, no vocals",
+    "duration": 6,
+    "variants": 3
+  },
+  {
+    "id": "ui_denied",
+    "prompt": "A short dull low electronic buzz, a muted soft error tone for a disabled button, quiet",
+    "duration": 0.5,
+    "variants": 2
+  },
+  {
+    "id": "hull_clank",
+    "prompt": "A single dull metallic clank of a heavy metal part on a rocket structure, close, muffled, dry",
+    "duration": 1,
+    "variants": 4
+  },
+  {
+    "id": "hull_rattle",
+    "prompt": "Metal panels and loose bolts rattling and buzzing on a vibrating rocket engine structure, close up, seamless loop",
+    "duration": 6,
+    "loop": true
+  },
+  {
+    "id": "ed_snap",
+    "prompt": "A small crisp snap: two machined metal parts clicking together with a short magnetic latch, close and dry, no reverb",
+    "duration": 0.5,
+    "variants": 3
+  },
+  {
+    "id": "ed_unsnap",
+    "prompt": "A small metal part unclipping and popping off its mount: a short soft pop and release click, close and dry, no reverb",
+    "duration": 0.5,
+    "variants": 3
+  },
+  {
+    "id": "ed_tick",
+    "prompt": "One tiny precise detent click from a metal dial, very short and light, close and dry",
+    "duration": 0.5,
+    "variants": 3
+  },
+  {
+    "id": "nat_meadow_spring_day",
+    "prompt": "Spring meadow by day: many small songbirds singing, light fresh breeze in new grass, a few buzzing bees. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_meadow_spring_night",
+    "prompt": "Spring night in a meadow: a chorus of small frogs peeping, soft damp breeze. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_meadow_summer_day",
+    "prompt": "Hot summer meadow by day: cicadas and grasshoppers droning, bees, warm lazy breeze, a few distant birds. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_meadow_summer_night",
+    "prompt": "Warm summer night in a meadow: dense crickets and katydids chirping, very faint breeze. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_meadow_fall_day",
+    "prompt": "Autumn meadow by day: gusty wind, dry grass and dry leaves rustling and skittering, very few birds. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_meadow_fall_night",
+    "prompt": "Cool autumn night in a field: a few slow crickets, wind rustling dry leaves. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_meadow_winter_day",
+    "prompt": "Snow covered open field in winter by day: hushed muffled quiet, cold light wind, fine snow hissing over the ground. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_meadow_winter_night",
+    "prompt": "Winter night in a snowfield: very quiet, low cold wind, deep stillness. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_forest_spring_day",
+    "prompt": "Spring forest by day: rich birdsong in the canopy, leaves moving, a small trickling stream. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_forest_spring_night",
+    "prompt": "Spring forest at night: distant frogs, dripping water, soft wind in the trees. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_forest_summer_day",
+    "prompt": "Summer forest by day: full leaves rustling in the breeze, insects buzzing, occasional soft birdsong. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_forest_summer_night",
+    "prompt": "Summer forest at night: crickets and night insects, leaves stirring gently. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_forest_fall_day",
+    "prompt": "Autumn forest by day: wind through dry leaves, leaves falling and pattering, creaking branches. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_forest_fall_night",
+    "prompt": "Autumn forest at night: wind in bare branches, rustling leaf litter, a few lonely insects. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_forest_winter_day",
+    "prompt": "Winter pine forest by day: wind sighing in pine needles, hushed snowy quiet, a branch creaking with cold. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_forest_winter_night",
+    "prompt": "Frozen forest at night: deep quiet, faint wind in the pines, timber creaking with frost. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_mountain_day",
+    "prompt": "High rocky mountain by day: open steady wind over bare rock, thin airy whistle, a faint distant bird of prey. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_mountain_night",
+    "prompt": "High mountain at night: lonely low wind over rock, vast quiet. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_mountain_winter",
+    "prompt": "Mountain peak in winter: strong howling icy wind, blowing snow hissing across rock. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_shore_day",
+    "prompt": "Sandy beach by day: gentle waves breaking and washing up the sand, sea breeze. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_shore_night",
+    "prompt": "Beach at night: slow soft waves lapping and draining through pebbles, quiet calm air. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_shore_winter",
+    "prompt": "Stormy winter coast: heavy surf crashing on rocks, cold strong wind, spray. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_ocean_day",
+    "prompt": "Open sea by day: water slopping and rolling, steady sea wind, no shore. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_ocean_night",
+    "prompt": "Open sea at night: slow deep swell, quiet water lapping, very light wind. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_ocean_winter",
+    "prompt": "Rough winter open ocean: big heaving waves, whitecaps breaking, howling wind. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_city_day",
+    "prompt": "City heard from a little way off by day: traffic wash, distant horns, faint machinery and crowd murmur. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_city_night",
+    "prompt": "City at night heard from a little way off: low distant traffic hum, a soft electrical buzz, sparse far off cars. Natural field recording, even and continuous, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_call_owl",
+    "prompt": "A single owl hooting twice in the distance at night, lots of quiet around it. Clean field recording, no music, no voices",
+    "duration": 4,
+    "variants": 2
+  },
+  {
+    "id": "nat_call_wolf",
+    "prompt": "One distant wolf howling once, far across a winter valley, echoing. Clean field recording, no music, no voices",
+    "duration": 4,
+    "variants": 2
+  },
+  {
+    "id": "nat_call_geese",
+    "prompt": "A small flock of geese honking as they fly past overhead and away. Clean field recording, no music, no voices",
+    "duration": 4,
+    "variants": 2
+  },
+  {
+    "id": "nat_call_crow",
+    "prompt": "A crow cawing three times in the distance outdoors. Clean field recording, no music, no voices",
+    "duration": 4,
+    "variants": 2
+  },
+  {
+    "id": "nat_call_woodpecker",
+    "prompt": "A woodpecker drumming on a tree in a forest, two short bursts. Clean field recording, no music, no voices",
+    "duration": 4,
+    "variants": 2
+  },
+  {
+    "id": "nat_call_gull",
+    "prompt": "A few seagulls crying as they wheel overhead at the coast. Clean field recording, no music, no voices",
+    "duration": 4,
+    "variants": 2
+  },
+  {
+    "id": "plane_piston_start",
+    "prompt": "Light aircraft piston engine starting: starter motor cranks the propeller a few times, the engine coughs, catches and settles into a steady idle, close recording, no music, no voices",
+    "duration": 4.5
+  },
+  {
+    "id": "plane_piston_stop",
+    "prompt": "Light aircraft piston engine shut down on the ground: idle stops, propeller winds down with a few last chugs and ticks to silence, close recording, no music, no voices",
+    "duration": 3
+  },
+  {
+    "id": "plane_piston_die",
+    "prompt": "Small airplane piston engine failing in flight: sputtering, coughing, misfiring, one backfire, then it dies and the propeller windmills to silence, no music, no voices",
+    "duration": 3.5
+  },
+  {
+    "id": "plane_jet_start",
+    "prompt": "Small jet engine start up: electric starter whine rising, ignition clicks, soft light-off whoosh, turbine spooling up to idle, close recording, no music, no voices",
+    "duration": 5
+  },
+  {
+    "id": "plane_jet_stop",
+    "prompt": "Small jet engine shutting down: fuel cut, turbine whine descending slowly and smoothly to silence, no music, no voices",
+    "duration": 5
+  },
+  {
+    "id": "plane_jet_die",
+    "prompt": "A single muffled thump from a small jet engine, then its turbine whine falls steadily in pitch and fades away to silence, no music, no voices",
+    "duration": 3.5
+  },
+  {
+    "id": "plane_electric_start",
+    "prompt": "Electric airplane motor powering up: contactor click, short soft electronic chirp, propeller whirring up to a gentle idle, no music, no voices",
+    "duration": 2.5
+  },
+  {
+    "id": "plane_electric_stop",
+    "prompt": "Electric airplane motor powering down: motor whine falling in pitch, propeller blades slowing to a stop, relay click, no music, no voices",
+    "duration": 2.5
+  },
+  {
+    "id": "plane_electric_die",
+    "prompt": "Electric motor losing power as its battery runs flat: whine stutters and sags twice, propeller slows to a stop, no music, no voices",
+    "duration": 3
+  },
+  {
+    "id": "plane_gear_up",
+    "prompt": "Light airplane landing gear retracting: hydraulic pump whine, struts folding, solid clunk as they lock, heard from the cabin, no music, no voices",
+    "duration": 3
+  },
+  {
+    "id": "plane_gear_down",
+    "prompt": "Light airplane landing gear extending: latch clunk, hydraulic pump whine, heavy thunk as the struts lock down, heard from the cabin, no music, no voices",
+    "duration": 3
+  },
+  {
+    "id": "plane_touchdown",
+    "prompt": "Airplane tyres touching down on a runway: short sharp rubber chirp with a soft strut thump, no music, no voices",
+    "duration": 1.5,
+    "variants": 3
+  },
+  {
+    "id": "plane_roll",
+    "prompt": "Small airplane wheels rolling fast on an asphalt runway, steady low rumble with slight tyre hiss and tiny strut rattles, no engine, no music, no voices",
+    "duration": 8,
+    "loop": true
+  },
+  {
+    "id": "beam_in",
+    "prompt": "Synthesized by scripts/make-beam-in.mjs (not generated): soft rising shimmer with sparkles that settles into a glassy chord, about 1.6 seconds",
+    "duration": 1.6
+  },
+  {
+    "id": "blast_crack",
+    "prompt": "Synthesized by scripts/make-blast-sounds.mjs (not generated): sharp detonation crack with a deep thump",
+    "duration": 1.5,
+    "variants": 3
+  },
+  {
+    "id": "blast_whoomp",
+    "prompt": "Synthesized by scripts/make-blast-sounds.mjs (not generated): fireball swelling in 0.2 s and gone by about 1 s",
+    "duration": 1.5,
+    "variants": 2
+  },
+  {
+    "id": "blast_shock",
+    "prompt": "Synthesized by scripts/make-blast-sounds.mjs (not generated): shock front passing, low pressure sweep with dust",
+    "duration": 2.4,
+    "variants": 2
+  },
+  {
+    "id": "shatter_small",
+    "prompt": "Synthesized by scripts/make-blast-sounds.mjs (not generated): a few chunks of metal tearing apart",
+    "duration": 1.3,
+    "variants": 3
+  },
+  {
+    "id": "shatter_big",
+    "prompt": "Synthesized by scripts/make-blast-sounds.mjs (not generated): ship turning to shards, then a rain of fragments",
+    "duration": 3.6,
+    "variants": 3
+  },
+  {
+    "id": "nat_rain_lo",
+    "prompt": "Light rain falling on open grassy ground: soft sparse drops, a gentle fine patter. Natural field recording, even and continuous, no thunder, no wind, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rain_hi",
+    "prompt": "Heavy downpour on open ground: dense loud rushing rain, a full steady roar of drops hitting grass and mud. Natural field recording, even and continuous, no thunder, no wind, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rain_water_lo",
+    "prompt": "Light rain on the still surface of a lake: many small clear plinks and drips, delicate ripples. Natural field recording, even and continuous, no thunder, no wind, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rain_water_hi",
+    "prompt": "Heavy rain hammering the surface of open water: dense bright hissing splashes over a wide sea. Natural field recording, even and continuous, no thunder, no wind, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rain_trees",
+    "prompt": "Rain in a leafy forest: drops tapping on broad leaves overhead, water dripping down from branch to branch. Natural field recording, even and continuous, no thunder, no wind, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rain_sand",
+    "prompt": "Rain on dry sand: soft dull thudding drops soaking in, muted and grainy, no splashes. Natural field recording, even and continuous, no thunder, no wind, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rain_snow",
+    "prompt": "Wet sleet and rain falling on deep snow: hushed soft hissing and tiny crunchy ticks, very muffled. Natural field recording, even and continuous, no thunder, no wind, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rain_puddles",
+    "prompt": "Rain on concrete with puddles: crisp splashing drops, wet slaps and small plops, water trickling away. Natural field recording, even and continuous, no thunder, no wind, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rain_hull",
+    "prompt": "Heavy rain heard from inside a small sealed metal capsule: drops drumming and pinging on a thin metal roof, close and cosy. Natural field recording, even and continuous, no thunder, no wind, no music, no voices, seamless loop",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_call_thunder",
+    "prompt": "One long roll of thunder far away, a deep rumble that slowly rolls off across open country, no rain, no wind. Clean field recording, no music, no voices",
+    "duration": 6,
+    "variants": 3
+  },
+  {
+    "id": "nat_thalassa_rain_lo",
+    "prompt": "Made by scripts/make-alien-rain.py (not generated): light rain in warm air over an endless sea",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_thalassa_rain_hi",
+    "prompt": "Made by scripts/make-alien-rain.py (not generated): a downpour there",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_thalassa_rain_water_lo",
+    "prompt": "Made by scripts/make-alien-rain.py (not generated): light rain on that sea",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_thalassa_rain_water_hi",
+    "prompt": "Made by scripts/make-alien-rain.py (not generated): a downpour on it",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_nimbus_fall",
+    "prompt": "Made by scripts/make-alien-rain.py (not generated): violet flakes sinking through very thick air",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_nebula_fall",
+    "prompt": "Made by scripts/make-alien-rain.py (not generated): green flakes that fizz as they land",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_ochre_fall",
+    "prompt": "Made by scripts/make-alien-rain.py (not generated): dust sifting down in thin air",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_rime_fall",
+    "prompt": "Made by scripts/make-alien-rain.py (not generated): hard glassy snow on ice",
+    "duration": 20,
+    "loop": true
+  },
+  {
+    "id": "nat_call_storm",
+    "prompt": "Made by scripts/make-alien-rain.py (not generated): thunder that swirls and goes on and on",
+    "duration": 9,
+    "variants": 3
+  }
+]

@@ -1,0 +1,29 @@
+{
+  "id": "tail.fin.S",
+  "name": "Tail fin, small",
+  "short": "Tail fin",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "Upright tail with a rudder: keeps the nose pointed where it is going.",
+  "mass": 15,
+  "prop": 0,
+  "h": 1.4,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 1.6,
+    "tip": 0.8,
+    "sweep": 0.8,
+    "area": 1.76,
+    "flap": 0.35,
+    "turn": 25
+  },
+  "sources": ["Light aircraft tails (public figures, rounded)."]
+}

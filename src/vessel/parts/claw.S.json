@@ -1,0 +1,33 @@
+{
+  "id": "claw.S",
+  "name": "Talon 1.8 m",
+  "short": "Talon 1.8",
+  "kind": "part",
+  "shape": "claw",
+  "category": "Utility",
+  "look": "steel",
+  "desc": "A grabbing claw on a 1.8 m ring: open it and touch one of your ships slowly with the palm. It holds with its fingers, which take no power, or with an electromagnet, which reaches a little further and lets go when it is switched off or the battery is flat. Closed, it is a blunt hard nose.",
+  "mass": 250,
+  "prop": 0,
+  "h": 0.95,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "modules": {
+    "deploy": {
+      "label": "Talon",
+      "seconds": 1.5,
+      "startOpen": false,
+      "closedAtLaunch": true,
+      "sturdy": true,
+      "grabs": true,
+      "magnet": "also",
+      "watts": 500
+    }
+  },
+  "sources": ["Made-up figures: KSP's two claws do the same job."]
+}

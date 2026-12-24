@@ -1,0 +1,32 @@
+{
+  "id": "wing.straight.S",
+  "name": "Straight wing, small",
+  "short": "Wing",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "A plain wing with an aileron. Forgiving at low speed: put one on each side of a light plane.",
+  "mass": 45,
+  "prop": 0,
+  "h": 1.7,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 5,
+    "tip": 1.3,
+    "sweep": 0.2,
+    "area": 7.5,
+    "flap": 0.12,
+    "turn": 15,
+    "winglet": 0.12
+  },
+  "sources": [
+    "Light aircraft wings (Cessna 172 class, public figures): 8 m² a side."
+  ]
+}

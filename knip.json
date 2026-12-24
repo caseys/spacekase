@@ -1,0 +1,18 @@
+{
+  "entry": [
+    "src/main.ts",
+    "src/boot.ts",
+    "src/**/*[wW]orker.ts",
+    "plugins/*/*.ts",
+    "test/*.ts",
+    "test/fly/*",
+    "scripts/**/*.mjs",
+    "src/plugins/api.ts",
+    "src/dev/pads.ts",
+    "src/dev/wall.ts",
+    "src/wall/frame.ts"
+  ],
+  "project": ["src/**/*.ts", "plugins/**/*.ts"],
+  "ignoreBinaries": ["wrangler", "magick", "ffmpeg", "ffprobe"],
+  "ignoreExportsUsedInFile": true
+}

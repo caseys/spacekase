@@ -1,0 +1,41 @@
+{
+  "id": "eng.kestrel",
+  "name": "Storable vacuum engine 0.6 m (Kestrel class)",
+  "short": "Kestrel",
+  "era": 3,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A small upper-stage engine that burns storable propellant.",
+  "mass": 50,
+  "prop": 0,
+  "h": 1.1,
+  "rTop": 0.3,
+  "rBot": 0.26,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.3,
+  "engine": {
+    "thrustVac": 31000,
+    "ispVac": 317,
+    "ispSL": 180,
+    "throttleable": true,
+    "throttleMin": 1,
+    "starts": 10,
+    "spool": 0.2,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.26,
+        "len": 0.8
+      }
+    ],
+    "exhaust": "hypergolic"
+  },
+  "sources": [
+    "Kestrel (Falcon 1): 31 kN vac, Isp 317 s, ~52 kg (SpaceX public figures); storable here.",
+    "On or off, 10 starts: game estimates."
+  ]
+}

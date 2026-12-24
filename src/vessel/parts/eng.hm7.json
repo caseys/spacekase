@@ -1,0 +1,41 @@
+{
+  "id": "eng.hm7",
+  "name": "Hydrolox vacuum engine 1.2 m (HM7B class)",
+  "short": "HM7B",
+  "era": 3,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "An efficient upper-stage engine.",
+  "mass": 165,
+  "prop": 0,
+  "h": 2.0,
+  "rTop": 0.6,
+  "rBot": 0.48,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "engine": {
+    "thrustVac": 65000,
+    "ispVac": 446,
+    "ispSL": 180,
+    "throttleable": true,
+    "throttleMin": 1,
+    "starts": 1,
+    "spool": 0.6,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.48,
+        "len": 1.4
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "HM7B (Ariane): 64.8 kN vac, Isp 446 s, ~165 kg (public figures).",
+    "Fixed thrust, one start (HM7B)."
+  ]
+}

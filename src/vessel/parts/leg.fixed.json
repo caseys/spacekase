@@ -1,0 +1,31 @@
+{
+  "id": "leg.fixed",
+  "name": "Landing leg",
+  "short": "Landing leg",
+  "kind": "leg",
+  "look": "steel",
+  "desc": "Fixed shock-absorbing leg, LM class. Attach 3 or 4 low on the stage; feet must reach below the engine bell. Raises safe touchdown speed to 10 m/s.",
+  "mass": 70,
+  "prop": 0,
+  "h": 2.6,
+  "rTop": 0.1,
+  "rBot": 0.35,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.12,
+  "srfY": 2.3,
+  "modules": {
+    "deploy": {
+      "label": "Landing legs",
+      "seconds": 1.5,
+      "group": "gear",
+      "startOpen": false,
+      "closedAtLaunch": true
+    }
+  },
+  "sources": [
+    "Apollo LM landing gear class: crushable struts rated for ~3 m/s vertical; game rating 10 m/s."
+  ]
+}

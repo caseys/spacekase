@@ -1,0 +1,8 @@
+.env.local
+node_modules
+dist
+.wrangler
+.DS_Store
+.ksp
+.shots
+public/modding/mod.d.ts

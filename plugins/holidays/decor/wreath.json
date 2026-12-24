@@ -1,0 +1,6 @@
+{
+  "model": "wreath.glb",
+  "at": "hatch",
+  "size": 0.55,
+  "option": ["dress", "christmas"]
+}

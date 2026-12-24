@@ -1,0 +1,19 @@
+{
+  "id": "adapt.XMS",
+  "name": "Adapter 1.2 → 1.8 m",
+  "short": "Adapter",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "1.2 m on top, 1.8 m below.",
+  "mass": 180,
+  "prop": 0,
+  "h": 1.1,
+  "rTop": 0.6,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "sources": ["Estimate, scaled from the other adapter cones."]
+}

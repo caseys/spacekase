@@ -1,0 +1,54 @@
+{
+  "id": "cockpit.shuttle.S",
+  "name": "Small spaceplane nose",
+  "short": "Spaceplane nose",
+  "category": "Command",
+  "look": "white",
+  "desc": "The flight deck of the small spaceplane, 3.7 m long and 3.6 m across its flat sides: two seats side by side under a wide windscreen, with windows over and beside them, and a hatch on the left. Black tiles underneath for coming home. Goes in front of the 3.6 m hull, round the 1.8 m stack.",
+  "mass": 1600,
+  "prop": 0,
+  "h": 3.7,
+  "rTop": 0,
+  "rBot": 0.9,
+  "top": false,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 1.8,
+  "box": [1.8, 1.05],
+  "flatSide": [-0.35, 0.45],
+  "maxTemp": 1900,
+  "shape": "wedgenose",
+  "crew": {
+    "seats": 2,
+    "hatch": [-1.85, 0.78, -0.25],
+    "sit": {
+      "at": [0.55, 1.67, 0.3],
+      "up": [0, 0, -1],
+      "face": [0, 1, 0],
+      "more": [
+        {
+          "at": [-0.55, 1.67, 0.3],
+          "face": [0, 1, 0]
+        }
+      ]
+    }
+  },
+  "lift": {
+    "area": 1.7
+  },
+  "power": {
+    "store": 8000,
+    "use": 150
+  },
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 25
+    }
+  },
+  "sources": [
+    "Made-up part, the small one of the spaceplane hulls, as long as KSP's Mk2 part it stands for at our scale (x1.48). Its nose is the cargo plane's on a flat-sided hull half as wide. The figures are game values."
+  ]
+}

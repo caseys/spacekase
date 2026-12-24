@@ -1,0 +1,125 @@
+/**
+ * Behind a capsule's hatch: what shows through it from outside (the hull's own walls from within, the deck, the
+ * couches and the panel, lit by its lamps wherever the sun is), and the hatch as the crew see it.
+ */
+import * as THREE from "three/webgpu";
+import { Bag, C as color } from "./bag";
+import { BODY } from "./crewModel";
+import { cabinFittings } from "./cabinFittings";
+import type { Capsule } from "./capsuleSpec";
+import { hatchDoor, poseHatch } from "./hatchSwing";
+import { afloatMaterial } from "./interiors";
+
+export function podPeek(C: Capsule): THREE.Group {
+  const bag = new Bag();
+  const deck = 0.1 * C.L;
+  bag.add(
+    color.trim,
+    new THREE.CircleGeometry(C.hullR(deck), 48)
+      .rotateX(-Math.PI / 2)
+      .translate(0, deck, 0),
+  );
+  // The panel over the pilot's chest, and its screens.
+  const panel = new THREE.Object3D();
+  panel.position.set(
+    0,
+    C.eye[1] + 0.36,
+    C.eye[2] + (C.seats.length > 1 ? 0.38 : 0.41),
+  );
+  panel.rotation.x = -0.85;
+  panel.updateMatrix();
+  bag.add(
+    color.dark,
+    new THREE.BoxGeometry(0.46, 0.34, 0.033).applyMatrix4(panel.matrix),
+  );
+  for (const [x, c] of [
+    [-0.11, 0x6fe0a8],
+    [0.11, 0x6fc4ff],
+  ])
+    bag.add(
+      c,
+      new THREE.PlaneGeometry(0.17, 0.13)
+        .rotateY(Math.PI)
+        .translate(x, 0.05, -0.018)
+        .applyMatrix4(panel.matrix),
+    );
+  // The same couches and fittings as from the seat, in their own colors.
+  const paint = new THREE.MeshStandardMaterial();
+  const couches = C.seats.map((x, i) => ({
+    x,
+    y: C.eye[1] - 0.17,
+    z: C.eye[2] + BODY.eye,
+    pedestal: i === 0 || C.seats.length > 1,
+  }));
+  const { rest, mount } = cabinFittings(C, couches, panel, paint, paint);
+  for (const m of [...rest, ...mount]) {
+    const own = m.material as THREE.MeshStandardMaterial;
+    bag.add(own.color.getHex(), m.geometry);
+    own.dispose();
+  }
+  paint.dispose();
+  // The walls: the hull's own shape, seen from within, windows and hatch open in it.
+  const walls = new Bag();
+  const hull = C.hullGeometry();
+  walls.add(color.wall, hull);
+  const lining = afloatMaterial();
+  lining.side = THREE.BackSide;
+  const solid = afloatMaterial();
+  solid.side = THREE.DoubleSide;
+  const peek = new THREE.Group();
+  peek.name = "hatchPeek";
+  peek.visible = false; // (until the door swings: hatchSwing.ts)
+  peek.add(walls.mesh(lining), bag.mesh(solid));
+  return peek;
+}
+
+/** The hatch in the cabin's wall: a frame, and a door with a handle that swings out with the one on the hull. */
+export function innerHatch(
+  C: Capsule,
+  trim: THREE.Material,
+  metal: THREE.Material,
+  skin: THREE.Material,
+): THREE.Object3D {
+  const { y, hw, hh } = C.hatch;
+  const rounded = (w: number, h: number, r: number) => {
+    const s = new THREE.Shape();
+    s.moveTo(-w + r, -h);
+    s.lineTo(w - r, -h).quadraticCurveTo(w, -h, w, -h + r);
+    s.lineTo(w, h - r).quadraticCurveTo(w, h, w - r, h);
+    s.lineTo(-w + r, h).quadraticCurveTo(-w, h, -w, h - r);
+    s.lineTo(-w, -h + r).quadraticCurveTo(-w, -h, -w + r, -h);
+    return s;
+  };
+  const flat = (s: THREE.Shape, depth: number) =>
+    new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
+  const ring = rounded(hw * 0.96, hh * 0.96, 0.11);
+  ring.holes.push(rounded(hw * 0.84, hh * 0.86, 0.09));
+  const frame = new THREE.Mesh(flat(ring, 0.03), trim);
+  const door = new THREE.Mesh(
+    flat(rounded(hw * 0.88, hh * 0.9, 0.1), 0.02),
+    skin,
+  );
+  // Its handle is on the inner face, which is its −Z.
+  const handle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.16, 0.028, 0.03),
+    metal,
+  );
+  handle.name = "hatchLatch";
+  handle.position.set(-0.1, 0, -0.025);
+  const swung = hatchDoor(hw * 0.88, door, handle);
+  swung.position.z = 0.012;
+  // Flat against the cone at the hatch's height, leaning with it, +Z out of the hull.
+  const at = new THREE.Group();
+  const lean = Math.atan((C.hullR(y - hh) - C.hullR(y + hh)) / (2 * hh));
+  at.position.set(0, y, -C.hullR(y) + 0.045);
+  at.rotation.set(0, Math.PI, 0, "YXZ");
+  at.rotateX(-lean);
+  at.add(frame, swung);
+  return at;
+}
+
+/** The inner door, as far open as the one on the hull. */
+export function swingInner(door: THREE.Object3D | undefined, open: number) {
+  const pivot = door?.getObjectByName("hatch");
+  if (pivot && pivot.userData.open !== open) poseHatch(pivot, open);
+}

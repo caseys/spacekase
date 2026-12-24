@@ -1,0 +1,28 @@
+{
+  "id": "sci.scoop",
+  "name": "Sample scoop",
+  "short": "Scoop",
+  "era": 3,
+  "kind": "part",
+  "category": "Science",
+  "look": "steel",
+  "desc": "A small arm with a scoop on the side of the ship. Where the ship stands or floats, it takes a scoop of ground or of sea water, and keeps it until the ship has been home and paid. Jobs ask for these.",
+  "mass": 6,
+  "h": 0.45,
+  "rTop": 0.07,
+  "rBot": 0.07,
+  "srfR": 0.07,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "modules": {
+    "sample": {
+      "label": "Scoop",
+      "take": "ground"
+    }
+  },
+  "sources": [
+    "Sample scoops on the Surveyor landers and the Viking arm; size and mass are game values."
+  ]
+}

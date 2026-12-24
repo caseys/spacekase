@@ -1,0 +1,29 @@
+name: Something is broken
+description: The game does something it shouldn't.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      description: Step by step. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device
+      placeholder: Chrome on Windows, Quest 3, iPhone 16
+    validations:
+      required: true
+  - type: input
+    id: mods
+    attributes:
+      label: Mods that were on
+      description: Does it also happen with /?mods=off?

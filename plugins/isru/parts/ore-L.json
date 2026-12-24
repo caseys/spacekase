@@ -1,0 +1,20 @@
+{
+  "name": "Ore tank 3.7 m",
+  "short": "Ore tank",
+  "desc": "Ore storage for a 3.7 m stack. Full, it weighs more than most landers.",
+  "mass": 700,
+  "h": 1.8,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "model": "ore-L.glb",
+  "holds": {
+    "ore": 18000
+  },
+  "top": true,
+  "bottom": true,
+  "srfTarget": true,
+  "category": "Mining",
+  "sources": [
+    "Planetary drills and regolith excavators: NASA in-situ resource utilization studies (public figures); rates and power are game values."
+  ]
+}

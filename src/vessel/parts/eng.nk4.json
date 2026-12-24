@@ -1,0 +1,59 @@
+{
+  "id": "eng.nk4",
+  "name": "Four-engine kerolox cluster 4.85 m (NK-33 class)",
+  "short": "Kerolox ×4",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Four large booster engines on one plate.",
+  "mass": 6000,
+  "prop": 0,
+  "h": 3.8,
+  "rTop": 2.425,
+  "rBot": 2.4,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 2.425,
+  "engine": {
+    "thrustVac": 6700000,
+    "ispVac": 331,
+    "ispSL": 297,
+    "throttleable": true,
+    "throttleMin": 0.5,
+    "starts": 1,
+    "spool": 0.8,
+    "nozzles": [
+      {
+        "x": 1.02,
+        "z": 1.02,
+        "r": 0.95,
+        "len": 2.4
+      },
+      {
+        "x": 1.02,
+        "z": -1.02,
+        "r": 0.95,
+        "len": 2.4
+      },
+      {
+        "x": -1.02,
+        "z": 1.02,
+        "r": 0.95,
+        "len": 2.4
+      },
+      {
+        "x": -1.02,
+        "z": -1.02,
+        "r": 0.95,
+        "len": 2.4
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "NK-33: 1.68 MN vac, Isp 297 / 331 s, 1,240 kg each (public figures).",
+    "Lowest throttle 50%: a game estimate. Lit once on the ground."
+  ]
+}

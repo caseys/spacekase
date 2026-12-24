@@ -1,0 +1,44 @@
+/* The palette's Cargo tab. */
+.cg-pane {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+}
+#editor.cargo-tab .cg-pane {
+  display: flex;
+}
+#editor.cargo-tab :is(.pt-bar, .pt-tabs, .pt-sizes, .pt-src, .pt-grid) {
+  display: none !important;
+}
+.cg-hd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 2px 0 6px;
+  color: #8fa5c4;
+  font-size: 11px;
+}
+.cg-hd b {
+  color: #e8f1ff;
+  font-size: 12px;
+}
+.cg-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding-bottom: 8px;
+}
+.cg-name {
+  margin-bottom: 4px;
+  color: #cfe3ff;
+  font-size: 12px;
+}
+.cg-none {
+  color: #8fa5c4;
+  font-size: 11.5px;
+}

@@ -1,0 +1,26 @@
+{
+  "id": "light.strobe",
+  "name": "Beacon",
+  "short": "Strobe",
+  "kind": "light",
+  "look": "dark",
+  "desc": "Anti-collision beacon: a double flash every 1.3 s, in step with the other beacons. Red unless you pick another color.",
+  "mass": 3,
+  "packs": { "volume": 3 },
+  "prop": 0,
+  "h": 0.22,
+  "rTop": 0.08,
+  "rBot": 0.08,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.06,
+  "light": {
+    "type": "strobe",
+    "color": "#ff2a1a"
+  },
+  "sources": [
+    "Aircraft anti-collision strobes: ~1 flash/s, white, 0.1–0.2 ms xenon pulses or ~10–50 ms LED pulses."
+  ]
+}

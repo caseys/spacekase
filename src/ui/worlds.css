@@ -1,0 +1,703 @@
+/* Questions, the ship list and the world list: a box over everything, the title screen included. */
+.wd {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  background: rgba(3, 6, 12, 0.45);
+  backdrop-filter: blur(3px);
+  color: var(--ink);
+  font: var(--font-ui);
+}
+.wd-box {
+  width: min(440px, 92vw);
+  max-height: 86vh;
+  overflow: hidden auto;
+  box-sizing: border-box;
+  padding: 18px;
+  display: grid;
+  gap: 10px;
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.wd-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+.wd-text {
+  color: var(--ink-dim);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.wd button {
+  font: 600 13px/1 var(--font-family);
+  color: var(--ink);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.wd button:hover:not(:disabled) {
+  background: rgba(89, 210, 255, 0.14);
+}
+.wd button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.wd button.primary {
+  background: rgba(89, 210, 255, 0.2);
+  border-color: rgba(89, 210, 255, 0.6);
+}
+.wd-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.wd-row {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: rgba(120, 160, 210, 0.06);
+}
+.wd-row.on {
+  border-color: rgba(89, 210, 255, 0.6);
+}
+.wd-row b {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.wd-row .wd-dot,
+.wd-row .wd-live {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  vertical-align: baseline;
+}
+.wd-row .wd-dot {
+  margin-right: 7px;
+}
+.wd-row .wd-live {
+  margin-left: 7px;
+  background: #4cd964;
+}
+.wd-row span {
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+.wd-row div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wd-row button {
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.wd-row .wd-head {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+}
+:is(.wd-row, .sp-worlds .sp-row) .row-note {
+  position: relative;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0 6px;
+  padding: 0;
+  border: 1px solid rgba(255, 190, 100, 0.6);
+  border-radius: 50%;
+  background: none;
+  color: #ffc98a;
+  font: 700 11px/15px var(--font-family);
+  text-align: center;
+  cursor: help;
+}
+.row-note::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+} /* a finger's worth */
+.wd input[type="text"],
+.wd input[type="number"] {
+  font: 600 14px/1 var(--font-family);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.wd-pick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.wd button[aria-checked="true"] {
+  background: rgba(89, 210, 255, 0.2);
+  border-color: rgba(89, 210, 255, 0.6);
+}
+.wd-agency {
+  display: flex;
+  gap: 8px;
+}
+.wd-agency input[type="color"] {
+  flex: 0 0 44px;
+  height: 38px;
+  padding: 2px;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+/* Launch sites on the map, in their agency's colour. */
+.mk.site {
+  color: #fff;
+  pointer-events: auto;
+  cursor: pointer;
+  width: 0;
+  height: 0;
+}
+.mk.site i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, 3px) rotate(45deg);
+  border-radius: 50% 50% 0 50%;
+  background: var(--site);
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.75);
+}
+.mk.site.on i {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3.5px rgba(0, 0, 0, 0.6);
+}
+.mk.site::before {
+  content: "";
+  position: absolute;
+  left: -18px;
+  top: -24px;
+  width: 36px;
+  height: 36px;
+}
+.mk.site span {
+  position: absolute;
+  left: 0;
+  bottom: 16px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+  font: 600 11px/1.15 var(--font-ui-family, system-ui);
+  text-shadow:
+    0 1px 2px #000,
+    0 0 4px #000;
+}
+.mk.site small {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+.mk.site.behind {
+  opacity: 0.3;
+}
+/* A city: only a name, in the way of nothing. */
+.mk.site.city {
+  pointer-events: none;
+}
+.mk.site.city span {
+  bottom: 3px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+body.placing canvas {
+  cursor: crosshair;
+}
+/* Choosing where a launch site goes is the map with nothing else on it: the globe, the bar's question, and Cancel (its 4th child). */
+body.placing
+  :is(
+    #node,
+    #float,
+    #navCluster,
+    #mapinfo,
+    #crewStrip,
+    #environment,
+    #stages,
+    #actions,
+    #mapfunds,
+    #notebook,
+    .m-pill,
+    .m-rail,
+    .mk.job,
+    #mapbar > button:not(:nth-child(4))
+  ) {
+  display: none !important;
+}
+
+/* Ships on the map and in the distance. */
+.mk.ship {
+  color: #9fe8c0;
+  pointer-events: auto;
+  cursor: pointer;
+  width: 0;
+  height: 0;
+}
+.mk.ship i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: currentColor;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7);
+}
+/* Room for a finger round the small mark. */
+.mk.ship::before {
+  content: "";
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+}
+.mk.ship span {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 600 11px/1.1 var(--font-num, ui-monospace);
+  text-shadow:
+    0 1px 2px #000,
+    0 0 4px #000;
+}
+.mk.ship.tgt {
+  color: #7fe0ff;
+}
+.mk.ship.behind {
+  opacity: 0.35;
+}
+.mk.ship.far i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+.mk.ship.near i {
+  display: none;
+}
+/* Others': in their agency's colour, round where your own are square. guess: as it will be if its owner leaves it alone. */
+.mk.ship.other {
+  color: #dfe6ee;
+}
+.mk.ship.other i {
+  border-radius: 50%;
+  background: var(--who);
+}
+.mk.ship.other small {
+  display: block;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+.mk.ship.other.guess {
+  opacity: 0.6;
+}
+.mk.ship.other.behind {
+  opacity: 0.3;
+}
+.mk.site.other {
+  opacity: 0.8;
+}
+.mk.site.other.behind {
+  opacity: 0.25;
+}
+
+/* The map, opened from the builder: nothing of a flight on screen, just the way back. */
+#mapbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 6;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 94vw;
+  box-sizing: border-box;
+  padding: 8px 8px 8px 14px;
+  color: var(--ink);
+  font: var(--font-ui);
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+}
+body.browsing #mapbar {
+  display: flex;
+}
+#mapbar button {
+  font: 600 13px/1 var(--font-family);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+#mapbar button:hover {
+  background: rgba(89, 210, 255, 0.14);
+}
+/* Narrow: what it says goes above the buttons. */
+@media (max-width: 640px) {
+  #mapbar {
+    flex-wrap: wrap;
+    width: 94vw;
+    padding: 10px;
+  }
+  #mapbar span {
+    flex: 1 0 100%;
+    text-align: center;
+  }
+  #mapbar button {
+    flex: 1 1 auto;
+    padding: 12px 8px;
+  }
+}
+body.browsing
+  :is(
+    .pal,
+    #node,
+    #navCluster,
+    #navball,
+    #msg,
+    #crewStrip,
+    #evaPanel,
+    #evaPad,
+    .m-rail,
+    .m-tl,
+    .m-node,
+    #shipWheel
+  ) {
+  display: none !important;
+}
+
+/* Calls and offers: at the top, while the game goes on. */
+#topNews {
+  position: fixed;
+  left: var(--lane-l, 8px);
+  right: var(--lane-r, 8px);
+  top: calc(12px + env(safe-area-inset-top));
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+#topNews > * {
+  pointer-events: auto;
+}
+/* In flight what is at the top keeps to the lane between the Environment card and Staging. */
+body:not(.compact, .editing):not(:has(#splash)) {
+  --lane-l: calc(324px + env(safe-area-inset-left));
+  --lane-r: calc(246px + env(safe-area-inset-right));
+}
+body.safari-fs:not(.compact, .editing):not(:has(#splash)) {
+  --lane-l: 342px;
+}
+#cards:empty {
+  display: none;
+}
+#cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(440px, 100%);
+  color: var(--ink);
+  font: var(--font-ui);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--panel-bg);
+  border: 1px solid rgba(89, 210, 255, 0.45);
+  border-radius: 12px;
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+.card b {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.card span {
+  display: block;
+  margin-top: 4px;
+  white-space: pre-line;
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+.card .fh-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-dim);
+}
+.fh-hint svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.mic-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.mic-bar i,
+.card .talk i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--cyan);
+}
+.wd select {
+  font: 600 13px/1 var(--font-family);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  min-width: 0;
+}
+.wd select option {
+  color: #111;
+}
+.card .talk {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 10px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.card .talk b {
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card .talk div {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.card > div:last-child {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.card button,
+#mapinfo .mi-act {
+  font: 600 13px/1 var(--font-family);
+  color: var(--ink);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.card button.primary,
+#mapinfo .mi-act {
+  background: rgba(89, 210, 255, 0.2);
+  border-color: rgba(89, 210, 255, 0.6);
+}
+#mapinfo .mi-act {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+#mapinfo .mi-act[hidden] {
+  display: none;
+}
+#mapinfo .mi-act:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* When were you born, and reports (online/safety.ts). */
+.wd select,
+.wd textarea {
+  font: 600 14px/1.3 var(--font-family);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.wd textarea {
+  font-weight: 400;
+  resize: vertical;
+}
+.wd option {
+  color: #e6efff;
+  background: #0d1624;
+}
+.wd-two {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 8px;
+}
+.wd button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* After a KSP ship was opened: the mods its missing parts are from (shipFiles.ts). */
+.wd-mods {
+  display: grid;
+  gap: 8px;
+}
+.pager {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+#picker .pager button,
+.wd .pager button {
+  min-width: 40px;
+  min-height: 36px;
+  font-size: 18px;
+  color: var(--ink);
+  border: 1px solid rgba(150, 185, 235, 0.35);
+  border-radius: 10px;
+  background: rgba(120, 160, 210, 0.1);
+  cursor: pointer;
+}
+.pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ksp-pages:empty {
+  display: none;
+}
+.wd .ksp-ships {
+  max-height: min(48vh, 420px);
+}
+.wd progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent, #59d2ff);
+}
+.wd-mods:empty {
+  display: none;
+}
+.wd-mods .info-row > .wd-text {
+  flex: 1;
+}
+.wd-mods button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Who the player is: them, large, and all there are to choose from. */
+.wd:has(.wd-who) {
+  background: #03060c; /* (the builder behind it is not part of the story yet) */
+}
+.wd-who {
+  width: min(500px, 94vw);
+}
+.wd-me {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.wd-me canvas {
+  width: 128px;
+  height: 128px;
+  flex: none;
+}
+.wd-said {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.wd-faces {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.wd-faces button {
+  padding: 4px;
+  aspect-ratio: 1;
+}
+.wd-faces img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* A world that can't be opened now: gray, and why in red. */
+:is(.wd-row, .sp-worlds .sp-row).shut {
+  border-style: dashed;
+}
+:is(.wd-row, .sp-worlds .sp-row).shut b {
+  opacity: 0.45;
+}
+:is(.wd-row, .sp-worlds .sp-row).shut span {
+  color: #ff7b72;
+}
+/* The mods that imported ships need (shipMods.ts). */
+.ship-mods {
+  display: grid;
+  gap: 6px;
+  max-height: min(40vh, 340px);
+  overflow-y: auto;
+}
+.ship-mods .done {
+  color: var(--ink-dim);
+}
+.ship-mods a {
+  color: var(--accent, #59d2ff);
+  white-space: nowrap;
+}
+.wd-acts [hidden],
+.wd-mods [hidden] {
+  display: none;
+}

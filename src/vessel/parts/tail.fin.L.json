@@ -1,0 +1,29 @@
+{
+  "id": "tail.fin.L",
+  "name": "Tail fin, large",
+  "short": "Tail fin",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "Tall tail with a rudder, for a jet.",
+  "mass": 95,
+  "prop": 0,
+  "h": 2.8,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 2.6,
+    "tip": 1.2,
+    "sweep": 2.0,
+    "area": 5.2,
+    "flap": 0.3,
+    "turn": 25
+  },
+  "sources": ["Fighter tails (public figures, rounded)."]
+}

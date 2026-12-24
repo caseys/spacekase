@@ -1,0 +1,32 @@
+{
+  "id": "solar.array",
+  "name": "Ground solar array",
+  "short": "Solar array",
+  "era": 3,
+  "desc": "Seven wide leaves that unfold to 12 m: nine times a small panel, for a base. Too fragile to fly: open it only once you are down, and fold it before you leave. Mount it low.",
+  "mass": 260,
+  "h": 2.0,
+  "rTop": 0.45,
+  "rBot": 0.45,
+  "srf": true,
+  "srfR": 0.08,
+  "model": "solar.array.glb",
+  "category": "Power",
+  "power": {
+    "make": 7000,
+    "source": "sun"
+  },
+  "modules": {
+    "deploy": {
+      "label": "Array open",
+      "seconds": 14,
+      "openSound": "legs_deploy",
+      "closeSound": "legs_deploy",
+      "grounded": true,
+      "closedAtLaunch": true
+    }
+  },
+  "sources": [
+    "ISS iROSA and lunar surface array studies: roughly 200 W/m² and 7 kg/m² with the mechanism (public figures)."
+  ]
+}

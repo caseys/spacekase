@@ -1,0 +1,23 @@
+{
+  "id": "truss.L",
+  "prop": 0,
+  "name": "Truss 6 m",
+  "short": "Truss",
+  "desc": "An open girder to hold solar wings and radiators out where there is room. Nobody gets through it.",
+  "mass": 620,
+  "h": 6.0,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "srfR": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "truss",
+  "look": "steel",
+  "kind": "part",
+  "category": "Station",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ]
+}

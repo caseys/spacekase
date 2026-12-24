@@ -1,0 +1,50 @@
+{
+  "id": "prop.piston",
+  "name": "Piston propeller",
+  "short": "Propeller",
+  "era": 1,
+  "kind": "engine",
+  "category": "Aircraft engines",
+  "look": "white",
+  "desc": "A 200 hp engine with a propeller for the nose of a light plane. It sips fuel, needs air with oxygen, and fades as you go faster.",
+  "mass": 190,
+  "prop": 0,
+  "h": 1.1,
+  "rTop": 0.2,
+  "rBot": 0.5,
+  "top": false,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.5,
+  "shape": "propeller",
+  "engine": {
+    "thrustVac": 3600,
+    "ispVac": 28000,
+    "ispSL": 28000,
+    "throttleable": true,
+    "gimbal": 0,
+    "nozzles": [],
+    "exhaust": "jet",
+    "air": {
+      "oxygen": true,
+      "mach": [
+        [0, 1],
+        [0.1, 0.82],
+        [0.2, 0.56],
+        [0.35, 0.3],
+        [0.6, 0]
+      ],
+      "density": [
+        [0, 0],
+        [1, 1],
+        [3, 2]
+      ],
+      "spool": 1.5
+    }
+  },
+  "intake": true,
+  "sources": [
+    "Lycoming IO-360 class engines: 200 hp, about 150 kg and 0.27 kg of fuel per kWh; with a propeller about 3.6 kN standing still."
+  ]
+}

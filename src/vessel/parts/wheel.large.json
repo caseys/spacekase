@@ -1,0 +1,35 @@
+{
+  "id": "wheel.large",
+  "kind": "part",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Heavy rover wheel",
+  "short": "Wheel",
+  "category": "Wheels",
+  "look": "steel",
+  "desc": "Big powered wheel for rovers of many tonnes and bases on the move: long travel, a strong motor, a lot of power.",
+  "mass": 220,
+  "h": 2.0,
+  "rTop": 0.2,
+  "rBot": 0.75,
+  "srfR": 0.15,
+  "srfY": 1.3,
+  "tire": {
+    "radius": 0.75,
+    "width": 0.55,
+    "travel": 0.45,
+    "grip": 1.25,
+    "motor": 4500,
+    "top": 12,
+    "brake": 11000,
+    "steer": 22,
+    "hub": [1.25, 0.35, 0],
+    "align": true
+  },
+  "sources": [
+    "Pressurised lunar rover studies (public figures): 1.5 m class wheels."
+  ]
+}

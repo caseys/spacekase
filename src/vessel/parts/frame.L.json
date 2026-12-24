@@ -1,0 +1,71 @@
+{
+  "id": "frame.L",
+  "kind": "part",
+  "prop": 0,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "name": "Heavy rover frame",
+  "short": "Frame",
+  "category": "Rover",
+  "look": "white",
+  "desc": "A flat 2.8 by 5 m chassis for a base on wheels, with nine places on its deck.",
+  "mass": 380,
+  "h": 0.36,
+  "rTop": 1.4,
+  "rBot": 1.4,
+  "srfR": 1.4,
+  "box": [1.4, 2.5],
+  "shape": "frame",
+  "nodes": {
+    "frontLeft": {
+      "at": [-0.85, 0.36, 1.7],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "front": {
+      "at": [0, 0.36, 1.7],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "frontRight": {
+      "at": [0.85, 0.36, 1.7],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "middleLeft": {
+      "at": [-0.85, 0.36, 0],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "middle": {
+      "at": [0, 0.36, 0],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "middleRight": {
+      "at": [0.85, 0.36, 0],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "rearLeft": {
+      "at": [-0.85, 0.36, -1.7],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "rear": {
+      "at": [0, 0.36, -1.7],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "rearRight": {
+      "at": [0.85, 0.36, -1.7],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    }
+  },
+  "sources": [
+    "Apollo Lunar Roving Vehicle chassis (public figures): 3.1 m long, 210 kg complete, aluminium tube."
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "srb.40",
+  "name": "Solid rocket motor (GEM-40 class)",
+  "short": "Solid",
+  "era": 3,
+  "kind": "solid",
+  "look": "white",
+  "desc": "Strap-on solid booster. 11.8 t propellant, 499 kN vac, Isp 247 s SL / 274 s vac. Cannot be throttled or shut down.",
+  "mass": 1315,
+  "prop": 11765,
+  "h": 11,
+  "rTop": 0.5,
+  "rBot": 0.45,
+  "top": true,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.5,
+  "engine": {
+    "thrustVac": 499000,
+    "ispVac": 274,
+    "ispSL": 247,
+    "throttleable": false,
+    "spool": 0.2,
+    "burn": [
+      [0, 0.12],
+      [0.04, 0.5],
+      [0.1, 0.85],
+      [0.35, 0.9],
+      [0.55, 0.8],
+      [0.85, 1],
+      [1, 1]
+    ],
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.45,
+        "len": 1
+      }
+    ],
+    "exhaust": "solid"
+  },
+  "sources": [
+    "GEM-40: 11.8 t propellant, 13.1 t loaded, ~499 kN, Isp 274 s vac (Northrop Grumman public figures)."
+  ]
+}

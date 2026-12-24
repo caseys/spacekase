@@ -1,0 +1,47 @@
+{
+  "id": "eng.twin",
+  "name": "Twin-chamber kerolox engine (RD-180 class)",
+  "short": "Twin kerolox",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Staged-combustion engine with two chambers. 4.15 MN vac, Isp 311 s SL / 338 s vac.",
+  "mass": 5480,
+  "prop": 0,
+  "h": 3.6,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.85,
+  "engine": {
+    "thrustVac": 4152000,
+    "ispVac": 338,
+    "ispSL": 311,
+    "throttleable": true,
+    "throttleMin": 0.47,
+    "starts": 1,
+    "spool": 0.6,
+    "nozzles": [
+      {
+        "x": 0.78,
+        "z": 0,
+        "r": 0.72,
+        "len": 2.4
+      },
+      {
+        "x": -0.78,
+        "z": 0,
+        "r": 0.72,
+        "len": 2.4
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "RD-180: 3.83 MN SL / 4.15 MN vac, Isp 311 / 338 s, 5,480 kg (NPO Energomash public figures).",
+    "Lowest throttle 47%: a game estimate. Lit once on the ground."
+  ]
+}

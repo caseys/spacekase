@@ -1,0 +1,27 @@
+{
+  "id": "chute.side",
+  "name": "Side parachute",
+  "short": "Parachute",
+  "kind": "chute",
+  "look": "white",
+  "shape": "sidepack",
+  "desc": "A main parachute in a flat case for the side of a hull, where nothing can stand on top. Use two, across from each other: together they hold a fifth more than one main parachute, and bring a 3 t capsule or a small rover down to the ground at about 7 m/s. Opens reefed like the main one and tears the same way, so deploy below ~9 km.",
+  "mass": 85,
+  "prop": 0,
+  "h": 0.6,
+  "rTop": 0.2,
+  "rBot": 0.22,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.06,
+  "chute": {
+    "cdA": 590,
+    "maxQ": 1800,
+    "radius": 14.9
+  },
+  "sources": [
+    "Our own sizing: a pair lands a 3.2 t capsule at 7 m/s at sea level (each 590 m² of drag area, less the seventh lost as the pair spread in a V; the canopy radius by the square root of it from the main one's), with a little over half the main one's mass for the case and its mount."
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "bat.mini",
+  "name": "Pocket battery",
+  "short": "Pocket battery",
+  "era": 1,
+  "kind": "part",
+  "category": "Power",
+  "look": "steel",
+  "desc": "A small battery pack that fits a free place. Weld it to the side of a stage with the welding tool, or pack it away again (H).",
+  "mass": 6,
+  "packs": { "volume": 2 },
+  "h": 0.2,
+  "rTop": 0.12,
+  "rBot": 0.12,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.12,
+  "power": { "store": 400 },
+  "sources": [
+    "Lithium-ion packs: roughly 100 to 150 Wh/kg with case and wiring (public figures); 6 kg is about 400 Wh with margin."
+  ]
+}

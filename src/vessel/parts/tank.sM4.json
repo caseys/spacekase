@@ -1,0 +1,20 @@
+{
+  "id": "tank.sM4",
+  "name": "Storable tank 2.4 × 4 m",
+  "short": "Storable tank",
+  "kind": "tank",
+  "look": "steel",
+  "mass": 1200,
+  "prop": 20000,
+  "fuel": "storable",
+  "h": 4,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.2,
+  "desc": "2.4 m × 4 m storable propellant tank. 20 t propellant, 1.2 t dry.",
+  "sources": ["As the 1.8 m storable tank."]
+}

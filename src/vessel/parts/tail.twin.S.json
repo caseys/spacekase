@@ -1,0 +1,34 @@
+{
+  "id": "tail.twin.S",
+  "name": "Tailplane with rudder, small",
+  "short": "Twin tail",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "Half of a level tail whose tip bends up into a fin: an elevator and a rudder in one. Put one on each side, and the plane needs no other tail fin.",
+  "mass": 18,
+  "prop": 0,
+  "h": 1.0,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 1.8,
+    "tip": 0.8,
+    "sweep": 0.3,
+    "area": 1.62,
+    "flap": 0.4,
+    "turn": 25,
+    "ends": {
+      "reach": 1.1,
+      "tip": 0.45,
+      "sweep": 0.6
+    }
+  },
+  "sources": ["Twin-fin tails (public figures, rounded)."]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "fin.delta",
+  "look": "white",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Fin, small",
+  "short": "Fin",
+  "kind": "fin",
+  "desc": "Fixed fin. At the tail it keeps the nose pointed into the wind; near the nose it does the opposite.",
+  "mass": 40,
+  "h": 1.2,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 0.9,
+    "tip": 0.4,
+    "sweep": 0.7,
+    "area": 0.72
+  },
+  "sources": ["Sounding-rocket class fin."]
+}

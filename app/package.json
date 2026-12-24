@@ -1,0 +1,12 @@
+{
+  "name": "spacekase-app",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "3.0.0-alpha.7"
+  }
+}

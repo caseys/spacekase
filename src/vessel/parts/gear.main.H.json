@@ -1,0 +1,46 @@
+{
+  "id": "gear.main.H",
+  "name": "Main gear, heavy",
+  "short": "Gear",
+  "kind": "part",
+  "category": "Wheels",
+  "look": "steel",
+  "shape": "bogie",
+  "desc": "A four-wheel bogie on a braced leg, for a plane of 60 to 150 t. Fix a pair under the belly, a little behind its middle; they fold forward with G.",
+  "mass": 1300,
+  "prop": 0,
+  "h": 0.6,
+  "rTop": 0.12,
+  "rBot": 0.12,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.06,
+  "srfY": 0.3,
+  "tire": {
+    "radius": 0.55,
+    "width": 0.32,
+    "travel": 0.35,
+    "grip": 1.0,
+    "motor": 0,
+    "top": 120,
+    "brake": 160000,
+    "steer": 0,
+    "hub": [0.97, 0.3, 0],
+    "up": [-1, 0, 0],
+    "align": true
+  },
+  "modules": {
+    "deploy": {
+      "label": "Landing gear",
+      "seconds": 3,
+      "group": "gear",
+      "startOpen": false,
+      "openAtLaunch": true
+    }
+  },
+  "sources": [
+    "Wide-body airliner and shuttle landing gear (public figures, rounded)."
+  ]
+}

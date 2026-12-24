@@ -1,0 +1,27 @@
+{
+  "id": "fin.steer",
+  "look": "white",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Fin, steerable",
+  "short": "Steerable fin",
+  "kind": "fin",
+  "desc": "The whole fin turns up to 15° to steer. Works only in air, and better the faster you go.",
+  "mass": 90,
+  "h": 1.4,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 1.2,
+    "tip": 0.8,
+    "sweep": 0.4,
+    "area": 1.3,
+    "steer": true
+  },
+  "sources": ["All-moving fin, ±15°."]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "eng.m4",
+  "name": "Four-engine kerolox cluster 2.4 m",
+  "short": "Kerolox ×4",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Four booster engines on one plate.",
+  "mass": 2400,
+  "prop": 0,
+  "h": 2.4,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.2,
+  "engine": {
+    "thrustVac": 3660000,
+    "ispVac": 311,
+    "ispSL": 282,
+    "throttleable": true,
+    "throttleMin": 0.4,
+    "starts": 4,
+    "spool": 0.8,
+    "nozzles": [
+      {
+        "x": 0.5,
+        "z": 0.5,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": 0.5,
+        "z": -0.5,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": -0.5,
+        "z": 0.5,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": -0.5,
+        "z": -0.5,
+        "r": 0.46,
+        "len": 1.3
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "Four Merlin 1D: 914 kN vac, Isp 282 / 311 s each (SpaceX public figures).",
+    "Lowest throttle 40% and 4 starts, as Merlin 1D (Wikipedia: SpaceX Merlin)."
+  ]
+}

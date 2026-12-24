@@ -1,0 +1,41 @@
+{
+  "id": "eng.rl10",
+  "name": "Hydrolox vacuum engine (RL10 class)",
+  "short": "RL10",
+  "era": 3,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Expander-cycle hydrogen/LOX upper-stage engine. 102 kN vac, Isp 450 s. Not for sea level.",
+  "mass": 190,
+  "prop": 0,
+  "h": 2.2,
+  "rTop": 0.9,
+  "rBot": 0.65,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "engine": {
+    "thrustVac": 101800,
+    "ispVac": 450,
+    "ispSL": 180,
+    "throttleable": true,
+    "throttleMin": 0.7,
+    "starts": 15,
+    "spool": 0.6,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.65,
+        "len": 1.5
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "RL10C-1: 101.8 kN vac, Isp 449.7 s, ~190 kg (Aerojet Rocketdyne public figures).",
+    "15 starts: the RL10C-X was qualified for 28. Lowest throttle 70%: a game estimate."
+  ]
+}

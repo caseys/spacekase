@@ -1,0 +1,22 @@
+{
+  "id": "tank.hXL8",
+  "name": "Hydrolox tank 6 × 8 m",
+  "short": "Hydrolox tank",
+  "kind": "tank",
+  "look": "foam",
+  "desc": "Wide upper-stage tank. 79 t of liquid hydrogen and oxygen.",
+  "mass": 7500,
+  "prop": 79000,
+  "fuel": "hydrolox",
+  "h": 8,
+  "rTop": 3.0,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 3.0,
+  "sources": [
+    "Scaled from the 3.7 m tanks: same propellant per volume and structural fraction."
+  ]
+}

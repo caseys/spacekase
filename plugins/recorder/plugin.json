@@ -1,0 +1,10 @@
+{
+  "id": "recorder",
+  "name": "Flight recorder",
+  "version": "1.0.0",
+  "api": 4,
+  "runs": ["flight", "map"],
+  "online": true,
+  "can": ["files"],
+  "enabled": true
+}

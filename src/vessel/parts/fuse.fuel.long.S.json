@@ -1,0 +1,30 @@
+{
+  "id": "fuse.fuel.long.S",
+  "name": "Small spaceplane fuel section, long",
+  "short": "Long fuel",
+  "kind": "tank",
+  "category": "Aircraft",
+  "look": "white",
+  "desc": "5.55 m of the small spaceplane's hull holding 21.8 t of jet fuel; choose another propellant in its menu. Lighter than two short ones.",
+  "mass": 2000,
+  "prop": 21800,
+  "fuel": "kerosene",
+  "h": 5.55,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 1.8,
+  "box": [1.8, 1.05],
+  "flatSide": [-0.35, 0.45],
+  "maxTemp": 1900,
+  "shape": "wedgebody",
+  "lift": {
+    "area": 4.0
+  },
+  "sources": [
+    "Made-up part, the small one of the spaceplane hulls, as long as KSP's Mk2 part it stands for at our scale (x1.48): three quarters of its 6.5 m² section is tank, of jet fuel at 0.8 t/m³. The figures are game values."
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Ore tank 1.8 m",
+  "short": "Ore tank",
+  "desc": "Ore storage for a 1.8 m stack.",
+  "mass": 180,
+  "h": 1.2,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "model": "ore-S.glb",
+  "holds": {
+    "ore": 3000
+  },
+  "top": true,
+  "bottom": true,
+  "srfTarget": true,
+  "category": "Mining",
+  "sources": [
+    "Planetary drills and regolith excavators: NASA in-situ resource utilization studies (public figures); rates and power are game values."
+  ]
+}

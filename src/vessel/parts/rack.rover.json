@@ -1,0 +1,29 @@
+{
+  "id": "rack.rover",
+  "kind": "part",
+  "prop": 0,
+  "name": "Rover rack",
+  "short": "Rack",
+  "category": "Cargo",
+  "look": "white",
+  "desc": "A closed rack that stacks on the rover's cargo bed: six places.",
+  "mass": 40,
+  "locker": {
+    "slots": 6,
+    "volume": 200,
+    "mass": 250
+  },
+  "h": 0.35,
+  "rTop": 0.7,
+  "rBot": 0.7,
+  "srfR": 0.7,
+  "box": [0.7, 0.6],
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "shape": "lockerbox",
+  "sources": [
+    "Estimate: a vehicle stowage rack with strapped doors; a third of the volume usable."
+  ]
+}

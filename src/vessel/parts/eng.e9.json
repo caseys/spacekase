@@ -1,0 +1,89 @@
+{
+  "id": "eng.e9",
+  "name": "Nine-engine kerolox cluster 1.2 m (Electron class)",
+  "short": "Kerolox ×9",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Nine small engines on one plate, for a 1.2 m first stage.",
+  "mass": 320,
+  "prop": 0,
+  "h": 1.4,
+  "rTop": 0.6,
+  "rBot": 0.57,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "engine": {
+    "thrustVac": 233000,
+    "ispVac": 311,
+    "ispSL": 280,
+    "throttleable": true,
+    "throttleMin": 0.5,
+    "starts": 5,
+    "spool": 0.7,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.13,
+        "len": 0.5
+      },
+      {
+        "x": 0.44,
+        "z": 0.0,
+        "r": 0.13,
+        "len": 0.5
+      },
+      {
+        "x": 0.3111,
+        "z": 0.3111,
+        "r": 0.13,
+        "len": 0.5
+      },
+      {
+        "x": 0.0,
+        "z": 0.44,
+        "r": 0.13,
+        "len": 0.5
+      },
+      {
+        "x": -0.3111,
+        "z": 0.3111,
+        "r": 0.13,
+        "len": 0.5
+      },
+      {
+        "x": -0.44,
+        "z": 0.0,
+        "r": 0.13,
+        "len": 0.5
+      },
+      {
+        "x": -0.3111,
+        "z": -0.3111,
+        "r": 0.13,
+        "len": 0.5
+      },
+      {
+        "x": -0.0,
+        "z": -0.44,
+        "r": 0.13,
+        "len": 0.5
+      },
+      {
+        "x": 0.3111,
+        "z": -0.3111,
+        "r": 0.13,
+        "len": 0.5
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "Electron first stage: nine Rutherford, about 224 kN at sea level, Isp 311 s vac (Rocket Lab public figures).",
+    "Lowest throttle 50% and 5 starts: game estimates, not published."
+  ]
+}

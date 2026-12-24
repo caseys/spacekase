@@ -1,0 +1,30 @@
+{
+  "id": "fuse.mono.S",
+  "name": "Small spaceplane monoprop section",
+  "short": "Monopropellant",
+  "kind": "mono",
+  "category": "Aircraft",
+  "look": "white",
+  "desc": "2.78 m of the small spaceplane's hull holding 9.6 t of hydrazine for the RCS thrusters, shared by every thruster still attached. Its flat sides take wheels and the rest.",
+  "mass": 1000,
+  "prop": 0,
+  "mono": 9600,
+  "h": 2.78,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 1.8,
+  "box": [1.8, 1.05],
+  "flatSide": [-0.35, 0.45],
+  "maxTemp": 1900,
+  "shape": "wedgebody",
+  "lift": {
+    "area": 2.0
+  },
+  "sources": [
+    "Made-up part, the small one of the spaceplane hulls, as long as KSP's Mk2 part it stands for at our scale (x1.48): the fuel section's 13.6 m³ of hydrazine (~1,004 kg/m³), less ~30% for structure and pressurant. The figures are game values."
+  ]
+}

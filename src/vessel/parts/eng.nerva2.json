@@ -1,0 +1,49 @@
+{
+  "id": "eng.nerva2",
+  "name": "Advanced nuclear engine 1.8 m",
+  "short": "Nuclear II",
+  "era": 9,
+  "kind": "engine",
+  "look": "white",
+  "shape": "reactorfin",
+  "desc": "The next generation: a hotter reactor under a wide shield, with cooling fins. More push and a better Isp than the first.",
+  "mass": 3300,
+  "prop": 0,
+  "h": 4.6,
+  "rTop": 0.9,
+  "rBot": 0.7,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "engine": {
+    "thrustVac": 112000,
+    "ispVac": 945,
+    "ispSL": 410,
+    "throttleable": true,
+    "throttleMin": 0.25,
+    "starts": 40,
+    "spool": 6,
+    "gimbal": 3,
+    "nuclear": {
+      "cool": 2,
+      "shine": 6000
+    },
+    "fuel": "hydrogen",
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.7,
+        "len": 1.8
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "NASA, small nuclear rocket engine studies: https://ntrs.nasa.gov/api/citations/20150023036/downloads/20150023036.pdf",
+    "25.1 klbf (112 kN), 945 s vac: the best engine in that paper's table.",
+    "Mass, height, sea-level Isp, lowest throttle, starts, start time and radiation: game estimates."
+  ]
+}

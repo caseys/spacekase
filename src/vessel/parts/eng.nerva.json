@@ -1,0 +1,49 @@
+{
+  "id": "eng.nerva",
+  "name": "Nuclear engine 1.8 m (NERVA class)",
+  "short": "Nuclear",
+  "era": 7,
+  "kind": "engine",
+  "look": "white",
+  "shape": "reactor",
+  "desc": "A reactor heats hydrogen: twice the Isp of the best chemical engines, for little push. For long trips from orbit. It starts slowly, and nobody should be beside it while it runs.",
+  "mass": 2500,
+  "prop": 0,
+  "h": 4.6,
+  "rTop": 0.9,
+  "rBot": 0.7,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "engine": {
+    "thrustVac": 73000,
+    "ispVac": 875,
+    "ispSL": 380,
+    "throttleable": true,
+    "throttleMin": 0.3,
+    "starts": 20,
+    "spool": 8,
+    "gimbal": 3,
+    "nuclear": {
+      "cool": 2,
+      "shine": 4000
+    },
+    "fuel": "hydrogen",
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.7,
+        "len": 1.8
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "NASA, small nuclear rocket engine studies: https://ntrs.nasa.gov/api/citations/20150023036/downloads/20150023036.pdf",
+    "73 kN, 875 s vac: the small engine in that paper's table.",
+    "Mass, height, sea-level Isp, lowest throttle, starts, start time and radiation: game estimates."
+  ]
+}

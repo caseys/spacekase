@@ -1,0 +1,60 @@
+{
+  "id": "node.ring",
+  "prop": 0,
+  "kind": "part",
+  "name": "Docking hub 4.8 m",
+  "short": "Docking hub",
+  "category": "Station",
+  "desc": "The big node: six hatch faces round it and a joint at both ends, for a fleet's worth of docking ports. It takes a heavy lifter to get it up.",
+  "mass": 9500,
+  "h": 2.4,
+  "rTop": 2.4,
+  "rBot": 2.4,
+  "srfR": 2.4,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "node",
+  "hatches": {
+    "top": 0.72,
+    "bottom": 0.72
+  },
+  "flanks": [
+    {
+      "at": [2.4, 1.2, -0.0],
+      "size": 0.72
+    },
+    {
+      "at": [1.2, 1.2, -2.078],
+      "size": 0.72
+    },
+    {
+      "at": [-1.2, 1.2, -2.078],
+      "size": 0.72
+    },
+    {
+      "at": [-2.4, 1.2, -0.0],
+      "size": 0.72
+    },
+    {
+      "at": [-1.2, 1.2, 2.078],
+      "size": 0.72
+    },
+    {
+      "at": [1.2, 1.2, 2.078],
+      "size": 0.72
+    }
+  ],
+  "look": "white",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ],
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 120
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "wing.delta.L",
+  "name": "Delta wing, large",
+  "short": "Delta",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "A large triangle with an aileron, for very fast flight. Choose in its menu to fill it with up to 600 kg of jet fuel.",
+  "mass": 390,
+  "prop": 0,
+  "h": 6.5,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 4.2,
+    "tip": 0.5,
+    "sweep": 5.6,
+    "area": 14.7,
+    "flap": 0.12,
+    "turn": 15
+  },
+  "versions": {
+    "tank": {
+      "name": "Fuel inside",
+      "options": {
+        "none": {
+          "name": "None"
+        },
+        "half": {
+          "name": "Half, 300 kg",
+          "set": {
+            "fuel": "kerosene"
+          },
+          "add": {
+            "prop": 300
+          }
+        },
+        "full": {
+          "name": "Full, 600 kg",
+          "set": {
+            "fuel": "kerosene"
+          },
+          "add": {
+            "prop": 600
+          }
+        }
+      }
+    }
+  },
+  "sources": ["Mirage III class delta (public figures, rounded)."]
+}

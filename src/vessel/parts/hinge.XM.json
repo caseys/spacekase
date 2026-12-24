@@ -1,0 +1,24 @@
+{
+  "id": "hinge.XM",
+  "name": "Hinge 1.2 m",
+  "short": "Hinge",
+  "era": 3,
+  "kind": "part",
+  "category": "Robotics",
+  "desc": "A powered elbow. It goes in line, and everything on its top bends with it, up to a right angle either way. Set where it goes in the builder's Auto tab.",
+  "mass": 180,
+  "h": 1.3,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "modules": {
+    "hinge": { "pivot": 0.65, "watts": 600, "hold": 150000 }
+  },
+  "sources": [
+    "Made-up part. Its joint is as strong as those of a large space station arm would have to be on the ground; the figures are game values."
+  ]
+}

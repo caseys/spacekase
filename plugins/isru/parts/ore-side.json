@@ -1,0 +1,19 @@
+{
+  "name": "Ore bin",
+  "short": "Ore bin",
+  "desc": "A bin for the side of a stage.",
+  "mass": 40,
+  "h": 1.0,
+  "rTop": 0.35,
+  "rBot": 0.35,
+  "srfR": 0.35,
+  "model": "ore-side.glb",
+  "holds": {
+    "ore": 500
+  },
+  "srf": true,
+  "category": "Mining",
+  "sources": [
+    "Planetary drills and regolith excavators: NASA in-situ resource utilization studies (public figures); rates and power are game values."
+  ]
+}

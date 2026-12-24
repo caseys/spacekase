@@ -1,0 +1,20 @@
+{
+  "name": "Ore generator",
+  "short": "Generator",
+  "desc": "Burns ore for electricity when the battery is under half: for long nights, and for drills that need more than the sun gives. On good ground it earns its keep; on poor ground it doesn't.",
+  "mass": 160,
+  "h": 1.1,
+  "rTop": 0.36,
+  "rBot": 0.36,
+  "srfR": 0.36,
+  "model": "generator.glb",
+  "srf": true,
+  "category": "Mining",
+  "modules": {
+    "isru.generator": {
+      "rate": 25,
+      "power": 3000
+    }
+  },
+  "sources": ["Game values: 120 Wh from a kilogram of ore."]
+}

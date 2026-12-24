@@ -1,0 +1,47 @@
+{
+  "id": "fuse.crew.S",
+  "kind": "part",
+  "name": "Small spaceplane crew cabin",
+  "short": "Crew cabin",
+  "category": "Aircraft",
+  "look": "white",
+  "desc": "2.78 m of the small spaceplane's hull with four seats in two rows, a row of windows down each side and a hatch on the left. Its flat sides take wheels, ladders and the rest.",
+  "mass": 1500,
+  "locker": {
+    "slots": 8,
+    "volume": 300
+  },
+  "prop": 0,
+  "h": 2.78,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 1.8,
+  "box": [1.8, 1.05],
+  "flatSide": [-0.35, 0.45],
+  "maxTemp": 1900,
+  "shape": "wedgecabin",
+  "crew": {
+    "seats": 4,
+    "hatch": [-1.85, 1.39, -0.25]
+  },
+  "lift": {
+    "area": 2.0
+  },
+  "power": {
+    "use": 100
+  },
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 25
+    }
+  },
+  "sources": [
+    "Made-up part, the small one of the spaceplane hulls, as long as KSP's Mk2 part it stands for at our scale (x1.48). The figures are game values."
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "girder.XS",
+  "kind": "part",
+  "category": "Structure",
+  "look": "steel",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "name": "Girder 1.8 m",
+  "short": "Girder",
+  "desc": "A square girder, light and open. Things fix to its sides.",
+  "mass": 150,
+  "h": 1.8,
+  "rTop": 0.45,
+  "box": [0.45, 0.45],
+  "shape": "girder",
+  "sources": ["Made-up part. The figures are game values."],
+  "rBot": 0.45,
+  "srfR": 0.45
+}

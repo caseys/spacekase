@@ -1,0 +1,49 @@
+{
+  "id": "hab.S",
+  "prop": 0,
+  "name": "Habitat module",
+  "short": "Habitat",
+  "era": 3,
+  "desc": "Living room for three, with its own hatch and ladder.",
+  "mass": 2600,
+  "locker": { "slots": 12, "volume": 500 },
+  "h": 3.2,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "look": "white",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ],
+  "kind": "part",
+  "category": "Station",
+  "shape": "habitat",
+  "crew": {
+    "seats": 3,
+    "hatch": [0, 1.15, -1.05]
+  },
+  "ladder": {
+    "base": [0, 0.3, -0.96],
+    "up": [0, 1, 0],
+    "out": [0, 0, -1],
+    "len": 1.6
+  },
+  "power": {
+    "use": 400
+  },
+  "hatches": {
+    "top": 0.72,
+    "bottom": 0.72
+  },
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 60
+    }
+  }
+}

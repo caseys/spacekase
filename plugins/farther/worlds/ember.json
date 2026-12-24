@@ -1,0 +1,16 @@
+{
+  "name": "Ember",
+  "around": "verda",
+  "orbit": { "size": 9000, "stretch": 0.02, "lean": 6, "start": 60 },
+  "radius": 70,
+  "gravity": 0.7,
+  "locked": true,
+  "ground": { "like": "lava", "seed": 3, "height": 0.6 },
+  "look": {
+    "like": "lava",
+    "light": "#5a4a50",
+    "dark": "#2c2028",
+    "rock": "#3a2c34",
+    "glow": "#ff3d6e"
+  }
+}

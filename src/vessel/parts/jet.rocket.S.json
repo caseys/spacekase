@@ -1,0 +1,81 @@
+{
+  "id": "jet.rocket.S",
+  "name": "Jet-rocket engine 1.8 m",
+  "short": "Jet-rocket",
+  "era": 6,
+  "kind": "engine",
+  "category": "Aircraft engines",
+  "look": "white",
+  "desc": "A jet that becomes a rocket. As a jet it needs air with oxygen and an intake; where the air gets too thin it turns rocket by itself and goes on, burning fuel much faster. Its menu lets you do it by hand.",
+  "mass": 4000,
+  "prop": 0,
+  "h": 4.6,
+  "rTop": 0.9,
+  "rBot": 0.78,
+  "top": true,
+  "bottom": false,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "shape": "jet",
+  "engine": {
+    "thrustVac": 248000,
+    "ispVac": 2000,
+    "ispSL": 2000,
+    "throttleable": true,
+    "gimbal": 0,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.69,
+        "len": 1.35
+      }
+    ],
+    "exhaust": "jet",
+    "air": {
+      "oxygen": true,
+      "flow": 248,
+      "mach": [
+        [0, 1],
+        [0.5, 1],
+        [1, 1.3],
+        [2, 3],
+        [3, 8],
+        [4, 12],
+        [5, 12],
+        [5.5, 0]
+      ],
+      "most": 1.5,
+      "density": [
+        [0, 0],
+        [0.05, 0.03],
+        [0.3, 0.42],
+        [1, 1],
+        [3, 2]
+      ],
+      "spool": 4
+    },
+    "modes": [
+      {
+        "id": "jet",
+        "name": "Jet"
+      },
+      {
+        "id": "rocket",
+        "name": "Rocket",
+        "thrustVac": 279000,
+        "ispVac": 330,
+        "ispSL": 270,
+        "exhaust": "hydrolox",
+        "fuel": "kerolox",
+        "gimbal": 4,
+        "air": false
+      }
+    ]
+  },
+  "sources": [
+    "Pratt & Whitney J58 (public figures): 151 kN standing on the ground, about 1,900 s on kerosene, and still enough to cruise at Mach 3.2 above 24 km, where the air is a thirtieth as thick.",
+    "SABRE studies (Reaction Engines, public figures): air-breathing from a standstill to about Mach 5.4 and 28 km, thrust to weight up to 14. Much smaller, simpler and weaker here (6 to 1)."
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "eng.mono",
+  "name": "Monopropellant engine 0.3 m",
+  "short": "Mono engine",
+  "era": 1,
+  "hidden": true,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A small hydrazine engine, burning the ship's monopropellant like its thrusters do: a little more push than they give, for small landers and probes.",
+  "mass": 14,
+  "prop": 0,
+  "h": 0.4,
+  "rTop": 0.15,
+  "rBot": 0.15,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.15,
+  "engine": {
+    "thrustVac": 440,
+    "ispVac": 227,
+    "ispSL": 150,
+    "throttleable": true,
+    "gimbal": 0,
+    "spool": 0.1,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.12,
+        "len": 0.3
+      }
+    ],
+    "exhaust": "hypergolic",
+    "fuel": "mono"
+  },
+  "sources": [
+    "Aerojet MR-104 class hydrazine thruster: about 440 N, Isp 227 s, 4.5 kg (public figures), with its mount and valves."
+  ]
+}

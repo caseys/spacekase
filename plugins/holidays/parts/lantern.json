@@ -1,0 +1,13 @@
+{
+  "name": "Lantern",
+  "desc": "A warm light for long nights.",
+  "category": "Holidays",
+  "srf": true,
+  "mass": 7,
+  "h": 1.07,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "srfR": 0.1,
+  "model": "lantern.glb",
+  "sources": ["Decoration."]
+}

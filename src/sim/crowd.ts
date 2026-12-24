@@ -1,0 +1,1607 @@
+import { massOfShip } from "./shipMass";
+import { partDef, folds } from "../vessel/catalog";
+import { Domes, SKIN, THROW } from "./dome";
+import { breakName, canBreak } from "../vessel/breaking";
+import type { Compiled } from "../vessel/craft";
+import { baseOf } from "../vessel/dock";
+import { groundHeight } from "../terrain/height";
+import { BODIES, density, spin, surfaceVelocity, type Body } from "./bodies";
+import { Contact, outline, type Rigid, type Session } from "./contact";
+import { Loose, isLoose } from "./loose";
+import { Statics } from "./statics";
+import { hitOn, judge, type Hit, type Struck, type Verdict } from "./impact";
+import { gap, shapeOf, type Hull, type Shape } from "./hull";
+import { poseAt, type Track } from "./idle";
+import { propagate } from "./kepler";
+import { blow, stillOn, hanging, joint } from "./knock";
+import { aboard, blastSpeed, bursts, cracks, reach, thrown } from "./boom";
+import type { FlightSave } from "./protocol";
+import { wheelsOf } from "./wheels";
+import {
+  Quat,
+  Vec3,
+  add,
+  conj,
+  cross,
+  dot,
+  len,
+  norm,
+  qAxisAngle,
+  qNorm,
+  qRotate,
+  qmul,
+  scale,
+  sub,
+} from "./vec";
+import { atBody, qAbout, qBodyTurn, spinVec, turnedAbout } from "./axis";
+
+/**
+ * The other ships round the one being flown, and what happens when they touch. Ships are
+ * solid: a step is never longer than the gap over the closing speed, and what is about to touch is held back by impulses
+ * that both feel. A ship that is moved is awake: simulated here until it rests or coasts clear, then handed back.
+ */
+
+/**
+ * mine: one's own, both move. linked: another player's, played with: it has its mass, but only its owner moves it.
+ * other: it stops this end's ship and nothing more.
+ */
+export type How = "mine" | "linked" | "other";
+export interface NearShip {
+  id: string;
+  name: string;
+  how: How;
+  craft: Compiled;
+  hulls: Hull[];
+  state: FlightSave;
+  track: Track | null;
+  /** It flies itself along a set way: only a touch takes it off that, not another ship coming near. */
+  itself?: boolean;
+  /** Another player's: where it is at time t, instead of state and track. */
+  pose?: Pose;
+  /** Another player's, as their game says (kg). */
+  mass?: number;
+  /** Another player's: its shield is up. */
+  shield?: boolean;
+  /** Another player's: a hole is open between the two shields. */
+  open?: boolean;
+}
+export interface Pose {
+  t: number;
+  body: number;
+  r: Vec3;
+  v: Vec3;
+  q: Quat;
+  w: Vec3;
+  landed: boolean;
+  /** Its engines are burning. */ thrusting?: boolean;
+}
+/** What became of a ship this end moved. state: as it is now; gone: destroyed, and why. */
+export interface Moved {
+  id: string;
+  awake: boolean;
+  /** Parts of the ship this is about: what was said of one since broken or welded is no good. */ of?: number;
+  state?: FlightSave;
+  gone?: string;
+  /** Broken in two: the part that comes away with all that hangs on it. */ split?: number;
+}
+/** To the other player: your ship was pushed (J, N·s, world axes) at this point of it (craft space). */
+export interface Bump {
+  id: string;
+  J: Vec3;
+  at: Vec3;
+}
+
+/** Something to see and hear. at: where, about the planet; speed: m/s of it; mine: it is on the ship flown; fuel: kg that went up. */
+export interface Clash {
+  kind: "thud" | "scrape" | "blast" | "vent";
+  at: Vec3;
+  n: Vec3;
+  speed: number;
+  mine: boolean;
+  fuel?: number;
+}
+/** A ship going up, not yet felt by the others. */
+interface Blast {
+  at: Vec3;
+  fuel: number;
+  from: string;
+}
+
+/** One ship as the solver moves it. Points are in its craft space; `mid` is its center of mass there. */
+export interface Body3 {
+  com: Vec3;
+  v: Vec3;
+  w: Vec3;
+  q: Quat;
+  /** 0: immovable. */
+  invM: number;
+  I: Vec3;
+  m: number;
+  mid: Vec3;
+  hulls: Hull[];
+  radius: number;
+  on: (part: number) => boolean;
+}
+export interface Me extends Body3 {
+  def: Compiled;
+  stage: number;
+  gear: boolean;
+  thrusting: boolean;
+}
+interface Mate extends Body3 {
+  ship: NearShip;
+  awake: boolean;
+  calm: number;
+  ground: Contact;
+  shaped: string;
+  lost: Set<number>;
+  broken: Set<number>;
+  strength: number;
+  dead: string;
+  split?: number;
+  /** The time it is at. */
+  t: number;
+  /** Linked: what the solver has given it (m/s, since t0) that its pose `from` didn't have yet. */
+  shove?: { dv: Vec3; t0: number; from: Pose };
+}
+
+/** m between two ships (their spheres) within which they are simulated together. */
+const ENGAGE = 3;
+/** m between two pieces within which they are solved. */
+const MARGIN = 0.05;
+const SLOP = 0.01;
+const OUT = 0.3;
+const FRICTION = 0.5;
+const BOUNCE = 0.15;
+const TURNS = 10;
+/** m/s: a touch a ship at rest feels. */
+const WAKES = 0.03;
+/** m/s under which two beside each other drift as one. */
+const DRIFT = 0.02;
+/** m a shield stands off the two ships' spheres, and m/s it throws off what flies into it. */
+
+const swing = (b: Body3, t: Vec3): Vec3 => {
+  const l = qRotate(conj(b.q), t);
+  return qRotate(b.q, [l[0] / b.I[0], l[1] / b.I[1], l[2] / b.I[2]]);
+};
+const speedAt = (b: Body3, r: Vec3): Vec3 => add(b.v, cross(b.w, r));
+const push = (b: Body3, r: Vec3, J: Vec3) => {
+  if (!b.invM) return;
+  b.v = add(b.v, scale(J, b.invM));
+  b.w = add(b.w, swing(b, cross(r, J)));
+};
+/** How much a push along u at r changes the speed there, 1/kg. */
+const give = (b: Body3, r: Vec3, u: Vec3) => {
+  if (!b.invM) return 0;
+  const c = cross(r, u);
+  return b.invM + dot(c, swing(b, c));
+};
+const toWorld = (b: Body3, p: Vec3): Vec3 =>
+  add(b.com, qRotate(b.q, sub(p, b.mid)));
+/** How far each of its folding wheels is open, as it was saved. */
+const wheelsOpen = (s: FlightSave) => (i: number) =>
+  s.mods?.[i]?.deploy?.at ?? 1;
+/** on: the parts that are still there. */
+export const radiusOf = (
+  hulls: Hull[],
+  mid: Vec3,
+  on: (part: number) => boolean,
+) =>
+  hulls.reduce(
+    (m, h) =>
+      h.part >= 0 && !on(h.part)
+        ? m
+        : h.pts.reduce((n, p) => Math.max(n, len(sub(p, mid))), m),
+    0,
+  );
+
+interface Point {
+  a: Body3;
+  b: Body3;
+  ra: Vec3;
+  rb: Vec3;
+  n: Vec3;
+  t1: Vec3;
+  t2: Vec3;
+  d: number;
+  key: string;
+  kn: number;
+  k1: number;
+  k2: number;
+  least: number;
+  p: number;
+  f: [number, number];
+}
+
+export class Crowd {
+  /** people: told of a blast by another ship, for those outside, who are no ships. */
+  constructor(
+    private readonly people: (at: Vec3, fuel: number) => void = () => {},
+  ) {}
+  private mates = new Map<string, Mate>();
+  /** Torn-off parts, solid (loose.ts). */
+  readonly loose = new Loose();
+  /** What stands fixed on the ground, solid (statics.ts). */
+  readonly statics = new Statics();
+  private held = new Map<string, { p: number; f: [number, number] }>();
+  /** Pieces that were in each other when first seen: they don't push until they have been apart. */
+  private inside = new Set<string>();
+  private seen = new Set<string>();
+  private out: Moved[] = [];
+  private bumps: Bump[] = [];
+  private clashes: Clash[] = [];
+  private blasts: Blast[] = [];
+  /** When each pair last threw sparks. */
+  private sparked = new Map<string, number>();
+  /** Where the ship flown went up, about the planet. */
+  blow(at: Vec3, fuel: number) {
+    this.blasts.push({ at, fuel, from: "" });
+  }
+  /** Each ship's last blow: not again at once. */
+  private struck = new Map<string, number>();
+  /** And the push it was, N·s. */
+  private took = new Map<string, number>();
+  /** The flown ship's own shield is up. */
+  up = false;
+  /** How often a shield has thrown off a ship moved here. */
+  bounced = 0;
+  /** Pairs that have been seen outside each other's shield: only those are thrown off, so that nobody is flung who was inside when it came on. */
+  private outside = new Set<string>();
+  /** Other players' domes over their bases. */
+  readonly domes = new Domes();
+  /** The pieces are others now: what was measured between the old ones says nothing. */
+  forget() {
+    this.far.clear();
+    this.moved.clear();
+  }
+  /** Where the flown ship bears on others, from its center of mass; and whether anything does. */
+  holds: Vec3[] = [];
+  touching = false;
+
+  get size() {
+    return this.mates.size + this.loose.count;
+  }
+  /** Some ship or loose piece here is being simulated. */
+  get busy() {
+    for (const x of this.mates.values()) if (x.awake) return true;
+    return this.loose.busy;
+  }
+
+  /** The ships within reach, as the page knows them. One that is awake keeps its own state: the page's is behind. */
+  set(list: NearShip[], t: number) {
+    this.far.clear();
+    const now = new Set(list.map((s) => s.id));
+    for (const [id, x] of this.mates) {
+      if (!now.has(id)) {
+        if (x.awake) this.release(x, t);
+        this.mates.delete(id);
+      }
+    }
+    for (const s of list) {
+      const was = this.mates.get(s.id);
+      if (was?.awake && s.how === "mine") {
+        // Its state is kept, unless it is another ship now (broken in two, welded): then the page's, where it is and as it moves here.
+        const other = s.craft.parts.length !== was.ship.craft.parts.length;
+        const mid = was.mid;
+        was.ship = {
+          ...was.ship,
+          hulls: s.hulls,
+          craft: s.craft,
+          how: s.how,
+          ...(other ? { state: s.state } : {}),
+        };
+        if (other) {
+          was.lost = new Set(s.state.lost);
+          was.broken = new Set(s.state.broken ?? []);
+          was.strength = s.state.strength;
+        }
+        delete was.split; // the page has had its say: a joint still to part is found again
+        this.shape(was);
+        if (other) was.com = add(was.com, qRotate(was.q, sub(was.mid, mid)));
+        continue;
+      }
+      const x: Mate = was ?? {
+        ship: s,
+        awake: false,
+        calm: 0,
+        ground: new Contact(),
+        shaped: "",
+        lost: new Set(),
+        broken: new Set(),
+        strength: 1,
+        dead: "",
+        t,
+        com: [0, 0, 0],
+        v: [0, 0, 0],
+        w: [0, 0, 0],
+        q: [0, 0, 0, 1],
+        invM: 0,
+        I: [1, 1, 1],
+        m: 1,
+        mid: [0, 0, 0],
+        hulls: [],
+        radius: 0,
+        on: () => true,
+      };
+      x.ship = s;
+      delete x.split;
+      x.lost = new Set(s.state.lost);
+      x.broken = new Set(s.state.broken ?? []);
+      x.strength = s.state.strength;
+      this.shape(x);
+      if (s.how === "linked" && s.mass! > 0 && s.mass! < 1e8) {
+        x.I = scale(x.I, s.mass! / x.m);
+        x.m = s.mass!;
+      }
+      if (!x.awake) x.invM = s.how === "linked" ? 1 / x.m : 0;
+      this.mates.set(s.id, x);
+    }
+  }
+  clear() {
+    this.mates.clear();
+    this.far.clear();
+    this.moved.clear();
+    this.held.clear();
+    this.inside.clear();
+    this.seen.clear();
+    this.struck.clear();
+    this.outside.clear();
+    this.domes.forget();
+    this.statics.clear();
+    this.took.clear();
+    this.sparked.clear();
+    this.clashes = [];
+    this.blasts = [];
+    this.out = [];
+    this.bumps = [];
+    this.holds = [];
+    this.touching = false;
+  }
+
+  /** A shield is between them: they never touch, and nothing here damages either. */
+  private guarded(x: Mate) {
+    return !x.ship.open && this.shielded(x.ship);
+  }
+  /** A shield is up, ours or theirs: nothing that happens between them does damage, through a hole in it either. */
+  private shielded(s: NearShip) {
+    return s.how !== "mine" && (this.up || !!s.shield);
+  }
+
+  private pair(me: Body3, b: Body3, x: Mate) {
+    return `${b === me ? "" : (b as Mate).ship.id}/${x.ship.id}`;
+  }
+  /** Which of those moved here are now clear of which bubbles. */
+  private mark(me: Body3, list: Mate[]) {
+    for (const x of list) {
+      for (const b of [me, ...list]) {
+        if (b === x || (b !== me && (b as Mate).ship.how !== "mine")) continue;
+        const key = this.pair(me, b, x);
+        if (!this.guarded(x)) this.outside.delete(key);
+        else if (len(sub(b.com, x.com)) - b.radius - x.radius - SKIN > MARGIN)
+          this.outside.add(key);
+      }
+    }
+  }
+  /** These two are the bubble's business, not the pieces'. Inside it already (it came on, a link dropped): the pieces still hold. */
+  private bubbled(me: Body3, a: Body3, b: Body3) {
+    const x = [a, b].find((o) => o !== me && this.guarded(o as Mate)) as
+      Mate | undefined;
+    if (!x) return false;
+    const other = x === a ? b : a;
+    return (
+      (other !== me && (other as Mate).ship.how !== "mine") ||
+      this.outside.has(this.pair(me, other, x))
+    );
+  }
+
+  /** Where the other players' ships are now. */
+  poses(list: { id: string; pose: Pose }[]) {
+    this.far.clear();
+    for (const { id, pose } of list) {
+      const x = this.mates.get(id);
+      if (x) x.ship.pose = pose;
+    }
+  }
+  private shape(x: Mate) {
+    const { craft: c, state: s, hulls } = x.ship;
+    const mp = massOfShip(c, s, x.lost);
+    x.mid = mp.com;
+    x.m = mp.m;
+    x.I = mp.I;
+    x.hulls = hulls;
+    x.on = stillOn(c, s.stageIdx, x.lost);
+    x.radius = radiusOf(hulls, mp.com, x.on);
+    x.shaped = "";
+  }
+  /** Put a ship that nobody has moved where it is at time t. */
+  private place(x: Mate, t: number) {
+    const s = x.ship.state;
+    const c = x.ship.craft;
+    const p = x.ship.pose;
+    const base: Vec3 = sub(x.mid, [0, baseOf(c, s), 0]);
+    x.t = t;
+    if (p) {
+      const h = Math.max(-30, Math.min(30, t - p.t));
+      const B = BODIES[p.body];
+      if (p.landed) {
+        const a = spin(B, t) - spin(B, p.t);
+        x.q = qmul(qAbout(B, a), p.q);
+        x.com = add(turnedAbout(B, p.r, a), qRotate(x.q, base));
+        x.v = surfaceVelocity(B, x.com);
+        x.w = spinVec(B);
+        return;
+      }
+      const at = Math.abs(h) > 1e-6 ? propagate(p.r, p.v, h, B.mu) : p;
+      x.q = p.q;
+      x.w = qRotate(p.q, p.w);
+      x.v = at.v;
+      x.com = add(at.r, qRotate(x.q, base));
+      const k = x.shove;
+      if (!k) return;
+      // Theirs shows it once it has turned that way from where the pose of that moment led.
+      const led = propagate(k.from.r, k.from.v, t - k.from.t, B.mu);
+      if (
+        t - k.t0 > 1.5 ||
+        t < k.t0 ||
+        dot(sub(at.v, led.v), k.dv) > 0.5 * dot(k.dv, k.dv)
+      ) {
+        delete x.shove;
+        return;
+      }
+      x.v = add(x.v, k.dv);
+      x.com = add(x.com, scale(k.dv, t - k.t0));
+      return;
+    }
+    const at = poseAt(s, x.ship.track, t);
+    const B = BODIES[at.body];
+    x.q = at.q;
+    x.com = add(at.r, qRotate(at.q, base));
+    x.w = s.mode === "landed" ? spinVec(B) : [0, 0, 0];
+    x.v = s.mode === "landed" ? surfaceVelocity(B, x.com) : at.v;
+  }
+  /**
+   * A ball of radius R at p (about the planet) is in one of these ships or a loose piece: the way out of it, how deep it
+   * is, how fast it goes there, and what it weighs (kg). Not what stands fixed: that is surroundings.ts's.
+   */
+  solidAt(
+    p: Vec3,
+    R: number,
+    body: number,
+    t: number,
+    /** false: the pieces only (on the ground a person has other ships as posts from the page). */
+    ships = true,
+  ): Inside | null {
+    let best: Inside | null = null;
+    for (const x of ships ? this.mates.values() : []) {
+      if (this.bodyOf(x, t) !== body) continue;
+      if (!x.awake) this.place(x, t);
+      best = deeper(best, x, p, R);
+    }
+    for (const x of this.loose.at(BODIES[body], t))
+      best = deeper(best, x, p, R);
+    return best;
+  }
+  private bodyOf(x: Mate, t: number) {
+    return x.ship.pose
+      ? x.ship.pose.body
+      : x.awake
+        ? x.ship.state.body
+        : poseAt(x.ship.state, x.ship.track, t).body;
+  }
+
+  /**
+   * How long from t, at most dt, before some ship comes within reach of this one. me: the flown ship's middle and speed
+   * at t + s. 0: it is now; dt: not within it. hurried: warping, which debris never stops.
+   */
+  meets(
+    body: number,
+    t: number,
+    dt: number,
+    radius: number,
+    me: (s: number) => { com: Vec3; v: Vec3 },
+    moving: boolean,
+    hurried = false,
+  ): number {
+    if (this.busy) return 0;
+    let first = dt;
+    const mu = BODIES[body].mu;
+    for (const x of this.mates.values()) {
+      if (x.dead || this.bodyOf(x, t) !== body) continue;
+      let s = 0;
+      for (let i = 0; i < 2000 && s < first; i++) {
+        this.place(x, t + s);
+        const a = me(s);
+        const d = len(sub(a.com, x.com)) - radius - x.radius - ENGAGE;
+        const u = len(sub(a.v, x.v));
+        if (d <= 0) {
+          // Two at rest beside each other, or drifting as one, have nothing to do.
+          if (
+            !moving &&
+            u < DRIFT &&
+            (x.ship.state.mode === "landed" || d + ENGAGE > 0.3)
+          )
+            break;
+          first = s;
+          break;
+        }
+        // Nothing pulls them together faster than the tide over the distance between them (and thrust, near at hand).
+        const A =
+          ((3 * mu) / len(a.com) ** 3) * (d + radius + x.radius + ENGAGE) +
+          (moving ? 30 : 0.001);
+        // A bubble has no depth to catch what has gone a way into it: no least step worth the name.
+        s += Math.max(
+          this.guarded(x) ? 1e-5 : 0.005,
+          Math.min(60, (-u + Math.sqrt(u * u + 2 * A * d)) / A),
+        );
+      }
+    }
+    const B = BODIES[body];
+    first = this.loose.meets(B, t, first, radius, me, moving, hurried);
+    return this.statics.meets(B, t, first, radius, me, moving);
+  }
+  /** Does something run into this ship, at rest, in the next dt s (or, perched on another, move under it)? */
+  disturbs(
+    body: number,
+    t: number,
+    dt: number,
+    me: Body3,
+    perched: boolean,
+  ): boolean {
+    let hit = false;
+    for (const x of this.mates.values()) {
+      if (
+        x.dead ||
+        x.ship.how === "other" ||
+        this.guarded(x) ||
+        this.bodyOf(x, t) !== body
+      )
+        continue;
+      if (!x.awake) this.place(x, t);
+      if (
+        perched &&
+        x.awake &&
+        len(sub(x.v, surfaceVelocity(BODIES[body], x.com))) > 0.1 &&
+        len(sub(x.com, me.com)) < x.radius + me.radius + ENGAGE
+      ) {
+        return true;
+      }
+      if (!x.awake && x.ship.state.mode === "landed") continue;
+      this.pairs(me, x, dt, (a, b) => {
+        const g = gap(a.s, b.s);
+        const closing = dot(
+          sub(speedAt(x, sub(g.b, x.com)), speedAt(me, sub(g.a, me.com))),
+          g.n,
+        );
+        if (closing > WAKES && g.d < MARGIN + closing * dt) hit = true;
+      });
+    }
+    return hit;
+  }
+
+  // ---- A step -------------------------------------------------------------------------------------------------
+  /** A ship's pieces where it is now: their middles at once, their points only when one is measured. Kept while it hasn't moved. */
+  private shapes(
+    b: Body3,
+    near: Vec3,
+    reach: number,
+  ): { s: Shape; i: number }[] {
+    let have = placed.get(b);
+    if (have?.com !== b.com || have.q !== b.q || have.hulls !== b.hulls) {
+      const [x, y, z, w] = b.q;
+      const m = [
+        1 - 2 * (y * y + z * z),
+        2 * (x * y - w * z),
+        2 * (x * z + w * y),
+        2 * (x * y + w * z),
+        1 - 2 * (x * x + z * z),
+        2 * (y * z - w * x),
+        2 * (x * z - w * y),
+        2 * (y * z + w * x),
+        1 - 2 * (x * x + y * y),
+      ];
+      const at = (p: Vec3): Vec3 => {
+        const u = p[0] - b.mid[0];
+        const v = p[1] - b.mid[1];
+        const t = p[2] - b.mid[2];
+        return [
+          b.com[0] + m[0] * u + m[1] * v + m[2] * t,
+          b.com[1] + m[3] * u + m[4] * v + m[5] * t,
+          b.com[2] + m[6] * u + m[7] * v + m[8] * t,
+        ];
+      };
+      const all = b.hulls.map((h, i) => {
+        let l = localShape.get(h);
+        if (!l) localShape.set(h, (l = shapeOf(h.part, h.pts)));
+        let pts: Vec3[] | null = null;
+        return {
+          s: {
+            part: h.part,
+            c: at(l.c),
+            r: l.r,
+            get pts() {
+              return (pts ??= h.pts.map(at));
+            },
+          },
+          i,
+        };
+      });
+      placed.set(b, (have = { com: b.com, q: b.q, hulls: b.hulls, all }));
+    }
+    return have.all.filter(
+      ({ s }) => (s.part < 0 || b.on(s.part)) && within(s.c, near, reach + s.r),
+    );
+  }
+  /**
+   * How far apart two pieces were when last measured, and how far their ships had moved against each other by then: they
+   * need not be measured again until that much more has been covered.
+   */
+  private far = new Map<string, number>();
+  private moved = new Map<string, number>();
+  /** The pairs of pieces of two ships that may touch within `ahead` s. */
+  private pairs(
+    a: Body3,
+    b: Body3,
+    ahead: number,
+    visit: (
+      x: { s: Shape; i: number },
+      y: { s: Shape; i: number },
+      reach: number,
+    ) => void,
+  ) {
+    const fast = len(sub(a.v, b.v)) + len(a.w) * a.radius + len(b.w) * b.radius;
+    const reach = MARGIN + fast * ahead;
+    if (len(sub(a.com, b.com)) > a.radius + b.radius + reach) return;
+    const A = this.shapes(a, b.com, b.radius + reach);
+    const B = A.length ? this.shapes(b, a.com, a.radius + reach) : [];
+    for (const x of A)
+      for (const y of B)
+        if (within(x.s.c, y.s.c, x.s.r + y.s.r + reach)) visit(x, y, reach);
+  }
+  /** The longest step, up to h, that takes nothing into anything (conservative advancement). */
+  limit(h: number, me: Me, body: number, t: number): number {
+    for (const x of this.mates.values())
+      if (!x.awake && !x.dead && this.bodyOf(x, t) === body) this.place(x, t);
+    const ships = this.all(me, body, t);
+    this.mark(me, ships.slice(1) as Mate[]);
+    const all = [
+      ...ships,
+      ...this.loose.near(BODIES[body], t, [me, ...this.mates.values()]),
+    ];
+    all.push(...this.statics.near(BODIES[body], t, all));
+    for (const x of this.mates.values()) {
+      if (x.dead || !this.guarded(x) || this.bodyOf(x, t) !== body) continue;
+      for (const b of [me, ...this.mates.values()]) {
+        if (b !== me && !(b as Mate).awake) continue;
+        const d = sub(b.com, x.com);
+        const far = len(d);
+        const gap = far - b.radius - x.radius - SKIN;
+        const closing = -dot(sub(b.v, x.v), scale(d, 1 / (far || 1)));
+        if (gap > MARGIN && closing * h > gap)
+          h = Math.max(1e-7, gap / closing);
+      }
+    }
+    for (let i = 0; i < all.length; i++) {
+      for (let k = i + 1; k < all.length; k++) {
+        const a = all[i];
+        const b = all[k];
+        if ((!a.invM && !b.invM) || this.bubbled(me, a, b)) continue;
+        // Sweep: the spheres first, along the straight line of this step.
+        const rel = sub(a.v, b.v);
+        const from = sub(a.com, b.com);
+        const u2 = dot(rel, rel);
+        const s = u2 > 0 ? Math.max(0, Math.min(h, -dot(from, rel) / u2)) : 0;
+        if (len(add(from, scale(rel, s))) > a.radius + b.radius + MARGIN)
+          continue;
+        const names = pairName(a, b);
+        this.pairs(a, b, h, (x, y) => {
+          const key = `${names} ${x.i} ${y.i}`;
+          const gone = this.moved.get(names) ?? 0;
+          const clear = this.far.get(key);
+          if (
+            clear !== undefined &&
+            clear - gone >
+              MARGIN +
+                (len(rel) + len(a.w) * a.radius + len(b.w) * b.radius) * h
+          ) {
+            return;
+          }
+          const g = gap(x.s, y.s);
+          this.far.set(key, g.d + gone);
+          if (g.d <= MARGIN) return;
+          const closing =
+            Math.max(0, -dot(rel, g.n)) +
+            len(a.w) * (len(sub(x.s.c, a.com)) + x.s.r) +
+            len(b.w) * (len(sub(y.s.c, b.com)) + y.s.r);
+          if (closing * h > g.d) h = Math.max(1e-7, g.d / closing);
+        });
+      }
+    }
+    return h;
+  }
+  private all(me: Me, body: number, t: number): Body3[] {
+    return [
+      me,
+      ...[...this.mates.values()].filter(
+        (x) => !x.dead && this.bodyOf(x, t) === body,
+      ),
+    ];
+  }
+
+  /**
+   * One step of h seconds. The flown ship (me) has its forces in v and w already, and `ground` solves what it stands on
+   * (null: nothing); it is moved, as are the ships here that are awake. struck: it takes a blow; false: that was the end
+   * of it.
+   */
+  step(
+    h: number,
+    B: Body,
+    t: number,
+    me: Me,
+    ground: Session | null,
+    struck: Struck,
+  ): boolean {
+    const t0 = performance.now();
+    this.holds = [];
+    this.touching = false;
+    const turn: Vec3 = spinVec(B);
+    const grounds: Session[] = ground ? [ground] : [];
+    const here = [...this.mates.values()].filter(
+      (x) => !x.dead && this.bodyOf(x, t) === B.id,
+    );
+    for (const x of here) if (!x.awake) this.place(x, t);
+    // What comes from somebody else's computer may make no sense: nothing of it may get into what is moved here.
+    const list = here.filter(
+      (x) => x.com.every(Number.isFinite) && x.v.every(Number.isFinite),
+    );
+    this.mark(me, list);
+    const posed = new Map(
+      list
+        .filter((x) => x.ship.how === "linked" && x.ship.pose)
+        .map((x) => [x, x.v]),
+    );
+    // A ship coasting has nothing to hold it: it is free the moment anything is this near.
+    for (const x of list) {
+      if (
+        !x.awake &&
+        x.ship.how === "mine" &&
+        !x.ship.itself &&
+        x.ship.state.mode !== "landed" &&
+        len(sub(x.com, me.com)) < x.radius + me.radius + ENGAGE &&
+        !this.asOne(x, me)
+      ) {
+        this.wake(x, t);
+      }
+    }
+    for (const x of list) if (x.awake) this.fall(x, B, t, h, turn, grounds);
+    const pieces = this.loose.near(B, t, [me, ...this.mates.values()]);
+    grounds.push(...this.loose.fall(pieces, B, t, h, turn));
+    let all: Body3[] = [me, ...list, ...pieces];
+    all.push(...this.statics.near(B, t, all));
+    let points = this.contacts(all, h);
+    // What a ship at rest feels wakes it, and it is moved like any other from this step on.
+    let woke = false;
+    for (const c of points) {
+      for (const x of list) {
+        if (
+          (c.a !== x && c.b !== x) ||
+          x.awake ||
+          x.ship.how !== "mine" ||
+          x.dead
+        )
+          continue;
+        const other = c.a === x ? c.b : c.a;
+        const rel = sub(speedAt(c.a, c.ra), speedAt(c.b, c.rb));
+        const closing = -dot(rel, c.n);
+        const sliding = len(add(rel, scale(c.n, closing)));
+        if (c.d > MARGIN + Math.max(0, closing) * h) continue; // not there yet
+        const moving = len(sub(other.v, surfaceVelocity(B, other.com))) > 0.1;
+        if (
+          (other.invM && (closing > WAKES || sliding > 0.1)) ||
+          (moving && this.perched(x, B, t))
+        ) {
+          this.wake(x, t);
+          woke = true;
+        }
+      }
+    }
+    // Litter is moved by a touch of something that moves.
+    woke = this.loose.wakes(points, pieces, h, woke);
+    if (woke) {
+      for (const x of list)
+        if (x.awake && x.t !== t + h) this.fall(x, B, t, h, turn, grounds);
+      grounds.push(...this.loose.fall(pieces, B, t, h, turn));
+      // Waking may have put another out, for the cap.
+      all = all.filter((b) => !isLoose(b) || !b.dead);
+      this.loose.again();
+      points = this.contacts(all, h);
+    }
+    let alive = this.hit(points, t, me, struck);
+    this.shields(h, B, me, list);
+    for (const c of points) {
+      const J = add(
+        scale(c.n, c.p),
+        add(scale(c.t1, c.f[0]), scale(c.t2, c.f[1])),
+      );
+      push(c.a, c.ra, J);
+      push(c.b, c.rb, scale(J, -1));
+    }
+    const round = (out: boolean) => {
+      for (const c of points) {
+        let u = sub(speedAt(c.a, c.ra), speedAt(c.b, c.rb));
+        const most = FRICTION * c.p;
+        let f1 = c.f[0] - dot(u, c.t1) * c.k1;
+        let f2 = c.f[1] - dot(u, c.t2) * c.k2;
+        const l = Math.hypot(f1, f2);
+        if (l > most) {
+          f1 *= most / l;
+          f2 *= most / l;
+        }
+        const F = add(scale(c.t1, f1 - c.f[0]), scale(c.t2, f2 - c.f[1]));
+        c.f = [f1, f2];
+        push(c.a, c.ra, F);
+        push(c.b, c.rb, scale(F, -1));
+        u = sub(speedAt(c.a, c.ra), speedAt(c.b, c.rb));
+        const vn = dot(u, c.n);
+        const least = out ? c.least : Math.min(0, c.least);
+        const p = Math.max(0, c.p + (least - vn) * c.kn);
+        const J = scale(c.n, p - c.p);
+        c.p = p;
+        push(c.a, c.ra, J);
+        push(c.b, c.rb, scale(J, -1));
+      }
+    };
+    for (let i = 0; i < TURNS; i++) {
+      for (const s of grounds) s.solve(true);
+      round(true);
+    }
+    // Move: the grounded ones by their ground session, the rest here.
+    if (ground) ground.move();
+    else advance(me, h);
+    for (const x of list) {
+      if (x.awake && !x.dead) {
+        const s = this.sessions.get(x);
+        if (s) s.move();
+        else advance(x, h);
+      }
+    }
+    this.loose.move(pieces, h);
+    for (let i = 0; i < 4; i++) {
+      for (const s of grounds) s.solve(false);
+      round(false);
+    }
+    for (const s of grounds) s.done();
+    for (const [x, was] of posed) {
+      const dv = sub(x.v, was);
+      if (len(dv) > 1e-3) {
+        x.shove = x.shove
+          ? { ...x.shove, dv: add(x.shove.dv, dv) }
+          : { dv, t0: t, from: x.ship.pose! };
+      }
+    }
+    this.held.clear();
+    for (const c of points) {
+      this.held.set(c.key, { p: c.p, f: c.f });
+      if (c.p > 0 && (c.a === me || c.b === me)) {
+        this.touching = true;
+        this.holds.push(c.a === me ? c.ra : c.rb);
+      }
+    }
+    this.scrapes(points, t, me);
+    alive = this.explode(B, t, me, struck, alive);
+    for (const x of list)
+      if (x.awake && !x.dead) this.settle(x, B, t + h, h, me, points);
+    this.loose.finish(pieces, B, t + h, h, points, [me, ...list], t0);
+    return alive;
+  }
+
+  /**
+   * The bubbles. Only what is moved here is thrown off, never the other player's. Not what rests on the ground; and in
+   * flight not one coasting into which the other is burning: the other's own game throws that one off.
+   */
+  private shields(h: number, B: Body, me: Me, list: Mate[]) {
+    for (const x of list) {
+      for (const b of [me, ...list]) {
+        if (
+          b === x ||
+          (b !== me && !((b as Mate).awake && (b as Mate).ship.how === "mine"))
+        )
+          continue;
+        if (!this.guarded(x)) continue;
+        const key = this.pair(me, b, x);
+        const d = sub(b.com, x.com);
+        const far = len(d);
+        const n = scale(d, 1 / (far || 1));
+        const gap = far - b.radius - x.radius - SKIN;
+        const closing = -dot(sub(b.v, x.v), n);
+        if (
+          closing <= 0 ||
+          gap - closing * h > MARGIN ||
+          !this.outside.has(key)
+        )
+          continue;
+        if (len(sub(b.v, surfaceVelocity(B, b.com))) < 0.1) continue;
+        const theirs = !!x.ship.pose?.thrusting;
+        if (b === me && theirs && !me.thrusting) continue;
+        b.v = add(
+          b.v,
+          scale(
+            n,
+            closing + Math.max(THROW[0], Math.min(THROW[1], 0.3 * closing)),
+          ),
+        );
+        this.bounced++;
+      }
+    }
+  }
+
+  private sessions = new Map<Body3, Session>();
+  /** An awake ship's own forces for this step, and what it stands on. */
+  private fall(
+    x: Mate,
+    B: Body,
+    t: number,
+    h: number,
+    turn: Vec3,
+    grounds: Session[],
+  ) {
+    x.t = t + h;
+    const s = x.ship.state;
+    const c = x.ship.craft;
+    const l = len(x.com);
+    const alt = l - B.radius;
+    let a = scale(x.com, -B.mu / (l * l * l));
+    const rho = B.atmosphere && alt < B.atmosphere.top ? density(B, alt) : 0;
+    if (rho > 0) {
+      const rel = sub(x.v, surfaceVelocity(B, x.com));
+      const sp = len(rel);
+      const chutes = c.chutes.reduce(
+        (m, ch, i) =>
+          m + (Number.isFinite(s.chuteT[i]) && x.on(ch.part) ? ch.cdA : 0),
+        0,
+      );
+      const k = Math.min(
+        1 / h,
+        (0.5 * rho * sp * (c.cd[s.stageIdx] * c.area[s.stageIdx] + chutes)) /
+          x.m,
+      );
+      a = sub(a, scale(rel, k));
+    }
+    x.v = add(x.v, scale(a, h));
+    this.sessions.delete(x);
+    const h0 = groundHeight(B.id, norm(atBody(B, t, x.com)), B.radius);
+    if (
+      alt - h0 >
+      3 * x.radius + 10 + len(sub(x.v, surfaceVelocity(B, x.com))) * 0.1
+    ) {
+      x.ground.leave();
+      return;
+    }
+    const gear = gearDown(c, s);
+    const key = `${s.stageIdx} ${x.lost.size} ${gear}`;
+    if (key !== x.shaped) {
+      x.shaped = key;
+      x.ground.shape(outline(c, s.stageIdx, gear, x.on, wheelsOpen(s)), x.mid);
+    }
+    // Left with its brakes on.
+    const drives = new Map(
+      (wheelsOf(c.parts)?.list ?? []).map((w) => [
+        w.part,
+        {
+          turn: 0,
+          v: 0,
+          most: s.flats?.includes(w.part) ? w.tire.brake / 4 : w.tire.brake,
+          grip: 1,
+        },
+      ]),
+    );
+    const session = x.ground.begin(
+      B,
+      t,
+      x,
+      x.mid,
+      len(turn),
+      h,
+      drives,
+      (point, into, along) => {
+        const speed = Math.hypot(into, along / 2);
+        if (into < 0.5 && along < 2) return null;
+        const r = blow(c, s.stageIdx, point.part, speed, gear, x.on);
+        if (r.what === "off" && point.part >= 0) {
+          x.lost.add(point.part);
+          return r.safe * 0.6;
+        }
+        if (r.what === "snap") {
+          x.broken.add(point.part);
+          return null;
+        }
+        if (r.what === "destroy" || r.what === "split") {
+          this.kill(x, `hit the ground at ${speed.toFixed(1)} m/s`);
+          return Infinity;
+        }
+        return null;
+      },
+    );
+    if (!session) return;
+    grounds.push(session);
+    this.sessions.set(x, session);
+  }
+
+  private contacts(all: Body3[], h: number): Point[] {
+    const points: Point[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < all.length; i++) {
+      for (let k = i + 1; k < all.length; k++) {
+        const a = all[i];
+        const b = all[k];
+        if ((!a.invM && !b.invM) || this.bubbled(all[0], a, b)) continue;
+        const names = pairName(a, b);
+        // All that any point of one can have moved against the other in this step.
+        const gone =
+          (this.moved.get(names) ?? 0) +
+          (len(sub(a.v, b.v)) + len(a.w) * a.radius + len(b.w) * b.radius) * h;
+        this.moved.set(names, gone);
+        this.pairs(a, b, h, (x, y) => {
+          const key = `${names} ${x.i} ${y.i}`;
+          const clear = this.far.get(key);
+          seen.add(key);
+          if (
+            clear !== undefined &&
+            this.seen.has(key) &&
+            clear - gone > MARGIN + 0.01
+          )
+            return;
+          const g = this.loose.gapOf(a, b, x.s, y.s);
+          this.far.set(key, g.d + gone);
+          if (!this.seen.has(key) && g.d < -0.05) this.inside.add(key);
+          if (this.inside.has(key)) {
+            if (g.d > 0.005) this.inside.delete(key);
+            return;
+          }
+          const rel = sub(
+            speedAt(a, sub(g.a, a.com)),
+            speedAt(b, sub(g.b, b.com)),
+          );
+          if (g.d > MARGIN + Math.max(0, -dot(rel, g.n)) * h) return;
+          this.loose.spots(a, b, x.s, y.s, g).forEach((s, j) => {
+            const ra = sub(s.p, a.com);
+            const rb = sub(s.p, b.com);
+            const n = g.n;
+            const t1 = norm(
+              cross(Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n),
+            );
+            const t2 = cross(n, t1);
+            const k3 = (u: Vec3) => 1 / (give(a, ra, u) + give(b, rb, u));
+            const warm = this.held.get(`${key} ${j}`) ?? {
+              p: 0,
+              f: [0, 0] as [number, number],
+            };
+            // It may close what is left of the gap in this step and no more; in each other, they are eased apart.
+            const least =
+              s.d > 0
+                ? -s.d / h
+                : s.d < -SLOP
+                  ? Math.min(OUT, (-s.d - SLOP) * 5)
+                  : 0;
+            points.push({
+              a,
+              b,
+              ra,
+              rb,
+              n,
+              t1,
+              t2,
+              d: s.d,
+              key: `${key} ${j}`,
+              kn: k3(n),
+              k1: k3(t1),
+              k2: k3(t2),
+              least,
+              p: warm.p,
+              f: warm.f,
+            });
+            parts.set(points[points.length - 1], [x.s.part, y.s.part]);
+          });
+        });
+      }
+    }
+    this.seen = seen;
+    return points;
+  }
+
+  /** New blows: what they break, and the bounce. False: the flown ship is gone (both have still been pushed). */
+  private hit(points: Point[], t: number, me: Me, struck: Struck): boolean {
+    const worst = new Map<string, { c: Point; u: number }>();
+    for (const c of points) {
+      if (c.p > 0) continue;
+      const u = -dot(sub(speedAt(c.a, c.ra), speedAt(c.b, c.rb)), c.n);
+      // Only what gets there in this step.
+      if (u < 0.5 || c.d + -u * 0.005 > MARGIN) continue;
+      const names = c.key.slice(0, c.key.indexOf(" "));
+      if (u > (worst.get(names)?.u ?? 0)) worst.set(names, { c, u });
+      c.least = Math.max(c.least, BOUNCE * u);
+    }
+    let alive = true;
+    for (const [names, { c, u }] of worst) {
+      if (t - (this.struck.get(names) ?? -Infinity) < 0.3) continue;
+      const mu = c.kn;
+      // Under the floor, a loose piece pushes and does nothing else: no damage, no event.
+      if (this.loose.quiet(c.a, c.b, 0.5 * mu * u * u)) continue;
+      this.struck.set(names, t);
+      const [pa, pb] = parts.get(c)!;
+      this.took.set(names, mu * u * (1 + BOUNCE));
+      this.clashes.push({
+        kind: "thud",
+        at: add(c.a.com, c.ra),
+        n: c.n,
+        speed: u,
+        mine: c.a === (me as Body3) || c.b === (me as Body3),
+      });
+      const sides = [
+        [c.a, c.b, c.ra],
+        [c.b, c.a, c.rb],
+      ] as const;
+      // Both are judged before either loses anything.
+      const blows = [hitOn(pa, u, mu, c.a), hitOn(pb, u, mu, c.b)];
+      const other = (x: Body3) => (x as Mate).ship;
+      for (let i = 0; i < 2; i++) {
+        const [x, y, r] = sides[i];
+        if (isLoose(x)) {
+          // Whole, or past the shatter level and chaff.
+          this.loose.struck(x, blows[i].speed);
+        } else if (x === (me as Body3)) {
+          const s = other(y);
+          if (s.how === "other") continue;
+          if (s.how === "linked") {
+            this.bumps.push({
+              id: s.id,
+              J: scale(c.n, (i ? 1 : -1) * mu * u * (1 + BOUNCE)),
+              at: add(qRotate(conj(y.q), sub(add(x.com, r), y.com)), y.mid),
+            });
+          }
+          if (alive && !this.shielded(s)) alive = struck(blows[i], s.name);
+        } else if (
+          // What is fixed takes no damage.
+          x.invM &&
+          other(x).how === "mine" &&
+          (y === (me as Body3) || other(y).how === "mine")
+        ) {
+          this.damage(x as Mate, blows[i]);
+        }
+      }
+    }
+    return alive;
+  }
+  /** Sliding along each other with weight on it. */
+  private scrapes(points: Point[], t: number, me: Me) {
+    for (const c of points) {
+      if (c.p <= 0) continue;
+      const rel = sub(speedAt(c.a, c.ra), speedAt(c.b, c.rb));
+      const slide = len(sub(rel, scale(c.n, dot(rel, c.n))));
+      const names = c.key.slice(0, c.key.indexOf(" "));
+      if (slide < 0.5 || t - (this.sparked.get(names) ?? -Infinity) < 0.08)
+        continue;
+      this.sparked.set(names, t);
+      this.clashes.push({
+        kind: "scrape",
+        at: add(c.a.com, c.ra),
+        n: c.n,
+        speed: slide,
+        mine: c.a === (me as Body3) || c.b === (me as Body3),
+      });
+    }
+  }
+  /**
+   * What has gone up reaches what is near: one's own ships only (no wreckage of one player harms another's), and their
+   * tanks may go up in turn. me: the ship flown (null: it is gone).
+   */
+  explode(
+    B: Body,
+    t: number,
+    me: Me | null,
+    struck: Struck | null,
+    alive = true,
+  ): boolean {
+    for (let n = 0; n < this.blasts.length && n < 32; n++) {
+      const b = this.blasts[n];
+      if (b.from) this.people(b.at, b.fuel);
+      this.clashes.push({
+        kind: "blast",
+        at: b.at,
+        n: norm(b.at),
+        speed: 0,
+        mine: !b.from,
+        fuel: b.fuel,
+      });
+      if (!reach(b.fuel)) continue;
+      const hitting = (x: Body3) => {
+        const d = sub(x.com, b.at);
+        const l = len(d);
+        const speed = blastSpeed(b.fuel, l - x.radius / 2);
+        if (speed < 0.5) return null;
+        let part = -1;
+        let least = Infinity;
+        for (const h of x.hulls) {
+          if (h.part < 0 || !x.on(h.part)) continue;
+          for (const p of h.pts) {
+            const q = len(sub(toWorld(x, p), b.at));
+            if (q < least) {
+              least = q;
+              part = h.part;
+            }
+          }
+        }
+        // A blast has no second mass: it is weighed by the whole of what it hits.
+        const hit: Hit = { part, u: speed, mu: x.m, m: x.m, speed };
+        return { hit, dv: scale(d, thrown(speed, x.m) / (l || 1)) };
+      };
+      for (const x of this.mates.values()) {
+        if (
+          x.dead ||
+          x.ship.how !== "mine" ||
+          x.ship.id === b.from ||
+          this.bodyOf(x, t) !== B.id
+        )
+          continue;
+        if (!x.awake) this.place(x, t);
+        const h = hitting(x);
+        if (!h) continue;
+        this.wake(x, t);
+        x.v = add(x.v, h.dv);
+        this.damage(x, h.hit);
+      }
+      if (me && struck && b.from && alive) {
+        const h = hitting(me);
+        if (h) {
+          me.v = add(me.v, h.dv);
+          alive = struck(h.hit, "the blast");
+        }
+      }
+    }
+    this.blasts = [];
+    return alive;
+  }
+  /** Cold fuel boiling off the ship flown: seen, not heard (speed 2). at: from the ship, not the planet's middle, or it
+   * would be left behind by however far the ship has gone when it is drawn. */
+  boiled(at: Vec3, out: Vec3) {
+    this.clashes.push({ kind: "vent", at, n: out, speed: 2, mine: true });
+  }
+  /** Gas out of a hole in the ship flown, for whoever draws it. */
+  vented(at: Vec3, out: Vec3, small = false) {
+    this.clashes.push({
+      kind: "vent",
+      at,
+      n: out,
+      speed: small ? 1 : 0,
+      mine: true,
+    });
+  }
+  clashed(): Clash[] {
+    const out = this.clashes;
+    this.clashes = [];
+    return out;
+  }
+  /** A blow on a ship nobody flies: what judge() says of it, done. */
+  private damage(x: Mate, hit: Hit) {
+    if (x.dead) return;
+    const { craft: c, state: s } = x.ship;
+    const target = {
+      def: c,
+      stage: s.stageIdx,
+      gear: gearDown(c, s),
+      fitted: x.on,
+      prop: s.prop,
+    };
+    for (const r of judge(target, hit)) this.take(x, r);
+  }
+  private take(x: Mate, r: Verdict) {
+    if (x.dead) return;
+    const s = x.ship.state;
+    const c = x.ship.craft;
+    const { part, speed } = r;
+    if (
+      r.what !== "destroy" &&
+      !bursts(c, s.prop, part, speed, r.safe) &&
+      cracks(c, s.prop, part, speed, r.safe)
+    ) {
+      x.broken.add(part);
+      return;
+    }
+    const at = r.what === "split" ? joint(c, part, x.on) : -1;
+    // Somebody aboard what would come away: it holds together no better, and is lost.
+    const held =
+      at >= 0 && !!s.crew?.aboard.some((p) => hanging(c, at).has(p.part));
+    if (
+      r.what === "destroy" ||
+      held ||
+      bursts(c, s.prop, part, speed, r.safe)
+    ) {
+      return this.kill(x, `run into at ${speed.toFixed(1)} m/s`);
+    }
+    if (at >= 0) {
+      x.split ??= at;
+      return;
+    }
+    if (r.what === "off" && part >= 0) {
+      x.lost.add(part);
+      x.on = stillOn(c, s.stageIdx, x.lost);
+    } else if (r.what === "snap") x.broken.add(part);
+    else if (r.what === "dent") {
+      x.strength = Math.max(0.4, x.strength - 0.15);
+      if (part >= 0 && canBreak(partDef(c.parts[part].def))) x.broken.add(part);
+    }
+  }
+  private kill(x: Mate, why: string) {
+    if (x.dead) return;
+    x.dead = why;
+    this.blasts.push({
+      at: x.com,
+      fuel:
+        aboard(x.ship.craft, x.ship.state.stageIdx, x.ship.state.prop) +
+        x.ship.state.rcsProp,
+      from: x.ship.id,
+    });
+    this.out.push({ id: x.ship.id, awake: false, gone: why });
+  }
+
+  /**
+   * The other end says it ran into this ship: what of that push this end hasn't had. (Whoever is told of the other's
+   * bounce before meeting it here feels only a graze of its own.) False: that was the end of it.
+   */
+  bumped(at0: Me, b: Bump, t: number, struck: Struck, move: () => Me): boolean {
+    const x = this.mates.get(b.id);
+    const key = `/${b.id}`;
+    const all = len(b.J);
+    if (
+      x?.ship.how !== "linked" ||
+      this.guarded(x) ||
+      !(all > 0) ||
+      !Number.isFinite(all) ||
+      !b.at.every(Number.isFinite)
+    ) {
+      return true;
+    }
+    // Their word alone moves nothing: they have to be here, as far as a late pose can tell.
+    this.place(x, t);
+    const rel = len(sub(x.v, at0.v));
+    if (
+      !(
+        len(sub(x.com, at0.com)) <
+        x.radius + at0.radius + ENGAGE + 5 + 0.5 * rel
+      )
+    )
+      return true;
+    const j =
+      all -
+      (t - (this.struck.get(key) ?? -Infinity) < 1.5
+        ? (this.took.get(key) ?? 0)
+        : 0);
+    if (!(j > 0.2 * all)) return true;
+    this.struck.set(key, t);
+    this.took.set(key, all);
+    const me = move();
+    const way = scale(b.J, 1 / all);
+    const at = toWorld(me, b.at);
+    const r = sub(at, me.com);
+    const own = 1 / give(me, r, way);
+    const mu = (own * x.m) / (own + x.m);
+    const most = Math.min(5000, 2 * (rel + 3));
+    const u = Math.min(j / mu, most) / (1 + BOUNCE);
+    push(me, r, scale(way, Math.min(j, most * mu)));
+    let part = -1;
+    let least = Infinity;
+    for (const h of me.hulls) {
+      if (h.part < 0 || !me.on(h.part)) continue;
+      for (const p of h.pts) {
+        const d = len(sub(p, b.at));
+        if (d < least) {
+          least = d;
+          part = h.part;
+        }
+      }
+    }
+    return this.shielded(x.ship) || struck(hitOn(part, u, mu, me), x.ship.name);
+  }
+
+  /** It is landed on another ship, or on air: nothing of it is near the ground. */
+  private perched(x: Mate, B: Body, t: number): boolean {
+    const s = x.ship.state;
+    const c = x.ship.craft;
+    if (s.mode !== "landed") return false;
+    const g = new Contact();
+    const body: Rigid = { com: x.com, v: x.v, w: x.w, q: x.q, m: x.m, I: x.I };
+    g.shape(outline(c, s.stageIdx, gearDown(c, s), x.on, wheelsOpen(s)), x.mid);
+    g.look(B, t, body, x.mid);
+    return g.clear > 0.3;
+  }
+  private wake(x: Mate, t: number) {
+    if (x.awake) return;
+    this.place(x, t);
+    if (x.ship.state.mode !== "landed")
+      x.w = qRotate(x.q, x.ship.state.w ?? [0, 0, 0]);
+    x.awake = true;
+    x.calm = 0;
+    x.t = t;
+    x.invM = 1 / x.m;
+    x.shaped = "";
+  }
+  /** Drifting beside the flown ship as one, a little way off. */
+  private asOne(x: Mate, me: Me) {
+    return (
+      len(sub(x.v, me.v)) < DRIFT &&
+      len(sub(x.com, me.com)) > x.radius + me.radius + 0.3
+    );
+  }
+  /** At rest, or coasting clear of everything: back to being a ship nobody simulates. */
+  private settle(
+    x: Mate,
+    B: Body,
+    t: number,
+    h: number,
+    me: Me,
+    points: Point[],
+  ) {
+    const bears =
+      x.ground.touching ||
+      points.some((c) => c.p > 0 && (c.a === x || c.b === x));
+    const slow =
+      bears &&
+      len(sub(x.v, surfaceVelocity(B, x.com))) +
+        len(sub(x.w, spinVec(B))) * x.radius <
+        0.05;
+    x.calm = slow ? x.calm + h : 0;
+    if (x.calm > 1.5) return this.release(x, t, true);
+    const clear =
+      !bears &&
+      [me, ...this.mates.values()].every(
+        (y) =>
+          y === x || len(sub(y.com, x.com)) > x.radius + y.radius + 2 * ENGAGE,
+      );
+    // Or drifting beside it as one, a little way off: then nothing needs watching step by step.
+    const beside = !bears && this.asOne(x, me);
+    if ((clear || beside) && len(x.com) - B.radius > B.railsFloor)
+      return this.release(x, t);
+  }
+  /** The ship as it is now, to be kept. */
+  private state(x: Mate, t: number, rest: boolean): FlightSave {
+    const s = x.ship.state;
+    const B = BODIES[s.body];
+    const base: Vec3 = sub([0, baseOf(x.ship.craft, s), 0], x.mid);
+    // r: the bottom of the ship. v: of its middle, as place and the flight read it.
+    const r = add(x.com, qRotate(x.q, base));
+    const q = x.q;
+    const v = x.v;
+    const l = len(x.com);
+    const up = l - B.radius > B.railsFloor;
+    const out: FlightSave = {
+      ...s,
+      t,
+      r,
+      v,
+      q,
+      w: qRotate(conj(q), x.w),
+      mode: rest ? "landed" : up ? "rails" : "flight",
+      lost: [...x.lost],
+      strength: x.strength,
+      ...(x.broken.size ? { broken: [...x.broken] } : {}),
+      pad: null,
+      throttle: 0,
+    };
+    delete out.pf;
+    delete out.qpf;
+    delete out.gh;
+    delete out.press;
+    if (rest) {
+      const a = spin(B, t);
+      out.pf = atBody(B, t, r);
+      out.qpf = qmul(qBodyTurn(B, a), q);
+      out.w = [0, 0, 0];
+      out.gh = groundHeight(B.id, norm(out.pf), B.radius);
+      const pressed = x.ground.pressed();
+      if (Object.keys(pressed).length) out.press = pressed;
+    }
+    return out;
+  }
+  private release(x: Mate, t: number, rest = false) {
+    const state = this.state(x, t, rest);
+    this.out.push({
+      id: x.ship.id,
+      awake: false,
+      of: x.ship.craft.parts.length,
+      state,
+    });
+    x.ship = { ...x.ship, state, track: null };
+    x.awake = false;
+    x.invM = 0;
+    x.calm = 0;
+    this.sessions.delete(x);
+  }
+  /** What has become of the ships here since last asked. */
+  report(t: number): Moved[] {
+    const out = this.out;
+    this.out = [];
+    for (const [id, x] of this.mates) {
+      if (x.dead) this.mates.delete(id);
+      else if (x.awake) {
+        out.push({
+          id,
+          awake: true,
+          of: x.ship.craft.parts.length,
+          state: this.state(x, x.t || t, false),
+          ...(x.split === undefined || x.split < 0 ? {} : { split: x.split }),
+        });
+        if (x.split !== undefined) x.split = -1;
+      } // told once
+    }
+    return out;
+  }
+  pushed(): Bump[] {
+    const out = this.bumps;
+    this.bumps = [];
+    return out;
+  }
+  /** The flown ship is gone: whatever is moving is left as it is. */
+  stop(t: number) {
+    this.loose.hurry();
+    for (const x of this.mates.values()) if (x.awake) this.release(x, t);
+  }
+  names(part: number, craft: Compiled) {
+    return part >= 0 ? breakName(partDef(craft.parts[part].def)) : "hull";
+  }
+}
+
+/** What Crowd.solidAt found: the way out, how deep (m), how fast it goes there, and its mass (kg). */
+export interface Inside {
+  n: Vec3;
+  depth: number;
+  v: Vec3;
+  m: number;
+}
+const localShape = new WeakMap<Hull, Shape>();
+/** best, or this body if the ball of radius R at p is deeper in it. */
+function deeper(
+  best: Inside | null,
+  x: Body3,
+  p: Vec3,
+  R: number,
+): Inside | null {
+  if (len(sub(p, x.com)) > x.radius + R) return best;
+  const l = add(qRotate(conj(x.q), sub(p, x.com)), x.mid);
+  const at = shapeOf(-1, [l]);
+  for (const h of x.hulls) {
+    if (h.part >= 0 && !x.on(h.part)) continue;
+    let s = localShape.get(h);
+    if (!s) localShape.set(h, (s = shapeOf(h.part, h.pts)));
+    if (len(sub(l, s.c)) > s.r + R) continue;
+    const g = gap(at, s);
+    if (R - g.d > (best?.depth ?? 0))
+      best = {
+        n: qRotate(x.q, g.n),
+        depth: R - g.d,
+        v: speedAt(x, sub(p, x.com)),
+        m: x.m,
+      };
+  }
+  return best;
+}
+const placed = new WeakMap<
+  Body3,
+  { com: Vec3; q: Quat; hulls: Hull[]; all: { s: Shape; i: number }[] }
+>();
+/** No further apart than d (without the root, which is most of the work of a length). */
+const within = (a: Vec3, b: Vec3, d: number) => {
+  const x = a[0] - b[0];
+  const y = a[1] - b[1];
+  const z = a[2] - b[2];
+  return x * x + y * y + z * z <= d * d;
+};
+const pairName = (a: Body3, b: Body3) =>
+  `${(a as Mate).ship?.id ?? ""}/${(b as Mate).ship?.id ?? ""}`;
+const parts = new WeakMap<Point, [number, number]>();
+function advance(b: Body3, h: number) {
+  const wm = len(b.w);
+  b.com = add(b.com, scale(b.v, h));
+  if (wm > 1e-12)
+    b.q = qNorm(qmul(qAxisAngle(scale(b.w, 1 / wm), wm * h), b.q));
+}
+const gearDown = (c: Compiled, s: FlightSave) =>
+  c.parts.some((p, i) => folds(partDef(p.def)) && s.mods?.[i]?.deploy?.open);

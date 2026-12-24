@@ -1,0 +1,19 @@
+{
+  "id": "nose.small",
+  "name": "Nose cone 1.0 m",
+  "short": "Nose cone",
+  "kind": "nose",
+  "look": "white",
+  "desc": "Cap for strap-on boosters.",
+  "mass": 45,
+  "prop": 0,
+  "h": 1.3,
+  "rTop": 0,
+  "rBot": 0.5,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.5,
+  "sources": ["GEM-40 nose cone."]
+}

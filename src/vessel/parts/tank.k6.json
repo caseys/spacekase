@@ -1,0 +1,20 @@
+{
+  "id": "tank.k6",
+  "name": "Kerolox tank 1.8 × 6 m",
+  "short": "Kerolox tank",
+  "kind": "tank",
+  "look": "white",
+  "mass": 900,
+  "prop": 15300,
+  "fuel": "kerolox",
+  "h": 6,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "desc": "1.8 m × 6 m kerosene/LOX tank. 15.3 t propellant, 0.90 t dry.",
+  "sources": ["As kerolox 1.8 × 2 m."]
+}

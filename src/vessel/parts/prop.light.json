@@ -1,0 +1,51 @@
+{
+  "id": "prop.light",
+  "name": "Light propeller",
+  "short": "Propeller",
+  "era": 1,
+  "kind": "engine",
+  "category": "Aircraft engines",
+  "look": "white",
+  "desc": "A 65 hp engine with a propeller and 40 kg of fuel of its own, for the nose of the smallest planes. It needs air with oxygen, and is at its best below 50 m/s.",
+  "mass": 55,
+  "prop": 40,
+  "fuel": "kerosene",
+  "h": 0.85,
+  "rTop": 0.16,
+  "rBot": 0.42,
+  "top": false,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.42,
+  "shape": "propeller",
+  "engine": {
+    "thrustVac": 1600,
+    "ispVac": 25000,
+    "ispSL": 25000,
+    "throttleable": true,
+    "gimbal": 0,
+    "nozzles": [],
+    "exhaust": "jet",
+    "air": {
+      "oxygen": true,
+      "mach": [
+        [0, 1],
+        [0.1, 0.78],
+        [0.16, 0.55],
+        [0.25, 0.28],
+        [0.4, 0]
+      ],
+      "density": [
+        [0, 0],
+        [1, 1],
+        [3, 2]
+      ],
+      "spool": 1
+    }
+  },
+  "intake": true,
+  "sources": [
+    "Rotax 582 class engines: 64 hp, about 50 kg with the gearbox and 0.43 kg of fuel per kWh; with a 1.7 m propeller about 1.6 kN standing still."
+  ]
+}

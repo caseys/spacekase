@@ -1,0 +1,23 @@
+{
+  "id": "kit.repair",
+  "kind": "part",
+  "prop": 0,
+  "name": "Repair kit",
+  "short": "Repair kit",
+  "category": "Cargo",
+  "look": "white",
+  "desc": "Patches, tape and tools for mending. Mending works without one; with one it goes faster and holds fully, and the kit is used up.",
+  "mass": 2.5,
+  "packs": { "volume": 4 },
+  "h": 0.2,
+  "rTop": 0.12,
+  "rBot": 0.12,
+  "srfR": 0.12,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "hidden": true,
+  "thing": "loose",
+  "sources": ["Estimate: a small toolkit with patches and sealant."]
+}

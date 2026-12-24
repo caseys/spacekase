@@ -1,0 +1,19 @@
+{
+  "id": "nose.L",
+  "name": "Nose cone 3.7 m",
+  "short": "Nose cone",
+  "kind": "nose",
+  "look": "white",
+  "desc": "Aerodynamic cap for a 3.7 m stack.",
+  "mass": 600,
+  "prop": 0,
+  "h": 4,
+  "rTop": 0,
+  "rBot": 1.85,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.85,
+  "sources": ["Generic ogive cap."]
+}

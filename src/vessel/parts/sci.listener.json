@@ -1,0 +1,30 @@
+{
+  "id": "sci.listener",
+  "name": "Listener",
+  "short": "Listener",
+  "era": 5,
+  "kind": "part",
+  "category": "Science",
+  "look": "steel",
+  "desc": "A heavy weight on a soft spring, in a drum. Stand on the ground, keep still, and it hears whether the world below is moving. Leave it there and it goes on listening.",
+  "mass": 12,
+  "packs": { "volume": 8 },
+  "h": 0.5,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "srfR": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "modules": {
+    "instrument": {
+      "label": "Listen",
+      "reads": "quakes",
+      "watts": 3
+    }
+  },
+  "sources": [
+    "The seismometers of Apollo and InSight; size and mass are game values."
+  ]
+}

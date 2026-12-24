@@ -1,0 +1,22 @@
+{
+  "id": "rollbar.rover",
+  "kind": "part",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "name": "Roll bar",
+  "short": "Roll bar",
+  "category": "Rover",
+  "look": "steel",
+  "desc": "A tube hoop. Behind the seats, it is what a rover lands on if it rolls over.",
+  "mass": 18,
+  "h": 1.2,
+  "rTop": 0.7,
+  "rBot": 0.7,
+  "srfR": 0.7,
+  "box": [0.7, 0.05],
+  "shape": "rollbar",
+  "sources": ["Estimate: 50 mm aluminium tube."]
+}

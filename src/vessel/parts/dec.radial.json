@@ -1,0 +1,19 @@
+{
+  "id": "dec.radial",
+  "name": "Side decoupler",
+  "short": "Side decoupler",
+  "kind": "radial",
+  "look": "dark",
+  "desc": "Holds a booster on the side of a stage and pushes it clear when fired. Put it on the rocket first (with symmetry), then drop the booster on its striped face.",
+  "mass": 50,
+  "prop": 0,
+  "h": 0.8,
+  "rTop": 0.2,
+  "rBot": 0.2,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.14,
+  "sources": ["Generic strap-on attach/separation fitting."]
+}

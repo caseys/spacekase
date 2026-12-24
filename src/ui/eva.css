@@ -1,0 +1,626 @@
+/* ---- Crew: the strip of faces (bottom right) and the panel of whoever is outside (bottom middle) ---- */
+#crewStrip {
+  --under: calc(
+    var(--node-h, 0px) + min(8px, var(--node-h, 0px)) + var(--mapinfo-h, 0px)
+  ); /* the maneuver and target cards have the corner; the faces sit on top, and move with them at once */
+  position: fixed;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom) + var(--under));
+  z-index: 21;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+body.mobile #crewStrip {
+  --mapinfo-h: 0px;
+} /* there the target card is at the left */
+/* Folded, the card is a pill: 34px and a gap. */
+body.compact #crewStrip {
+  right: calc(10px + env(safe-area-inset-right));
+  bottom: calc(10px + env(safe-area-inset-bottom) + var(--under));
+}
+body.compact:not(.eva):has(.m-node:not(.m-hide):not(.m-off)) #crewStrip {
+  --under: 42px;
+}
+/* Staging above, faces, card below: all three fit (crewed: the faces are showing). */
+body.crewed:not(.compact) #stages {
+  max-height: min(
+    calc(100vh - 290px),
+    max(132px, calc(100vh - 62px - var(--node-h, 0px) - var(--crew-h, 0px)))
+  );
+}
+body.crewed:not(.compact) #node {
+  max-height: max(
+    200px,
+    calc(100vh - 222px - var(--mapinfo-h, 0px) - var(--crew-h, 0px))
+  );
+}
+body.crewed.compact #node {
+  max-height: min(
+    70vh,
+    calc(
+      100dvh - 160px - var(--crew-h, 0px) - env(safe-area-inset-top) -
+        env(safe-area-inset-bottom)
+    )
+  );
+}
+/* A phone on its side has no height for that: the open card keeps the corner and the faces stand beside it. */
+@media (max-height: 480px) {
+  body.crewed.compact #node {
+    max-height: calc(100dvh - 20px - env(safe-area-inset-bottom));
+  }
+  body.compact:not(.eva):has(.m-node.m-hide:not(.m-off)) #crewStrip {
+    --under: 0px;
+    right: calc(18px + var(--side-w) + env(safe-area-inset-right));
+  }
+}
+body.editing #crewStrip,
+body.editing #evaPanel,
+body.editing #evaPad {
+  display: none !important;
+}
+.cs-one {
+  all: unset;
+  pointer-events: auto;
+  cursor: pointer;
+  position: relative;
+  width: 78px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  text-align: center;
+  font: 600 10.5px/1 var(--font-family);
+}
+.cs-one canvas {
+  display: block;
+  width: 76px;
+  height: 76px;
+  background: radial-gradient(circle at 50% 40%, #24364f, #0f1724);
+}
+.cs-one b {
+  display: block;
+  padding: 4px 2px 3px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-one i {
+  display: block;
+  padding: 0 2px 5px;
+  font-style: normal;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--cyan);
+}
+body.compact .cs-one {
+  width: 66px;
+}
+body.compact .cs-one canvas {
+  width: 64px;
+  height: 64px;
+}
+/* More than six: smaller, in rows of five, clear of the controls at the left. */
+#crewStrip:has(> .cs-one:nth-child(7)) {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 4px;
+}
+#crewStrip:has(> .cs-one:nth-child(7)) .cs-one {
+  width: 60px;
+  font-size: 9.5px;
+}
+#crewStrip:has(> .cs-one:nth-child(7)) canvas {
+  width: 58px;
+  height: 58px;
+}
+#crewStrip:has(> .cs-one:nth-child(7)) .cs-dose {
+  top: 52px;
+}
+body.compact #crewStrip:has(> .cs-one:nth-child(7)) .cs-one {
+  width: 40px;
+  font-size: 8px;
+}
+body.compact #crewStrip:has(> .cs-one:nth-child(7)) canvas {
+  width: 38px;
+  height: 38px;
+}
+body.compact #crewStrip:has(> .cs-one:nth-child(7)) .cs-dose {
+  top: 33px;
+}
+body.compact #crewStrip:has(> .cs-one:nth-child(7)) .cs-one > i {
+  display: none;
+}
+.cs-one:hover,
+.cs-one:focus-visible {
+  border-color: var(--cyan);
+}
+.cs-one.out i {
+  color: var(--accent);
+}
+.cs-one.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+/* Unwell (eva.ts): the card in the color of it. */
+.cs-one[data-sick="hot"] {
+  --sick: #ff5236;
+}
+.cs-one[data-sick="nuked"] {
+  --sick: #4dff6a;
+}
+.cs-one[data-sick="ill"] {
+  --sick: #b57aff;
+}
+.cs-one[data-sick] {
+  border-color: var(--sick);
+  background: color-mix(in srgb, var(--sick) 24%, var(--panel-bg));
+}
+.cs-one[data-sick] canvas {
+  box-shadow: inset 0 0 30px 2px var(--sick);
+}
+.cs-one[data-sick] > i {
+  color: var(--sick);
+}
+
+/* The palette of whoever is outside: opened from their face, standing over it; the Environment card's size. */
+#evaPanel {
+  position: fixed;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom) + var(--crew-h, 0px));
+  z-index: 20;
+  max-width: calc(100vw - 24px);
+  padding: 7px 10px 8px;
+  pointer-events: none;
+}
+#evaPanel[hidden],
+#evaPad[hidden] {
+  display: none;
+}
+#evaPanel {
+  --ep-w: 250px;
+  --ep-b: 30px; /* a tool button: seven to a row */
+  box-sizing: border-box;
+  width: var(--ep-w);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* The panel grows upward: what is lit comes up above, the steady tools never move. */
+.ep-ctx {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ep-ctx[hidden] {
+  display: none;
+}
+.ep-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ep-g {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.ep-g[hidden] {
+  display: none;
+}
+.ep-gi,
+.ep-ic {
+  display: grid;
+  place-items: center;
+}
+.ep-gi {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-dim);
+}
+.ep-gi svg,
+.ep-ic svg {
+  width: 100%;
+  height: 100%;
+}
+.ep-g .num {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.ep-g.air .ep-fuel i {
+  opacity: 0.35;
+}
+.ep-g.low .num,
+.ep-g.low .ep-gi {
+  color: var(--danger);
+}
+.ep-g.low {
+  animation: ep-low 1.2s ease-in-out infinite;
+}
+@keyframes ep-low {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ep-g.low,
+  .cs-one.low {
+    animation: none;
+  }
+}
+.ep-fuel {
+  width: 30px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  align-self: center;
+}
+.ep-fuel i {
+  display: block;
+  height: 100%;
+  background: var(--cyan);
+}
+.ep-fuel.low i {
+  background: var(--danger);
+}
+#evaPanel .ep-x {
+  all: unset;
+  pointer-events: auto;
+  margin-left: auto;
+  flex: none;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 5px;
+  color: var(--ink-dim);
+  font: 600 13px/1 var(--font-family);
+}
+#evaPanel .ep-x:hover {
+  color: var(--ink);
+}
+.ep-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.ep-rare {
+  display: none;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+#evaPanel.open .ep-rare:has(button:not([hidden])) {
+  display: flex;
+}
+#evaPanel :is(.ep-acts, .ep-ctx, .ep-rare) button {
+  all: unset;
+  pointer-events: auto;
+  cursor: pointer;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px 5px 5px;
+  border-radius: 6px;
+  font: 600 11.5px/1 var(--font-family);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--panel-border);
+}
+#evaPanel :is(.ep-acts, .ep-ctx, .ep-rare) button[hidden] {
+  display: none;
+}
+/* An icon tool: a square, its key small in the corner. */
+#evaPanel .ep-acts button {
+  position: relative;
+  width: var(--ep-b);
+  height: var(--ep-b);
+  padding: 0;
+  justify-content: center;
+}
+.ep-ic {
+  width: 18px;
+  height: 18px;
+}
+#evaPanel .ep-acts kbd {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  font-size: 8.5px;
+}
+#evaPanel .ep-acts button:hover:not(:disabled),
+#evaPanel :is(.ep-ctx, .ep-rare) button:hover {
+  background: rgba(89, 210, 255, 0.14);
+}
+#evaPanel :is(.ep-acts, .ep-ctx, .ep-rare) button:focus-visible,
+#evaPanel .ep-x:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+#evaPanel .ep-acts button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+#evaPanel :is(.ep-acts, .ep-ctx, .ep-rare) button.on {
+  color: var(--cyan);
+  border-color: rgba(89, 210, 255, 0.5);
+  background: rgba(89, 210, 255, 0.12);
+}
+#evaPanel :is(.ep-ctx, .ep-rare) button.hot,
+#evaPanel .ep-acts button.ep-more.hot {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#evaPanel .ep-more {
+  margin-left: auto;
+  color: var(--ink-dim);
+}
+#evaPanel:not(.has-rare) .ep-more {
+  display: none;
+}
+:is(.ep-ctx, .ep-rare) kbd {
+  min-width: 17px;
+  box-sizing: border-box;
+  padding: 3px 4px;
+  text-align: center;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink-dim);
+  font: 600 10px/1 var(--font-family);
+}
+body.touch :is(.ep-ctx, .ep-rare) kbd {
+  display: none;
+}
+body.touch #evaPanel .ep-acts kbd {
+  display: none;
+}
+/* A phone held upright: over the ▲ ▼ by the stick as well. */
+@media (orientation: portrait) {
+  body.mobile.touch #evaPanel {
+    bottom: calc(
+      max(20px + var(--crew-h, 0px), 150px) + env(safe-area-inset-bottom)
+    );
+  }
+}
+body.touch #evaPanel :is(.ep-ctx, .ep-rare) button {
+  min-height: 42px;
+  padding: 9px 12px;
+}
+
+/* A face with someone short of air. */
+.cs-one.low {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+  animation: ep-low 1.2s ease-in-out infinite;
+}
+
+/* Someone outside is being controlled: the ship's instruments step aside. */
+body.eva #navCluster,
+body.eva #stages,
+body.eva #environment .env-body,
+body.eva #shipWheel,
+body.eva .m-tr,
+body.eva.crewed #node,
+body.eva.crewed .m-node {
+  display: none !important;
+}
+
+/* Touch: a stick, and up / down. */
+#evaPad {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 0;
+  z-index: 22;
+  display: none;
+}
+body.touch.eva #evaPad:not([hidden]) {
+  display: block;
+}
+.evp-stick {
+  position: absolute;
+  left: calc(22px + env(safe-area-inset-left));
+  bottom: calc(26px + env(safe-area-inset-bottom));
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: rgba(9, 14, 22, 0.5);
+  border: 1px solid var(--panel-border);
+  touch-action: none !important;
+}
+.evp-stick i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px;
+  border-radius: 50%;
+  background: rgba(89, 210, 255, 0.35);
+  border: 1px solid rgba(89, 210, 255, 0.7);
+  pointer-events: none;
+}
+.evp-ud {
+  display: none;
+  position: absolute;
+  left: calc(150px + env(safe-area-inset-left));
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 8px;
+}
+#evaPad.climb .evp-ud {
+  display: grid;
+}
+.evp-ud button {
+  all: unset;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  font: 700 18px/1 var(--font-family);
+  color: var(--ink);
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  touch-action: none !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.evp-ud button:active {
+  background: rgba(89, 210, 255, 0.3);
+}
+/* Phones: the core tools; the rest behind "more". */
+body.mobile #evaPanel .ep-more {
+  display: flex;
+}
+body.mobile #evaPanel:not(.open) .ep-acts button.rest {
+  display: none;
+}
+/* Oxygen and fuel: two thin bars across the top of the face of whoever is outside. */
+.cs-bars {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 6px;
+  display: grid;
+  gap: 2px;
+}
+.cs-one .cs-bars i {
+  display: block;
+  height: 3px;
+  padding: 0;
+  border-radius: 2px;
+  background: rgba(5, 9, 15, 0.75);
+  overflow: hidden;
+}
+.cs-bars i[hidden] {
+  display: none;
+}
+.cs-bars b {
+  display: block;
+  height: 100%;
+  padding: 0;
+  background: var(--cyan);
+}
+.cs-bars i.air b {
+  opacity: 0.35;
+}
+.cs-bars i.low b {
+  background: var(--danger);
+}
+
+/* The welding tool: what it points at, by the pointer. */
+#weldTip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 23;
+  max-width: 250px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  pointer-events: none;
+  white-space: pre-line;
+  font: 600 11.5px/1.4 var(--font-family);
+  color: var(--ink);
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+}
+#weldTip[hidden] {
+  display: none;
+}
+#weldTip.bad {
+  color: var(--danger);
+}
+body.editing #weldTip {
+  display: none;
+}
+
+/* Radiation: what they have taken, over the foot of the picture, and what the counter says, above them all. */
+.cs-dose {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 70px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(5, 9, 15, 0.75);
+  overflow: hidden;
+}
+body.compact .cs-dose {
+  top: 58px;
+}
+.cs-one .cs-dose i {
+  display: block;
+  height: 100%;
+  padding: 0;
+  background: #7fd06a;
+}
+.cs-one .cs-dose[data-s="1"] i {
+  background: #f2c14b;
+}
+.cs-one .cs-dose[data-s="2"] i,
+.cs-one .cs-dose[data-s="3"] i {
+  background: var(--danger);
+}
+.cs-rad {
+  pointer-events: auto;
+  cursor: pointer;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 5px 8px;
+  border-radius: 7px;
+  white-space: nowrap;
+  font: 600 10.5px/1 var(--font-family);
+  color: var(--ink-dim);
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+}
+.cs-rad:hover,
+.cs-rad:focus-visible {
+  border-color: var(--cyan);
+  color: var(--ink);
+}
+.cs-rad.hot {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Signs that don't lean on color. A card short of air says "!!" (its pulse is off with reduced motion), as does the
+   palette's gauge; a sick one keeps its word even where there are too many cards for words. The dose bar is notched
+   where the next stage begins. */
+.cs-one.low::after {
+  content: "!!";
+  position: absolute;
+  top: 14px;
+  right: 3px;
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: var(--danger);
+  color: #fff;
+  font: 800 12px/1.1 var(--font-family);
+}
+.ep-g.low .num::after {
+  content: " !!";
+}
+body.compact #crewStrip:has(> .cs-one:nth-child(7)) .cs-one[data-sick] > i {
+  display: block;
+}
+.cs-dose::before,
+.cs-dose::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1.5px;
+  background: #fff;
+}
+.cs-dose::after {
+  left: 75%;
+}

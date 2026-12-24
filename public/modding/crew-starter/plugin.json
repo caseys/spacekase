@@ -1,0 +1,9 @@
+{
+  "id": "crew-starter",
+  "name": "Crew starter",
+  "version": "1.0.0",
+  "api": 1,
+  "author": "You",
+  "description": "One new crew member and their suit.",
+  "files": ["crew/nova.json", "suits/comet.json", "suits/star.png"]
+}

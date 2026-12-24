@@ -1,0 +1,611 @@
+/** Automated flights (world/routes.ts): flying a recorded trip again, and the list of them. */
+import { type FlightSave, type Snapshot } from "../sim/protocol";
+import { marksOf, type Vessel, newId } from "../world/store";
+import {
+  snap,
+  appMode,
+  changing,
+  earning,
+  live,
+  others,
+  simGen,
+  browsing,
+  started,
+  BY_BASE,
+} from "./ctx";
+import { online } from "./online";
+import { shipWorld, takesMaterial, bringTo } from "./othersView";
+import { ask, list, type Row } from "../ui/worlds";
+import { siteById, HOME, type Placed } from "../terrain/sites";
+import { BODIES } from "../sim/bodies";
+import { showMsg } from "./simLink";
+import { len, dot, norm, sub } from "../sim/vec";
+import { askPredictor } from "./targeting";
+import { MATERIAL, left } from "../world/stock";
+import { fmtKg } from "../vessel/resources";
+import { atBody } from "../sim/axis";
+import { fmtDist, fmtTime } from "../ui/hud";
+import { carryOn } from "../sim/idle";
+import {
+  type Auto,
+  type Route,
+  type Hop,
+  hopOf,
+  type AutoPlan,
+  Recorder,
+  type Far,
+  safety,
+  hopTo,
+  freeSpots,
+  type Ferry,
+  spareOf,
+  strayed,
+} from "../world/routes";
+import { MAX_HEIGHT } from "../terrain/height";
+import { attachedAt } from "../vessel/craft";
+import { rcsCap } from "../vessel/dock";
+import { partDef } from "../vessel/catalog";
+import { aboard } from "./ownShips";
+import { standsAt } from "./launching";
+import { barText } from "./builderMap";
+import { look } from "./openWorld";
+import { saveOf, worldTime, ownSites } from "./worldNow";
+
+/** Where trips can be flown again by themselves: in worlds of one's own, for now. */
+export function flyAgain() {
+  return !online?.playing() && !earning.on;
+}
+export function routeOf(a: Auto): Route | undefined {
+  return hopAt(a.route) ?? live.world.routes?.find((r) => r.id === a.route);
+}
+
+/** A hop between two sites that are both still there. */
+const hopAt = (id: string): Hop | undefined => {
+  const h = hopOf(id);
+  const has = (x: string) => live.world.sites.some((s) => s.id === x);
+  return h && has(h.from) && has(h.to) ? h : undefined;
+};
+const MOST_ROUTES = 12;
+export function dropRoutes(gone: string[]) {
+  if (live.world.routes) {
+    live.world.routes = live.world.routes.filter(
+      (r) => !gone.includes(r.from) && !gone.includes(r.to),
+    );
+  }
+}
+export async function autoPlan(
+  auto: Auto,
+  v: Vessel,
+): Promise<AutoPlan | string> {
+  const route = routeOf(auto);
+  return route
+    ? askPredictor<AutoPlan | string>({
+        kind: "auto",
+        route,
+        auto,
+        ...(route.hop && { craft: live.craftOf(v) }),
+      })
+    : "That trip is no longer known";
+}
+let recorder!: Recorder;
+let recOf = "";
+
+/** Notes the trip of the ship being flown, so that it can be flown again by itself. */
+export function record(s: Snapshot) {
+  const v = live?.active;
+  if (!v || browsing || appMode !== "flight" || changing || !flyAgain()) return;
+  if (recOf !== `${v.id} ${simGen}`) {
+    recOf = `${v.id} ${simGen}`;
+    recorder.forget();
+  }
+  const B = BODIES[s.body];
+  const R = len(s.r);
+  const d = norm(atBody(B, s.t, s.r));
+  const on =
+    B.id === HOME.body && R < B.radius + MAX_HEIGHT[B.id] + 200
+      ? ownSites().find(
+          (x) =>
+            x.body === B.id &&
+            len(sub(norm(x.dir), d)) * B.radius < 60 &&
+            R - B.radius - x.height < 40,
+        )
+      : undefined;
+  void recorder.feed(s, v.rec, on?.id ?? null, (rec, down) => {
+    if (live.active !== v) return;
+    live.noted(v, rec);
+    if (down) void tripDone();
+  });
+}
+
+/** At rest somewhere else: if one of one's own sites is there, the way to it is known now. */
+export async function tripDone() {
+  const v = live.active;
+  const rec = v?.rec;
+  const end = rec?.end;
+  if (!v || !end || !flyAgain()) return;
+  const R = BODIES[end.body].radius;
+  const d = norm(end.pf!);
+  const to = ownSites()
+    .filter((s) => s.body === end.body)
+    .map((s) => ({ s, m: len(sub(norm(s.dir), d)) * R }))
+    .filter((x) => x.m < 3000)
+    .sort((a, b) => a.m - b.m)[0]?.s;
+  if (!to || !ownSites().some((s) => s.id === rec.from)) return;
+  if (end.body === rec.body || rec.body !== HOME.body)
+    return live.noted(v, undefined); // only up and down, or home again
+  const got = await askPredictor<Far | string>({
+    kind: "prove",
+    rec: rec,
+    to: to.id,
+    craft: live.craftOf(v)!,
+    ship: v.name.replace(/ \d+$/, ""),
+    route: newId(),
+  });
+  if (live.active !== v || v.rec !== rec) return;
+  live.noted(v, undefined);
+  const way = `from ${siteById(rec.from).name} to ${to.name}`;
+  if (typeof got === "string")
+    return showMsg(`This trip can't be flown again by itself. ${got}`);
+  const all = live.world.routes ?? [];
+  const same = all.find(
+    (r) =>
+      r.from === got.from &&
+      r.to === got.to &&
+      JSON.stringify(r.craft.parts.map((p) => [p.part, p.pos])) ===
+        JSON.stringify(got.craft.parts.map((p) => [p.part, p.pos])),
+  );
+  if (same && same.spare >= got.spare) return;
+  if (same) {
+    got.sent = same.sent;
+    if (!live.all.some((x) => inUse(x, same.id))) {
+      got.id = same.id;
+      got.t = same.t;
+    }
+  } // one under way goes on as it was
+  const now = all.filter((r) => r.id !== got.id);
+  const idle = now.filter((r) => !wanted(r.id));
+  const gone = new Set(
+    idle.slice(0, Math.max(0, now.length + 1 - MOST_ROUTES)),
+  );
+  live.world.routes = [...now.filter((r) => !gone.has(r)), got]; // the oldest go, but none that a ship is on, or was at a checkpoint
+  live.keep();
+  showMsg(
+    same
+      ? `${got.ship} now flies ${way} with more to spare`
+      : `${got.ship} can now fly ${way} by itself`,
+  );
+}
+
+/** Is this ship on that route, or going to be again? */
+export function inUse(v: Vessel, route: string) {
+  return (
+    v.auto?.route === route || v.ferry?.out === route || v.ferry?.back === route
+  );
+}
+
+/** The same, or one was when the flight under way can still go back to. */
+const wanted = (route: string) =>
+  [
+    ...live.all,
+    ...marksOf(live.world.revert).flatMap((m) => m.vessels),
+    ...(live.world.revert?.launch.vessels ?? []),
+  ].some((v) => inUse(v, route));
+export function flightList() {
+  const all = live.world.routes ?? [];
+  const name = (id: string) =>
+    live.world.sites.find((s) => s.id === id)?.name ?? "?";
+  list(
+    "Automated flights",
+    "None yet. A ship at one of your bases on a moon can fly to another there by itself. To go to a moon by itself, it first has to be flown there once: from one of your sites, into orbit there, and down standing at a base.",
+    [
+      ...hops(),
+      ...all.map((r): Row => {
+        const under = live.all.filter((v) => inUse(v, r.id)).length;
+        return {
+          title: `${name(r.from)} to ${name(r.to)}`,
+          sub: `${r.ship} · ${safety(r.spare)}${under ? ` · ${under} on the way` : ""}`,
+          acts: [
+            { label: "Send", act: () => void sendFlight(r) },
+            {
+              label: "Forget",
+              off: under
+                ? "One is on its way"
+                : wanted(r.id)
+                  ? "One was on its way at a checkpoint you can go back to"
+                  : undefined,
+              act: () => {
+                live.world.routes = all.filter((x) => x !== r);
+                live.keep();
+                flightList();
+              },
+            },
+          ],
+        };
+      }),
+    ],
+  );
+}
+
+/** Every ship that stands at a base, and where else on that world it could go. */
+function hops(): Row[] {
+  return live.all
+    .filter(
+      (v) =>
+        !v.auto &&
+        v.state.mode === "landed" &&
+        v.state.pf &&
+        !BODIES[v.state.body].atmosphere,
+    )
+    .flatMap((v): Row[] => {
+      const at = siteUnder(v);
+      const off =
+        v === live.active || live.idle.get(v.id)?.held
+          ? "You are flying it"
+          : v.ferry
+            ? "It goes to and fro"
+            : !live.idle.get(v.id)?.craft
+              ? "It has parts of a mod that isn't on"
+              : v.state.crew?.out.length
+                ? "Somebody is outside it"
+                : undefined;
+      return !at
+        ? []
+        : ownSites()
+            .filter((s) => s.body === at.body && s.id !== at.id)
+            .map((s): Row => ({
+              title: `${at.name} to ${s.name}`,
+              sub: `${v.name} · ${fmtDist(Math.acos(Math.min(1, dot(norm(at.dir), norm(s.dir)))) * BODIES[s.body].radius)}`,
+              acts: [
+                {
+                  label: "Send",
+                  off,
+                  act: () => void sendHop(v, hopTo(at.id, s.id)),
+                },
+              ],
+            }));
+    });
+}
+
+/** Where there is room to land at the end of it, for this ship if it is on its way already. */
+export function roomAt(r: Route, me?: Vessel): [number, number][] {
+  const to = siteById(r.to);
+  const R = BODIES[to.body].radius;
+  const now = appMode === "flight" && !browsing ? snap : null;
+  const flown =
+    now?.mode === "landed" && now.body === to.body
+      ? [atBody(BODIES[now.body], now.t, now.r)]
+      : []; // the one being flown may have driven on since it was noted
+  return freeSpots(to, [
+    ...[
+      ...flown,
+      ...live.all.flatMap((v) =>
+        v !== me &&
+        !(now && v === live.active) &&
+        v.state.mode === "landed" &&
+        v.state.body === to.body &&
+        v.state.pf
+          ? [v.state.pf]
+          : [],
+      ),
+    ].map((p): [number, number] => {
+      const d = norm(p);
+      return [dot(d, to.north) * R, -dot(d, to.z) * R];
+    }),
+    ...standing([...others.idle.keys()], to, worldTime()),
+    ...live.all
+      .filter((v) => v !== me && v.auto && routeOf(v.auto)?.to === r.to)
+      .map((v) => v.auto!.spot),
+  ]);
+}
+
+/** Where those ships stand on the ground of a site's world, m north and east of its pad. */
+export function standing(
+  ids: string[],
+  at: Placed,
+  t: number,
+): [number, number][] {
+  const B = BODIES[at.body];
+  return ids.flatMap((id): [number, number][] => {
+    const o = shipWorld(id, t);
+    if (!o || o.orbit || o.body !== at.body) return [];
+    const u = norm(atBody(B, t, o.r0));
+    return [[dot(u, at.north) * B.radius, -dot(u, at.z) * B.radius]];
+  });
+}
+export const same2 = (a: [number, number], b: [number, number]) =>
+  a[0] === b[0] && a[1] === b[1];
+const stillFree = (r: Route, spot: [number, number]) =>
+  roomAt(r).some((s) => same2(s, spot));
+
+// Hops: the ship that stands there makes them (planHop).
+/** The site of one's own it stands at. */
+const siteUnder = (v: Vessel) => {
+  const d = norm(v.state.pf!);
+  const R = BODIES[v.state.body].radius;
+  return ownSites()
+    .filter(
+      (s) => s.body === v.state.body && len(sub(norm(s.dir), d)) * R < BY_BASE,
+    )
+    .sort((a, b) => len(sub(norm(a.dir), d)) - len(sub(norm(b.dir), d)))[0];
+};
+
+/** The ship as it leaves: filled up where there is a fuel depot, and with that share of the material it has room for. */
+function readied(
+  v: Vessel,
+  r: Hop,
+  share: number,
+): { own: FlightSave; kg: number } {
+  const c = live.idle.get(v.id)!.craft!;
+  const now = carryOn(v.state, null, worldTime());
+  const from = live.world.sites.find((s) => s.id === r.from)!;
+  const own = { ...now };
+  const on = (i: number) =>
+    attachedAt(c, c.parts[i].seg, now.stageIdx) && !now.lost.includes(i);
+  if (from.built?.some((b) => b.kind === "depot")) {
+    own.prop = now.prop.map((p, i) =>
+      !attachedAt(c, c.pools[i].seg, now.stageIdx) ||
+      c.engines.some((e) => e.pool === i && !e.throttleable)
+        ? p
+        : Math.max(p, c.pools[i].cap),
+    );
+    own.rcsProp = Math.max(now.rcsProp, rcsCap(c, on));
+    if (now.power)
+      own.power = { ...now.power, charge: now.power.cap, dead: false };
+  }
+  const held = now.stores?.[MATERIAL] ?? 0;
+  const room =
+    c.parts.reduce(
+      (m, p, i) => m + (on(i) ? (partDef(p.def).holds?.[MATERIAL] ?? 0) : 0),
+      0,
+    ) - held;
+  const kg =
+    share && takesMaterial(from)
+      ? Math.floor(
+          Math.max(
+            0,
+            Math.min(room, left(live.world.stock?.[from.id], from.built)) *
+              share,
+          ),
+        )
+      : 0;
+  if (kg) own.stores = { ...now.stores, [MATERIAL]: held + kg };
+  return { own, kg };
+}
+interface Ready {
+  auto: Auto;
+  plan: AutoPlan;
+  kg: number;
+}
+
+/** The hop as everything stands now, with all the material it can lift. A string says why there is none. */
+async function planHop(
+  v: Vessel,
+  r: Hop,
+  load: boolean,
+): Promise<Ready | string> {
+  const spot = roomAt(r)[0];
+  if (!spot) return `There is no room left to land at ${siteById(r.to).name}`;
+  let why = "";
+  for (const share of load ? [1, 0.75, 0.5, 0.25, 0] : [0]) {
+    const { own, kg } = readied(v, r, share);
+    if (share && !kg) continue;
+    const t0 = Math.max(
+      worldTime() + 10,
+      ...live.all
+        .filter((x) => x.auto && routeOf(x.auto)?.from === r.from)
+        .map((x) => x.auto!.t0 + 180),
+    );
+    const auto: Auto = { route: r.id, t0, spot, short: false, own };
+    const plan = await autoPlan(auto, v);
+    if (typeof plan !== "string") return { auto, plan, kg };
+    why = plan;
+    if (!live.idle.get(v.id)?.craft) break;
+  }
+  return why;
+}
+
+/** Off it goes, if nothing has changed since it was readied. Returns why not. */
+async function setOff(
+  v: Vessel,
+  r: Hop,
+  load: boolean,
+  ferry?: Ferry,
+): Promise<string | null> {
+  const was = v.state;
+  const got = await planHop(v, r, load);
+  if (typeof got === "string") return got;
+  const { auto, plan, kg } = got;
+  const from = live.world.sites.find((s) => s.id === r.from);
+  if (ferry && load && kg < 1) return "It can take nothing along";
+  if (
+    v.state !== was ||
+    v.auto ||
+    !stillFree(r, auto.spot) ||
+    live.idle.get(v.id)?.v !== v ||
+    live.idle.get(v.id)!.held ||
+    !from ||
+    !hopAt(r.id) ||
+    kg > left(live.world.stock?.[from.id], from.built) + 1
+  ) {
+    return "Something has changed meanwhile";
+  }
+  live.hop(v, plan, auto, ferry);
+  if (kg) bringTo(from.id, -kg);
+  live.keep();
+  void look();
+  return null;
+}
+async function sendHop(v: Vessel, r: Hop) {
+  const from = siteById(r.from);
+  const to = siteById(r.to);
+  const no = (say: string) =>
+    void ask("It can't go now", say, ["OK"]).then(flightList);
+  const got = await planHop(v, r, true);
+  if (typeof got === "string") {
+    return no(
+      `${got}.${from.built?.some((b) => b.kind === "depot") || !got.includes("fuel") ? "" : ` A fuel depot at ${from.name} would fill it up.`}`,
+    );
+  }
+  const { plan, kg } = got;
+  const held = v.state.stores?.[MATERIAL] ?? 0;
+  const does: [string, () => Promise<string | null>][] = [
+    [kg ? `Load ${fmtKg(kg)} and send` : "Send it", () => setOff(v, r, true)],
+  ];
+  if (kg) {
+    does.push(
+      [
+        "Keep going until all is across",
+        () => setOff(v, r, true, { out: r.id, back: hopTo(r.to, r.from).id }),
+      ],
+      [held > 0.5 ? "Send as it is" : "Send empty", () => setOff(v, r, false)],
+    );
+  }
+  const pick = await ask(
+    `Send ${v.name} to ${to.name}?`,
+    `It lands in ${fmtTime(plan.arrive - worldTime())}, with ${aboard(v)}. ${safety(plan.spare!)}.`,
+    [...does.map(([x]) => x), "Cancel"],
+  );
+  if (!does[pick]) return flightList();
+  const not = await does[pick][1]();
+  if (not) return no(`${not}.`);
+  if (browsing) barText(`${v.name} leaves as soon as time goes on`);
+  else showMsg(`${v.name} is on its way to ${to.name}`);
+}
+const going = new Set<string>();
+
+/** A ship that goes to and fro has landed: on with it, until there is nothing more to take across. */
+export async function goOn(v: Vessel) {
+  const f = v.ferry;
+  const i = live.idle.get(v.id);
+  if (
+    !f ||
+    v.auto ||
+    !i?.craft ||
+    i.held ||
+    v.state.mode !== "landed" ||
+    going.has(v.id) ||
+    !flyAgain()
+  )
+    return;
+  going.add(v.id);
+  try {
+    const out = hopAt(f.out);
+    const back = hopAt(f.back);
+    const src = out && live.world.sites.find((s) => s.id === out.from);
+    const here = siteUnder(v)?.id;
+    const stop = (say: string) => {
+      live.stay(v);
+      showMsg(say);
+      live.keep();
+    };
+    if (!out || !back || !src || (here !== out.from && here !== out.to)) {
+      return stop(`${v.name} stays where it is: its trip is no longer known`);
+    }
+    const more = left(live.world.stock?.[src.id], src.built);
+    if (more < 1)
+      return stop(
+        `All the material of ${src.name} is at ${siteById(out.to).name} now`,
+      );
+    const not = await setOff(
+      v,
+      here === out.from ? out : back,
+      here === out.from,
+      f,
+    );
+    if (not && v.ferry === f && !v.auto && live.idle.get(v.id)) {
+      stop(
+        `${v.name} waits at ${siteById(here).name}: ${not[0].toLowerCase()}${not.slice(1)}`,
+      );
+    }
+  } finally {
+    going.delete(v.id);
+  }
+}
+
+/** The same ship again, without anybody aboard, from the same pad. */
+async function sendFlight(r: Far) {
+  const from = siteById(r.from);
+  const to = siteById(r.to);
+  const no = (say: string) =>
+    void ask("It can't go now", say, ["OK"]).then(flightList);
+  /** A flight from a little later on, as everything stands now. A string says why there is none. */
+  const plan = async (
+    wait: number,
+    short = false,
+  ): Promise<{ auto: Auto; plan: AutoPlan; spare: number } | string> => {
+    const there = live.all.find((v) => standsAt(v, from, 60));
+    const spot = roomAt(r)[0];
+    if (there) return `${there.name} stands on the pad at ${from.name}.`;
+    if (!spot) return `There is no room left to land at ${to.name}.`;
+    const t0 = Math.max(
+      worldTime() + wait,
+      ...live.all
+        .filter((v) => v.auto && routeOf(v.auto)?.from === r.from)
+        .map((v) => v.auto!.t0 + 180),
+    );
+    const auto: Auto = { route: r.id, t0, spot, short };
+    const p = await askPredictor<AutoPlan | string>({
+      kind: "auto",
+      route: r,
+      auto,
+    });
+    if (typeof p === "string") return `${p}.`;
+    const spare = spareOf(r, p);
+    return spare < 0
+      ? "The worlds stand so that it would run out of fuel."
+      : { auto, plan: p, spare };
+  };
+  const first = await plan(10);
+  if (typeof first === "string") return no(first);
+  if (
+    (await ask(
+      `Send ${r.ship} to ${to.name}?`,
+      `It lands in ${fmtTime(first.plan.arrive - worldTime())}, with nobody aboard. ${safety(first.spare)}.`,
+      ["Send it", "Cancel"],
+    )) !== 0
+  ) {
+    return flightList();
+  }
+  // Time has gone on, and others may have landed or left: planned again until it still holds when it is done.
+  const strays = strayed();
+  let go = first;
+  for (let k = 0; ; k++) {
+    const short = go.spare < strays;
+    if (live.world.routes?.includes(r) === false)
+      return no("That trip is no longer known.");
+    if (
+      go.auto.short === short &&
+      go.auto.t0 > worldTime() &&
+      stillFree(r, go.auto.spot) &&
+      !live.all.some(
+        (v) =>
+          standsAt(v, from, 60) ||
+          (v.auto &&
+            routeOf(v.auto)?.from === r.from &&
+            Math.abs(v.auto.t0 - go.auto.t0) < 180),
+      )
+    ) {
+      break;
+    }
+    if (k > 5) return no("Time runs too fast to plan it.");
+    const next = await plan(10 * 6 ** k, short); // (under time warp it takes a longer run-up)
+    if (typeof next === "string") return no(next);
+    go = next;
+  }
+  r.sent++;
+  const v = live.send(r.ship, r.craft, go.plan, go.auto);
+  live.keep();
+  void look();
+  if (browsing) barText(`${v.name} leaves as soon as time goes on`);
+  else showMsg(`${v.name} is on its way to ${to.name}`);
+}
+
+/** What of it runs once, as the page loads: main.ts calls it at its place in the order there. */
+export function startRoutes() {
+  recorder = new Recorder(() => saveOf());
+  setInterval(() => {
+    if (started && live)
+      for (const i of live.idle.values())
+        if (i.v.ferry && !i.v.auto) void goOn(i.v);
+  }, 5000); // one that was between two trips when the game was closed
+}

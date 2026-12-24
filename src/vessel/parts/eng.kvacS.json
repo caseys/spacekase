@@ -1,0 +1,41 @@
+{
+  "id": "eng.kvacS",
+  "name": "Kerolox vacuum engine, short nozzle",
+  "short": "Kerolox vac",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "The vacuum kerolox engine with a shorter nozzle: cheaper to fit, for a little less push. 883 kN vac, Isp 340 s. Poor at sea level.",
+  "mass": 470,
+  "prop": 0,
+  "h": 3.6,
+  "rTop": 1.85,
+  "rBot": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.85,
+  "engine": {
+    "thrustVac": 883000,
+    "ispVac": 340,
+    "ispSL": 180,
+    "throttleable": true,
+    "throttleMin": 0.64,
+    "starts": 4,
+    "spool": 0.6,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 1.2,
+        "len": 2.4
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "Merlin 1D Vacuum with the short nozzle: 10% less thrust than its 981 kN (Wikipedia: SpaceX Merlin).",
+    "Mass, height, Isp, lowest throttle and starts: game estimates."
+  ]
+}

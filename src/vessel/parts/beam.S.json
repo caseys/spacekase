@@ -1,0 +1,22 @@
+{
+  "id": "beam.S",
+  "kind": "part",
+  "category": "Structure",
+  "look": "steel",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "name": "Beam 1.5 m",
+  "short": "Beam",
+  "desc": "A slim I-beam, for frames and booms.",
+  "mass": 90,
+  "h": 1.5,
+  "rTop": 0.21,
+  "box": [0.18, 0.21],
+  "shape": "beam",
+  "sources": ["Made-up part. The figures are game values."],
+  "rBot": 0.21,
+  "srfR": 0.21
+}

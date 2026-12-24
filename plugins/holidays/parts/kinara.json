@@ -1,0 +1,20 @@
+{
+  "name": "Kinara",
+  "desc": "The Kwanzaa candle holder: a black candle in the middle, three red and three green, one for each of the seven principles.",
+  "category": "Holidays",
+  "srf": true,
+  "mass": 30,
+  "h": 0.87,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "srfR": 0.25,
+  "model": "kinara.glb",
+  "modules": {
+    "deploy": {
+      "label": "Candles lit",
+      "clip": "light",
+      "seconds": 7
+    }
+  },
+  "sources": ["Decoration."]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "seat.open",
+  "name": "Open seat",
+  "short": "Open seat",
+  "kind": "part",
+  "category": "Command",
+  "look": "steel",
+  "desc": "A chair with controls and no cabin, for rovers and small landers. Goes on top of a stack or a rover frame and faces the way a rover drives. Whoever sits in it flies the ship, in their suit and on their own oxygen.",
+  "mass": 40,
+  "prop": 0,
+  "h": 0.8,
+  "rTop": 0.25,
+  "rBot": 0.3,
+  "top": false,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.3,
+  "shape": "seat",
+  "crew": {
+    "seats": 1,
+    "hatch": [0, 0.5, 0],
+    "sit": { "at": [0, 0.3, 0], "up": [0, 1, 0], "face": [0, 0, 1] }
+  },
+  "power": { "store": 500, "use": 20 },
+  "sources": [
+    "Apollo Lunar Roving Vehicle seats and control console class (public figures), as one unit."
+  ]
+}

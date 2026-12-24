@@ -1,0 +1,177 @@
+#program {
+  box-sizing: border-box;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  width: min(440px, calc(100vw - 24px));
+  max-height: min(80dvh, 680px);
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  color: var(--ink);
+  font: var(--font-ui);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+}
+#program[hidden] {
+  display: none;
+}
+/* (Not a .pal: those are for flight, and hidden in the builder and on its map.) */
+.pg-hd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.pg-title {
+  font-weight: 650;
+  font-size: 12.5px;
+}
+#program .pg-sum {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+#program .pg-x {
+  all: unset;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  text-align: center;
+  font-size: 20px;
+  color: var(--ink-dim);
+}
+#program .pg-x:is(:hover, :focus-visible) {
+  color: var(--ink);
+}
+.pg-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.pg-list section {
+  padding: 8px 0 10px;
+  border-top: 1px solid var(--panel-border);
+}
+.pg-list h3 {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-dim);
+}
+.pg-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+}
+.pg-text {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.pg-text b {
+  font-size: 13px;
+  color: var(--ink);
+}
+.pg-row.dim .pg-text b {
+  color: var(--ink-dim);
+}
+.pg-sub {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-dim);
+}
+.pg-row.has .pg-sub {
+  color: var(--cyan);
+}
+#program .pg-b {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  font: 600 12px/1 var(--font-family);
+  color: var(--ink);
+  background: rgba(89, 210, 255, 0.12);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+#program .pg-acts {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#program .pg-b:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#program .pg-b:not(:disabled):hover {
+  background: rgba(89, 210, 255, 0.24);
+}
+/* Credits and science, at the top of the builder and the map. */
+#editor .ed-top button.pg-funds,
+#mapfunds .pg-funds {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 14px;
+  font: 500 12px/36px var(--font-family);
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:is(#editor, #mapfunds) button.pg-funds[hidden] {
+  display: none !important;
+}
+.pg-funds b {
+  font-size: 13px;
+  color: var(--ink);
+}
+.pg-funds span + b {
+  margin-left: 6px;
+}
+#mapfunds {
+  position: fixed;
+  left: 50%;
+  top: calc(12px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 6;
+  display: none;
+}
+body.browsing:not(.infra) #mapfunds {
+  display: block;
+}
+#mapfunds .pg-funds {
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+}
+@media (pointer: coarse) {
+  #program .pg-b {
+    min-height: 40px;
+  }
+  #mapfunds .pg-funds {
+    line-height: 42px;
+  }
+}
+.pg-later {
+  padding: 5px 0;
+}
+@media (max-width: 640px) {
+  #mapfunds {
+    left: 12px;
+    top: calc(76px + env(safe-area-inset-top));
+    transform: none;
+  }
+} /* under Go to */

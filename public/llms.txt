@@ -1,0 +1,10 @@
+# %NAME%
+
+> A spaceflight game that runs in the browser: build a rocket, launch its crew, and fly to twenty planets and moons with orbits that work like real ones. There is an online story, and a sandbox with every part and mods. Players can fly together, bring mods, ships and saved games from Kerbal Space Program into the sandbox, and play in VR in a Meta Quest's browser.
+
+- [Home](https://%HOST%/): what the game is, and the two ways to play it
+- [About](https://%HOST%/about): the game, its source and who made what
+- [For agents](https://%HOST%/agents): how an AI agent can play the game with its player
+- [Skill file](https://%HOST%/agents/SKILL.md): the same, as a file
+- [Making mods](https://%HOST%/modding): parts, paints, sounds, worlds and code
+- [Modding reference](https://%HOST%/agents/MODDING.md): the same, as one file

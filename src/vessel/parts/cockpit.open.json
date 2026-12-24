@@ -1,0 +1,35 @@
+{
+  "id": "cockpit.open",
+  "name": "Open cockpit",
+  "short": "Cockpit",
+  "category": "Command",
+  "look": "white",
+  "desc": "A 1.2 m piece of fuselage with a seat in an open hole. Whoever sits there flies the ship, in their suit and on their own oxygen.",
+  "mass": 90,
+  "prop": 0,
+  "h": 1.9,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 0.6,
+  "shape": "cockpit",
+  "crew": {
+    "seats": 1,
+    "hatch": [0, 0.9, -0.65],
+    "sit": {
+      "at": [0, 0.65, 0.14],
+      "up": [0, 0, -1],
+      "face": [0, 1, 0]
+    }
+  },
+  "power": {
+    "store": 1000,
+    "use": 40
+  },
+  "sources": [
+    "Light and aerobatic aircraft cockpits (public figures, rounded)."
+  ]
+}

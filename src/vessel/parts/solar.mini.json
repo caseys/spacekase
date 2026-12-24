@@ -1,0 +1,24 @@
+{
+  "id": "solar.mini",
+  "name": "Pocket solar panel",
+  "short": "Pocket panel",
+  "era": 2,
+  "kind": "part",
+  "category": "Power",
+  "look": "steel",
+  "desc": "A small flat panel, 120 W in full sun. It packs flat: cut it from a ship with the welding tool and pack it away (H), or unpack one from the inventory and weld it to the side of a stage.",
+  "mass": 4,
+  "packs": { "volume": 3 },
+  "h": 0.06,
+  "rTop": 0.4,
+  "rBot": 0.4,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.4,
+  "power": { "make": 120, "source": "sun" },
+  "sources": [
+    "Small satellite body-mounted cells: roughly 30 W per kg with the backing (public figures, rounded)."
+  ]
+}

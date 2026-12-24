@@ -1,0 +1,13 @@
+{
+  "name": "Kwanzaa colors",
+  "size": 3,
+  "surfaces": {
+    "skin": {
+      "image": "kwanzaa.png",
+      "roughness": 0.5
+    },
+    "band": {
+      "color": "#e2ae3c"
+    }
+  }
+}

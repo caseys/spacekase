@@ -1,0 +1,217 @@
+/* The palette's Parts | Crew | Infra switch, and the Crew tab. */
+.pt-top {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 4px;
+  margin-bottom: 8px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(120, 160, 210, 0.1);
+}
+#editor .pt-top button {
+  margin: 0;
+  padding: 8px 0;
+  font-size: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #a9bddb;
+}
+#editor .pt-top button.on {
+  background: rgba(120, 160, 210, 0.28);
+  color: #fff;
+}
+.cr-pane {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+}
+#editor.crew-tab .cr-pane {
+  display: flex;
+}
+#editor.crew-tab :is(.pt-bar, .pt-tabs, .pt-sizes, .pt-src, .pt-grid) {
+  display: none !important;
+}
+#editor.crew-tab .pt-info {
+  min-height: 104px;
+}
+.cr-hd {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 2px 0 6px;
+  color: #8fa5c4;
+  font-size: 11px;
+}
+.cr-hd b {
+  color: #e8f1ff;
+  font-size: 12px;
+}
+#editor :is(.cr-hd, .cr-acts) button {
+  margin: 0;
+  padding: 4px 10px;
+  font-size: 11px;
+  border-radius: 6px;
+}
+.cr-acts {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.cr-seats,
+.cr-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  align-content: start;
+}
+.cr-seats {
+  flex: none;
+}
+.cr-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+#editor .cr-pane .part {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.cr-pane .part b {
+  min-height: 0;
+  -webkit-line-clamp: 1;
+}
+.cr-pane .part i {
+  font-style: normal;
+  font-size: 9.5px;
+  line-height: 1.2;
+  color: #8fa5c4;
+}
+.cr-pane .part em {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  line-height: 17px;
+  border-radius: 4px;
+  background: #0d1520cc;
+  color: #cfe3ff;
+  font-style: normal;
+  text-align: center;
+}
+.cr-pane .part em:hover {
+  background: #7a2a2a;
+}
+.cr-seat {
+  border-radius: 7px;
+  min-height: 118px;
+}
+.cr-seat .part {
+  height: 100%;
+  border-color: #3d6796 !important;
+}
+.cr-seat.empty {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  border: 1px dashed #35506f;
+  color: #6f86a6;
+  font-size: 10.5px;
+}
+.cr-seat.over {
+  outline: 2px solid #ffd23a;
+}
+.cr-none {
+  padding: 10px;
+  border: 1px dashed #35506f;
+  border-radius: 7px;
+  margin-bottom: 12px;
+  color: #8fa5c4;
+  font-size: 11px;
+}
+
+/* Away on a ship: can't be seated. */
+.cr-list .cr-away {
+  opacity: 0.45;
+}
+
+/* A cadet ready for a job of their own. */
+.cr-pick {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid #3d6796;
+  border-radius: 7px;
+  color: #cfe3ff;
+  font-size: 11px;
+}
+.cr-pick span {
+  flex: 1 0 100%;
+}
+#editor .cr-pick button {
+  flex: 1;
+  margin: 0;
+  padding: 5px 4px;
+  font-size: 11px;
+  border-radius: 6px;
+}
+
+/* What they wear: the hanger on each tile, and the choices once it is clicked. */
+.cr-pane .part em.cr-wear {
+  right: auto;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+.cr-pane .part em.cr-cream {
+  right: auto;
+  left: 26px;
+  width: auto;
+  padding: 0 4px;
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+.cr-pane .part em.cr-cream:hover,
+.cr-pane .part em.cr-cream.on {
+  background: #b8741a;
+  color: #fff;
+  opacity: 1;
+}
+.cr-pane .part em.cr-wear:hover,
+.cr-pane .part em.cr-wear.on {
+  background: #2b6a96;
+}
+.cr-dress label {
+  flex: 1 0 45%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: #8fa5c4;
+}
+.cr-dress select {
+  min-width: 0;
+  flex: 1;
+  max-width: 110px;
+  padding: 5px;
+  border: 1px solid #2a3a52;
+  border-radius: 6px;
+  background: #16202e;
+  color: #e8f1ff;
+  font: inherit;
+}

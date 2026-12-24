@@ -1,0 +1,75 @@
+/// <reference lib="webworker" />
+// Bakes the sea bed around the near ocean (nearOcean.ts): per texel its height (so the water is
+// coloured by depth like the terrain's) and the distance and direction to the shore, for the surf. Grid points are in the near ocean's chart: (u, v) along the anchor's
+// tangent axes, mapped orthographically onto the sphere.
+import { sampleTerrain } from "../terrain/height";
+
+export interface BakeRequest {
+  id: number;
+  R: number;
+  /** The world whose sea it is. */
+  body: number;
+  O: number[];
+  ex: number[];
+  ez: number[];
+  cu: number;
+  cv: number;
+  size: number;
+  n: number;
+}
+/** coarse: lowest height per 8×8 block (32 × 32 for n = 256), to find water near the camera cheaply. */
+/** h: 4 per texel: bed height (−30 or deeper, also on land), metres up the beach from the waterline (± 2 km), unit (u, v) inland. */
+export interface BakeResult {
+  id: number;
+  h: Float32Array;
+  coarse: Float32Array;
+  cu: number;
+  cv: number;
+}
+
+self.onmessage = (ev: MessageEvent<BakeRequest>) => {
+  const { id, R, body, O, ex, ez, cu, cv, size, n } = ev.data;
+  const h = new Float32Array(n * n * 4);
+  const m = n + 2;
+  const A = new Float64Array(m * m); // A: with a border, for gradients
+  const cn = n / 8;
+  const coarse = new Float32Array(cn * cn).fill(Infinity);
+  for (let j = -1; j <= n; j++) {
+    for (let i = -1; i <= n; i++) {
+      const u = cu + ((i + 0.5) / n - 0.5) * size;
+      const v = cv + ((j + 0.5) / n - 0.5) * size;
+      const w = Math.sqrt(Math.max(0, R * R - u * u - v * v));
+      const d: [number, number, number] = [
+        (O[0] * w + ex[0] * u + ez[0] * v) / R,
+        (O[1] * w + ex[1] * u + ez[1] * v) / R,
+        (O[2] * w + ex[2] * u + ez[2] * v) / R,
+      ];
+      const smp = sampleTerrain(body, d, R);
+      const s = smp.h;
+      // Home's continent field is zero at its coast and smooth; any other world has only its height, which is zero at the waterline too.
+      const field = body === 0 ? smp.aux : s;
+      A[(j + 1) * m + i + 1] = field;
+      if (i < 0 || j < 0 || i === n || j === n) continue;
+      h[(j * n + i) * 4] = field < 0 ? Math.min(s, -30) : -30;
+      const ci = (j >> 3) * cn + (i >> 3);
+      if (s < coarse[ci]) coarse[ci] = s;
+    }
+  }
+  const px = size / n;
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const k = (j + 1) * m + i + 1;
+      const o = (j * n + i) * 4;
+      const gu = (A[k + 1] - A[k - 1]) / (2 * px);
+      const gv = (A[k + m] - A[k - m]) / (2 * px);
+      const g = Math.max(Math.hypot(gu, gv), 1e-7);
+      h[o + 1] = Math.max(-2000, Math.min(2000, A[k] / g));
+      h[o + 2] = gu / g;
+      h[o + 3] = gv / g;
+    }
+  }
+  (self as DedicatedWorkerGlobalScope).postMessage(
+    { id, h, coarse, cu, cv } satisfies BakeResult,
+    [h.buffer, coarse.buffer],
+  );
+};

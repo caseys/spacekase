@@ -1,0 +1,9 @@
+{
+  "id": "starter",
+  "name": "Starter mod",
+  "version": "1.0.0",
+  "api": 1,
+  "author": "SpaceKase",
+  "description": "An example: one fuel tank and one paint.",
+  "files": ["parts/drop-tank.json", "paints/signal-orange.json"]
+}

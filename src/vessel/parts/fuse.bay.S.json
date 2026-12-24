@@ -1,0 +1,68 @@
+{
+  "id": "fuse.bay.S",
+  "name": "Small spaceplane cargo bay",
+  "short": "Cargo bay",
+  "kind": "part",
+  "category": "Structure",
+  "look": "white",
+  "desc": "2.78 m of the small spaceplane's hull, 3.6 m across, with two doors on top that open, radiators inside them. A 1.8 m tank or payload fits inside, on the stand at its bottom; the air doesn't reach it while the doors are shut. Choose a long one in its menu.",
+  "mass": 550,
+  "prop": 0,
+  "h": 2.78,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "box": [1.8, 1.05],
+  "flatSide": [-0.35, 0.45],
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 1.8,
+  "maxTemp": 1900,
+  "shape": "wedgebay",
+  "bay": true,
+  "lift": {
+    "area": 2.0
+  },
+  "nodes": {
+    "inside": {
+      "at": [0, 0.1, 0],
+      "dir": [0, 1, 0],
+      "size": 0.9
+    }
+  },
+  "modules": {
+    "deploy": {
+      "label": "Bay doors",
+      "seconds": 6,
+      "closedAtLaunch": true,
+      "sturdy": true
+    }
+  },
+  "versions": {
+    "length": {
+      "name": "Length",
+      "options": {
+        "S": {
+          "name": "2.78 m"
+        },
+        "L": {
+          "name": "5.55 m",
+          "set": {
+            "h": 5.55,
+            "lift": {
+              "area": 4.0
+            },
+            "desc": "5.55 m of the small spaceplane's hull, 3.6 m across, with two doors on top that open, radiators inside them. A 1.8 m tank or payload fits inside, on the stand at its bottom; the air doesn't reach it while the doors are shut."
+          },
+          "add": {
+            "mass": 530
+          }
+        }
+      }
+    }
+  },
+  "sources": [
+    "Made-up part, the small one of the spaceplane hulls, as long as KSP's Mk2 part it stands for at our scale (x1.48). The figures are game values."
+  ]
+}

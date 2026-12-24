@@ -1,0 +1,26 @@
+{
+  "id": "dock.inline",
+  "kind": "part",
+  "look": "steel",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Inline docking port 1.8 m",
+  "short": "Inline port",
+  "desc": "A short 1.8 m section of the stack with a 1.2 m docking port on its side, so a ship can dock beside its stack, not only at its ends.",
+  "mass": 450,
+  "h": 1.4,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "shape": "dockinline",
+  "nodes": {
+    "port": { "at": [0.9, 0.7, 0], "dir": [1, 0, 0], "size": 0.6 }
+  },
+  "ports": ["port"],
+  "hatches": { "port": 0.6 },
+  "through": true,
+  "sources": ["Made-up part. The figures are game values."]
+}

@@ -1,0 +1,14 @@
+{
+  "about": "The game's name and address. To change them: edit this file, then change the name by hand in LICENSING.md, the picture for shared links (public/share.jpg), plugins/registry.json and public/modding/starter/plugin.json. The Share button on the title gives out 'share', where the game can be played by anybody: put your own address there to share that. 'source' is where the source of this version is, linked at the foot of the title and on the about page: put your own there if you change the game and share it, as the license asks. Storage keys keep the name spacerace: nobody sees them, and changing them would lose what is kept there.",
+  "name": "SpaceKase",
+  "title": ["SPACE", "KASE"],
+  "host": "example.com",
+  "share": "spacekase.modcard.app",
+  "source": "https://github.com/caseys/spacekase",
+  "policies": {
+    "about": "Who runs the game, the address players write to, and the day a privacy page and terms begin. While one of these is empty there are no such pages. If you fill them in, write privacy.html and terms.html too.",
+    "owner": "",
+    "contact": "",
+    "dated": ""
+  }
+}

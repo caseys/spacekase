@@ -1,0 +1,386 @@
+/* The palette's Auto tab: buttons with two states. */
+.au-pane {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+  font: 500 12px/1.35 var(--font-family);
+  color: #e6efff;
+}
+#editor.auto-tab .au-pane {
+  display: flex;
+}
+#editor.auto-tab :is(.pt-bar, .pt-tabs, .pt-sizes, .pt-src, .pt-grid),
+#editor.auto-tab .pt-info:has(> .tt) {
+  display: none !important;
+}
+.au-pane > .info-row {
+  flex: none;
+  margin: 2px 0 6px;
+}
+.au-pane > .info-box {
+  flex: none;
+  margin-bottom: 8px;
+}
+.au-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.au-card {
+  flex: none;
+  border: 1px solid rgba(120, 160, 210, 0.22);
+  border-radius: 10px;
+  background: rgba(20, 32, 50, 0.6);
+  overflow: hidden;
+}
+.au-card.open {
+  border-color: #3d6796;
+  background: rgba(24, 40, 62, 0.75);
+}
+#editor .au-pane :is(button, input, select) {
+  margin: 0;
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+}
+.au-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+#editor .au-pane .au-n {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #56657c;
+  background: none;
+  font-weight: 700;
+  font-size: 11px;
+}
+#editor .au-pane .open .au-n {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1a1206;
+}
+#editor .au-pane .au-name {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font-weight: 650;
+  font-size: 13px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#editor .au-pane input.au-name:is(:hover, :focus) {
+  border-color: rgba(120, 160, 210, 0.35);
+}
+.au-ab {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(120, 160, 210, 0.12);
+}
+#editor .au-pane .au-ab button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: #8a9bb5;
+  font-weight: 700;
+  font-size: 11px;
+}
+#editor .au-pane .au-ab button.on {
+  background: #2f5f94;
+  color: #fff;
+}
+.au-row {
+  padding: 8px;
+  border-top: 1px solid rgba(120, 160, 210, 0.16);
+}
+.au-row.on {
+  background: rgba(89, 210, 255, 0.1);
+  box-shadow: inset 3px 0 var(--cyan);
+}
+.au-r1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+#editor .au-pane .au-part {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#editor .au-pane .au-what {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(120, 160, 210, 0.12);
+  color: #a9bddb;
+  font-size: 11px;
+}
+#editor .au-pane .au-x {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6f86a6;
+  font-size: 15px;
+  line-height: 1;
+}
+#editor .au-pane .au-x:hover {
+  color: #fff;
+}
+.au-r2 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #6f86a6;
+}
+.au-r2 i {
+  font-style: normal;
+}
+#editor .au-pane .au-v {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 5px 4px;
+  border: 1px solid rgba(120, 160, 210, 0.25);
+  border-radius: 7px;
+  background: rgba(10, 18, 30, 0.6);
+  color: #e6efff;
+  font-size: 11.5px;
+  text-align: center;
+}
+#editor .au-pane .au-v.same {
+  color: #6f86a6;
+}
+.au-once {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 0;
+  color: #a9bddb;
+}
+.au-wait {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: #6f86a6;
+}
+#editor .au-pane .au-w {
+  width: 34px;
+  padding: 5px 2px;
+  border: 1px solid rgba(120, 160, 210, 0.14);
+  border-radius: 7px;
+  background: none;
+  color: #6f86a6;
+  font-size: 11px;
+  text-align: center;
+  appearance: textfield;
+}
+#editor .au-pane .au-w.set {
+  color: var(--warn);
+  border-color: rgba(255, 208, 74, 0.35);
+}
+.au-pane input::-webkit-inner-spin-button {
+  display: none;
+}
+.au-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 8px 8px;
+  padding: 7px 8px;
+  border: 1px dashed #35506f;
+  border-radius: 7px;
+  color: #8fa5c4;
+  font-size: 11.5px;
+}
+.au-row + .au-foot {
+  margin-top: 2px;
+}
+#editor .au-pane .au-del {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6f86a6;
+  font-size: 11px;
+}
+#editor .au-pane .au-del:hover {
+  color: var(--danger);
+}
+#editor .au-pane .au-new {
+  flex: none;
+  padding: 9px;
+  border: 1px solid #3d6796;
+  border-radius: 8px;
+  background: rgba(47, 95, 148, 0.25);
+  color: #cfe3ff;
+  font-weight: 650;
+}
+/* (positioned: its touch area is larger than it looks, and is measured from it) */
+#editor .au-pane .info-b {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0;
+  border: 1px solid var(--ink-faint);
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-dim);
+  font:
+    italic 600 11px/16px Georgia,
+    serif;
+}
+.au-pane > .info-row {
+  display: flex;
+  align-items: center;
+}
+/* The joint that is picked (jointPanel.ts): under the list, never over the ship. */
+.jo {
+  flex: none;
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border: 1px solid #3d6796;
+  border-radius: 10px;
+  background: rgba(16, 27, 43, 0.95);
+}
+.jo[hidden] {
+  display: none;
+}
+.jo > .info-row {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+}
+.jo-now {
+  margin-left: auto;
+  color: var(--cyan);
+  font: 700 16px/1 var(--font-family);
+  font-variant-numeric: tabular-nums;
+}
+.jo-track {
+  position: relative;
+  padding-top: 16px;
+}
+.jo-track i {
+  position: absolute;
+  top: 2px;
+  left: calc(8px + (100% - 16px) * var(--at));
+  height: 26px;
+  border-left: 2px solid var(--accent);
+  color: var(--accent);
+  font: 700 10px/1 var(--font-family);
+  text-indent: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#editor .au-pane .jo input[type="range"] {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 20px;
+  background: none;
+  cursor: pointer;
+}
+.jo input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--cyan) var(--at, 0%),
+    rgba(120, 160, 210, 0.25) var(--at, 0%)
+  );
+}
+.jo input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--cyan) var(--at, 0%),
+    rgba(120, 160, 210, 0.25) var(--at, 0%)
+  );
+}
+.jo input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+}
+.jo input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.jo-ends {
+  display: flex;
+  justify-content: space-between;
+  color: #6f86a6;
+  font-size: 11px;
+}
+.jo-sets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+#editor .au-pane .jo-sets button {
+  padding: 6px;
+  border: 1px solid rgba(120, 160, 210, 0.3);
+  border-radius: 7px;
+  background: rgba(20, 32, 50, 0.6);
+  font-weight: 650;
+}
+.jo-sets small {
+  display: block;
+  color: var(--accent);
+  font-size: 11px;
+}
+.jo-speed {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  color: #a9bddb;
+}
+.jo-speed output {
+  min-width: 42px;
+  text-align: right;
+  color: #e6efff;
+}

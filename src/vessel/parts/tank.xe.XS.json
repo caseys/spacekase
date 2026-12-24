@@ -1,0 +1,28 @@
+{
+  "id": "tank.xe.XS",
+  "name": "Xenon tank 0.6 × 1 m",
+  "short": "Xenon tank",
+  "hidden": true,
+  "kind": "tank",
+  "look": "white",
+  "desc": "380 kg of xenon, held as a dense gas, for ion engines.",
+  "mass": 45,
+  "prop": 0,
+  "h": 1,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "srfR": 0.3,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "holds": {
+    "xenon": 380
+  },
+  "carries": {
+    "xenon": 380
+  },
+  "sources": [
+    "Xenon at about 1,500 kg/m³ under 150 bar (supercritical), 90% of the volume usable; a composite-wrapped pressure vessel is about 11% of what it holds."
+  ]
+}

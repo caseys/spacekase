@@ -1,0 +1,50 @@
+{
+  "id": "fuse.mount.L",
+  "name": "Spaceplane engine mount",
+  "short": "Engine mount",
+  "kind": "part",
+  "category": "Structure",
+  "look": "white",
+  "desc": "2.2 m of spaceplane hull, 5.5 m across, with a flat back for engines: three round 1.8 m joints in a triangle, or one in the middle. A body flap under it shades them.",
+  "mass": 1500,
+  "prop": 0,
+  "h": 2.2,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "box": [2.75, 2.15],
+  "top": true,
+  "bottom": false,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 2.75,
+  "maxTemp": 1900,
+  "shape": "shuttlemount",
+  "nodes": {
+    "bottom1": {
+      "at": [0, 0, 0],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    },
+    "bottom2": {
+      "at": [0, 0, -1.12],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    },
+    "bottom3": {
+      "at": [0.97, 0, 0.56],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    },
+    "bottom4": {
+      "at": [-0.97, 0, 0.56],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    }
+  },
+  "lift": {
+    "area": 2.5
+  },
+  "sources": [
+    "Made-up part, made to fit the spaceplane hulls. The figures are game values."
+  ]
+}

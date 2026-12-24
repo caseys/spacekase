@@ -1,0 +1,9 @@
+# Beside what .gitignore has: other checkouts, code that isn't ours, and what scripts write.
+.claude/worktrees
+public/basis
+public/ksp
+public/sfx
+public/voice
+public/voice-test
+test/worlds
+app/src-tauri

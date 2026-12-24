@@ -1,0 +1,44 @@
+{
+  "id": "gear.main.M",
+  "name": "Main gear, medium",
+  "short": "Gear",
+  "kind": "part",
+  "category": "Wheels",
+  "look": "steel",
+  "shape": "twin",
+  "desc": "Two wheels side by side on a sprung leg with strong brakes, for a plane of 10 to 40 t. Fix a pair under the belly; they fold inboard with G.",
+  "mass": 320,
+  "prop": 0,
+  "h": 0.6,
+  "rTop": 0.12,
+  "rBot": 0.12,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.06,
+  "srfY": 0.3,
+  "tire": {
+    "radius": 0.45,
+    "width": 0.22,
+    "travel": 0.25,
+    "grip": 1.0,
+    "motor": 0,
+    "top": 120,
+    "brake": 40000,
+    "steer": 0,
+    "hub": [0.79, 0.3, 0],
+    "up": [-1, 0, 0],
+    "align": true
+  },
+  "modules": {
+    "deploy": {
+      "label": "Landing gear",
+      "seconds": 3,
+      "group": "gear",
+      "startOpen": false,
+      "openAtLaunch": true
+    }
+  },
+  "sources": ["Airliner and bomber landing gear (public figures, rounded)."]
+}

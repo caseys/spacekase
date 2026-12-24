@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Where to play</title>
+  <style>
+    html {
+      color-scheme: dark;
+      background: #05070d;
+      color: #e8edf7;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+    }
+    main {
+      width: min(26rem, 90vw);
+      display: grid;
+      gap: 0.75rem;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin: 0 0 0.25rem;
+    }
+    p {
+      margin: 0;
+      color: #9fb0cc;
+    }
+    button,
+    input {
+      font: inherit;
+      padding: 0.7rem 1rem;
+      border-radius: 0.7rem;
+      border: 1px solid #2a3750;
+      background: #101828;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      text-align: left;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: #5fb4ff;
+      outline: none;
+    }
+    #local {
+      display: contents;
+    }
+    form {
+      display: flex;
+      gap: 0.5rem;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+    }
+  </style>
+  <main>
+    <h1>Where to play</h1>
+    <p id="why" hidden>That can't be reached just now.</p>
+    <button id="online">Online</button>
+    <div id="local"></div>
+    <form id="other">
+      <input
+        id="address"
+        aria-label="Another address"
+        placeholder="Another address, like localhost:1234"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button>Open</button>
+    </form>
+  </main>
+  <script src="page.js"></script>
+</html>

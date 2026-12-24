@@ -1,0 +1,14 @@
+{
+  "name": "Night shift",
+  "colors": {
+    "main": "#20262f",
+    "limbs": "#2a323d",
+    "trim": "#49d3ff",
+    "boots": "#14181e",
+    "gloves": "#14181e",
+    "helmet": "#262d37",
+    "rim": "#49d3ff",
+    "pack": "#1a1f27",
+    "belt": "#49d3ff"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Refinery 3.7 m",
+  "short": "Refinery",
+  "desc": "A whole refinery for a 3.7 m stack, with a drill to match: ten small processors' worth.",
+  "mass": 1950,
+  "h": 2.0,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "model": "processor-big.glb",
+  "top": true,
+  "bottom": true,
+  "srfTarget": true,
+  "category": "Mining",
+  "modules": {
+    "isru.drill": {
+      "rate": 400,
+      "power": 5000
+    },
+    "isru.processor": {
+      "rate": 200,
+      "power": 10000
+    }
+  },
+  "sources": [
+    "Making propellant from regolith and ice: NASA in-situ resource utilization studies (public figures). The real thing takes many times the power."
+  ]
+}

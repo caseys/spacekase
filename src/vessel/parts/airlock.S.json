@@ -1,0 +1,46 @@
+{
+  "id": "airlock.S",
+  "prop": 0,
+  "name": "Airlock",
+  "short": "Airlock",
+  "desc": "Float in, suit up and go outside through its own hatch; come back the same way. It needs no seat.",
+  "mass": 1400,
+  "h": 2.2,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "airlock",
+  "hatches": {
+    "top": 0.72,
+    "bottom": 0.72
+  },
+  "airlock": {
+    "hatch": [0, 1.15, -1.05]
+  },
+  "ladder": {
+    "base": [0, 0.2, -0.96],
+    "up": [0, 1, 0],
+    "out": [0, 0, -1],
+    "len": 1.6
+  },
+  "power": {
+    "use": 100
+  },
+  "kind": "part",
+  "category": "Station",
+  "look": "white",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ],
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 30
+    }
+  }
+}

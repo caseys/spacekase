@@ -1,0 +1,19 @@
+{
+  "id": "adapt.XMXS",
+  "name": "Adapter 0.6 → 1.2 m, widening",
+  "short": "Adapter",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "1.2 m on top, 0.6 m below.",
+  "mass": 50,
+  "prop": 0,
+  "h": 0.8,
+  "rTop": 0.6,
+  "rBot": 0.3,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.3,
+  "sources": ["Estimate, scaled from the other adapter cones."]
+}

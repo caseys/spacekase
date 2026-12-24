@@ -1,0 +1,23 @@
+{
+  "id": "bed.rover",
+  "kind": "part",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "name": "Cargo bed",
+  "short": "Cargo bed",
+  "category": "Rover",
+  "look": "steel",
+  "desc": "A shallow open tray for a rover deck. Things stack in it.",
+  "mass": 30,
+  "locker": { "slots": 8, "volume": 600, "mass": 400 },
+  "h": 0.3,
+  "rTop": 0.7,
+  "rBot": 0.7,
+  "srfR": 0.7,
+  "box": [0.7, 0.6],
+  "shape": "bed",
+  "sources": ["Estimate: aluminium sheet and rail."]
+}

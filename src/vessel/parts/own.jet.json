@@ -1,0 +1,26 @@
+{
+  "id": "own.jet",
+  "kind": "part",
+  "prop": 0,
+  "name": "Jetpack",
+  "short": "Jetpack",
+  "category": "Cargo",
+  "look": "steel",
+  "desc": "A person's own jetpack. Its propellant stays with it.",
+  "mass": 11,
+  "mono": 10,
+  "packs": { "volume": 36 },
+  "h": 0.6,
+  "rTop": 0.22,
+  "rBot": 0.22,
+  "srfR": 0.22,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "hidden": true,
+  "thing": "loose",
+  "sources": [
+    "Game value, after the SAFER backpack of the ISS spacesuits (about 40 kg, public figures), made lighter."
+  ]
+}

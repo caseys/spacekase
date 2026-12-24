@@ -1,0 +1,8 @@
+{
+  "note": "Big kerolox engines push a little harder",
+  "for": {
+    "kind": "engine",
+    "engine": { "exhaust": "kerolox", "thrustVac": "> 500000" }
+  },
+  "change": { "engine": { "thrustVac": "+10%" } }
+}

@@ -1,0 +1,22 @@
+{
+  "id": "fair.S",
+  "name": "Payload fairing 1.8 m",
+  "short": "Fairing",
+  "kind": "fairing",
+  "look": "white",
+  "desc": "Base ring that grows a streamlined shell around everything stacked above it (legs, capsule, lander). Jettison it by staging once above the thick air.",
+  "mass": 120,
+  "prop": 0,
+  "h": 0.3,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "fairing": { "areal": 12 },
+  "sources": [
+    "Composite payload fairings: roughly 10–15 kg per m² of shell (e.g. a 5 m class fairing ~2 t for ~150 m²)."
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "id": "eng.vinci",
+  "name": "Hydrolox vacuum engine 2.4 m (Vinci class)",
+  "short": "Vinci",
+  "era": 5,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A large-nozzle upper-stage engine, very efficient.",
+  "mass": 550,
+  "prop": 0,
+  "h": 3.2,
+  "rTop": 1.2,
+  "rBot": 1.07,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.2,
+  "engine": {
+    "thrustVac": 180000,
+    "ispVac": 457,
+    "ispSL": 200,
+    "throttleable": true,
+    "throttleMin": 0.75,
+    "starts": 5,
+    "spool": 0.6,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 1.07,
+        "len": 2.3
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "Vinci (Ariane 6): 180 kN vac, Isp 457 s, about 550 kg (ArianeGroup public figures).",
+    "5 starts (Vinci; sources say 4 or 5). Lowest throttle 75%: a game estimate."
+  ]
+}

@@ -1,0 +1,1717 @@
+:root {
+  /* Flight UI palette: dark glass panels so text never sits on the raw scene. */
+  --panel-bg: rgba(9, 14, 22, 0.78);
+  --panel-bg-strong: rgba(9, 14, 22, 0.92);
+  --panel-border: rgba(120, 160, 210, 0.22);
+  --panel-radius: 10px;
+  --panel-blur: blur(8px) saturate(1.2);
+  --ink: #e6efff; /* values */
+  --ink-dim: #8a9bb5; /* labels */
+  --ink-faint: #56657c;
+  --accent: #ffb347; /* throttle, engines, active stage */
+  --cyan: #59d2ff; /* orbit, apsides, speed */
+  --green: #6be38f; /* on / OK */
+  --warn: #ffd04a;
+  --danger: #ff5f56;
+  --font-family:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-ui: 500 12px/1.35 var(--font-family);
+  --font-num:
+    600 12px/1.2 ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+#view {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+}
+#markers {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.mk {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font:
+    11px ui-monospace,
+    Menlo,
+    monospace;
+  color: #cfe3ff;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+}
+.mk.vessel {
+  color: #ffd23a;
+  width: 22px;
+  height: 22px;
+  pointer-events: auto;
+  cursor: pointer;
+  filter: drop-shadow(0 0 3px rgba(255, 210, 58, 0.55))
+    drop-shadow(0 1px 2px #000);
+}
+.mk.vessel svg,
+.mk.node svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mk.body {
+  color: #fff;
+  opacity: 0.8;
+}
+.mk.region {
+  color: #fff;
+  opacity: 0.35;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+.mk.apsis {
+  color: #4fd1ff;
+}
+.mk.apsis.enc {
+  color: #d38cff;
+}
+.mk.node {
+  color: #3aa0ff;
+  font-size: 16px;
+  width: 24px;
+  height: 24px;
+}
+
+/* ---- Hangar editor ---- */
+body.editing #node,
+body.editing #markers,
+body.editing #msg,
+body.editing #navball,
+body.editing #navCluster {
+  display: none;
+}
+body.editing #mapinfo {
+  display: none !important;
+}
+#editor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #cfe3ff;
+  font: 500 12px/1.45 var(--font-family);
+  font-variant-numeric: tabular-nums;
+}
+#editor > * {
+  pointer-events: auto;
+}
+/* Its buttons look like the ship screen's (ui/shipPicker.css). */
+#editor button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: rgba(120, 160, 210, 0.14);
+  border: 1px solid rgba(150, 185, 235, 0.32);
+  border-radius: 8px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+#editor button:hover {
+  background: rgba(120, 160, 210, 0.28);
+}
+#editor button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+#editor .ed-top button {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 13px;
+  border-color: rgba(150, 185, 235, 0.45);
+  border-radius: 999px;
+}
+#editor .ed-top button.icb {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  padding: 0;
+}
+#editor button.icb .ic {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+#editor .dim {
+  opacity: 0.6;
+}
+.ed-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: linear-gradient(#0b111acc, #0b111a99);
+  border-bottom: 1px solid #22324a;
+}
+/* What is done with the ship at the left, where it goes at the right. */
+.ed-top [data-act="undo"] {
+  margin-left: auto;
+}
+/* The parts' button ends where the column below does, and what follows starts with the view. */
+#editor .ed-col {
+  margin-right: 14px;
+}
+#editor:not(.p-closed) .ed-col {
+  background: #2a4a6e;
+  border-color: #5a8ac0;
+}
+/* New, Open, Save: a menu, and side by side where there is room. */
+.ed-file {
+  position: relative;
+}
+#editor .ed-file > button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ed-file svg {
+  width: 12px;
+  height: 12px;
+}
+.ed-file-list {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 6;
+  display: none;
+  min-width: 150px;
+  padding: 4px;
+  background: #0d1520;
+  border: 1px solid #2a3a52;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px #0008;
+}
+.ed-file.open .ed-file-list {
+  display: grid;
+}
+#editor .ed-file-list button {
+  text-align: left;
+  background: none;
+  border-color: transparent;
+  border-radius: 8px;
+}
+#editor .ed-file-list button:hover {
+  background: #1b2738;
+}
+@media (min-width: 1101px) {
+  .ed-file,
+  .ed-file .ed-file-list {
+    display: contents;
+  }
+  #editor .ed-file > button {
+    display: none;
+  }
+  #editor .ed-file-list button {
+    background: rgba(120, 160, 210, 0.14);
+    border-color: rgba(150, 185, 235, 0.45);
+    border-radius: 999px;
+  }
+  #editor .ed-file-list button:hover {
+    background: rgba(120, 160, 210, 0.28);
+  }
+}
+.ed-name {
+  font: 700 16px var(--font-family);
+  color: #fff;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 7px 8px;
+  width: 190px;
+}
+.ed-name:hover,
+.ed-name:focus {
+  border-color: #34465f;
+  outline: none;
+  background: #101a28;
+}
+#editor .ed-top button.go {
+  background: linear-gradient(180deg, #ffc56b, #ff9d2e);
+  border-color: transparent;
+  color: #1a1206;
+  padding: 0 20px;
+}
+#editor .ed-top button.go:hover {
+  background: linear-gradient(180deg, #ffd58f, #ffb04d);
+}
+.ed-parts {
+  position: absolute;
+  top: 56px;
+  left: 0;
+  bottom: 0;
+  width: 292px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 0;
+  background: #0b111ad9;
+  border-right: 1px solid #22324a;
+  box-sizing: border-box;
+}
+.pt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+/* Search, kind, size and source are icons. One that is set shows its name too, on a second row if need be, so that none is cut; the open search squeezes them down again. */
+.pt-find {
+  flex: 0 1 34px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 34px;
+  height: 30px;
+  border: 1px solid rgba(150, 185, 235, 0.32);
+  border-radius: 6px;
+  background: rgba(120, 160, 210, 0.14);
+  overflow: hidden;
+  transition: flex-grow 0.16s ease;
+}
+.pt-bar.finding .pt-find {
+  flex-grow: 1;
+  background: #101a28;
+  border-color: #5a8ac0;
+}
+.pt-find:has(.pt-go:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+#editor .pt-find button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+}
+#editor .pt-find button:focus-visible {
+  outline-offset: -2px;
+}
+.pt-bar.finding .pt-go {
+  color: #8fa5c4;
+}
+.pt-search {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 2px;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: #e8f1ff;
+  font: inherit;
+  font-size: 12px;
+}
+.pt-search::-webkit-search-cancel-button {
+  display: none;
+}
+.pt-bar:not(.finding) :is(.pt-search, .pt-clear) {
+  display: none !important;
+}
+.pt-bar svg {
+  flex: none;
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+#editor .pt-filter {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 34px;
+  max-width: 100%;
+  min-height: 30px;
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+  text-align: left;
+  border-radius: 6px;
+}
+.pt-filter span {
+  overflow-wrap: anywhere;
+}
+.pt-filter:not(.on) span {
+  display: none;
+}
+#editor .pt-filter.on,
+#editor .pt-filter[aria-expanded="true"] {
+  background: #2a4a6e;
+  border-color: #5a8ac0;
+  color: #fff;
+}
+.pt-filter.on span {
+  font-weight: 600;
+  color: #fff;
+}
+.pt-bar.finding {
+  flex-wrap: nowrap;
+}
+.pt-bar.finding .pt-filter span {
+  display: none;
+}
+.pt-bar.finding .pt-filter.on::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 7px;
+  height: 7px;
+  border: 2px solid #0b111a;
+  border-radius: 50%;
+  background: #ffb347;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-find {
+    transition: none;
+  }
+}
+/* The kinds and the sizes: a menu under each button. */
+:is(.pt-tabs, .pt-sizes, .pt-src, .pt-order) {
+  display: none;
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  padding: 4px;
+  background: #0d1520;
+  border: 1px solid #2a3a52;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px #0008;
+}
+:is(.pt-tabs, .pt-sizes, .pt-src, .pt-order).open {
+  display: grid;
+}
+.pt-tabs {
+  left: 50px;
+  width: 150px;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+.pt-from {
+  padding: 7px 10px 3px;
+  font-size: 11px;
+  color: #8fa5c4;
+}
+.pt-sizes {
+  left: 86px;
+  width: 176px;
+}
+.pt-order {
+  right: 10px;
+  width: 172px;
+}
+#editor .pt-sort {
+  margin-left: auto;
+}
+#editor .pt-order button {
+  text-align: left;
+  background: none;
+  border-color: transparent;
+  border-radius: 6px;
+}
+#editor .pt-order button.on {
+  background: #2a4a6e;
+}
+.pt-bar.finding ~ .pt-tabs {
+  left: auto;
+  right: 46px;
+}
+/* The source: names are read whole, wrapped; many mods scroll, with a short search on top. */
+.pt-src {
+  right: 10px;
+  width: 232px;
+  max-width: calc(100vw - 20px);
+  max-height: 75vh;
+  overflow-y: auto;
+}
+.pt-src [hidden] {
+  display: none !important;
+}
+.pt-src > [role="group"] {
+  display: grid;
+}
+.pt-srcfind {
+  width: 100%;
+  height: 28px;
+  box-sizing: border-box;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  background: #101a28;
+  border: 1px solid #2a3a52;
+  border-radius: 5px;
+  color: #e8f1ff;
+  font: inherit;
+  font-size: 12px;
+}
+#editor .pt-so {
+  white-space: normal;
+}
+.pt-so span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pt-so small {
+  margin-left: auto;
+  font-size: 10.5px;
+  color: #8fa5c4;
+}
+.pt-so.on small {
+  color: #c5d7f0;
+}
+#editor .pt-so.on::after {
+  margin-left: 4px;
+}
+/* Kinds and sizes with no part in the chosen source. */
+#editor :is(.pt-tab, .pt-sz).none:not(.on) {
+  opacity: 0.4;
+}
+#editor .pt-reset {
+  display: block;
+  margin: 8px auto 0;
+  padding: 5px 10px;
+  font-size: 12px;
+  background: #2a4a6e;
+  border-color: #5a8ac0;
+  color: #fff;
+  border-radius: 6px;
+}
+#editor :is(.pt-tab, .pt-sz, .pt-so) {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 5px;
+  background: none;
+  border-color: transparent;
+  color: #cfe3ff;
+}
+#editor :is(.pt-tab, .pt-sz, .pt-so):hover {
+  background: #1b2738;
+}
+#editor :is(.pt-tab, .pt-sz, .pt-so).on {
+  background: #2a4a6e;
+  border-color: #5a8ac0;
+  color: #fff;
+}
+:is(.pt-tab, .pt-sz, .pt-so).on::after {
+  content: "✓";
+  margin-left: auto;
+  font-size: 11px;
+}
+.pt-sz small {
+  font-size: 10.5px;
+  color: #8fa5c4;
+}
+.pt-sz.on small {
+  color: #c5d7f0;
+}
+.pt-none {
+  grid-column: 1 / -1;
+  margin: 8px 0;
+  font-size: 12px;
+  color: #a9bddb;
+  text-align: center;
+}
+.pt-none[hidden] {
+  display: none;
+}
+.pt-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  align-content: start;
+  padding-bottom: 8px;
+}
+#editor .part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 3px 5px;
+  text-align: center;
+  border-radius: 8px;
+  background: #121c2a;
+  border-color: #24344a;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#editor .part[hidden],
+#editor .part.secret,
+#editor .ed-top .ed-site[hidden] {
+  display: none;
+}
+#editor .part:hover,
+#editor .part:focus-visible {
+  background: #1c2a3e;
+  border-color: #5a8ac0;
+}
+#editor .part:active {
+  cursor: grabbing;
+}
+.pt-size {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  padding: 0 4px;
+  font-size: 9.5px;
+  font-style: normal;
+  line-height: 14px;
+  border-radius: 4px;
+  background: #0008;
+  color: #a9bddb;
+  pointer-events: none;
+}
+.pt-img {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: radial-gradient(circle at 50% 40%, #1f2d42, #0f1724);
+}
+.pt-img canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 40%, #1f2d42, #0f1724);
+  pointer-events: none;
+}
+.pt-img img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.part.ready img {
+  opacity: 1;
+}
+.part b {
+  display: block;
+  width: 100%;
+  font-weight: 600;
+  color: #e8f1ff;
+  font-size: 10.5px;
+  line-height: 1.2;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  min-height: 2.4em;
+}
+.pt-info {
+  flex: none;
+  box-sizing: border-box;
+  max-height: 45vh;
+  overflow-y: auto;
+  margin: 0 -10px;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid #22324a;
+  font-size: 11px;
+  line-height: 1.35;
+  background: #0a1019;
+}
+/* Beside a selected part's name: its paint, without a word. */
+.tt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tt > b {
+  flex: 1;
+  min-width: 0;
+}
+.pt-looks {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+#editor .pt-looks select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: transparent;
+  cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b7c8e2' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+}
+.pt-looks option {
+  color: #e8f1ff;
+  background: #16202e;
+}
+/* A part's figures, two to a line. */
+.pt-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 14px;
+  margin: 4px 0;
+}
+.pt-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.pt-facts .wide {
+  grid-column: 1 / -1;
+}
+.pt-facts dt {
+  flex: none;
+  color: #8fa5c4;
+}
+.pt-facts dd {
+  margin: 0;
+  text-align: right;
+  color: #e8f1ff;
+  font-variant-numeric: tabular-nums;
+}
+#editor:not(.crew-tab) .pt-info {
+  padding-bottom: 8px;
+}
+.pt-info b {
+  display: block;
+  color: #e8f1ff;
+  font-size: 12px;
+}
+.pt-info span {
+  display: block;
+  color: #b7c8e2;
+}
+.pt-info .dim {
+  opacity: 0.65;
+}
+.pt-info:has(> .pc-btn) {
+  min-height: 0;
+  overflow: visible;
+  position: relative;
+}
+#editor .pc-btn {
+  width: 100%;
+  min-height: 32px;
+}
+.pt-info .pc-list {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(100% + 4px);
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 4px;
+  background: #0d1520;
+  border: 1px solid #2a3a52;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px #000a;
+  z-index: 5;
+}
+.pt-card {
+  position: fixed;
+  width: 240px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.35;
+  background: #0b111af2;
+  border: 1px solid #2a3a52;
+  border-radius: 8px;
+  pointer-events: none !important;
+  z-index: 7;
+}
+.pt-card[hidden] {
+  display: none;
+}
+.pt-card b {
+  display: block;
+  color: #e8f1ff;
+  font-size: 12px;
+}
+.pt-card span {
+  display: block;
+  color: #b7c8e2;
+}
+.pt-card .dim {
+  opacity: 0.65;
+}
+#editor .pc-list button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 4px 6px;
+  text-align: left;
+  font-size: 11px;
+  background: none;
+  border-color: transparent;
+  color: #b7c8e2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#editor .pc-list button:is(:hover, :focus-visible) {
+  background: #1c2a3e;
+  color: #fff;
+}
+.pt-info :is(.pm-tog, .pm-color, .pm-choice) {
+  width: 100%;
+  margin: 4px 0;
+}
+.pt-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 72px;
+  height: 72px;
+  z-index: 30;
+  pointer-events: none !important;
+  opacity: 0.88;
+  filter: drop-shadow(0 6px 10px #000a);
+}
+.pt-ghost[hidden] {
+  display: none;
+}
+#editor.pt-dragging {
+  cursor: grabbing;
+}
+/* At the right, staging from the top and the ship as a whole at the foot. */
+.ed-right {
+  position: absolute;
+  top: 68px;
+  right: 12px;
+  bottom: 12px;
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+#editor .ed-right {
+  pointer-events: none;
+}
+.ed-right > * {
+  pointer-events: auto;
+}
+:is(.ed-stages, .ed-ship) {
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: #0b111ad9;
+  border: 1px solid #22324a;
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.ed-stages {
+  flex: 0 1 auto;
+  min-height: 90px;
+}
+.ed-ship {
+  flex: none;
+  font-size: 12.5px;
+}
+.ed-ship[hidden] {
+  display: none !important;
+}
+.ed-ship dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 12px;
+  margin: 0;
+}
+.ed-ship dt {
+  color: var(--ink-dim);
+}
+.ed-ship dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  color: var(--ink);
+}
+.ed-ship dt:first-child + dd {
+  color: #ffd23a;
+}
+.ed-ship dd.warn,
+.ed-ship .warn {
+  color: #ffb36b;
+}
+.ed-ship div.warn {
+  margin-top: 8px;
+}
+.ed-ship .warn + .warn {
+  margin-top: 4px;
+}
+/* Where things have to be earned: parts still to be learned, what stands in a ship's way, and the goal. */
+#editor .part.locked :is(.pt-img, b) {
+  opacity: 0.4;
+}
+.pt-need {
+  display: block;
+  width: 100%;
+  font-size: 9.5px;
+  line-height: 1.2;
+  color: #ffb36b;
+  overflow-wrap: anywhere;
+}
+:is(.pt-info, .pt-card) .need {
+  color: #ffb36b;
+}
+.ed-goal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ed-goal b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#editor .ed-goal button:not(.info-b) {
+  margin: 0;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+#editor .ed-goal button.on {
+  background: #2a4a6e;
+  border-color: #5a8ac0;
+  color: #fff;
+}
+.ed-ship .dim {
+  color: var(--ink-dim);
+  opacity: 1;
+  margin-top: 3px;
+}
+.ed-ship:has(.ed-goal) {
+  max-height: 62%;
+}
+.ed-look {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+.ed-look > label {
+  flex: 1;
+  min-width: 0;
+}
+.ed-ship .ed-look .pm-choice {
+  font-size: inherit;
+  color: inherit;
+}
+.ed-ship .ed-look select {
+  color: var(--ink);
+}
+#editor .ed-look input {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.ed-ship .info-box {
+  margin-top: 6px;
+}
+#editor
+  .pt-info
+  :is(.pm-tog, .pm-color, .pm-choice, .pm-btn, .pm-slider, .pm-info) {
+  font: inherit;
+  color: #e8f1ff;
+}
+:is(.ed-stages, .ed-ship) .hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+:is(.ed-stages, .ed-ship) .hd span {
+  opacity: 0.6;
+  flex: 1;
+}
+.ed-ship .hd span {
+  text-align: right;
+}
+#editor .ed-stages .hd button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  margin-left: auto;
+  padding: 0 10px 0 12px;
+  font-size: 11.5px;
+  border-radius: 999px;
+}
+.ed-stages .hd svg {
+  width: 11px;
+  height: 11px;
+}
+.ed-where {
+  position: fixed;
+  z-index: 7;
+  box-sizing: border-box;
+  width: 170px;
+  max-height: min(520px, calc(100dvh - 16px));
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: #0d1520;
+  border: 1px solid #2a3a52;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px #0008;
+}
+.ed-where[hidden] {
+  display: none;
+}
+.wh-worlds {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.wh-air {
+  flex: none;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #2a3a52;
+}
+#editor .ed-where button {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  padding: 5px 10px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 5px;
+  background: none;
+  border-color: transparent;
+  color: #cfe3ff;
+}
+#editor .ed-where button.moon {
+  padding-left: 26px;
+  color: #a9bddb;
+}
+#editor .ed-where button:hover {
+  background: #1b2738;
+}
+#editor .ed-where button.on {
+  color: #fff;
+  font-weight: 600;
+}
+.ed-where button.on::after {
+  content: "✓";
+  margin-left: auto;
+  font-size: 11px;
+}
+:is(.ed-stages, .ed-ship) .hd {
+  position: sticky;
+  top: -8px;
+  z-index: 1;
+  background: #0b111a;
+  margin: -8px -10px 6px;
+  padding: 8px 10px 6px;
+}
+/* Folded, a palette is its title and arrow, in its own corner. */
+#editor .fold.fold.fold.fold {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  height: auto;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+}
+#editor .fold.fold.fold.fold:hover {
+  color: #fff;
+}
+.fold svg {
+  width: 11px;
+  height: 11px;
+  transition: transform 0.15s;
+}
+#editor.f-stages .ed-stages .fold svg,
+#editor.f-ship .ed-ship .fold svg {
+  transform: rotate(-90deg);
+}
+#editor.f-info .pt-info .fold svg {
+  transform: rotate(-90deg);
+}
+#editor .tt .fold.fold.fold.fold {
+  margin-right: -3px;
+}
+.tt > b {
+  cursor: pointer;
+}
+#editor.f-stages .ed-stages,
+#editor.f-ship .ed-ship {
+  flex: none;
+  align-self: flex-end;
+  min-height: 0;
+  overflow: hidden;
+}
+#editor.f-ship .ed-ship {
+  margin-top: auto;
+}
+#editor.f-stages .ed-stages > :not(.hd, .mods-dock),
+#editor.f-ship .ed-ship > :not(.hd),
+#editor.f-stages .ed-stages .hd > :not(.fold),
+#editor.f-ship .ed-ship .hd > :not(.fold) {
+  display: none;
+}
+#editor.f-stages .ed-stages .hd,
+#editor.f-ship .ed-ship .hd {
+  margin-bottom: -8px;
+}
+#editor.f-info:not(.crew-tab) .pt-info:has(> .tt) > :not(.tt),
+#editor.f-info:not(.crew-tab) .tt > :not(b, .fold),
+#editor.f-info:not(.crew-tab)
+  .pt-info:not(:has(> :is(.tt, .pc-btn)))
+  > :not(b) {
+  display: none;
+}
+#editor.p-closed.f-info .pt-info {
+  align-self: flex-start;
+}
+.ed-stages .sl-card {
+  margin-bottom: 3px;
+}
+.ed-stages .sl-card .fuel {
+  display: none;
+}
+.ed-stages .sl-dv {
+  display: flex;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+  color: #ffd23a;
+  white-space: nowrap;
+}
+#editor .ed-stages .sl-dv button {
+  margin: -3px -4px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+#editor .ed-stages .sl-dv button:hover {
+  background: rgba(120, 160, 210, 0.2);
+}
+/* The whole ship, in sight at the foot however long the list is. */
+.sl-total {
+  position: sticky;
+  bottom: -8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px -10px -8px;
+  padding: 6px 17px 8px 10px;
+  background: #0b111a;
+  border-top: 1px solid #22324a;
+}
+#editor .sl-total button {
+  min-height: 24px;
+  padding: 0 10px;
+  font-size: 11px;
+  border-radius: 999px;
+}
+.ed-stages .sl-dv small {
+  margin-left: 2px;
+  font-size: 9.5px;
+  opacity: 0.6;
+}
+.ed-stages .sl-twr {
+  color: #cfe3ff;
+}
+.ed-stages .sl-items .sl-dv {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.ed-stages .warn {
+  color: #ff7a6a;
+}
+.ed-tip {
+  position: absolute;
+  bottom: 34px;
+  left: 304px;
+  right: 280px;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none !important;
+}
+
+/* No text selection anywhere (drags kept selecting HUD text); text fields still select. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea,
+[contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* Builder tools menu (bottom left), the trash that stands in for it while a part is in hand, and the marker legend */
+.ed-mbar {
+  position: absolute;
+  left: calc(304px + env(safe-area-inset-left));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+}
+/* Palette closed: only the description is left, in its corner above the buttons, while there's a part to describe. */
+#editor.p-closed .ed-parts {
+  background: none;
+  border: 0;
+  pointer-events: none;
+  justify-content: flex-end;
+}
+#editor.p-closed .ed-parts > :not(.pt-info),
+#editor.p-closed .pt-info:not(:has(b)) {
+  display: none;
+}
+#editor.p-closed .pt-info {
+  min-height: 0;
+  margin: 0 -6px calc(64px + env(safe-area-inset-bottom)) 2px;
+  padding: 8px 10px;
+  border: 1px solid #22324a;
+  border-radius: 8px;
+  background: #0b111ae6;
+  pointer-events: auto;
+}
+#editor.p-closed .ed-mbar,
+#editor.p-closed .ed-trash {
+  left: calc(12px + env(safe-area-inset-left));
+}
+#editor.p-closed .ed-tools {
+  left: calc(12px + env(safe-area-inset-left) + var(--at, 0px));
+}
+#editor .ed-mbar .tb {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+}
+.ed-mbar .tb svg {
+  width: 20px;
+  height: 20px;
+}
+.ed-mbar [data-act="m-sym"] svg {
+  width: 23px;
+  height: 23px;
+}
+#editor .ed-mbar [data-act="m-ang"] {
+  font-size: 13px;
+}
+#editor .ed-mbar .tb.set {
+  color: #9fd8ff;
+  border-color: #5a8ac0;
+}
+#editor.m-tools .ed-mbar [data-act="m-tools"],
+#editor.m-sym .ed-mbar [data-act="m-sym"],
+#editor.m-ang .ed-mbar [data-act="m-ang"],
+#editor.m-hand .ed-mbar [data-act="m-hand"] {
+  background: #2a4a6e;
+  border-color: #5a8ac0;
+}
+#editor.holding .ed-mbar {
+  visibility: hidden;
+}
+#editor .ed-trash {
+  position: absolute;
+  left: calc(304px + env(safe-area-inset-left));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  height: 48px;
+  min-width: 150px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  z-index: 4;
+  font-size: 13px;
+  color: #ffc9bd;
+  background: #4a2a22;
+  border: 1px dashed #b46a4c;
+  border-radius: 10px;
+}
+#editor.holding .ed-trash {
+  display: flex;
+}
+#editor.over-trash .ed-trash {
+  background: #a5371f;
+  border: 1px solid #ff8a6a;
+  color: #fff;
+  transform: scale(1.05);
+}
+.ed-trash svg {
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+#editor.holding .ed-tip {
+  bottom: 70px;
+}
+.ed-tools {
+  position: absolute;
+  left: calc(304px + env(safe-area-inset-left) + var(--at, 0px));
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  width: 290px;
+  box-sizing: border-box;
+  display: none;
+  gap: 6px;
+  padding: 10px;
+  background: #0d1520f5;
+  border: 1px solid #2a3a52;
+  border-radius: 10px;
+  z-index: 4;
+}
+#editor:is(.m-tools, .m-sym, .m-ang, .m-hand):not(.holding) .ed-tools {
+  display: grid;
+}
+.ed-tools .tl {
+  font-size: 11px;
+  opacity: 0.65;
+}
+.ed-tools .tseg {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.ed-tools .tg {
+  display: grid;
+  gap: 6px;
+}
+/* Symmetry and the handles have buttons and menus of their own, except on phones. */
+#editor:not(.m-sym) .tg-sym,
+#editor:not(.m-ang) .tg-ang,
+#editor:not(.m-hand) .tg-hand,
+#editor:not(.m-tools) .tg-rest,
+.ed-tools .tl {
+  display: none;
+}
+#editor:is(.m-sym, .m-ang, .m-hand) .ed-tools {
+  padding: 6px;
+}
+#editor.m-ang .ed-tools {
+  width: 130px;
+}
+#editor .ed-tools .tg-sym .tseg button {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  padding: 6px 2px;
+  font-size: 11px;
+}
+.tg-sym svg {
+  width: 24px;
+  height: 24px;
+}
+#editor.m-hand .ed-tools {
+  width: 200px;
+}
+#editor.m-sym .ed-tools {
+  width: 340px;
+}
+#editor :is(.tg-sym, .tg-ang, .tg-hand) .tseg {
+  margin: 0;
+}
+body.ed-grabbing,
+body.ed-grabbing * {
+  cursor: grabbing !important;
+}
+#editor .ed-tools .tseg button {
+  flex: 1 1 auto;
+  min-height: 32px;
+  padding: 0 4px;
+}
+#editor .ed-tools .tseg button.on {
+  background: #2a4a6e;
+  border-color: #5a8ac0;
+  color: #fff;
+}
+#editor .ed-tools .trow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  padding: 0 8px;
+  background: none;
+  border-color: transparent;
+  text-align: left;
+}
+#editor .ed-tools .trow:hover {
+  background: #1b2738;
+}
+.trow i {
+  width: 30px;
+  height: 18px;
+  border-radius: 9px;
+  background: #2a3a52;
+  position: relative;
+  transition: background 0.15s;
+}
+.trow i::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #cfe3ff;
+  transition: left 0.15s;
+}
+.trow.on i {
+  background: #3f9a5c;
+}
+.trow.on i::after {
+  left: 14px;
+}
+.ed-legend [hidden] {
+  display: none;
+}
+.ed-lay {
+  width: 100%;
+  margin-top: 8px;
+}
+.ed-legend {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 6px 10px;
+  background: #0b111ad9;
+  border: 1px solid #22324a;
+  border-radius: 10px;
+  font-size: 11px;
+  color: #b7c8e2;
+}
+.ed-legend:not(:has(> :not([hidden]))),
+.ed-ship[hidden] + .ed-legend,
+#editor.f-ship .ed-legend {
+  display: none;
+}
+.ed-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: -1px;
+}
+.ed-legend .cm {
+  background: #ffd23a;
+}
+.ed-legend .ct {
+  background: #35e0ff;
+}
+.ed-legend .cl {
+  background: #ff6ad5;
+}
+.ed-legend .cd {
+  background: #ffefb0;
+}
+/* Narrow windows: the top bar keeps its buttons whole. */
+.ed-top > :not(.ed-name) {
+  flex: none;
+  white-space: nowrap;
+}
+.ed-top .ed-name {
+  flex: 0 1 224px;
+  box-sizing: border-box;
+  min-width: 60px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Wide enough for it: the tabs go up beside the parts' button, in the empty space above the column, which ends where the button starts. */
+@media (min-width: 901px) {
+  #editor:not(.infra-tab) .ed-parts > .pt-top {
+    position: absolute;
+    z-index: 2;
+    top: -47px;
+    left: calc(10px + env(safe-area-inset-left));
+    width: 272px;
+    margin: 0;
+  }
+  #editor:not(.p-closed):not(.infra-tab) .ed-col {
+    margin-left: 284px;
+  }
+}
+#editor .ed-top .ed-site {
+  display: grid;
+  gap: 1px;
+  align-content: center;
+  max-width: 190px;
+  text-align: center;
+  line-height: 1.2;
+}
+.ed-site span {
+  font-size: 10px;
+  opacity: 0.7;
+}
+.ed-site b {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1100px) {
+  #editor .ed-top button:not(.icb) {
+    padding: 0 12px;
+  }
+  #editor .ed-top .ed-site {
+    max-width: 130px;
+  }
+}
+/* Too narrow for one line: the parts' button with undo, redo, map and settings; then File, the name, and where it goes. */
+@media (max-width: 900px) {
+  #editor:not(.infra-tab) .ed-top {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding-top: calc(8px + env(safe-area-inset-top));
+    padding-bottom: 8px;
+  }
+  #editor .ed-top .ed-name {
+    flex: 1 1 0;
+    min-width: 40px;
+  }
+  #editor .ed-top :is(.ed-file, .ed-name, .pg-funds, .ed-site, .go) {
+    order: 1;
+  }
+  #editor:not(.infra-tab) .ed-top::after {
+    content: "";
+    flex: 0 0 100%;
+    height: 0;
+  } /* the line break between the two rows */
+  #editor .ed-col {
+    margin-right: 0;
+  }
+  #editor .ed-top .ed-site {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: clamp(84px, 24vw, 130px);
+  }
+  #editor:not(.infra-tab) .ed-parts {
+    top: calc(99px + env(safe-area-inset-top));
+  }
+  #editor:not(.infra-tab) .ed-right {
+    top: calc(110px + env(safe-area-inset-top));
+  }
+  #editor .ed-top button.go {
+    max-width: 122px;
+    line-height: 1.15;
+    white-space: normal;
+  } /* (choosing the first site takes two lines) */
+  #editor .ed-tip {
+    left: 12px;
+    right: 12px;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+  #editor.pt-dragging .ed-parts {
+    opacity: 0;
+    pointer-events: none;
+  } /* out of the way of the part pulled from it */
+  #editor .ed-tools {
+    max-width: calc(
+      100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)
+    );
+  }
+  #editor.m-sym .ed-tools {
+    left: calc(12px + env(safe-area-inset-left));
+  }
+}
+/* The parts take most of the width: what would lie over them waits until they are closed. */
+@media (max-width: 640px) {
+  #editor:not(.p-closed) :is(.ed-right, .ed-mbar) {
+    display: none;
+  }
+}
+/* Low as well (a phone on its side): one line after all, the name giving way. */
+@media (max-width: 900px) and (max-height: 500px) {
+  #editor:not(.infra-tab) .ed-top {
+    flex-wrap: nowrap;
+    padding-top: calc(8px + env(safe-area-inset-top));
+  }
+  #editor .ed-top .ed-name {
+    flex: 1 1 0;
+  }
+  #editor .ed-top :is(.ed-file, .ed-name, .pg-funds, .ed-site, .go) {
+    order: 0;
+  }
+  #editor:not(.infra-tab) .ed-top::after {
+    display: none;
+  }
+  #editor .ed-top .ed-site {
+    flex: 0 1 auto;
+    margin-left: 0;
+  }
+  #editor:not(.infra-tab) .ed-parts {
+    top: calc(55px + env(safe-area-inset-top));
+  }
+  #editor:not(.infra-tab) .ed-right {
+    top: calc(64px + env(safe-area-inset-top));
+  }
+}
+/* Fingers: bigger rows and grips. */
+@media (pointer: coarse) {
+  #editor .ed-tools .tseg button,
+  #editor .ed-tools .trow {
+    min-height: 42px;
+  }
+  #editor .ed-where button {
+    min-height: 40px;
+    align-items: center;
+    font-size: 14px;
+  }
+  #editor .pt-info :is(.pm-tog, .pm-color, .pm-choice) {
+    min-height: 36px;
+  }
+  #editor .fold.fold.fold.fold {
+    min-height: 32px;
+  }
+}
+#vr {
+  position: fixed;
+  left: 50%;
+  bottom: calc(90px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 90;
+  height: 56px;
+  padding: 0 28px;
+  font: 600 18px/1 inherit;
+  color: #0b111a;
+  background: #ffb347;
+  border: 0;
+  border-radius: 999px;
+}
+#vr[hidden] {
+  display: none;
+}
+#vr-say {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  z-index: 130;
+  text-align: center;
+  font:
+    500 12px/1.3 ui-monospace,
+    Menlo,
+    monospace;
+  color: #cfe0ff;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}
+/* Launch: a rocket, and apart from it an arrow that opens the list of pads and runways. */
+#editor .ed-top button.go.rocket {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-width: 76px;
+}
+#editor .ed-top button.go.rocket svg {
+  display: block;
+}
+#editor .ed-top button.go .more {
+  display: grid;
+  place-items: center;
+  margin: -6px -12px -6px 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  transform: rotate(180deg);
+}
+#editor .ed-top button.go .more:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+/* Somebody too warm in their suit is flushed red (face.ts sets --hot, 0 to 1). */
+canvas.hot {
+  box-shadow:
+    inset 0 0 calc(var(--hot) * 36px) calc(var(--hot) * 6px)
+      rgb(255 82 54 / var(--hot)),
+    0 0 calc(var(--hot) * 18px) rgb(255 82 54 / calc(var(--hot) * 0.8));
+}
+/* Somebody who has taken radiation glows green, more with more (face.ts sets --rad, 0 to 1). */
+canvas.rad {
+  box-shadow:
+    inset 0 0 calc(var(--rad) * 36px) calc(var(--rad) * 5px)
+      rgb(110 255 140 / calc(var(--rad) * 0.9)),
+    0 0 calc(var(--rad) * 18px) rgb(110 255 140 / calc(var(--rad) * 0.8));
+  animation: rad-glow 3.2s ease-in-out infinite;
+}
+@keyframes rad-glow {
+  50% {
+    filter: brightness(1.12) drop-shadow(0 0 3px rgb(130 255 160 / 0.7));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  canvas.rad {
+    animation: none;
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "srb.L",
+  "name": "Large solid booster (P120 class)",
+  "short": "Big solid",
+  "era": 4,
+  "kind": "solid",
+  "look": "white",
+  "desc": "A wide, segmented solid motor. 5 MN for about a minute. Lights once and burns out.",
+  "mass": 16000,
+  "prop": 142000,
+  "h": 22,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "top": true,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.2,
+  "engine": {
+    "thrustVac": 5200000,
+    "ispVac": 279,
+    "ispSL": 250,
+    "throttleable": false,
+    "spool": 0.2,
+    "burn": [
+      [0, 0.12],
+      [0.04, 0.5],
+      [0.1, 0.85],
+      [0.35, 0.9],
+      [0.55, 0.8],
+      [0.85, 1],
+      [1, 1]
+    ],
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 1.05,
+        "len": 2.2
+      }
+    ],
+    "exhaust": "solid"
+  },
+  "sources": [
+    "P120C: about 142 t of propellant, 4.5 MN, Isp 279 s vac (ESA public figures)."
+  ]
+}

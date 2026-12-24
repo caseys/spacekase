@@ -1,0 +1,13 @@
+{
+  "name": "Kikombe cha umoja",
+  "desc": "The unity cup, shared at Kwanzaa.",
+  "category": "Holidays",
+  "srf": true,
+  "mass": 6,
+  "h": 0.54,
+  "rTop": 0.2,
+  "rBot": 0.2,
+  "srfR": 0.1,
+  "model": "kikombe.glb",
+  "sources": ["Decoration."]
+}

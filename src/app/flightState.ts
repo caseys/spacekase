@@ -1,0 +1,154 @@
+/**
+ * flightState.ts: how the ship being flown is, in a few plain numbers: what a pilot reads off the
+ * instruments, worked out, so that nobody who asks has to do it from position and velocity.
+ */
+import type { BurnState, FlightState } from "../plugins/api";
+import { BODIES, surfaceVelocity } from "../sim/bodies";
+import { elements, timeToPeAp } from "../sim/kepler";
+import type { Snapshot } from "../sim/protocol";
+import {
+  cross,
+  dot,
+  len,
+  norm,
+  qmul,
+  qRotate,
+  sub,
+  type Quat,
+  type Vec3,
+} from "../sim/vec";
+import { groundHeight } from "../terrain/height";
+import type { spaceNow } from "./spaceCommands";
+import type { Compiled, Phase } from "../vessel/craft";
+import { atBody } from "../sim/axis";
+import { northHere } from "../sim/north";
+
+const DEG = 180 / Math.PI;
+const clamp1 = (x: number) => Math.max(-1, Math.min(1, x));
+/** East, up, north at a place. */
+function level(r: Vec3) {
+  const up = norm(r);
+  const north = norm(northHere(up));
+  return { up, north, east: cross(north, up) };
+}
+/** Degrees above the horizon, and compass heading. */
+function angles(d: Vec3, r: Vec3): { pitch: number; heading: number } {
+  const { up, north, east } = level(r);
+  return {
+    pitch: Math.asin(clamp1(dot(d, up))) * DEG,
+    heading: (Math.atan2(dot(d, east), dot(d, north)) * DEG + 360) % 360,
+  };
+}
+/** The attitude that points the nose there, turned from q the shortest way. */
+export function attitudeFor(
+  q: Quat,
+  r: Vec3,
+  pitch: number,
+  heading: number,
+): Quat {
+  const { up, north, east } = level(r);
+  const p = pitch / DEG;
+  const h = heading / DEG;
+  const along = (e: number, n: number, u: number): Vec3 =>
+    [0, 1, 2].map((i) => e * east[i] + n * north[i] + u * up[i]) as Vec3;
+  const want = along(
+    Math.cos(p) * Math.sin(h),
+    Math.cos(p) * Math.cos(h),
+    Math.sin(p),
+  );
+  const nose = qRotate(q, [0, 1, 0]);
+  const c = dot(nose, want);
+  // Right about: over the ship's own side, as the two directions name no axis.
+  if (c < -0.999999) return qmul([...qRotate(q, [1, 0, 0]), 0] as Quat, q);
+  const a = cross(nose, want);
+  const k = Math.sqrt((1 + c) * 2);
+  return qmul([a[0] / k, a[1] / k, a[2] / k, k / 2], q);
+}
+
+export interface Flown {
+  s: Snapshot;
+  craft: Compiled;
+  phases: Phase[];
+  name: string;
+  /** Since it stood on the pad, s. */
+  met: number;
+  paused: boolean;
+  sas: string;
+  turning: boolean;
+  around: Pick<FlightState, "warp" | "map" | "auto_burn">;
+  plan: BurnState[];
+  space: ReturnType<typeof spaceNow>;
+  readings: FlightState["readings"];
+}
+function situationOf(s: Snapshot): FlightState["situation"] {
+  if (s.mode === "destroyed") return "destroyed";
+  if (s.pad?.held) return "on the pad";
+  if (s.ground || s.mode === "landed") return "on the ground";
+  return s.mode === "rails" ? "coasting" : "flying";
+}
+/** The stage burning: the first with something in it. */
+const burning = (ph: Phase[]) => ph.find((p) => p.mdot > 0 || p.fed);
+
+export function flightState(f: Flown): FlightState {
+  const { s, craft } = f;
+  const B = BODIES[s.body];
+  const rm = len(s.r);
+  const air = sub(s.v, surfaceVelocity(B, s.r));
+  const speed = len(air);
+  const situation = situationOf(s);
+  const up = situation === "flying" || situation === "coasting";
+  const el = up ? elements(s.r, s.v, B.mu) : null;
+  const when = up ? timeToPeAp(s.r, s.v, B.mu) : null;
+  const nose = angles(qRotate(s.q, [0, 1, 0]), s.r);
+  const path = speed > 1 ? angles(norm(air), s.r) : null;
+  const ground = groundHeight(B.id, norm(atBody(B, s.t, s.r)), B.radius);
+  const now = burning(f.phases);
+  const counting = s.pad?.held && s.pad.seq >= 0;
+  return {
+    ship: f.name,
+    body: B.name,
+    situation,
+    paused: f.paused,
+    time: f.met,
+    countdown: counting ? Math.max(0, 6 - s.pad!.seq) : null,
+    altitude: rm - B.radius,
+    ground: s.ground
+      ? 0
+      : rm - B.radius - (B.ocean ? Math.max(0, ground) : ground),
+    climb: dot(s.v, norm(s.r)),
+    speed,
+    orbit_speed: len(s.v),
+    mach: s.mach,
+    pressure: (s.density * speed * speed) / 2000,
+    apoapsis: el ? el.apoapsis - B.radius : null,
+    periapsis: el ? el.periapsis - B.radius : null,
+    to_apoapsis: when && Number.isFinite(when.toAp) ? when.toAp : null,
+    to_periapsis: when ? when.toPe : null,
+    pitch: nose.pitch,
+    heading: nose.heading,
+    path_pitch: path?.pitch ?? null,
+    path_heading: path?.heading ?? null,
+    sas: f.sas,
+    turning: f.turning,
+    throttle: s.throttle * 100,
+    thrust_to_weight: (s.thrust * rm * rm) / (s.mass * B.mu),
+    stage: s.stageIdx,
+    stages: craft.nStages,
+    next_stage: craft.labels[s.stageIdx] ?? null,
+    fuel: now ? now.propFrac * 100 : 0,
+    delta_v: f.phases.reduce((a, p) => a + p.dv, 0),
+    heat:
+      Math.max(s.heat.top / s.heat.topLimit, s.heat.bot / s.heat.botLimit) *
+      100,
+    stress: s.stress * 100,
+    chutes: s.chutes.filter((c) => c > 0).length,
+    battery: s.power?.cap ? (s.power.charge / s.power.cap) * 100 : null,
+    ...f.around,
+    burns: f.plan.length,
+    to_burn: f.plan[0]?.starts_in ?? null,
+    burn_delta_v: f.plan[0]?.delta_v ?? null,
+    plan: f.plan,
+    ...f.space,
+    readings: f.readings,
+  };
+}

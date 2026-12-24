@@ -1,0 +1,32 @@
+{
+  "id": "lifepod.sealed",
+  "name": "Chrysalis pod, sealed",
+  "short": "Chrysalis",
+  "kind": "part",
+  "category": "Command",
+  "look": "dark",
+  "desc": "The pod, filled out and sealed. It takes most reentries, landings at up to 1000 m/s, fire and radiation, and has air for 60 days from when it was sealed.",
+  "mass": 120,
+  "prop": 0,
+  "h": 2.4,
+  "rTop": 1.1,
+  "rBot": 1.1,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "shape": "lifebag",
+  "hidden": true,
+  "tough": true,
+  "maxTemp": 3000,
+  "shieldTemp": 3000,
+  "crew": { "seats": 3, "hatch": [0, 1.1, -1.15] },
+  "ladder": {
+    "base": [0, 0.5, -1.15],
+    "up": [0, 1, 0],
+    "out": [0, 0, -1],
+    "len": 1.2
+  },
+  "survival": { "speed": 1000, "days": 60, "pass": 0.03 },
+  "sources": ["Original."]
+}

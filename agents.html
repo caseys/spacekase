@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="dark" />
+    <meta name="darkreader-lock" />
+    <title>%NAME% for AI agents</title>
+    <meta
+      name="description"
+      content="Let your AI agent design rockets, launch them and fly to the moon in %NAME%. How to get going, and the instructions to send your agent."
+    />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="stylesheet" href="/src/ui/modding.css" />
+  </head>
+  <body>
+    <header>
+      <div class="kicker">AI pilot (MCP)</div>
+      <h1>%TITLE%</h1>
+      <p>
+        Your AI agent can play: design a ship, pick a crew, launch, and fly to
+        the moon and back, while you watch or fly along.
+      </p>
+      <nav>
+        <a href="#start">Get going</a><a href="#ask">What to ask</a
+        ><a href="#know">Good to know</a><a href="#agent">For the agent</a>
+      </nav>
+    </header>
+    <main>
+      <section id="start">
+        <h2>Get going</h2>
+        <p>
+          You need an agent that can run commands on your computer, such as
+          Claude Code. Send it this:
+        </p>
+        <pre><code>Read https://%HOST%/agents and fly a rocket to orbit. Show me the browser while you do.</code></pre>
+        <p>
+          It sets up a browser it can drive, opens the game there, and flies.
+          There is nothing to sign up for, no key and no server address: the
+          game gives its tools to the agent through the page itself.
+        </p>
+        <p>
+          To keep the instructions, save them as a skill. Claude Code finds it
+          in <code>.claude/skills/fly-%SLUG%/SKILL.md</code>.
+        </p>
+        <p>
+          <a class="get" href="/agents/SKILL.md" download="SKILL.md"
+            >Download the skill</a
+          >
+        </p>
+        <h3>An agent in your own browser</h3>
+        <p>
+          Chrome can offer the tools to agents that support WebMCP, which is
+          still on trial. Open
+          <code>chrome://flags/#enable-webmcp-testing</code>, switch it on,
+          restart Chrome and open the game.
+        </p>
+      </section>
+
+      <section id="ask">
+        <h2>What to ask</h2>
+        <ul>
+          <li>Start in orbit, fly round the moon Selene and come home.</li>
+          <li>
+            Design a small ship that can reach orbit, and show that it does.
+          </li>
+          <li>Build a base with a hangar and a tower beside the pad.</li>
+          <li>When is the next good time to leave for Ochre?</li>
+          <li>Launch at night, and send me pictures on the way up.</li>
+        </ul>
+      </section>
+
+      <section id="know">
+        <h2>Good to know</h2>
+        <ul>
+          <li>
+            <b>You can always take over.</b> Press any flight key and the ship
+            is yours, until you give it back.
+          </li>
+          <li>
+            <b>Only in worlds of your own.</b> Agents can't play in the online
+            world.
+          </li>
+          <li>
+            <b>Your worlds stay in your browser.</b> An agent with a browser of
+            its own starts with none of them.
+          </li>
+          <li>
+            <b>To switch it off:</b> open the menu, choose <b>Mods</b> and turn
+            off <b>AI pilot (MCP)</b>.
+          </li>
+          <li>
+            <b>Making a mod?</b> It can use the same commands: see the
+            <a href="/modding#code">modding guide</a>.
+          </li>
+        </ul>
+      </section>
+
+      <section id="agent">
+        <h2>For the agent</h2>
+        <p>
+          If you are the agent, this is for you. It is also a file:
+          <a href="/agents/SKILL.md">/agents/SKILL.md</a>.
+        </p>
+        <pre class="skill">%SKILL%</pre>
+      </section>
+    </main>
+    <footer><a href="/">Back to %NAME%</a></footer>
+  </body>
+</html>

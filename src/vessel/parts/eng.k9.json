@@ -1,0 +1,89 @@
+{
+  "id": "eng.k9",
+  "name": "Nine-engine kerolox cluster (Octaweb class)",
+  "short": "Kerolox ×9",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Nine booster engines on one thrust structure. 8.2 MN vac, Isp 282 s SL / 311 s vac.",
+  "mass": 4800,
+  "prop": 0,
+  "h": 2.4,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.85,
+  "engine": {
+    "thrustVac": 8226000,
+    "ispVac": 311,
+    "ispSL": 282,
+    "throttleable": true,
+    "throttleMin": 0.4,
+    "starts": 4,
+    "spool": 0.8,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": 1.25,
+        "z": 0,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": 0.8838834764831844,
+        "z": 0.8838834764831843,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": 7.654042494670958e-17,
+        "z": 1.25,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": -0.8838834764831843,
+        "z": 0.8838834764831844,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": -1.25,
+        "z": 1.5308084989341916e-16,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": -0.8838834764831847,
+        "z": -0.8838834764831843,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": -2.296212748401287e-16,
+        "z": -1.25,
+        "r": 0.46,
+        "len": 1.3
+      },
+      {
+        "x": 0.8838834764831842,
+        "z": -0.8838834764831847,
+        "r": 0.46,
+        "len": 1.3
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "Falcon 9 Octaweb: 9 × Merlin 1D, 7.6 MN SL / 8.2 MN vac.",
+    "Lowest throttle 40% and 4 starts, as Merlin 1D (Wikipedia: SpaceX Merlin)."
+  ]
+}

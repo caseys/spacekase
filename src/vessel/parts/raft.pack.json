@@ -1,0 +1,38 @@
+{
+  "id": "raft.pack",
+  "name": "Life raft",
+  "short": "Raft",
+  "kind": "part",
+  "category": "Utility",
+  "look": "dark",
+  "desc": "A packed rubber raft for the side of a hull. Inflate it, move up to four in and get clear while standing still or in orbit. If the ship is lost it comes clear and blows itself up in its own good time, with the beacon on it. It floats. It will not bring anybody down through air.",
+  "mass": 14,
+  "prop": 0,
+  "h": 0.5,
+  "rTop": 0.16,
+  "rBot": 0.16,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.14,
+  "shape": "raftpack",
+  "crew": {
+    "seats": 4,
+    "hatch": [0.4, 0.25, 0]
+  },
+  "inflates": "raft.open",
+  "modules": {
+    "deploy": {
+      "label": "Inflate",
+      "clip": "inflate",
+      "seconds": 9,
+      "closedAtLaunch": true,
+      "sturdy": true,
+      "openSound": "pod_inflate"
+    }
+  },
+  "sources": [
+    "Aircraft and marine liferafts in valises: 10-15 kg for four people (public figures)."
+  ]
+}

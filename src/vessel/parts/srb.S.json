@@ -1,0 +1,45 @@
+{
+  "id": "srb.S",
+  "name": "Solid booster 1.8 \u00d7 3.6 m",
+  "short": "Solid",
+  "era": 2,
+  "kind": "solid",
+  "look": "white",
+  "desc": "Short and strong: a solid motor as wide as the 1.8 m stack. Once lit, it burns until it is empty.",
+  "mass": 1100,
+  "prop": 10500,
+  "h": 3.6,
+  "rTop": 0.9,
+  "rBot": 0.75,
+  "top": true,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "engine": {
+    "thrustVac": 700000,
+    "ispVac": 286,
+    "ispSL": 240,
+    "throttleable": false,
+    "spool": 0.2,
+    "burn": [
+      [0, 0.12],
+      [0.03, 0.5],
+      [0.08, 0.9],
+      [0.2, 1],
+      [1, 1]
+    ],
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.6,
+        "len": 0.9
+      }
+    ],
+    "exhaust": "solid"
+  },
+  "sources": [
+    "Made-up part, after small strap-on solids (public figures). The figures are game values."
+  ]
+}

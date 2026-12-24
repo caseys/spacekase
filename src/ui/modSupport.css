@@ -1,0 +1,180 @@
+/* What a converted mod supports: a dot to each kind, the parts as a bar, and the detail below on a tap. */
+.sup-head,
+.sup-dots {
+  display: grid;
+  grid-template-columns: repeat(8, 22px);
+  gap: 3px;
+  justify-content: start;
+}
+.sup-head {
+  margin: 4px 0 2px;
+}
+.sup-g {
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 11px;
+  border: 1px solid transparent;
+  color: #a9bfdc;
+}
+.sup-g.f {
+  background: #14503a;
+  color: #7dffc4;
+  border-color: #2a8f68;
+}
+.sup-g.p {
+  background: #4f3f10;
+  color: #ffd36b;
+  border-color: #9a7a20;
+}
+.sup-g.n {
+  color: #7a8aa3;
+  border: 1px dashed #51607a;
+}
+.sup-g.x {
+  opacity: 0.18;
+}
+.sup-g.hd {
+  color: #8fb4dc;
+}
+#menu .sup button.sup-open,
+.sup button.sup-open {
+  all: unset;
+  display: block;
+  width: 100%;
+  padding: 4px 0;
+  cursor: pointer;
+}
+#menu .sup button.sup-open:focus-visible,
+.sup button.sup-open:focus-visible {
+  outline: 2px solid #3b8cff;
+  outline-offset: 2px;
+}
+.sup-bar {
+  display: flex;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #1a2638;
+  max-width: 197px;
+}
+.sup-bar u {
+  display: block;
+  height: 100%;
+}
+.sup-bar .p0 {
+  background: #2fd49a;
+}
+.sup-bar .p1 {
+  background: #e8b83a;
+}
+.sup-bar .p2 {
+  background: #51607a;
+}
+.sup-bar .p3 {
+  background: #d4574f;
+}
+.sup-det {
+  display: grid;
+  gap: 5px;
+  margin: 4px 0 2px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.sup-row {
+  display: grid;
+  grid-template-columns: 22px 64px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.sup-t {
+  color: #a9bfdc;
+}
+/* The tabs of the mods list. */
+.mod-tabs {
+  display: flex;
+  border-bottom: 1px solid rgba(140, 170, 210, 0.22);
+}
+#menu .mod-tabs button,
+.mod-tabs button {
+  flex: 1;
+  text-align: center;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #8fb4dc;
+}
+#menu .mod-tabs button.on,
+.mod-tabs button.on {
+  color: #e6efff;
+  border-bottom-color: #3b8cff;
+  font-weight: 600;
+}
+/* A world's row: how many mods it has on. */
+.sp-row-mods {
+  align-self: center;
+  margin-left: 6px;
+  font-size: 11px;
+  color: #8fb4dc;
+}
+button.sp-row-mods {
+  padding: 3px 8px;
+  border: 1px solid rgba(140, 170, 210, 0.4);
+  border-radius: 6px;
+  background: none;
+  text-decoration: underline;
+}
+/* An installed mod: letters for a picture, a line on what it does, and what can be done with it at the right. */
+.mod-pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--ink-faint);
+  background: rgba(150, 185, 235, 0.08);
+}
+/* (over the marks, which stand beside the letters) */
+.sup-head:has(~ .mod-row > .mod-pic) {
+  margin-left: 52px;
+}
+.mod-pic + .mod-text {
+  flex: 1;
+}
+.mod-text > .mod-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mod-acts {
+  flex: none;
+  justify-content: flex-end;
+  max-width: 45%;
+}
+.mod-acts:empty {
+  display: none;
+}
+.mod-fold {
+  border-top: 1px solid var(--panel-border);
+}
+.mod-fold > summary {
+  padding: 12px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #8fb4dc;
+  cursor: pointer;
+}
+.mod-fold > .mod-row + .mod-row {
+  margin-top: 12px;
+}

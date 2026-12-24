@@ -1,0 +1,41 @@
+{
+  "id": "eng.rs68",
+  "name": "Hydrolox booster engine 4.85 m (RS-68 class)",
+  "short": "RS-68",
+  "era": 5,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A big hydrogen engine for a 4.85 m core stage.",
+  "mass": 6700,
+  "prop": 0,
+  "h": 5.2,
+  "rTop": 2.425,
+  "rBot": 1.22,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 2.425,
+  "engine": {
+    "thrustVac": 3560000,
+    "ispVac": 414,
+    "ispSL": 362,
+    "throttleable": true,
+    "throttleMin": 0.6,
+    "starts": 1,
+    "spool": 1.2,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 1.22,
+        "len": 3.2
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "RS-68A (Delta IV): 3.56 MN vac, Isp 362 / 414 s, ~6,700 kg (Aerojet Rocketdyne public figures).",
+    "Lowest throttle 60%: a game estimate. Lit once on the ground."
+  ]
+}

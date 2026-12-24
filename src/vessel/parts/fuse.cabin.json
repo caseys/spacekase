@@ -1,0 +1,38 @@
+{
+  "id": "fuse.cabin",
+  "name": "Passenger cabin",
+  "short": "Cabin",
+  "kind": "part",
+  "category": "Aircraft",
+  "look": "white",
+  "desc": "Four seats and a row of windows in a 1.2 m piece of fuselage. Nobody flies from here: they look out.",
+  "mass": 190,
+  "locker": { "slots": 8, "volume": 300 },
+  "prop": 0,
+  "h": 2.4,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "srfR": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "cabin",
+  "crew": {
+    "seats": 4,
+    "hatch": [0, 1.2, -0.65]
+  },
+  "power": {
+    "use": 40
+  },
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 20
+    }
+  },
+  "sources": [
+    "Cabins of six-seat light aircraft (Cessna 206 class: 1.1 m wide; public figures, rounded)."
+  ]
+}

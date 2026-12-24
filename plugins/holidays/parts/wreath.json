@@ -1,0 +1,13 @@
+{
+  "name": "Wreath",
+  "desc": "Evergreen, with a bow. Hang it on a hatch.",
+  "category": "Holidays",
+  "srf": true,
+  "mass": 8,
+  "h": 1.22,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "srfR": 0.1,
+  "model": "wreath.glb",
+  "sources": ["Decoration."]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "tank.k2",
+  "name": "Kerolox tank 1.8 × 2 m",
+  "short": "Kerolox tank",
+  "kind": "tank",
+  "look": "white",
+  "mass": 320,
+  "prop": 5100,
+  "fuel": "kerolox",
+  "h": 2,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "desc": "1.8 m × 2 m kerosene/LOX tank. 5.1 t propellant, 0.32 t dry.",
+  "sources": [
+    "RP-1/LOX bulk density ~1030 kg/m³ at a 2.56 O/F ratio, 3% ullage; dry fraction ~6% (Falcon 9-class aluminium-lithium tankage)."
+  ]
+}

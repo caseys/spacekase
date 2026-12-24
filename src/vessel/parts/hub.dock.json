@@ -1,0 +1,196 @@
+{
+  "id": "hub.dock",
+  "kind": "part",
+  "category": "Structure",
+  "look": "steel",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Docking hub",
+  "short": "Docking hub",
+  "desc": "A round station hub with a docking port on each of its six sides. Top and bottom, ports 1 and 3, and ports 2 and 4 can each be 0.7, 1.2, 1.8 or 2.4 m.",
+  "mass": 2600,
+  "h": 3.0,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 1.5,
+  "shape": "dockhub",
+  "nodes": {
+    "port1": {
+      "at": [0, 1.5, 1.5],
+      "dir": [0, 0, 1],
+      "size": 0.9
+    },
+    "port2": {
+      "at": [1.5, 1.5, 0],
+      "dir": [1, 0, 0],
+      "size": 0.9
+    },
+    "port3": {
+      "at": [0, 1.5, -1.5],
+      "dir": [0, 0, -1],
+      "size": 0.9
+    },
+    "port4": {
+      "at": [-1.5, 1.5, 0],
+      "dir": [-1, 0, 0],
+      "size": 0.9
+    }
+  },
+  "ports": ["top", "bottom", "port1", "port2", "port3", "port4"],
+  "versions": {
+    "ends": {
+      "name": "Top and bottom",
+      "options": {
+        "1.8": {
+          "name": "1.8 m"
+        },
+        "0.7": {
+          "name": "0.7 m",
+          "set": {
+            "rTop": 0.36,
+            "rBot": 0.36
+          },
+          "add": {
+            "mass": -500
+          }
+        },
+        "1.2": {
+          "name": "1.2 m",
+          "set": {
+            "rTop": 0.6,
+            "rBot": 0.6
+          },
+          "add": {
+            "mass": -250
+          }
+        },
+        "2.4": {
+          "name": "2.4 m",
+          "set": {
+            "rTop": 1.2,
+            "rBot": 1.2
+          },
+          "add": {
+            "mass": 400
+          }
+        }
+      }
+    },
+    "odd": {
+      "name": "Ports 1 and 3",
+      "options": {
+        "1.8": {
+          "name": "1.8 m"
+        },
+        "0.7": {
+          "name": "0.7 m",
+          "set": {
+            "nodes": {
+              "port1": {
+                "size": 0.36
+              },
+              "port3": {
+                "size": 0.36
+              }
+            }
+          },
+          "add": {
+            "mass": -500
+          }
+        },
+        "1.2": {
+          "name": "1.2 m",
+          "set": {
+            "nodes": {
+              "port1": {
+                "size": 0.6
+              },
+              "port3": {
+                "size": 0.6
+              }
+            }
+          },
+          "add": {
+            "mass": -250
+          }
+        },
+        "2.4": {
+          "name": "2.4 m",
+          "set": {
+            "nodes": {
+              "port1": {
+                "size": 1.2
+              },
+              "port3": {
+                "size": 1.2
+              }
+            }
+          },
+          "add": {
+            "mass": 400
+          }
+        }
+      }
+    },
+    "even": {
+      "name": "Ports 2 and 4",
+      "options": {
+        "1.8": {
+          "name": "1.8 m"
+        },
+        "0.7": {
+          "name": "0.7 m",
+          "set": {
+            "nodes": {
+              "port2": {
+                "size": 0.36
+              },
+              "port4": {
+                "size": 0.36
+              }
+            }
+          },
+          "add": {
+            "mass": -500
+          }
+        },
+        "1.2": {
+          "name": "1.2 m",
+          "set": {
+            "nodes": {
+              "port2": {
+                "size": 0.6
+              },
+              "port4": {
+                "size": 0.6
+              }
+            }
+          },
+          "add": {
+            "mass": -250
+          }
+        },
+        "2.4": {
+          "name": "2.4 m",
+          "set": {
+            "nodes": {
+              "port2": {
+                "size": 1.2
+              },
+              "port4": {
+                "size": 1.2
+              }
+            }
+          },
+          "add": {
+            "mass": 400
+          }
+        }
+      }
+    }
+  },
+  "sources": ["Made-up part. The figures are game values."]
+}

@@ -1,0 +1,155 @@
+{
+  "mods": [
+    {
+      "id": "ksp-solar",
+      "name": "Near Future Solar (test)",
+      "author": "Nertea",
+      "repo": "post-kerbin-mining-corporation/NearFutureSolar",
+      "commit": "57350951fe",
+      "root": "GameData/",
+      "parts": [
+        "NearFutureSolar/Parts/SolarPanels/deploying-advanced/nfs-panel-deploying-advanced-1x4-dragon-1.cfg",
+        "NearFutureSolar/Parts/SolarPanels/deploying-advanced/nfs-panel-deploying-advanced-1x2-mro-1.cfg",
+        "NearFutureSolar/Parts/SolarPanels/static/nfs-panel-static-truss-3.cfg"
+      ]
+    },
+    {
+      "id": "ksp-bluedog",
+      "name": "Bluedog Design Bureau (test)",
+      "author": "CobaltWolf",
+      "repo": "CobaltWolf/Bluedog-Design-Bureau",
+      "commit": "d1065e99e8",
+      "root": "Gamedata/",
+      "parts": [
+        "Bluedog_DB/Parts/Agena/bluedog_Agena_Tank_Long.cfg",
+        "Bluedog_DB/Parts/Agena/bluedog_Agena_Engine_XLR81.cfg",
+        "Bluedog_DB/Parts/Agena/bluedog_Agena_Decoupler_LunarOrbiter.cfg",
+        "Bluedog_DB/Parts/Gemini/bluedog_Gemini_Capsule.cfg",
+        "Bluedog_DB/Parts/Mercury/bluedog_Mercury_Capsule.cfg",
+        "Bluedog_DB/Parts/Gemini/bluedog_Gemini_DockingPort.cfg",
+        "Bluedog_DB/Parts/Apollo/bluedog_Apollo_ConeDockingPort.cfg",
+        "Bluedog_DB/Parts/Solids/Castors/bluedog_Castor2.cfg",
+        "Bluedog_DB/Parts/Solids/Scout/bluedog_Scout_Algol_Radial.cfg",
+        "Bluedog_DB/Parts/Apollo/bluedog_Apollo_RCS_4X.cfg",
+        "Bluedog_DB/Parts/Apollo/bluedog_Apollo_RCS_1X.cfg",
+        "Bluedog_DB/Parts/Gemini/bluedog_Gemini_MainParachute.cfg",
+        "Bluedog_DB/Parts/Gemini/bluedog_Gemini_Heatshield_1p875m.cfg",
+        "Bluedog_DB/Parts/Agena/bluedog_Agena_Avionics.cfg",
+        "Bluedog_DB/Parts/Skylab/bluedog_Skylab_evaLight.cfg",
+        "Bluedog_DB/Parts/Apollo/bluedog_Apollo_Block2_highGain.cfg",
+        "Bluedog_DB/Parts/Apollo/bluedog_LM_RTG_Folding.cfg",
+        "Bluedog_DB/Parts/Apollo/bluedog_LittleJoe2_Fin.cfg",
+        "Bluedog_DB/Parts/Solids/Scout/bluedog_Scout_Algol_Fin.cfg",
+        "Bluedog_DB/Parts/Agena/bluedog_ATDA_Battery.cfg",
+        "Bluedog_DB/Parts/Agena/bluedog_GATV_DockingPort.cfg",
+        "Bluedog_DB/Parts/Apollo/LRV/bluedog_LRV_Wheel.cfg",
+        "Bluedog_DB/Parts/Apollo/LRV/bluedog_LRV_Base_Combined.cfg",
+        "Bluedog_DB/Parts/X15/bluedog_X15_Airbrakes.cfg"
+      ]
+    },
+    {
+      "id": "ksp-dmagic",
+      "name": "DMagic Orbital Science (test)",
+      "author": "DMagic",
+      "repo": "DMagic1/Orbital-Science",
+      "commit": "a4e805b9f8",
+      "root": "GameData/",
+      "parts": [
+        "DMagicOrbitalScience/ProbeScience/MagBoom/MagBoom.cfg",
+        "DMagicOrbitalScience/ProbeScience/Scope/Scope.cfg"
+      ]
+    },
+    {
+      "id": "ksp-girders",
+      "name": "Nuke's Tiny Girders (test)",
+      "author": "Nuke, zer0Kerbal",
+      "repo": "zer0Kerbal/NukesTinyGirders",
+      "commit": "14e4bafc05",
+      "root": "GameData/",
+      "parts": ["Nuke/NukesTinyGirders/Parts/ntg-medium-tank.cfg"]
+    },
+    {
+      "id": "ksp-feline",
+      "name": "Feline Utility Rovers (test)",
+      "author": "Nils277",
+      "repo": "n116-software/FelineUtilityRovers",
+      "commit": "7d6c17f815",
+      "root": "For Release/GameData/",
+      "parts": [
+        "KerbetrotterLtd/FelineUtilityRover/Parts/Wheels/Paw_Wheel.cfg",
+        "KerbetrotterLtd/FelineUtilityRover/Parts/Wheels/Talon_Wheel.cfg",
+        "KerbetrotterLtd/FelineUtilityRover/Parts/Wheels/Leg.cfg"
+      ]
+    },
+    {
+      "id": "ksp-reuse",
+      "name": "Kerbal Reusability Expansion (test)",
+      "author": "Tundra Aerospace",
+      "repo": "TundraMods/Kerbal-Reusability-Expansion",
+      "commit": "1a8ed70732",
+      "root": "GameData/",
+      "parts": ["KerbalReusabilityExpansion/HexLegs/HexLegsM.cfg"]
+    },
+    {
+      "id": "ksp-electrical",
+      "name": "Near Future Electrical (test)",
+      "author": "Nertea",
+      "repo": "post-kerbin-mining-corporation/NearFutureElectrical",
+      "commit": "aad216d937",
+      "root": "GameData/",
+      "parts": [
+        "NearFutureElectrical/Parts/FissionReactors/nfe-reactor-0625-1.cfg",
+        "NearFutureElectrical/Parts/FissionReactors/nfe-reactor-25-1.cfg",
+        "NearFutureElectrical/Parts/NuclearFuel/nfe-nuclearfuel-125-1.cfg",
+        "NearFutureElectrical/Parts/Resources/nfe-nuclear-recycler-25-1.cfg",
+        "NearFutureElectrical/Parts/Capacitors/capacitor-125.cfg",
+        "NearFutureElectrical/Parts/RTG/nfe-rtg-gphs.cfg"
+      ]
+    },
+    {
+      "id": "ksp-propulsion",
+      "name": "Near Future Propulsion (test)",
+      "author": "Nertea",
+      "repo": "post-kerbin-mining-corporation/NearFuturePropulsion",
+      "commit": "c84b742ff8",
+      "root": "GameData/",
+      "parts": [
+        "NearFuturePropulsion/Parts/Engines/ionXenon-0625/ionXenon-0625.cfg",
+        "NearFuturePropulsion/Parts/Engines/vasimr-125/vasimr-125.cfg",
+        "NearFuturePropulsion/Parts/Argon/argon-125/argon-125-1.cfg",
+        "NearFuturePropulsion/Parts/Lithium/lithium-125/lithium-125-1.cfg"
+      ]
+    },
+    {
+      "id": "ksp-lifesupport",
+      "name": "USI Life Support (test)",
+      "author": "RoverDude",
+      "repo": "UmbraSpaceIndustries/USI-LS",
+      "commit": "c842b8587e",
+      "root": "FOR_RELEASE/GameData/",
+      "parts": [
+        "UmbraSpaceIndustries/LifeSupport/Parts/Greenhouse_Inline.cfg",
+        "UmbraSpaceIndustries/LifeSupport/Parts/Recycler.cfg",
+        "UmbraSpaceIndustries/LifeSupport/Parts/Tank_125.cfg"
+      ]
+    },
+    {
+      "id": "ksp-b9",
+      "name": "B9 Aerospace (test)",
+      "author": "bac9, blowfish",
+      "repo": "blowfishpro/B9-Aerospace",
+      "commit": "09766a1ac4",
+      "root": "GameData/",
+      "parts": ["B9_Aerospace/Parts/Aero_Airbrake_Surface/airbrake.cfg"]
+    },
+    {
+      "id": "ksp-mk3",
+      "name": "Mk3 Expansion (test)",
+      "author": "SuicidalInsanity",
+      "repo": "SuicidalInsanity/Mk3Expansion",
+      "commit": "40a9505142",
+      "root": "Mk3Expansion/GameData/",
+      "parts": ["Mk3Expansion/Parts/Aero/BigSAirbrakes/Airbrake.cfg"]
+    }
+  ]
+}

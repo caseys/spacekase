@@ -1,0 +1,22 @@
+{
+  "id": "tank.kXL24",
+  "name": "Kerolox tank 6 × 24 m",
+  "short": "Kerolox tank",
+  "kind": "tank",
+  "look": "white",
+  "mass": 28000,
+  "prop": 680000,
+  "fuel": "kerolox",
+  "h": 24,
+  "rTop": 3.0,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 3.0,
+  "desc": "The core of a very large rocket. 680 t of kerosene and liquid oxygen.",
+  "sources": [
+    "Scaled from the 3.7 m tanks: same propellant per volume and structural fraction."
+  ]
+}

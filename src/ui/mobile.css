@@ -1,0 +1,790 @@
+/* ---- Folded palettes (body.compact: a phone, or in the cockpit) and the phone layout (body.mobile: touch + small screen). ---- */
+.m-only {
+  display: none;
+}
+/* Pills and buttons reset their styles with `all: unset`, which would undo the rule above: this one always wins. */
+body:not(.compact) .m-only {
+  display: none !important;
+}
+body.compact .m-only {
+  display: block;
+}
+body.compact.editing .m-only,
+body.editing #shipWheel {
+  display: none !important;
+}
+
+/* Corner pills: the folded palettes */
+.m-pill {
+  all: unset;
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 21;
+  pointer-events: auto;
+  cursor: pointer;
+  min-height: 34px;
+  padding: 8px 11px;
+  max-width: 46vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+  font: var(--font-num);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+/* The maneuver pill: the last minute before the burn, then how much of it is done. */
+.m-node::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffb040;
+  transform: scaleX(var(--burn, 0));
+  transform-origin: 0 50%;
+}
+.m-pill:active {
+  background: rgba(89, 210, 255, 0.18);
+}
+.m-tl {
+  top: calc(10px + env(safe-area-inset-top));
+  left: calc(10px + env(safe-area-inset-left));
+  max-width: calc(100vw - 180px);
+}
+.m-tr {
+  top: calc(10px + env(safe-area-inset-top));
+  right: calc(10px + env(safe-area-inset-right));
+  max-width: 150px;
+  color: var(--accent);
+}
+.m-node {
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  right: calc(10px + env(safe-area-inset-right));
+  max-width: calc(100vw - 140px);
+  color: var(--cyan);
+}
+body.compact .m-pill.m-hide,
+body.compact .m-pill.m-off {
+  display: none;
+}
+
+/* Expanded palettes: the desktop ones, in their corners */
+body.compact .m-closed {
+  display: none !important;
+}
+body.compact #environment,
+body.compact #stages {
+  top: calc(10px + env(safe-area-inset-top));
+}
+body.compact #stages {
+  right: calc(10px + env(safe-area-inset-right));
+  max-height: 70vh;
+  z-index: 22;
+}
+body.compact #environment {
+  left: calc(10px + env(safe-area-inset-left));
+  max-height: calc(100dvh - 150px);
+  z-index: 22;
+}
+body.mobile #environment {
+  width: 264px;
+}
+body.mobile #environment .chev {
+  width: 14px;
+}
+body.mobile .env-tab,
+body.mobile .env-auto {
+  padding: 8px 6px;
+}
+body.mobile .pal button {
+  min-height: 28px;
+}
+body.mobile .chev {
+  width: 16px;
+  height: 24px;
+}
+body.mobile .chevs {
+  padding: 8px 0;
+  margin: -8px 0;
+} /* taller grab area for the warp slider */
+body.mobile .stage-btn {
+  width: 34px;
+  height: 34px;
+}
+body.mobile .stage-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Button rail: ☰ menu, map, trajectory line, voice hints. One column at the top-left on every device,
+   the Environment card to its right. The hangar's bar has its own button for the menu: there only ✕ shows, on touch screens, while the menu is open (and ☰ over the Infra view). */
+.m-rail {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  top: calc(12px + env(safe-area-inset-top));
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* Phones: under the top-left pill; out of the way while that pill's palette is open */
+body.compact .m-rail {
+  left: calc(10px + env(safe-area-inset-left));
+  top: calc(54px + env(safe-area-inset-top));
+}
+body.compact:not(.editing) #environment:not(.m-closed) ~ .m-rail {
+  display: none;
+}
+/* iPad fullscreen: under Safari's own ✕ (about 54 px square at x 15, top safe-area + 3), the same width */
+body.safari-fs .m-rail {
+  left: calc(15px + env(safe-area-inset-left));
+  top: calc(52px + env(safe-area-inset-top));
+}
+html body.safari-fs .m-rail .m-sbtn {
+  width: 54px;
+  height: 50px;
+  border-radius: 14px;
+}
+html body.safari-fs .m-rail .m-sbtn svg {
+  width: 22px;
+  height: 22px;
+}
+body.editing .m-rail > :not(.m-menu) {
+  display: none !important;
+}
+body.editing:not(.touch) .m-rail,
+body.editing:not(:has(#editor.infra-tab)) #menu:not(.open) ~ .m-rail {
+  display: none;
+}
+body.editing .m-rail {
+  left: auto;
+  right: calc(12px + env(safe-area-inset-right));
+}
+body.mobile.editing .m-rail {
+  right: calc(10px + env(safe-area-inset-right));
+  top: calc(10px + env(safe-area-inset-top));
+}
+body.touch.editing:not(.mobile) .m-rail {
+  top: calc(1px + env(safe-area-inset-top));
+}
+body.touch.editing #editor.infra-tab .ed-top {
+  padding-right: calc(58px + env(safe-area-inset-right));
+}
+.m-sbtn {
+  all: unset;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+  color: var(--ink);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+}
+.m-sbtn svg {
+  width: 20px;
+  height: 20px;
+}
+/* On: the same solid button with a cyan tint and border (no see-through background) */
+.m-sbtn:active {
+  background:
+    linear-gradient(rgba(89, 210, 255, 0.2), rgba(89, 210, 255, 0.2)),
+    var(--panel-bg-strong);
+}
+.m-sbtn.on,
+.m-sbtn.traj-btn.on {
+  color: var(--cyan);
+  background:
+    linear-gradient(rgba(89, 210, 255, 0.16), rgba(89, 210, 255, 0.16)),
+    var(--panel-bg-strong);
+  border-color: rgba(89, 210, 255, 0.6);
+  box-shadow: 0 0 6px rgba(89, 210, 255, 0.35);
+}
+.m-sbtn.traj-btn:hover {
+  background: var(--panel-bg-strong);
+  color: var(--ink);
+}
+.m-sbtn.traj-btn.on:hover {
+  background:
+    linear-gradient(rgba(89, 210, 255, 0.16), rgba(89, 210, 255, 0.16)),
+    var(--panel-bg-strong);
+  color: var(--cyan);
+}
+.m-sbtn.traj-btn svg {
+  width: 22px;
+  height: 13px;
+}
+.m-slash {
+  display: none;
+}
+.m-map svg.m-rocket,
+.m-map.in-map svg {
+  display: none;
+}
+.m-map.in-map svg.m-rocket {
+  display: inline;
+}
+.m-sbtn:not(.on) .m-slash {
+  display: inline;
+}
+body.touch:not(.mobile) .m-sbtn {
+  width: 42px;
+  height: 42px;
+}
+/* While the menu is open, ☰ turns into ✕ (same spot closes it) and the rest of the rail steps aside */
+.m-menu .m-close,
+#menu.open ~ .m-rail .m-open {
+  display: none;
+}
+#menu.open ~ .m-rail .m-close {
+  display: block;
+}
+#menu.open ~ .m-rail .m-menu {
+  background: rgba(89, 210, 255, 0.22);
+  border-color: rgba(89, 210, 255, 0.6);
+  color: var(--ink);
+}
+#menu.open ~ .m-rail > :not(.m-menu) {
+  display: none;
+}
+/* The Environment card moves right of the rail (40 px buttons; 42 on touch screens) */
+#environment {
+  left: calc(62px + env(safe-area-inset-left));
+}
+body.touch:not(.compact) #environment {
+  left: calc(64px + env(safe-area-inset-left));
+}
+
+/* Navball: idle, just the ball, small; a tap brings the whole cluster to full size */
+body.compact #navCluster {
+  --nc-scale: 0.62;
+  left: calc(8px + env(safe-area-inset-left));
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  transition: transform 0.18s ease;
+}
+body.compact #navCluster.m-open {
+  --nc-scale: var(--m-full, 0.9);
+  z-index: 23;
+}
+body.compact #navCluster:not(.m-open) .nc-col,
+body.compact #navCluster:not(.m-open) .nc-thr-pct {
+  display: none;
+}
+body.compact #navCluster:not(.m-open) .nc-ball {
+  pointer-events: auto;
+}
+/* Collapsed: the throttle knob still works (it skips the tap-to-expand); the arc itself doesn't */
+body.compact #navCluster:not(.m-open) .nc-thr-hit {
+  pointer-events: none;
+}
+body.compact #navCluster:not(.m-open) .nc-thr-knobhit {
+  r: 34px;
+}
+body.mobile #navCluster {
+  --nc-w: 38px;
+  --nc-h: 38px;
+}
+body.mobile #navCluster .nc-btn svg {
+  width: 22px;
+  height: 22px;
+}
+body.mobile #navCluster .nc-item {
+  min-height: 38px;
+}
+body.mobile #navCluster .nc-raterow {
+  gap: 1px;
+  padding: 0;
+}
+body.mobile #navCluster .nc-step {
+  width: 29px;
+  height: 36px;
+}
+body.mobile #navCluster .nc-rate {
+  width: 46px;
+  height: 34px;
+  font-size: 16px;
+  letter-spacing: -0.05em;
+}
+body.mobile #navCluster .nc-raterow .nc-unit {
+  display: none;
+} /* no room beside the two buttons */
+body.mobile #navCluster .nc-aim {
+  width: 72px;
+  font-size: 12px;
+}
+body.mobile #navCluster .nc-aim.word {
+  font-size: 14px;
+}
+/* On its side there is no room above the buttons: a menu goes down to the bottom edge, over them. */
+@media (max-height: 500px) {
+  body.mobile #navCluster .nc-ctl {
+    position: static;
+  }
+  body.mobile #navCluster .nc-pop {
+    bottom: 0;
+  }
+}
+body.mobile [data-tip]::after {
+  display: none;
+}
+
+/* Maneuver and target: cards the width of the staging palette; maneuver bottom right. */
+body.mobile {
+  --side-w: 196px;
+}
+body.mobile #node {
+  right: calc(10px + env(safe-area-inset-right));
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 25;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+body.mobile #node button {
+  min-height: 36px;
+}
+body.mobile #node .nd-x {
+  width: 32px;
+  min-height: 32px;
+}
+body.mobile #node .nd-ax button {
+  width: 36px;
+}
+body.mobile .ksp-find {
+  font-size: 16px;
+}
+body.mobile #node input {
+  font-size: 16px;
+  padding: 6px 2px;
+} /* 16px: no zoom-on-focus in iOS */
+body.mobile #node .nd-ax .unit {
+  display: none;
+}
+body.mobile #node .nd-edit summary {
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+body.mobile #node .nd-edit summary::after {
+  content: "▸";
+}
+body.mobile #node .nd-edit[open] summary::after {
+  content: "▾";
+}
+body.mobile #node .nd-x {
+  flex: none;
+}
+body.mobile #node .nd-list {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+body.mobile #node .nd-burn {
+  justify-content: center;
+}
+body.mobile #node .nd-item {
+  gap: 5px;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+body.mobile #node .nd-item .nd-name {
+  letter-spacing: -0.01em;
+}
+body.mobile #node .nd-burn .nd-name,
+body.mobile #node .nd-burn .nd-val {
+  display: none;
+}
+body.mobile #node .nd-cur {
+  display: block;
+}
+body.mobile .mk.burnmk:not(.on) {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+body.mobile .mk.nodeh {
+  width: 40px;
+  height: 40px;
+}
+body.mobile .mk.dvh {
+  width: 34px;
+  height: 34px;
+}
+
+/* Ship wheel */
+#shipWheel {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+#shipWheel.on {
+  opacity: 1;
+  transition: opacity 0.12s ease;
+}
+#shipWheel svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.sw-ring {
+  fill: none;
+  stroke: rgba(89, 210, 255, 0.22);
+  stroke-width: 22;
+}
+.sw-edge {
+  fill: none;
+  stroke: rgba(89, 210, 255, 0.55);
+  stroke-width: 1;
+}
+.sw-tick {
+  stroke: rgba(200, 225, 255, 0.55);
+  stroke-width: 1.5;
+}
+.sw-zero {
+  stroke: #59d2ff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.sw-arc {
+  fill: none;
+  stroke: #ffb347;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.sw-cur {
+  fill: #eaf2ff;
+  stroke: rgba(9, 14, 22, 0.8);
+  stroke-width: 2;
+}
+.sw-tgt {
+  fill: #ffb347;
+  stroke: rgba(9, 14, 22, 0.8);
+  stroke-width: 2;
+}
+.sw-lbl {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--ink);
+  font: var(--font-num);
+  font-size: 12.5px;
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+}
+.sw-lbl b {
+  color: var(--accent);
+  font-weight: 600;
+}
+.sw-lbl i {
+  color: var(--ink-dim);
+  font-style: normal;
+}
+.sw-seg {
+  position: absolute;
+  transform: translate(-50%, 0);
+  display: flex;
+  pointer-events: auto;
+  overflow: hidden;
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+}
+.sw-seg button {
+  all: unset;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  min-height: 36px;
+  font: 600 12px/1.2 var(--font-family);
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.sw-seg button.on {
+  color: #fff;
+  background: rgba(89, 210, 255, 0.28);
+}
+
+/* Messages wrap instead of running off a narrow screen */
+/* Low in the middle, clear of the staging and target cards at the top. */
+body.mobile #msg {
+  white-space: normal;
+  width: max-content;
+  max-width: min(78vw, 420px);
+  box-sizing: border-box;
+  text-align: center;
+  top: auto;
+  bottom: calc(150px + env(safe-area-inset-bottom));
+  border-radius: 14px;
+}
+@media (max-height: 500px) {
+  body.mobile #msg {
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    max-width: 240px;
+  }
+}
+
+/* The pause menu and the crash card cover the folded palettes (which stack at 21 to 25), not the other way. */
+body.compact:not(.title-menu) :is(#menu, #crash) {
+  z-index: 28;
+} /* over the title or ship chooser it keeps splash.css's higher one */
+/* Its ✕ goes up to the corner, clear of the menu's first line. */
+body.compact #menu.open ~ .m-rail {
+  top: calc(8px + env(safe-area-inset-top));
+}
+
+/* Pause menu: one scrolling column */
+body.mobile #menu {
+  place-items: start center;
+  padding-top: calc(60px + env(safe-area-inset-top));
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+}
+body.mobile .menu-box {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  width: 94vw;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+body.mobile .menu-main,
+body.mobile .menu-goto,
+body.mobile .menu-list,
+body.mobile .menu-settings,
+body.mobile .menu-controls,
+body.mobile .menu-mods {
+  width: 100%;
+  border: 0;
+}
+body.mobile .menu-main {
+  border-bottom: 1px solid var(--panel-border);
+}
+body.mobile .set-page.off {
+  display: none;
+}
+body.mobile #menu .seg {
+  flex-wrap: wrap;
+}
+
+/* ---- Hangar: one layout for every screen (style.css). Here only what fingers need ---- */
+/* The parts list scrolls up and down under a finger (a hold, or a pull sideways, lifts a part). */
+body.touch #editor .pt-grid {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+body.touch #editor .part {
+  touch-action: pan-y;
+}
+/* Stage cards: finger-sized grips and lines */
+body.mobile .sl-grip {
+  width: 22px;
+  height: 28px;
+  margin: -4px -4px -4px -2px;
+}
+body.mobile .sl-hd {
+  grid-template-columns: 18px 20px minmax(0, 1fr) auto;
+  min-height: 28px;
+}
+body.mobile .sl-items .sl-it {
+  min-height: 28px;
+}
+body.mobile .sl-name {
+  font-size: 12.5px;
+}
+body.compact #stages {
+  width: 178px;
+  padding: 6px 8px;
+}
+body.compact .m-tl {
+  max-width: calc(
+    100vw - 200px - env(safe-area-inset-left) - env(safe-area-inset-right)
+  );
+  padding: 8px;
+  font-size: 11.5px;
+}
+body.mobile #stages .pal-hd {
+  min-height: 34px;
+  margin-bottom: 4px;
+}
+
+/* No page scrolling, bouncing or pinch-zoom on any touch screen (phones and tablets): a pan that reaches
+   the page could take Safari out of fullscreen. Panels that really scroll keep pan-y. */
+html,
+body {
+  overscroll-behavior: none;
+}
+body.touch {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+}
+/* Every element: no double-tap zoom (Safari looks at the element tapped, not the body). Drags that run on
+   pointer events keep none: the view, the warp slider, the map's node handles. */
+body.touch * {
+  touch-action: pan-x pan-y;
+} /* scrolling, but no zooming of the page: a pinch is the game's */
+body.touch .chevs,
+body.touch .mk.nodeh,
+body.touch .mk.dvh,
+body.touch #navball {
+  touch-action: none;
+}
+body.touch #editor .pc-list,
+body.touch #editor .pc-list *,
+body.touch #editor .ed-stages,
+body.touch #editor .ed-tools,
+body.touch #node,
+body.touch #stages .stg-list,
+body.touch .menu-box {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+html body.compact #menu.open ~ .m-pill {
+  display: none;
+}
+
+/* ---- Safe areas (notch, Dynamic Island, home bar) for the full-size layout too: env() is 0 where there are none ---- */
+#editor .ed-top {
+  padding-top: env(safe-area-inset-top);
+  padding-left: calc(12px + env(safe-area-inset-left));
+  padding-right: calc(12px + env(safe-area-inset-right));
+}
+#editor .ed-parts {
+  top: calc(56px + env(safe-area-inset-top));
+}
+#editor .ed-parts {
+  padding-left: calc(10px + env(safe-area-inset-left));
+}
+#editor .ed-right {
+  top: calc(68px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+#environment {
+  top: calc(12px + env(safe-area-inset-top));
+}
+#stages {
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+}
+#node {
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom) + var(--mapinfo-h, 0px));
+}
+#navCluster {
+  left: calc(10px + env(safe-area-inset-left));
+  bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
+.m-rail .m-sbtn[hidden] {
+  display: none;
+}
+.m-sbtn.m-chute {
+  color: var(--warn);
+  border-color: rgba(255, 208, 74, 0.5);
+}
+/* A phone on its side: six buttons don't fit above the navball in one column, so two. */
+@media (max-height: 500px) {
+  body.mobile:not(.editing) .m-rail {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  body.mobile:not(.editing) #environment:not(.m-closed) ~ .m-rail {
+    display: none;
+  }
+}
+
+/* Upright phone: the Environment card opens under the staging card, not under it and out of sight. */
+@media (orientation: portrait) {
+  body.mobile #environment {
+    top: calc(156px + env(safe-area-inset-top));
+    max-height: calc(100dvh - 300px - env(safe-area-inset-top));
+  }
+}
+/* Phone on its side: the target card sits along the top, clear of the button rail; while the maneuver
+   card is up, staging shrinks to its header (the stage button) so the card has the height. */
+@media (max-height: 500px) {
+  body.mobile #environment {
+    max-height: calc(100dvh - 20px - env(safe-area-inset-top));
+  }
+  body.mobile:has(#node:not(.m-closed, [style*="display: none"]))
+    #stages:not(.m-exp)
+    .stg-list {
+    display: none;
+  }
+  html body.mobile #mapinfo {
+    left: calc(196px + env(safe-area-inset-left));
+    top: calc(10px + env(safe-area-inset-top));
+  }
+  body.mobile #node {
+    max-height: calc(
+      100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+  }
+}
+
+/* Phone on its side: the menu gets the whole height, beside its ✕. */
+@media (max-height: 500px) {
+  body.mobile #menu {
+    padding-top: calc(8px + env(safe-area-inset-top));
+    padding-left: calc(56px + env(safe-area-inset-left));
+    padding-right: calc(8px + env(safe-area-inset-right));
+  }
+  body.mobile .menu-box {
+    width: min(100%, 560px);
+  }
+}
+
+/* A small round "i" is drawn small, and pressed with a finger: the press reaches 44 px. */
+body.touch .info-b {
+  position: relative;
+}
+body.touch .info-b::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+
+/* On a phone the menu is a list: Settings, Controls and Mods each open on their own, with a way back. */
+.menu-backbar {
+  display: none;
+}
+body.mobile #menu.in-pane .menu-backbar {
+  display: block;
+  align-self: flex-start;
+  margin: 12px 0 0 12px;
+}
+body.mobile #menu.in-pane .menu-main {
+  display: none;
+}
+body.mobile #menu:not(.in-pane) .menu-goto,
+body.mobile #menu:not(.in-pane) .menu-list,
+body.mobile #menu:not(.in-pane) .menu-settings,
+body.mobile #menu:not(.in-pane) .menu-controls,
+body.mobile #menu:not(.in-pane) .menu-mods {
+  display: none;
+}
+body.mobile #menu:not(.in-pane) .menu-tab.on {
+  border-color: var(--panel-border);
+  background: none;
+}

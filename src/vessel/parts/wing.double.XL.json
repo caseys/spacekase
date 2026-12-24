@@ -1,0 +1,33 @@
+{
+  "id": "wing.double.XL",
+  "name": "Double-delta wing",
+  "short": "Double delta",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "A 9 m spaceplane wing, 66 m²: a 75° strake into a 50° main wing, with two elevons. Grey along its leading edge, black tiles underneath.",
+  "mass": 3800,
+  "prop": 0,
+  "h": 16.8,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "maxTemp": 1900,
+  "shape": "doubledelta",
+  "fin": {
+    "shape": "plate",
+    "span": 9,
+    "tip": 1.45,
+    "sweep": 15.1,
+    "area": 66,
+    "flap": 0.15,
+    "turn": 20
+  },
+  "sources": [
+    "Space Shuttle orbiter wing (public figures: double delta, about 250 m² for both, rounded), smaller."
+  ]
+}

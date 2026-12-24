@@ -1,0 +1,21 @@
+{
+  "id": "mono.L",
+  "prop": 0,
+  "kind": "mono",
+  "name": "Monoprop tank 3.7 m",
+  "short": "Monopropellant",
+  "mass": 650,
+  "mono": 7500,
+  "h": 1.4,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "srfR": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "look": "white",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ]
+}

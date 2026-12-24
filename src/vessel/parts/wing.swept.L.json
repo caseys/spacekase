@@ -1,0 +1,58 @@
+{
+  "id": "wing.swept.L",
+  "name": "Swept wing, large",
+  "short": "Swept wing",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "A big swept wing with an aileron, for a jet of some tonnes. Choose in its menu to fill it with up to 400 kg of jet fuel.",
+  "mass": 360,
+  "prop": 0,
+  "h": 3.8,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 5.6,
+    "tip": 1.2,
+    "sweep": 3.9,
+    "area": 14.0,
+    "flap": 0.12,
+    "turn": 15,
+    "winglet": 0.12
+  },
+  "versions": {
+    "tank": {
+      "name": "Fuel inside",
+      "options": {
+        "none": {
+          "name": "None"
+        },
+        "half": {
+          "name": "Half, 200 kg",
+          "set": {
+            "fuel": "kerosene"
+          },
+          "add": {
+            "prop": 200
+          }
+        },
+        "full": {
+          "name": "Full, 400 kg",
+          "set": {
+            "fuel": "kerosene"
+          },
+          "add": {
+            "prop": 400
+          }
+        }
+      }
+    }
+  },
+  "sources": ["Fighter wings, F-16 to F-18 class (public figures, rounded)."]
+}

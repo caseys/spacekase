@@ -1,0 +1,13 @@
+{
+  "name": "Dreidel",
+  "desc": "A spinning top with a Hebrew letter on each side: nun, gimel, he and shin.",
+  "category": "Holidays",
+  "srf": true,
+  "mass": 12,
+  "h": 1.37,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "srfR": 0.33,
+  "model": "dreidel.glb",
+  "sources": ["Decoration."]
+}

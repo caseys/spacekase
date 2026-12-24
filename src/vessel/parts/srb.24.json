@@ -1,0 +1,45 @@
+{
+  "id": "srb.24",
+  "name": "Small solid motor 0.6 m (Star 24 class)",
+  "short": "Solid",
+  "era": 2,
+  "kind": "solid",
+  "look": "white",
+  "desc": "A small solid motor: a kick stage, or a light booster. It cannot be throttled or stopped.",
+  "mass": 20,
+  "prop": 200,
+  "h": 1.0,
+  "rTop": 0.3,
+  "rBot": 0.24,
+  "top": true,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.3,
+  "engine": {
+    "thrustVac": 20000,
+    "ispVac": 282,
+    "ispSL": 230,
+    "throttleable": false,
+    "spool": 0.2,
+    "burn": [
+      [0, 0.12],
+      [0.03, 0.5],
+      [0.08, 0.9],
+      [0.2, 1],
+      [1, 1]
+    ],
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.2,
+        "len": 0.35
+      }
+    ],
+    "exhaust": "solid"
+  },
+  "sources": [
+    "Star 24: ~0.61 m, ~200 kg propellant, ~20 kN, Isp 282 s (Northrop Grumman public figures)."
+  ]
+}

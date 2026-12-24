@@ -1,0 +1,12 @@
+{
+  // What ESLint reads, in one go: the game, the mods, and the test scripts.
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "allowJs": true },
+  "include": [
+    "../src",
+    "../plugins",
+    "../test",
+    "../vite.config.ts",
+    "../scripts/ksp/survey.ts"
+  ]
+}

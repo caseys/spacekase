@@ -1,0 +1,19 @@
+{
+  "id": "dec.radialH",
+  "name": "Side decoupler, heavy",
+  "short": "Side decoupler",
+  "kind": "radial",
+  "look": "dark",
+  "desc": "Holds a large booster to the side of a stack and pushes it away.",
+  "mass": 400,
+  "prop": 0,
+  "h": 2.2,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.22,
+  "sources": ["Estimate for a large booster attachment."]
+}

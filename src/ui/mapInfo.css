@@ -1,0 +1,211 @@
+/* Map view: target and trajectory readout (bottom right, under the maneuver palette; phones: under the Environment card). */
+#mapinfo {
+  position: fixed;
+  right: calc(12px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  width: var(--side-w);
+  box-sizing: border-box;
+  display: none;
+  z-index: 5;
+  color: var(--ink);
+  font: var(--font-ui);
+  padding: 8px 10px;
+  pointer-events: auto;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+body.mobile #mapinfo {
+  right: auto;
+  bottom: auto;
+  left: 56px;
+  top: 180px;
+}
+/* The builder's map: at the top left, with nothing else there. */
+body.browsing #mapinfo {
+  left: calc(12px + env(safe-area-inset-left)) !important;
+  top: calc(12px + env(safe-area-inset-top)) !important;
+  right: auto;
+  bottom: auto;
+}
+body.browsing #mapinfo .mi-sel {
+  font-size: 14px;
+  padding: 9px 8px;
+}
+#mapinfo .mi-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#mapinfo .mi-sel {
+  flex: 1;
+  min-width: 0;
+  font: 600 12px/1 var(--font-family);
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+#mapinfo .mi-sel option {
+  color: #111;
+}
+#mapinfo .mi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+#mapinfo .mi-grid > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 0 4px;
+  border-radius: 6px;
+  background: rgba(120, 160, 210, 0.07);
+}
+#mapinfo .lbl {
+  color: var(--ink-dim);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+#mapinfo .num {
+  font: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#mapinfo .mi-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 0 2px;
+}
+#mapinfo .mi-k {
+  color: var(--ink-dim);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+#mapinfo .mi-v {
+  white-space: nowrap;
+  font: var(--font-num);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#mapinfo .mi-tgt :is(.mi-k, .mi-v) {
+  color: #7fe0ff;
+}
+#mapinfo .mi-plan :is(.mi-k, .mi-v) {
+  color: #ffa040;
+}
+.mk.body.tgt {
+  color: #7fe0ff;
+  opacity: 1;
+  font-weight: 700;
+}
+.mk.body {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.mk.ca {
+  color: #7fe0ff;
+}
+.mk.ca.plan {
+  color: #ffa040;
+}
+.mk.ca.ghost {
+  opacity: 0.75;
+}
+.mk.pnode {
+  color: #9be37a;
+}
+.mk.pnode.dn {
+  color: #e3b87a;
+}
+/* A body too small to see on the map: a dot of fixed size, its name just above. */
+.mk.body i {
+  display: none;
+}
+.mk.body.far {
+  width: 0;
+  height: 0;
+  opacity: 1;
+}
+.mk.body.far i {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--dot);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.mk.body.far span {
+  position: absolute;
+  left: 0;
+  bottom: 9px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.mk.body.far.moon i {
+  width: 7px;
+  height: 7px;
+}
+.mk.body.far.star i {
+  width: 19px;
+  height: 19px;
+  box-shadow: 0 0 10px 4px rgba(255, 205, 90, 0.65);
+}
+.mk.body.far.star span {
+  bottom: 13px;
+}
+/* The black hole: dark, in a ring of light, with its disc across. */
+.mk.body.far.hole i {
+  width: 13px;
+  height: 13px;
+  background: #000;
+  box-shadow:
+    0 0 0 2.5px #ffd08a,
+    0 0 9px 4px rgba(255, 150, 60, 0.55);
+}
+.mk.body.far.hole i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 5px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(var(--galaxy, 0deg)); /* along the Milky Way behind it */
+  background: linear-gradient(90deg, transparent, #ffc06a 22% 78%, transparent);
+}
+/* One from a mod: smaller, pale, with its light in two arms. */
+.mk.body.far.hole.lesser i {
+  width: 7px;
+  height: 7px;
+  box-shadow:
+    0 0 0 1.5px #cdd8ff,
+    0 0 7px 3px rgba(150, 170, 255, 0.45);
+}
+.mk.body.far.hole.lesser i::after {
+  top: 50%;
+  width: 17px;
+  height: 17px;
+  background: none;
+  border: 2px solid;
+  border-color: #cdd8ff transparent;
+}
+.mk.body.far.tgt i {
+  box-shadow: 0 0 0 2px #7fe0ff;
+}

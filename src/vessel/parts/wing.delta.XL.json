@@ -1,0 +1,31 @@
+{
+  "id": "wing.delta.XL",
+  "name": "Delta wing, spaceplane",
+  "short": "Delta",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "A plain 50° delta for a spaceplane, 8.4 m and 55 m², with two elevons: lighter than the double delta, and lifts less. Black tiles underneath.",
+  "mass": 3100,
+  "prop": 0,
+  "h": 11.6,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "maxTemp": 1900,
+  "shape": "deltawing",
+  "fin": {
+    "shape": "plate",
+    "span": 8.4,
+    "tip": 1.4,
+    "sweep": 9.9,
+    "area": 55,
+    "flap": 0.16,
+    "turn": 20
+  },
+  "sources": ["Delta-winged spaceplanes (public figures, rounded)."]
+}

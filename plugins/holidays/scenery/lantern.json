@@ -1,0 +1,7 @@
+{
+  "model": "lantern-post.glb",
+  "instead": ["shrub"],
+  "share": 0.06,
+  "size": 1.9,
+  "option": "winter"
+}

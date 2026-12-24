@@ -1,0 +1,59 @@
+{
+  "id": "eng.h4",
+  "name": "Four-engine hydrolox cluster 6 m",
+  "short": "Hydrolox ×4",
+  "era": 6,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Four hydrogen main engines. 9.1 MN vac, Isp 366 s SL / 452 s vac.",
+  "mass": 15500,
+  "prop": 0,
+  "h": 4.4,
+  "rTop": 3.0,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 3.0,
+  "engine": {
+    "thrustVac": 9116000,
+    "ispVac": 452,
+    "ispSL": 366,
+    "throttleable": true,
+    "throttleMin": 0.67,
+    "starts": 1,
+    "spool": 1.2,
+    "nozzles": [
+      {
+        "x": 1.237,
+        "z": 1.237,
+        "r": 1.15,
+        "len": 3.0
+      },
+      {
+        "x": -1.237,
+        "z": 1.237,
+        "r": 1.15,
+        "len": 3.0
+      },
+      {
+        "x": -1.237,
+        "z": -1.237,
+        "r": 1.15,
+        "len": 3.0
+      },
+      {
+        "x": 1.237,
+        "z": -1.237,
+        "r": 1.15,
+        "len": 3.0
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "RS-25: 2.279 MN vac, Isp 366 / 452 s, 3,527 kg each (Aerojet Rocketdyne public figures), four on a plate.",
+    "Throttle from 67% (Wikipedia: RS-25). Lit once on the ground."
+  ]
+}

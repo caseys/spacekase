@@ -1,0 +1,22 @@
+{
+  "id": "shield.XM",
+  "name": "Heat shield 1.2 m",
+  "short": "Heat shield",
+  "kind": "shield",
+  "look": "dark",
+  "desc": "An ablative heat shield for a 1.2 m stack.",
+  "mass": 100,
+  "prop": 0,
+  "h": 0.25,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 0.6,
+  "shieldTemp": 3400,
+  "sources": [
+    "Apollo command module heat shield: about 850 kg at 3.9 m, so about 56 kg per square metre of diameter squared (public figures, rounded)."
+  ]
+}

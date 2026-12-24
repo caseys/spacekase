@@ -1,0 +1,41 @@
+{
+  "id": "eng.rs25",
+  "name": "Hydrolox main engine (RS-25 class)",
+  "short": "Hydrolox",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Staged-combustion hydrogen/LOX engine. 1.86 MN SL / 2.28 MN vac, Isp 366 s SL / 452 s vac. Heavy but superb.",
+  "mass": 3527,
+  "prop": 0,
+  "h": 4.3,
+  "rTop": 1.85,
+  "rBot": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.85,
+  "engine": {
+    "thrustVac": 2279000,
+    "ispVac": 452,
+    "ispSL": 366,
+    "throttleable": true,
+    "throttleMin": 0.67,
+    "starts": 1,
+    "spool": 1.2,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 1.2,
+        "len": 3.0
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "RS-25D: 1,860 kN SL / 2,279 kN vac at 109%, Isp 366 / 452 s, 3,527 kg, nozzle exit 2.4 m, length 4.3 m (Aerojet Rocketdyne / NASA public figures).",
+    "Throttle 67 to 109% (Wikipedia: RS-25). Lit once on the ground."
+  ]
+}

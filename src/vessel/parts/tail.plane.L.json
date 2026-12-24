@@ -1,0 +1,29 @@
+{
+  "id": "tail.plane.L",
+  "name": "Tailplane, large",
+  "short": "Tailplane",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "Half of a level tail, with an elevator, for a jet.",
+  "mass": 85,
+  "prop": 0,
+  "h": 2.0,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 2.7,
+    "tip": 0.9,
+    "sweep": 1.5,
+    "area": 3.92,
+    "flap": 0.35,
+    "turn": 25
+  },
+  "sources": ["Fighter tails (public figures, rounded)."]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "node.L",
+  "prop": 0,
+  "name": "Station node 3.7 m",
+  "short": "Node",
+  "desc": "A 3.7 m hub with a hatch face on each of its four sides and a joint at both ends. Put docking ports, a cupola or modules all round it.",
+  "mass": 3600,
+  "h": 2.6,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "srfR": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "node",
+  "hatches": {
+    "top": 0.72,
+    "bottom": 0.72
+  },
+  "flanks": [
+    {
+      "at": [1.85, 1.3, 0.0],
+      "size": 0.72
+    },
+    {
+      "at": [0.0, 1.3, -1.85],
+      "size": 0.72
+    },
+    {
+      "at": [-1.85, 1.3, 0.0],
+      "size": 0.72
+    },
+    {
+      "at": [0.0, 1.3, 1.85],
+      "size": 0.72
+    }
+  ],
+  "kind": "part",
+  "category": "Station",
+  "look": "white",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ],
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 80
+    }
+  }
+}

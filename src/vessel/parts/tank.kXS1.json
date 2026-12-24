@@ -1,0 +1,22 @@
+{
+  "id": "tank.kXS1",
+  "name": "Kerolox tank 0.6 × 1 m",
+  "short": "Kerolox tank",
+  "kind": "tank",
+  "look": "white",
+  "mass": 30,
+  "prop": 280,
+  "fuel": "kerolox",
+  "h": 1,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.3,
+  "desc": "0.6 m × 1 m kerosene/LOX tank. 280 kg propellant, 30 kg dry.",
+  "sources": [
+    "As the other kerolox tanks: about 1,000 kg of propellant per m³ of cylinder, 5 to 11% dry."
+  ]
+}

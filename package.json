@@ -1,0 +1,32 @@
+{
+  "name": "spacekase",
+  "private": true,
+  "version": "0.0.1",
+  "license": "SEE LICENSE IN LICENSING.md",
+  "type": "module",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vite build --config test/vite.config.ts && for t in node_modules/.test/*.test.js; do node $t || exit 1; done",
+    "lint": "sh lint/run.sh",
+    "lint:fix": "sh lint/run.sh --fix",
+    "sfx": "node scripts/gen-sfx.mjs",
+    "docs": "node scripts/modDocs.mjs",
+    "ksp:survey": "vite build --config scripts/ksp/vite.config.mjs && node node_modules/.survey/survey.js"
+  },
+  "dependencies": {
+    "@jsquash/webp": "^1.5.0",
+    "@zip.js/zip.js": "^2.27.0",
+    "meshoptimizer": "~1.1.1",
+    "three": "^0.187.0",
+    "tone": "^15.1.22",
+    "wasm-media-encoders": "^0.7.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

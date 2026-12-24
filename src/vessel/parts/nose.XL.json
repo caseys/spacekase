@@ -1,0 +1,19 @@
+{
+  "id": "nose.XL",
+  "name": "Nose cone 6 m",
+  "short": "Nose cone",
+  "kind": "nose",
+  "look": "white",
+  "desc": "Streamlined cap for a 6 m stack.",
+  "mass": 1600,
+  "prop": 0,
+  "h": 6.5,
+  "rTop": 0,
+  "rBot": 3.0,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 3.0,
+  "sources": ["Estimate, scaled from the 3.7 m nose cone."]
+}

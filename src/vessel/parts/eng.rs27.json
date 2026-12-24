@@ -1,0 +1,41 @@
+{
+  "id": "eng.rs27",
+  "name": "Kerolox booster engine 2.4 m (RS-27 class)",
+  "short": "RS-27",
+  "era": 3,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A single-nozzle booster for a 2.4 m first stage.",
+  "mass": 1100,
+  "prop": 0,
+  "h": 3.0,
+  "rTop": 1.2,
+  "rBot": 0.75,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.2,
+  "engine": {
+    "thrustVac": 1050000,
+    "ispVac": 302,
+    "ispSL": 255,
+    "throttleable": true,
+    "throttleMin": 1,
+    "starts": 1,
+    "spool": 0.8,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.75,
+        "len": 1.9
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "RS-27A (Delta II): 1,054 kN vac, Isp 255 s SL / 302 s vac, ~1,100 kg (public figures).",
+    "Fixed thrust, lit once on the ground."
+  ]
+}

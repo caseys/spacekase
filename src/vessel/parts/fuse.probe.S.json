@@ -1,0 +1,31 @@
+{
+  "id": "fuse.probe.S",
+  "name": "Small spaceplane probe core",
+  "short": "Probe",
+  "kind": "pod",
+  "look": "white",
+  "desc": "0.37 m of the small spaceplane's hull that flies the ship with nobody aboard: avionics, batteries and reaction wheels, with flat sides for wheels and the rest.",
+  "mass": 300,
+  "prop": 0,
+  "h": 0.37,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 1.8,
+  "box": [1.8, 1.05],
+  "flatSide": [-0.35, 0.45],
+  "maxTemp": 1900,
+  "shape": "wedgebody",
+  "wheel": {
+    "torque": 3000
+  },
+  "lift": {
+    "area": 0.3
+  },
+  "sources": [
+    "Made-up part, the small one of the spaceplane hulls, as long as KSP's Mk2 part it stands for at our scale (x1.48). The figures are game values."
+  ]
+}

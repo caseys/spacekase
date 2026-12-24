@@ -1,0 +1,15 @@
+{
+  "name": "Classic white",
+  "colors": {
+    "main": "#f2f3f4",
+    "limbs": "#f2f3f4",
+    "trim": "#c9352c",
+    "boots": "#c9ced4",
+    "gloves": "#8d97a3",
+    "helmet": "#f4f5f6",
+    "rim": "#c8ccd1",
+    "pack": "#e4e7ea",
+    "belt": "#9aa3ad"
+  },
+  "badge": "star.png"
+}

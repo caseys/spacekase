@@ -1,0 +1,45 @@
+{
+  "id": "srb.48",
+  "name": "Solid motor 1.2 m (Star 48 class)",
+  "short": "Solid",
+  "era": 2,
+  "kind": "solid",
+  "look": "white",
+  "desc": "A solid kick motor. It cannot be throttled or stopped.",
+  "mass": 125,
+  "prop": 2000,
+  "h": 2.0,
+  "rTop": 0.6,
+  "rBot": 0.5,
+  "top": true,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.6,
+  "engine": {
+    "thrustVac": 68000,
+    "ispVac": 286,
+    "ispSL": 240,
+    "throttleable": false,
+    "spool": 0.2,
+    "burn": [
+      [0, 0.12],
+      [0.03, 0.5],
+      [0.08, 0.9],
+      [0.2, 1],
+      [1, 1]
+    ],
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.4,
+        "len": 0.6
+      }
+    ],
+    "exhaust": "solid"
+  },
+  "sources": [
+    "Star 48B: 2,010 kg propellant, ~67 kN, Isp 286 s, ~124 kg dry (Northrop Grumman public figures)."
+  ]
+}

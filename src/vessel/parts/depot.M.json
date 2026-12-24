@@ -1,0 +1,23 @@
+{
+  "id": "depot.M",
+  "prop": 5200,
+  "fuel": "hydrolox",
+  "kind": "tank",
+  "name": "Hydrolox depot tank 2.4 m",
+  "short": "Depot tank",
+  "desc": "Cold fuel kept for later, lagged in foam behind a sun shade. Pump it into a docked ship from the tank's menu.",
+  "look": "steel",
+  "mass": 900,
+  "h": 3.6,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "srfR": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "shape": "depot",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ]
+}

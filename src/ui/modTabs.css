@@ -1,0 +1,31 @@
+/* A mod's tab in the map's palette: rows as in a part's menu, which #node's own buttons would otherwise restyle. */
+#node .mod-tab {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+#node .mod-tab .info-row > :first-child {
+  flex: 1;
+}
+#node .mod-tab .pm-tog {
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+}
+#node .mod-tab .pm-btn {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+#node .mod-tab input[type="range"] {
+  width: 100%;
+  padding: revert;
+  border: revert;
+  background: revert;
+}
+/* The button a tab leads to (on): across the tab, its word in the middle. */
+#node .mod-tab .pm-btn.on {
+  justify-content: center;
+  text-align: center;
+  font-weight: 600;
+}

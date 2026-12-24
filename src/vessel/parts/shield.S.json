@@ -1,0 +1,22 @@
+{
+  "id": "shield.S",
+  "name": "Heat shield 1.8 m",
+  "short": "Heat shield",
+  "kind": "shield",
+  "look": "dark",
+  "desc": "Ablative shield for reentry. Fit it under what comes home and hold it into the airflow (SAS retrograde). Drop whatever is below it first.",
+  "mass": 220,
+  "prop": 0,
+  "h": 0.3,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "shieldTemp": 3400,
+  "sources": [
+    "Apollo command module heat shield: about 850 kg at 3.9 m, so about 56 kg per square metre of diameter squared (public figures, rounded)."
+  ]
+}

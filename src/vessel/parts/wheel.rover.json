@@ -1,0 +1,35 @@
+{
+  "id": "wheel.rover",
+  "name": "Rover wheel",
+  "short": "Wheel",
+  "kind": "part",
+  "category": "Wheels",
+  "look": "steel",
+  "desc": "Electric wheel on a sprung arm. Put 4 or more low round a hull or on a rover frame: they line up by themselves to roll the same way. Wheels at the front and back steer. On the ground the throttle is the gas, A and D steer, B brakes and then reverses.",
+  "mass": 45,
+  "prop": 0,
+  "h": 1.15,
+  "rTop": 0.12,
+  "rBot": 0.4,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.1,
+  "srfY": 0.75,
+  "tire": {
+    "radius": 0.42,
+    "width": 0.3,
+    "travel": 0.28,
+    "grip": 1.1,
+    "motor": 1100,
+    "top": 16,
+    "brake": 2600,
+    "steer": 28,
+    "hub": [0.75, 0.2, 0],
+    "align": true
+  },
+  "sources": [
+    "Apollo Lunar Roving Vehicle (public figures): 0.82 m wheels with a 0.23 m tread, a 190 W motor in each, 13 km/h. Stronger and faster here, for ships of some tonnes."
+  ]
+}

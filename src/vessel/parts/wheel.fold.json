@@ -1,0 +1,43 @@
+{
+  "id": "wheel.fold",
+  "name": "Folding rover wheel",
+  "short": "Wheel",
+  "kind": "part",
+  "category": "Wheels",
+  "look": "steel",
+  "desc": "A rover wheel on a hinged arm: folded it lies against the hull, for a rover that goes in a bay or under a fairing. Fold them from the menu of any one; G does not move them. Folded they neither drive nor touch the ground, and they can't be folded while you stand on them.",
+  "mass": 52,
+  "prop": 0,
+  "h": 1.15,
+  "rTop": 0.12,
+  "rBot": 0.4,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.1,
+  "srfY": 0.75,
+  "tire": {
+    "radius": 0.42,
+    "width": 0.3,
+    "travel": 0.28,
+    "grip": 1.1,
+    "motor": 1100,
+    "top": 16,
+    "brake": 2600,
+    "steer": 28,
+    "hub": [0.75, 0.2, 0],
+    "fold": [0.17, 0.99, 0],
+    "align": true,
+    "rubber": true
+  },
+  "modules": {
+    "deploy": {
+      "label": "Wheels out",
+      "seconds": 2,
+      "group": "wheels",
+      "startOpen": true
+    }
+  },
+  "sources": ["Made-up part: the game's rover wheel on a hinged arm."]
+}

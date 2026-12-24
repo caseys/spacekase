@@ -1,0 +1,680 @@
+#navCluster {
+  position: fixed;
+  left: 10px;
+  bottom: 10px;
+  z-index: 20;
+  transform: scale(var(--nc-scale, 1));
+  transform-origin: 0 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  --nc-w: 30px;
+  --nc-h: 28px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font: var(--font-ui);
+  color: var(--ink);
+}
+@media (max-width: 1100px), (max-height: 720px) {
+  #navCluster {
+    --nc-scale: 0.88;
+  }
+}
+@media (max-width: 800px), (max-height: 560px) {
+  #navCluster {
+    --nc-scale: 0.74;
+  }
+}
+#navCluster.hidden {
+  display: none;
+}
+.nc-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  -webkit-backdrop-filter: var(--panel-blur);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+.nc-lbl {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  font-weight: 600;
+}
+.nc-num {
+  font: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.nc-unit {
+  font-size: 10px;
+  color: var(--ink-dim);
+  margin-left: 2px;
+  font-weight: 500;
+  font-family: var(--font-family);
+}
+
+/* right column: the icon controls over speed and altitude */
+.nc-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 188px;
+  justify-content: flex-end;
+}
+.nc-speed {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 8px;
+  padding: 6px 8px 5px;
+}
+.nc-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.nc-big {
+  font:
+    600 16px/1.1 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.nc-speedhead {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  pointer-events: auto;
+  color: var(--cyan);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  width: fit-content;
+}
+.nc-speedhead:hover {
+  color: #a6e8ff;
+}
+.nc-speedhead:focus-visible {
+  outline: 1px solid var(--cyan);
+  outline-offset: 2px;
+}
+.nc-speedhead svg {
+  width: 7px;
+  height: 7px;
+  opacity: 0.85;
+}
+.nc-sub {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--panel-border);
+}
+.nc-sub .nc-num {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.nc-vs.up {
+  color: var(--green);
+}
+.nc-vs.down {
+  color: var(--warn);
+}
+.nc-radar {
+  transition: opacity 0.35s ease;
+}
+.nc-radar.off {
+  opacity: 0.3;
+}
+.nc-radar .nc-lbl {
+  color: var(--accent);
+}
+
+/* ball + throttle */
+.nc-ball {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  flex: none;
+}
+.nc-ball svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.nc-thr-track {
+  stroke: rgba(9, 14, 22, 0.82);
+}
+.nc-thr-hit {
+  pointer-events: stroke;
+  cursor: ns-resize;
+  stroke: transparent;
+}
+/* Throttle handle: drawn over the ball (the svg sits above it; only the arc and the knob take the pointer) */
+.nc-ball svg {
+  z-index: 2;
+}
+.nc-thr-knob {
+  fill: #ffb347;
+  stroke: rgba(9, 14, 22, 0.9);
+  stroke-width: 2.5;
+  pointer-events: none;
+  filter: drop-shadow(0 0 3px rgba(255, 170, 60, 0.6));
+}
+.nc-thr-knobhit {
+  fill: transparent;
+  pointer-events: all;
+  cursor: grab;
+  touch-action: none;
+}
+.nc-thr-pct {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  bottom: 0;
+  padding: 2px 6px;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+}
+.nc-thr-pct.tap {
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.nc-thr-pct.tap:hover {
+  border-color: var(--accent);
+}
+.nc-thr-pct.tap:active {
+  background: rgba(255, 170, 60, 0.28);
+}
+.nc-thr-pct.tap::before {
+  content: "";
+  position: absolute;
+  inset: -2px -8px -6px -8px;
+} /* a bigger target for a thumb, short of the throttle knob above */
+.nc-thr-pct .nc-lbl {
+  font-size: 8px;
+  color: var(--accent);
+  line-height: 1.1;
+}
+.nc-thr-pct .nc-num {
+  font-size: 12px;
+}
+
+/* aero gauges: slim bars */
+.nc-aero {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nc-gauge {
+  display: grid;
+  grid-template-columns: 52px 1fr 64px;
+  align-items: center;
+  gap: 8px;
+}
+.nc-gauge.off {
+  opacity: 0.32;
+}
+.nc-gauge .nc-num {
+  font-size: 10.5px;
+  text-align: right;
+  white-space: nowrap;
+}
+.nc-bar {
+  position: relative;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(120, 160, 210, 0.16);
+  overflow: hidden;
+}
+.nc-bar i {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  border-radius: 3px;
+  background: var(--cyan);
+}
+.nc-bar.ok i {
+  background: var(--cyan);
+}
+.nc-bar.warn i {
+  background: var(--warn);
+}
+.nc-bar.danger i {
+  background: var(--danger);
+}
+.nc-ticks {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    90deg,
+    rgba(9, 14, 22, 0.9) 1px,
+    transparent 1px
+  );
+  background-size: 25% 100%;
+}
+/* (as the marks on the Environment card's tabs) */
+.nc-gauge:has(.nc-bar.warn) .nc-num::before {
+  content: "! ";
+}
+.nc-gauge:has(.nc-bar.danger) .nc-num::before {
+  content: "!! ";
+}
+.nc-heatval.warn {
+  color: var(--warn);
+}
+.nc-heatval.danger {
+  color: var(--danger);
+  animation: nc-pulse 0.7s ease-in-out infinite alternate;
+}
+@keyframes nc-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* icon controls: each its own small dark chip, so they read over a bright sky; full rows go on above */
+.nc-ctl {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  gap: 2px;
+}
+.nc-btn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: var(--nc-w);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-dim);
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s,
+    filter 0.15s;
+}
+.nc-btn,
+.nc-input {
+  height: var(--nc-h);
+  box-sizing: border-box;
+  pointer-events: auto;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  -webkit-backdrop-filter: var(--panel-blur);
+  backdrop-filter: var(--panel-blur);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.nc-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+.nc-btn:hover,
+.nc-btn:focus-visible {
+  z-index: 1; /* its tooltip lies over the buttons beside it */
+}
+.nc-btn:hover {
+  background: var(--panel-bg-strong);
+  color: var(--ink);
+}
+.nc-btn[hidden] {
+  display: none;
+}
+.nc-btn:focus-visible {
+  outline: 1px solid var(--cyan);
+}
+.nc-btn.on {
+  color: var(--green);
+  background:
+    linear-gradient(rgba(107, 227, 143, 0.16), rgba(107, 227, 143, 0.16)),
+    var(--panel-bg-strong);
+  border-color: rgba(107, 227, 143, 0.6);
+  filter: drop-shadow(0 0 4px rgba(107, 227, 143, 0.55));
+}
+.nc-btn.mode.on {
+  color: var(--cyan);
+  background:
+    linear-gradient(rgba(89, 210, 255, 0.16), rgba(89, 210, 255, 0.16)),
+    var(--panel-bg-strong);
+  border-color: rgba(89, 210, 255, 0.6);
+  filter: drop-shadow(0 0 4px rgba(89, 210, 255, 0.55));
+}
+.nc-btn.lamp.on {
+  color: var(--warn);
+  background:
+    linear-gradient(rgba(255, 208, 74, 0.16), rgba(255, 208, 74, 0.16)),
+    var(--panel-bg-strong);
+  border-color: rgba(255, 208, 74, 0.6);
+  filter: drop-shadow(0 0 4px rgba(255, 208, 74, 0.6));
+}
+.nc-btn.menu {
+  color: var(--ink);
+  background: var(--panel-bg-strong);
+  border-color: var(--ink-dim);
+}
+/* what was just switched off is in this one's menu */
+.nc-btn.flash {
+  animation: nc-flash 0.35s ease-out 2;
+}
+@keyframes nc-flash {
+  from {
+    color: #fff;
+    background: rgba(89, 210, 255, 0.55);
+    border-color: var(--cyan);
+  }
+}
+
+/* instant tooltips on the icon buttons (and the speed toggle) */
+.nc-btn,
+.nc-speedhead {
+  position: relative;
+}
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(3px);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.12s ease 0.15s,
+    transform 0.12s ease 0.15s;
+  font: 500 11px/1.2 var(--font-family);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--ink);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 4px 7px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  z-index: 30;
+}
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.nc-wrap:first-child > .nc-btn::after {
+  left: 0;
+  transform: translateY(3px);
+}
+.nc-wrap:first-child > .nc-btn:hover::after {
+  transform: translateY(0);
+}
+
+/* G-force readout: bottom-right of the ball, mirroring THR */
+.nc-thr-pct.nc-g {
+  left: auto;
+  right: 0;
+  align-items: flex-end;
+}
+.nc-thr-pct.nc-g .nc-lbl {
+  color: var(--cyan);
+}
+.nc-thr-pct.nc-g.hi .nc-num {
+  color: var(--warn);
+}
+.nc-thr-pct.nc-g.hi .nc-num::before {
+  content: "! ";
+}
+.nc-g-fill {
+  stroke: var(--cyan);
+  transition: stroke 0.2s ease;
+}
+.nc-g-fill.warn {
+  stroke: var(--warn);
+}
+.nc-g-fill.danger {
+  stroke: var(--danger, #ff5a4f);
+}
+.nc-tip-lbl {
+  display: none;
+  font: 700 9px/1 var(--font-family);
+  letter-spacing: 0.12em;
+  fill: var(--cyan);
+}
+.nc-tip-lbl.warn {
+  fill: var(--warn);
+}
+.nc-tip-lbl.danger {
+  fill: var(--danger, #ff5a4f);
+}
+.nc-ball.tips .nc-tip-lbl {
+  display: block;
+}
+/* the brake, beside the throttle: only there on wheels or with airbrakes */
+.nc-pedal {
+  all: unset;
+  box-sizing: border-box;
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  min-width: 58px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+}
+.nc-ball.driving .nc-pedal {
+  display: block;
+}
+.nc-pedal::before {
+  content: "";
+  position: absolute;
+  inset: -6px -2px -10px;
+}
+.nc-pedal.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.nc-pedal.down {
+  background: rgba(255, 170, 60, 0.28);
+}
+.nc-pedal:focus-visible {
+  outline: 1px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* the SAS and ship menus: above the first row, flush with the right edge of the readouts */
+.nc-wrap {
+  display: flex;
+}
+.nc-pop {
+  position: absolute;
+  bottom: calc(var(--nc-h) + 8px);
+  right: 0;
+  z-index: 40;
+  display: none;
+  pointer-events: auto;
+  padding: 6px;
+  background: #090e16; /* solid: lit buttons lie behind it */
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+}
+.nc-pop.open {
+  display: grid;
+}
+.nc-btn.menu::after {
+  display: none;
+}
+.nc-pop {
+  grid-template-columns: max-content max-content;
+  gap: 2px 4px;
+}
+.nc-item {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  font: 500 12px/1 var(--font-family);
+  color: var(--ink);
+}
+.nc-item svg {
+  width: 17px;
+  height: 17px;
+  color: var(--ic, var(--ink-dim));
+}
+.nc-item kbd {
+  font: var(--font-num);
+  font-size: 10px;
+  color: var(--ink-dim);
+  padding-left: 6px;
+}
+.nc-item:hover,
+.nc-item:focus-visible {
+  background: rgba(120, 160, 210, 0.16);
+}
+.nc-item.on {
+  background: rgba(89, 210, 255, 0.14);
+  border-color: rgba(89, 210, 255, 0.45);
+}
+.nc-item.ship.on {
+  --ic: var(--green);
+  background: rgba(107, 227, 143, 0.14);
+  border-color: rgba(107, 227, 143, 0.45);
+}
+.nc-item.lamp.on {
+  --ic: var(--warn);
+  background: rgba(255, 208, 74, 0.14);
+  border-color: rgba(255, 208, 74, 0.45);
+}
+.nc-item.dis {
+  opacity: 0.4;
+}
+/* what the SAS mode asks for: altitude hold's climb rate, or the heading being turned to */
+.nc-input {
+  display: none;
+  align-items: center;
+}
+.nc-input.show {
+  display: flex;
+}
+/* two short lines, of one width whatever the numbers are */
+.nc-aim {
+  width: 59px;
+  padding-left: 4px;
+  font: var(--font-num);
+  font-size: 10px;
+  line-height: 1.15;
+  color: var(--cyan);
+  white-space: pre;
+}
+.nc-aim.word {
+  justify-content: center;
+  padding: 0;
+  font-size: 12px;
+}
+.nc-aim.turning {
+  animation: nc-pulse 0.7s ease-in-out infinite alternate;
+}
+.nc-raterow {
+  gap: 2px;
+  padding: 0 2px;
+}
+.nc-raterow .nc-unit {
+  margin: 0 1px;
+}
+.nc-step {
+  all: unset;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: none;
+  font: 600 16px/1 var(--font-family);
+  color: var(--ink);
+  background: rgba(120, 160, 210, 0.14);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.nc-step:hover {
+  background: rgba(120, 160, 210, 0.28);
+}
+.nc-step:focus-visible {
+  outline: 1px solid var(--cyan);
+}
+.nc-rate {
+  box-sizing: border-box;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  text-align: center;
+  font: var(--font-num);
+  font-size: 12px;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  appearance: textfield;
+  -moz-appearance: textfield;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.nc-rate::-webkit-inner-spin-button,
+.nc-rate::-webkit-outer-spin-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+}
+.nc-rate:focus {
+  outline: none;
+  border-color: var(--cyan);
+}

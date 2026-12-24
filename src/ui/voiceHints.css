@@ -1,0 +1,65 @@
+.vo-hint {
+  outline: 2px solid #ffd23c !important;
+  outline-offset: 2px;
+  animation: vo-flash 0.6s ease-in-out infinite alternate !important;
+}
+@keyframes vo-flash {
+  from {
+    box-shadow: 0 0 3px 0 rgba(255, 210, 60, 0.5);
+  }
+  to {
+    box-shadow: 0 0 16px 6px rgba(255, 210, 60, 0.95);
+    outline-color: #fff3b0;
+  }
+}
+/* The throttle arc and knob are SVG shapes: they flash by their stroke. */
+#navCluster .nc-thr-track.vo-hint,
+#navCluster .nc-thr-knob.vo-hint {
+  outline: none !important;
+  animation: vo-stroke 0.6s ease-in-out infinite alternate !important;
+}
+@keyframes vo-stroke {
+  from {
+    stroke: #8a6d10;
+  }
+  to {
+    stroke: #ffe45c;
+  }
+}
+#navCluster .nc-ball.vo-hint {
+  border-radius: 50%;
+}
+.vo-ship {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  width: 130px;
+  height: 130px;
+  margin: -65px 0 0 -65px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 20;
+}
+/* The key that does it, on the corner of the control that flashes. */
+.vo-cap {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  font: 700 13px/1 var(--font-family);
+  color: #1b1600;
+  background: #ffd23c;
+  border-radius: 6px;
+  box-shadow:
+    0 2px 0 #a87f0a,
+    0 0 0 2px rgba(10, 16, 28, 0.75);
+  pointer-events: none;
+  z-index: 60;
+}
+.vo-cap.left {
+  transform: translate(-100%, -50%);
+}

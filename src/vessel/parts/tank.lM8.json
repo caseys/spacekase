@@ -1,0 +1,25 @@
+{
+  "id": "tank.lM8",
+  "name": "Light hydrogen tank 2.4 × 8 m",
+  "short": "Hydrogen tank",
+  "era": 7,
+  "kind": "tank",
+  "look": "steel",
+  "shape": "lighttank",
+  "desc": "2.4 m × 8 m tank for liquid hydrogen alone, for nuclear engines. 1.98 t propellant, 0.24 t dry. Very light for its size, and very big for what it holds.",
+  "mass": 240,
+  "prop": 1980,
+  "fuel": "hydrogen",
+  "h": 8,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.2,
+  "sources": [
+    "Liquid hydrogen 70.8 kg/m³, 3% ullage, in the barrel between the lattices.",
+    "About 12% dry, as the hydrogen tank of the Space Shuttle's external tank: a game estimate."
+  ]
+}

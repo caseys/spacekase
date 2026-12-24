@@ -1,0 +1,32 @@
+/* Every style sheet of the game's page, in the order they apply: where two rules weigh the same, the later one wins.
+   One file, so that the build can't share them out over files that load in another order. A new sheet goes in here,
+   and isn't imported by its .ts. main.ts takes this first. */
+@import "./hud.css";
+@import "./worlds.css";
+@import "./modPanels.css";
+@import "./modTabs.css";
+@import "./voiceHints.css";
+@import "./modTrouble.css";
+@import "./mobile.css";
+@import "./modSupport.css";
+@import "./spots.css";
+@import "../editor/infraTab.css";
+@import "./shipPicker.css";
+@import "../editor/crewTab.css";
+@import "../editor/stageLink.css";
+@import "../editor/lockerGrid.css";
+@import "../editor/autoTab.css";
+@import "../editor/cargoTab.css";
+@import "./inventory.css";
+@import "./hoseBar.css";
+@import "./float.css";
+@import "./eva.css";
+@import "./notebook.css";
+@import "./navCluster.css";
+@import "./program.css";
+@import "./mapInfo.css";
+@import "./worldArrows.css";
+@import "./transferTab.css";
+@import "./navPalette.css";
+@import "./starArrows.css";
+@import "./galaxyView.css";

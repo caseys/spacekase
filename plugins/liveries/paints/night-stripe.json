@@ -1,0 +1,7 @@
+{
+  "name": "Night stripe",
+  "for": ["pod.capsule"],
+  "surfaces": {
+    "hull": { "image": "night-stripe.png", "roughness": 0.4, "metalness": 0.2 }
+  }
+}

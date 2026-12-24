@@ -1,0 +1,29 @@
+{
+  "id": "solar.panel",
+  "name": "Folding solar panel",
+  "short": "Solar panel",
+  "era": 2,
+  "desc": "Four leaves that unfold to 4.4 m. Attach it to the side of a stage. Open it makes 800 W in full sun: more nearer the star, less farther out, nothing in shadow.",
+  "mass": 48,
+  "packs": { "volume": 60 },
+  "h": 1.3,
+  "rTop": 0.25,
+  "rBot": 0.25,
+  "srf": true,
+  "srfR": 0.06,
+  "model": "solar.panel.glb",
+  "category": "Power",
+  "power": { "make": 800, "source": "sun" },
+  "modules": {
+    "deploy": {
+      "label": "Panel open",
+      "seconds": 5,
+      "openSound": "legs_deploy",
+      "closeSound": "legs_deploy",
+      "closedAtLaunch": true
+    }
+  },
+  "sources": [
+    "Rigid folding arrays of the Apollo era: roughly 10 to 13 kg/m² with the mechanism."
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "fuse.hold",
+  "name": "Cargo hold",
+  "short": "Hold",
+  "kind": "part",
+  "category": "Aircraft",
+  "look": "white",
+  "desc": "A 1.2 m piece of fuselage with a wide door, for up to two tonnes of goods or building material. It is empty when you roll out: load it from its menu. Put it where the wings are, so that the plane balances the same with it full or empty.",
+  "mass": 130,
+  "prop": 0,
+  "h": 2.4,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "srfR": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "hold",
+  "holds": {
+    "material": 2000
+  },
+  "sources": [
+    "Cargo versions of utility turboprops (Cessna 208 class; public figures, rounded)."
+  ]
+}

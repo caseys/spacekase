@@ -1,0 +1,28 @@
+{
+  "id": "chute.stack",
+  "look": "white",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "name": "Parachute, stackable",
+  "short": "Parachute",
+  "kind": "chute",
+  "desc": "The same 1000 m² main canopy packed in a ring, so a docking port or another part can sit on top of it. Opens reefed (8%) for 3 s, then fully over 5 s; tears if dynamic pressure × open fraction passes 1.8 kPa (22 kPa while reefed), so deploy below ~9 km. Brings a capsule down at ~7 m/s.",
+  "mass": 190,
+  "h": 0.45,
+  "rTop": 0.36,
+  "rBot": 0.36,
+  "srfR": 0.36,
+  "chute": {
+    "cdA": 850,
+    "maxQ": 1800,
+    "radius": 17.8
+  },
+  "sources": [
+    "Soyuz main parachute: ~1,000 m² canopy, ~7 m/s descent for a ~2.9 t descent module before the soft-landing rockets (public figures)."
+  ],
+  "hatches": { "top": 0.6, "bottom": 0.6 },
+  "through": true
+}

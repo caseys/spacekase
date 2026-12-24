@@ -1,0 +1,41 @@
+{
+  "id": "eng.j2x",
+  "name": "Hydrolox vacuum engine 4.85 m (J-2X class)",
+  "short": "J-2X",
+  "era": 5,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A powerful upper-stage engine for heavy loads.",
+  "mass": 2500,
+  "prop": 0,
+  "h": 4.7,
+  "rTop": 2.425,
+  "rBot": 1.5,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 2.425,
+  "engine": {
+    "thrustVac": 1310000,
+    "ispVac": 448,
+    "ispSL": 200,
+    "throttleable": true,
+    "throttleMin": 0.82,
+    "starts": 2,
+    "spool": 0.8,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 1.5,
+        "len": 3.4
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "J-2X: 1,310 kN vac, Isp 448 s, about 2,470 kg (NASA public figures).",
+    "Two power levels, restartable (J-2X public descriptions); 82% and 2 starts are game estimates."
+  ]
+}

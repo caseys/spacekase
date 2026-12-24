@@ -1,0 +1,26 @@
+{
+  "id": "chute.main",
+  "name": "Main parachute",
+  "short": "Parachute",
+  "kind": "chute",
+  "look": "white",
+  "desc": "Soyuz-class 1000 m\u00b2 main canopy, stacked on a capsule. Opens reefed (8%) for 3 s, then fully over 5 s; tears if dynamic pressure \u00d7 open fraction passes 1.8 kPa (22 kPa while reefed), so deploy below ~9 km. Brings a capsule down at ~7 m/s.",
+  "mass": 150,
+  "prop": 0,
+  "h": 0.5,
+  "rTop": 0.24,
+  "rBot": 0.3,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.3,
+  "chute": {
+    "cdA": 850,
+    "maxQ": 1800,
+    "radius": 17.8
+  },
+  "sources": [
+    "Soyuz main parachute: ~1,000 m\u00b2 canopy, ~7 m/s descent for a ~2.9 t descent module before the soft-landing rockets (public figures)."
+  ]
+}

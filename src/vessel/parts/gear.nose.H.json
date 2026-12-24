@@ -1,0 +1,46 @@
+{
+  "id": "gear.nose.H",
+  "name": "Nose gear, heavy",
+  "short": "Gear",
+  "kind": "part",
+  "category": "Wheels",
+  "look": "steel",
+  "shape": "twinnose",
+  "desc": "Two steering wheels under the nose of a heavy plane, partner of the heavy main gear. Fix it under the belly; it folds back with G.",
+  "mass": 420,
+  "prop": 0,
+  "h": 0.6,
+  "rTop": 0.12,
+  "rBot": 0.12,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.06,
+  "srfY": 0.3,
+  "tire": {
+    "radius": 0.38,
+    "width": 0.22,
+    "travel": 0.3,
+    "grip": 1.0,
+    "motor": 0,
+    "top": 120,
+    "brake": 1,
+    "steer": 25,
+    "hub": [1.36, 0.3, 0],
+    "up": [-1, 0, 0],
+    "align": true
+  },
+  "modules": {
+    "deploy": {
+      "label": "Landing gear",
+      "seconds": 3,
+      "group": "gear",
+      "startOpen": false,
+      "openAtLaunch": true
+    }
+  },
+  "sources": [
+    "Wide-body airliner and shuttle landing gear (public figures, rounded)."
+  ]
+}

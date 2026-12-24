@@ -1,0 +1,23 @@
+{
+  "id": "airbrake",
+  "look": "white",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Airbrake",
+  "kind": "part",
+  "category": "Aero",
+  "desc": "A panel that swings out into the wind to slow you down. Hold B, or leave it out from its menu. Put them on in pairs, near the middle of a plane.",
+  "mass": 40,
+  "h": 1.3,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "srfR": 0.02,
+  "airbrake": {
+    "area": 0.8,
+    "turn": 70
+  },
+  "sources": ["Panel 1.2 × 0.64 m; fighters' speed brakes open 45° to 70°."]
+}

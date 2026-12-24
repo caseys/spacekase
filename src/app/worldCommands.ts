@@ -1,0 +1,186 @@
+/**
+ * worldCommands.ts: the game's commands about the world rather than the ship, for mods and AI agents: alarms (the
+ * Reminders list), the ground at a place, and the season. They work in the hangar too.
+ */
+import type { Command } from "../plugins/api";
+import { addAlarm, listAlarms, removeAlarm } from "../plugins/alarms";
+import { BODIES, planetOf, type Body } from "../sim/bodies";
+import { sinLat } from "../sim/axis";
+import { season } from "../sim/season";
+import type { Vec3 } from "../sim/vec";
+import { hasGround } from "../world/sites";
+import { live, snap } from "./ctx";
+import { bodyNamed } from "./mapCommands";
+import { groundAt } from "./worldViews";
+
+const DEG = Math.PI / 180;
+const now = () => snap?.t ?? live.world.t;
+const round = (x: number, digits = 0) => Number(x.toFixed(digits));
+/** The body named, or the one the ship is at, or the home planet. */
+const bodyOr = (name: unknown): Body =>
+  typeof name === "string"
+    ? bodyNamed(name)
+    : BODIES[snap?.body ?? planetOf(BODIES[0]).id];
+/** Planet-fixed, unit length: as latLon() in world/sites.ts reads it back. */
+const placeAt = (latitude: number, longitude: number): Vec3 => [
+  Math.cos(latitude * DEG) * Math.cos(longitude * DEG),
+  Math.sin(latitude * DEG),
+  -Math.cos(latitude * DEG) * Math.sin(longitude * DEG),
+];
+
+const BODY = {
+  type: "string",
+  optional: true,
+  description:
+    "The planet or moon, by name. Left out: the one the ship is at, or the home planet",
+} as const;
+
+export const worldCommands = (): Command[] => [
+  {
+    name: "add_alarm",
+    group: "own",
+    description:
+      'Set an alarm in the Reminders list. When it is due, time warp stops, the player is told, and your next answer says so; wait_until can wait for "alarm". Answers with its id.',
+    anywhere: true,
+    input: {
+      text: {
+        type: "string",
+        description: 'What it is for, such as "Burn for Selene"',
+      },
+      in_seconds: {
+        type: "number",
+        optional: true,
+        min: 0,
+        description: "Seconds of game time from now. Give this or at_time",
+      },
+      at_time: {
+        type: "number",
+        optional: true,
+        min: 0,
+        description:
+          "The world's clock, s, as list_alarms gives it. Give this or in_seconds",
+      },
+      warn_seconds: {
+        type: "number",
+        optional: true,
+        min: 0,
+        description: "Go off this long before the moment. Left out: at it",
+      },
+    },
+    run: ({ text, in_seconds, at_time, warn_seconds }, who) => {
+      if ((in_seconds === undefined) === (at_time === undefined))
+        throw new Error("Give either in_seconds or at_time");
+      const at =
+        (at_time as number | undefined) ?? now() + (in_seconds as number);
+      if (at <= now()) throw new Error("That time has passed");
+      const id = addAlarm({
+        text: text as string,
+        at,
+        lead: warn_seconds as number | undefined,
+        by: who?.who === "mod" ? who.id : undefined, // the alarm news goes to this mod only
+      });
+      return `Alarm ${id} set, due in ${round(at - now())} s`;
+    },
+  },
+  {
+    name: "list_alarms",
+    group: "own",
+    description:
+      "The alarms in the Reminders list as JSON: id, text, when it goes off (in_seconds from now, and at_time on the world's clock), warn_seconds, the ship it is about, and whether it has gone off.",
+    readOnly: true,
+    anywhere: true,
+    run: () =>
+      JSON.stringify({
+        time: round(now()),
+        alarms: listAlarms().map((a) => ({
+          id: a.id,
+          text: a.text,
+          in_seconds: round(a.at - now()),
+          at_time: round(a.at),
+          warn_seconds: a.lead,
+          ship: a.ship || null,
+          gone_off: a.done,
+        })),
+      }),
+  },
+  {
+    name: "delete_alarm",
+    group: "own",
+    description: "Take an alarm out of the Reminders list, by its id.",
+    anywhere: true,
+    input: { id: { type: "string", description: "From list_alarms" } },
+    run: (args) => {
+      const id = args.id as string;
+      if (!removeAlarm(id))
+        throw new Error(`There is no alarm "${id}": see list_alarms`);
+      return `Alarm ${id} deleted`;
+    },
+  },
+  {
+    name: "read_ground",
+    description:
+      "The ground at a place on a planet or moon, to choose where to land or build: its height above sea level, whether sea covers it, and how steep it is (under 5 degrees is good for landing, under 2 for building).",
+    readOnly: true,
+    anywhere: true,
+    input: {
+      body: BODY,
+      latitude: {
+        type: "number",
+        min: -90,
+        max: 90,
+        description: "Degrees, north positive",
+      },
+      longitude: {
+        type: "number",
+        min: -180,
+        max: 360,
+        description: "Degrees, east positive",
+      },
+    },
+    run: ({ body, latitude, longitude }) => {
+      const b = bodyOr(body);
+      if (!hasGround(b.id)) throw new Error(`${b.name} has no ground`);
+      const g = groundAt(
+        b.id,
+        placeAt(latitude as number, longitude as number),
+      );
+      return JSON.stringify({
+        body: b.name,
+        height_m: round(g.height),
+        sea: g.water,
+        slope_deg: round(g.slope, 1),
+      });
+    },
+  },
+  {
+    name: "read_season",
+    description:
+      "The season at a latitude of a planet or moon, and how far through it the world is (0 to 1). A moon's year is its planet's. Null: that world has no seasons.",
+    readOnly: true,
+    anywhere: true,
+    input: {
+      body: BODY,
+      latitude: {
+        type: "number",
+        optional: true,
+        min: -90,
+        max: 90,
+        description:
+          "Degrees, north positive. Left out: where the ship is, or the equator",
+      },
+    },
+    run: ({ body, latitude }) => {
+      const b = bodyOr(body);
+      const y =
+        latitude !== undefined
+          ? Math.sin((latitude as number) * DEG)
+          : snap?.body === b.id
+            ? sinLat(b, snap.r)
+            : 0;
+      const s = season(now(), b.name, y);
+      return JSON.stringify(
+        s && { body: b.name, season: s.name, through: round(s.through, 2) },
+      );
+    },
+  },
+];

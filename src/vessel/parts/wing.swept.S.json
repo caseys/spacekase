@@ -1,0 +1,30 @@
+{
+  "id": "wing.swept.S",
+  "name": "Swept wing, small",
+  "short": "Swept wing",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "Swept back for fast flight, with an aileron.",
+  "mass": 90,
+  "prop": 0,
+  "h": 2.6,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 4.5,
+    "tip": 1.0,
+    "sweep": 2.8,
+    "area": 8.1,
+    "flap": 0.12,
+    "turn": 15,
+    "winglet": 0.12
+  },
+  "sources": ["Jet trainer wings (public figures, rounded)."]
+}

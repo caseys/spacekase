@@ -1,0 +1,41 @@
+{
+  "id": "eng.ruth",
+  "name": "Kerolox booster engine 0.6 m (Rutherford class)",
+  "short": "Kerolox",
+  "era": 3,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A small first-stage engine for light rockets.",
+  "mass": 35,
+  "prop": 0,
+  "h": 0.8,
+  "rTop": 0.3,
+  "rBot": 0.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.3,
+  "engine": {
+    "thrustVac": 25800,
+    "ispVac": 311,
+    "ispSL": 280,
+    "throttleable": true,
+    "throttleMin": 0.5,
+    "starts": 8,
+    "spool": 0.3,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.2,
+        "len": 0.5
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "Rutherford (Electron): about 25 kN, Isp up to 311 s vac, ~35 kg (Rocket Lab public figures).",
+    "Lowest throttle 50% and 8 starts: game estimates, not published."
+  ]
+}

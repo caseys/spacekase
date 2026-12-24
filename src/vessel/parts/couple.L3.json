@@ -1,0 +1,38 @@
+{
+  "id": "couple.L3",
+  "kind": "part",
+  "category": "Structure",
+  "look": "white",
+  "prop": 0,
+  "top": true,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Coupler 3.7 m, three 1.8 m",
+  "short": "Coupler",
+  "desc": "One 3.7 m mount above, three of 1.8 m below, for three engines or stacks side by side.",
+  "mass": 390,
+  "h": 1.4,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "srfR": 1.85,
+  "shape": "coupler",
+  "nodes": {
+    "bottom1": {
+      "at": [0.0, 0.0, 1.08],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    },
+    "bottom2": {
+      "at": [0.93, 0.0, -0.54],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    },
+    "bottom3": {
+      "at": [-0.93, 0.0, -0.54],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    }
+  },
+  "sources": ["Made-up part. The figures are game values."]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "bat.M",
+  "name": "Battery bay 2.4 m",
+  "short": "Battery",
+  "kind": "part",
+  "category": "Power",
+  "look": "steel",
+  "desc": "A 2.4 m ring of batteries.",
+  "mass": 190,
+  "h": 0.45,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "srfR": 1.2,
+  "power": {
+    "store": 21000
+  },
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "sources": [
+    "Spacecraft lithium-ion packs: roughly 100 to 150 Wh/kg with case and wiring (public figures)."
+  ],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

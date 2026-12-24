@@ -1,0 +1,38 @@
+{
+  "id": "cabin.S",
+  "name": "Passenger cabin 1.8 m",
+  "short": "Cabin",
+  "kind": "part",
+  "prop": 0,
+  "category": "Station",
+  "look": "white",
+  "desc": "Three seats close together and a ring of windows, to go under a capsule. For people who pay for the view: up, round and home again. Nobody flies from here, and nobody would want to live in it.",
+  "mass": 850,
+  "locker": { "slots": 10, "volume": 400 },
+  "h": 1.5,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "cabin",
+  "crew": {
+    "seats": 3,
+    "hatch": [0, 0.75, -0.95]
+  },
+  "power": {
+    "use": 80
+  },
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 20
+    }
+  },
+  "sources": [
+    "Cabins of short flights: Soyuz descent module (three people in 4 m³) and New Shepard (six in 15 m³), public figures; mass rounded."
+  ]
+}

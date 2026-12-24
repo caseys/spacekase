@@ -1,0 +1,28 @@
+{
+  "id": "store.XM",
+  "kind": "part",
+  "prop": 0,
+  "name": "Storage section 1.2 m",
+  "short": "Storage",
+  "category": "Cargo",
+  "look": "white",
+  "desc": "A closed section for the stack with 8 places behind four doors, for small things packed in it. ",
+  "mass": 70,
+  "locker": {
+    "slots": 8,
+    "volume": 400,
+    "mass": 350
+  },
+  "h": 1.0,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "srfR": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "stowage",
+  "sources": [
+    "Estimate: a pressurised logistics module's racks and cargo bags, as on the ISS (public figures), a third of the volume usable, scaled to the game's stack."
+  ]
+}

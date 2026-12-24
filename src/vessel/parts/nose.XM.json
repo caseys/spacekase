@@ -1,0 +1,19 @@
+{
+  "id": "nose.XM",
+  "name": "Nose cone 1.2 m",
+  "short": "Nose cone",
+  "kind": "nose",
+  "look": "white",
+  "desc": "An aerodynamic cap for a 1.2 m stack.",
+  "mass": 70,
+  "prop": 0,
+  "h": 1.5,
+  "rTop": 0,
+  "rBot": 0.6,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "sources": ["Estimate, scaled from the other nose cones."]
+}

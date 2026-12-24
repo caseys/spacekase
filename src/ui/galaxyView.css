@@ -1,0 +1,125 @@
+/* All the stars at once, over the map (galaxyView.ts). */
+#galaxyView {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font: var(--font-ui);
+  background: #05070c;
+}
+#galaxyView canvas,
+#galaxyView > div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#galaxyView :is(.gv-star, .gv-middle, .gv-ship) {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+}
+#galaxyView button {
+  cursor: pointer;
+}
+#galaxyView i {
+  color: var(--star);
+  filter: drop-shadow(0 0 7px var(--star)) drop-shadow(0 0 16px var(--star));
+}
+#galaxyView svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+/* (Its picture is painted with the stars.) */
+#galaxyView .gv-middle {
+  width: calc(var(--middle) * 0.8);
+  height: calc(var(--middle) * 0.5);
+  margin: calc(var(--middle) * -0.25) 0 0 calc(var(--middle) * -0.4);
+}
+#galaxyView .gv-middle span {
+  top: 96%;
+}
+#galaxyView .gv-ship i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cyan);
+}
+#galaxyView span {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px #000,
+    0 0 5px #000,
+    0 0 10px #000;
+}
+#galaxyView .over span {
+  top: auto;
+  bottom: 40px;
+}
+#galaxyView b,
+#galaxyView small {
+  display: block;
+}
+#galaxyView b {
+  font-size: 14px;
+  font-weight: 650;
+}
+#galaxyView small {
+  color: color-mix(in srgb, var(--ink) 80%, transparent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#galaxyView .here small {
+  color: var(--cyan);
+}
+#galaxyView .tight :not(.here) > span small {
+  display: none;
+}
+#galaxyView .tight b {
+  font-size: 11.5px;
+}
+#galaxyView .tight svg {
+  width: 13px;
+  height: 13px;
+}
+#galaxyView .tight :not(.gv-middle) > span {
+  top: 31px;
+}
+#galaxyView .tight .over > span {
+  top: auto;
+  bottom: 31px;
+}
+#galaxyView button:is(:hover, :focus-visible) b {
+  color: var(--star);
+}
+#galaxyView .gv-shut {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  color: var(--ink);
+  font-size: 16px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+}

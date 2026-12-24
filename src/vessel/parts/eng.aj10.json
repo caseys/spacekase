@@ -1,0 +1,41 @@
+{
+  "id": "eng.aj10",
+  "name": "Storable vacuum engine (AJ10 class)",
+  "short": "AJ10",
+  "era": 2,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Pressure-fed hypergolic upper-stage engine. 43.7 kN vac, Isp 319 s vac. Weak at sea level.",
+  "mass": 100,
+  "prop": 0,
+  "h": 1.6,
+  "rTop": 0.9,
+  "rBot": 0.55,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "engine": {
+    "thrustVac": 43700,
+    "ispVac": 319,
+    "ispSL": 180,
+    "throttleable": true,
+    "throttleMin": 1,
+    "starts": 10,
+    "spool": 0.2,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.55,
+        "len": 1.2
+      }
+    ],
+    "exhaust": "hypergolic"
+  },
+  "sources": [
+    "AJ10-118K (Delta II second stage): 43.7 kN vac, Isp 319 s vac (Aerojet public figures).",
+    "On or off. 10 starts: a game estimate; AJ10-118K was lit up to 7 times in one mission (ulalaunch.com, Delta II)."
+  ]
+}

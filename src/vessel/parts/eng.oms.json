@@ -1,0 +1,41 @@
+{
+  "id": "eng.oms",
+  "name": "Storable vacuum engine 1.2 m (OMS class)",
+  "short": "OMS",
+  "era": 2,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A long-lived manoeuvring engine for orbit.",
+  "mass": 120,
+  "prop": 0,
+  "h": 1.5,
+  "rTop": 0.6,
+  "rBot": 0.5,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "engine": {
+    "thrustVac": 26700,
+    "ispVac": 316,
+    "ispSL": 170,
+    "throttleable": true,
+    "throttleMin": 1,
+    "starts": 100,
+    "spool": 0.2,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.5,
+        "len": 1.1
+      }
+    ],
+    "exhaust": "hypergolic"
+  },
+  "sources": [
+    "Space Shuttle OMS engine: 26.7 kN, Isp 316 s, ~118 kg (NASA public figures).",
+    "On or off, 100 starts: game estimates."
+  ]
+}

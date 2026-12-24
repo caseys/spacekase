@@ -1,0 +1,21 @@
+{
+  "id": "adapt.LS",
+  "name": "Adapter 1.8 → 3.7 m, widening",
+  "short": "Adapter",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "Carries something 3.7 m wide on a 1.8 m stack.",
+  "mass": 300,
+  "prop": 0,
+  "h": 1.6,
+  "rTop": 1.85,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "sources": ["Generic aluminium payload adapter cone."],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

@@ -1,0 +1,42 @@
+{
+  "id": "lab.M",
+  "prop": 0,
+  "name": "Science module 2.4 m",
+  "short": "Lab",
+  "era": 5,
+  "desc": "A 2.4 m laboratory with instruments outside and benches and racks inside. With a scientist aboard it works on what your bottles and scoops bring, and you don't have to fly it home to learn what it is.",
+  "mass": 3800,
+  "h": 3.2,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "srfR": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "lab",
+  "hatches": {
+    "top": 0.72,
+    "bottom": 0.72
+  },
+  "kind": "part",
+  "category": "Station",
+  "look": "white",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ],
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 100
+    },
+    "load": {
+      "label": "Instruments",
+      "watts": 500
+    },
+    "lab": {
+      "room": 3
+    }
+  }
+}

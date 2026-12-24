@@ -1,0 +1,46 @@
+{
+  "id": "mount.XL",
+  "name": "Engine mount 6 m, five 1.8 m",
+  "short": "Engine mount",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "A flat deck with five 1.8 m mounts under a 6 m stack, for engines that hang free. A decoupler under the middle one wraps them all in a shroud that stays behind.",
+  "mass": 1200,
+  "prop": 0,
+  "h": 0.5,
+  "rTop": 3.0,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 3.0,
+  "sources": ["Estimate: the 6 m engine plate without its skirt."],
+  "nodes": {
+    "engine1": {
+      "at": [1.4142, 0, 1.4142],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    },
+    "engine2": {
+      "at": [-1.4142, 0, 1.4142],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    },
+    "engine3": {
+      "at": [-1.4142, 0, -1.4142],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    },
+    "engine4": {
+      "at": [1.4142, 0, -1.4142],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    },
+    "engine5": {
+      "at": [0, 0, 0],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    }
+  }
+}

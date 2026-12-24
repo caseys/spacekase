@@ -1,0 +1,19 @@
+{
+  "id": "adapt.XSXM",
+  "name": "Adapter 0.6 → 1.2 m",
+  "short": "Adapter",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "0.6 m on top, 1.2 m below.",
+  "mass": 50,
+  "prop": 0,
+  "h": 0.8,
+  "rTop": 0.3,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.6,
+  "sources": ["Estimate, scaled from the other adapter cones."]
+}

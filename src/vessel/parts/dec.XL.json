@@ -1,0 +1,19 @@
+{
+  "id": "dec.XL",
+  "name": "Stack decoupler 6 m",
+  "short": "Decoupler",
+  "kind": "decoupler",
+  "look": "dark",
+  "desc": "Separates a 6 m stage.",
+  "mass": 1500,
+  "prop": 0,
+  "h": 0.6,
+  "rTop": 3.0,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 3.0,
+  "sources": ["Estimate, scaled from the 3.7 m decoupler."]
+}

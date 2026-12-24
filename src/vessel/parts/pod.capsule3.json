@@ -1,0 +1,37 @@
+{
+  "id": "pod.capsule3",
+  "name": "Crew capsule 3.7 m",
+  "short": "Capsule",
+  "era": 4,
+  "kind": "pod",
+  "look": "capsule",
+  "desc": "Three-seat capsule for a 3.7 m stack. Blunt ablative heat shield. Too heavy for one ordinary parachute: use the heavy one.",
+  "mass": 6000,
+  "locker": { "slots": 8, "volume": 300 },
+  "prop": 0,
+  "h": 3.1,
+  "rTop": 0.5,
+  "rBot": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.85,
+  "wheel": { "torque": 60000 },
+  "sources": [
+    "Apollo command module: ~5.8 t, 3.9 m diameter, three crew (NASA public figures); scaled to the 3.7 m stack.",
+    "Crushable couches and heat shield rated as the one-seat capsule."
+  ],
+  "crew": {
+    "seats": 3,
+    "hatch": [0, 1.05, -1.48]
+  },
+  "ladder": {
+    "base": [0, 0.35, -1.85],
+    "up": [0, 0.88, 0.475],
+    "out": [0, 0.475, -0.88],
+    "len": 1
+  },
+  "tough": true,
+  "hatches": { "top": 0.72 }
+}

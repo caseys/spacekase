@@ -1,0 +1,34 @@
+{
+  "id": "tail.fin.XL",
+  "name": "Tail fin, spaceplane",
+  "short": "Tail fin",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "A 7.2 m tail fin of 38 m², swept 44°. Its rudder is in two halves that open apart as an air brake (B).",
+  "mass": 1700,
+  "prop": 0,
+  "h": 8,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "maxTemp": 1900,
+  "shape": "splitfin",
+  "fin": {
+    "shape": "plate",
+    "span": 7.2,
+    "tip": 2.45,
+    "sweep": 6.9,
+    "area": 38,
+    "flap": 0.3,
+    "turn": 25
+  },
+  "airbrake": { "area": 11, "turn": 45 },
+  "sources": [
+    "Space Shuttle orbiter vertical tail and its rudder and speed brake (public figures: 38 m², rounded)."
+  ]
+}

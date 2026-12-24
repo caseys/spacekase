@@ -1,0 +1,33 @@
+{
+  "id": "plate.XS",
+  "name": "Engine plate 0.6 m, two 0.3 m",
+  "short": "Engine plate",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "Holds one or two engines on 0.3 m mounts under a 0.6 m stack. A decoupler goes below its open skirt.",
+  "mass": 20,
+  "prop": 0,
+  "h": 0.55,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.3,
+  "sources": [
+    "Estimate, scaled from the adapters and the multi-engine thrust structures."
+  ],
+  "nodes": {
+    "engine1": {
+      "at": [0.15, 0.268, 0],
+      "dir": [0, -1, 0],
+      "size": 0.15
+    },
+    "engine2": {
+      "at": [-0.15, 0.268, 0],
+      "dir": [0, -1, 0],
+      "size": 0.15
+    }
+  }
+}

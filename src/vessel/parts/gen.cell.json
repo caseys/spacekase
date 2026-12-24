@@ -1,0 +1,26 @@
+{
+  "id": "gen.cell",
+  "name": "Fuel cell",
+  "short": "Fuel cell",
+  "era": 3,
+  "kind": "part",
+  "category": "Power",
+  "look": "white",
+  "desc": "Makes power from a little of the propellant in the stage it is attached to, only when the battery needs it: about half a kilogram an hour flat out. It stops when that stage is dry, and can't run on a solid booster.",
+  "mass": 40,
+  "h": 0.8,
+  "rTop": 0.2,
+  "rBot": 0.2,
+  "srfR": 0.2,
+  "power": {
+    "make": 1000,
+    "source": "fuel"
+  },
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "sources": [
+    "Apollo and Shuttle fuel cells: 1.4 kW at 110 kg and 7 kW at 118 kg, about 0.4 kg of reactants per kWh (public figures); sized down, and fed from the stage's tanks for the game."
+  ]
+}

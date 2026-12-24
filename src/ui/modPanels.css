@@ -1,0 +1,113 @@
+/* The MODS section of the staging palette (modPanels.ts). Rows are styled as in a part's menu (hud.css). */
+.mods-dock {
+  box-sizing: border-box;
+  flex: none;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--panel-border);
+  color: var(--ink);
+  font: var(--font-ui);
+  pointer-events: auto;
+}
+.mods-dock[hidden] {
+  display: none;
+}
+.md-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:is(#editor, #stages, body) .mods-dock .md-fold {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+.mods-dock .md-fold svg {
+  width: 12px;
+  height: 12px;
+  color: var(--ink-dim);
+  transition: transform 0.2s;
+}
+.mods-dock.closed .md-fold svg {
+  transform: rotate(-90deg);
+}
+.md-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+:is(#editor, #stages, body) .mods-dock .md-menu {
+  all: unset;
+  display: grid;
+  place-items: center;
+  padding: 4px 6px;
+  color: var(--ink-dim);
+  border-radius: 6px;
+  background: rgba(120, 160, 210, 0.14);
+  cursor: pointer;
+}
+.mods-dock .md-menu[hidden] {
+  display: none;
+}
+.mods-dock .md-menu:hover {
+  color: var(--ink);
+}
+.md-menu .ic {
+  width: 16px;
+  height: 16px;
+}
+.mods-dock.closed .md-body {
+  display: none;
+}
+.md-body {
+  display: grid;
+  margin-top: 8px;
+  max-height: 45vh;
+  overflow: auto;
+}
+.mp-body {
+  display: grid;
+  gap: 8px;
+}
+.mp-title {
+  font-size: 12px;
+}
+.mods-dock .pm-text {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 7px;
+  font-size: 12px;
+}
+/* Opened, the help wraps in the width there is, and doesn't make the panel wider. */
+.mods-dock .info-box {
+  width: 0;
+  min-width: 100%;
+}
+/* So do long lines to tick off. */
+.mods-dock .pm-check {
+  contain: inline-size;
+}
+.mods-dock .mod-tab {
+  display: grid;
+  gap: 8px;
+}
+.mods-dock .mod-tab:empty {
+  display: none;
+}
+.mp-sheet {
+  display: block;
+  width: var(--w);
+  max-width: 100%;
+}
+body:has(#menu.open) .mods-dock {
+  display: none;
+}

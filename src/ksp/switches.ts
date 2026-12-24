@@ -1,0 +1,119 @@
+import { skinsOf, type Skin } from "./looks.ts";
+import { kids, num, val, vals, type Node } from "./cfg.ts";
+
+/** A choice the player has in KSP's hangar: B9PartSwitch's, or the game's own variants. */
+export interface Switch {
+  of: Node;
+  id: string;
+  name: string;
+  options: {
+    node: Node;
+    id: string;
+    name: string;
+    show: string[];
+    skins: Skin[];
+  }[];
+  first: number;
+}
+export const slug = (t: string, taken: Set<string>) => {
+  let id =
+    t
+      .replace(/[^\w.]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "it";
+  if (/^\d+$/.test(id)) id = `v${id}`;
+  for (let n = 2, was = id; taken.has(id); n++) id = `${was}-${n}`;
+  taken.add(id);
+  return id;
+};
+export function switchesOf(
+  part: Node,
+  say: (s: string | undefined) => string | undefined,
+): Switch[] {
+  const out: Switch[] = [];
+  const ids = new Set<string>();
+  for (const m of kids(part, "MODULE")) {
+    const b9 = val(m, "name") === "ModuleB9PartSwitch";
+    const own = val(m, "name") === "ModulePartVariants";
+    const all = b9 ? kids(m, "SUBTYPE") : own ? kids(m, "VARIANT") : [];
+    if (!all.length) continue;
+    // KSP's own variants may leave out the usual one, which is the part as its model has it.
+    const usual = val(m, "baseVariant");
+    const theme = val(m, "baseThemeName");
+    const unsaid = usual ?? theme ?? val(m, "baseDisplayName");
+    if (own && unsaid && !all.some((x) => val(x, "name") === usual)) {
+      const called = usual ?? theme ?? "Basic";
+      all.unshift({
+        name: "VARIANT",
+        values: [
+          ["name", called],
+          ["displayName", val(m, "baseDisplayName") ?? called],
+        ],
+        nodes: [],
+      });
+    }
+    const pieces = [
+      ...new Set(
+        all.flatMap((x) =>
+          (kids(x, "GAMEOBJECTS")[0]?.values ?? []).map(([n]) => n),
+        ),
+      ),
+    ]; // a variant that says nothing of a piece has it
+    // What the player has from the start, and of that what holds something: a tank is sold as a tank.
+    const open = all
+      .map((_, i) => i)
+      .filter((i) => !val(all[i], "upgradeRequired"));
+    const full = open.filter((i) => kids(all[i], "RESOURCE").length);
+    const free =
+      full.length && !open.some((i) => num(all[i], "defaultSubtypePriority", 0))
+        ? full
+        : open;
+    const taken = new Set<string>();
+    const first = b9
+      ? (free.length ? free : all.map((_, i) => i)).reduce(
+          (a, i) =>
+            num(all[i], "defaultSubtypePriority", 0) >
+            num(all[a], "defaultSubtypePriority", 0)
+              ? i
+              : a,
+          free[0] ?? 0,
+        )
+      : Math.max(
+          0,
+          all.findIndex((x) => val(x, "name") === usual),
+        );
+    const label = (x: Node, i: number) =>
+      (
+        [
+          say(val(x, "real_title")),
+          say(val(x, "title")),
+          say(val(x, "displayName")),
+        ].find((t) => t && !t.startsWith("#")) ??
+        val(x, "name") ??
+        `${i + 1}`
+      ).slice(0, 60);
+    const name =
+      (b9 ? say(val(m, "switcherDescription")) : undefined) ?? "Variant";
+    out.push({
+      of: m,
+      id: slug(val(m, "moduleID") ?? name, ids),
+      name,
+      first,
+      options: all.map((x, i) => ({
+        node: x,
+        id: slug(val(x, "name") ?? `${i + 1}`, taken),
+        name: label(x, i),
+        skins: skinsOf(x, b9),
+        show: b9
+          ? vals(x, "transform")
+          : pieces.filter(
+              (k) =>
+                !(kids(x, "GAMEOBJECTS")[0]?.values ?? []).some(
+                  ([n, on]) => n === k && !/true/i.test(on),
+                ),
+            ),
+      })),
+    });
+  }
+  return out;
+}

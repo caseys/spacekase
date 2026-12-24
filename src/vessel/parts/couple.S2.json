@@ -1,0 +1,33 @@
+{
+  "id": "couple.S2",
+  "kind": "part",
+  "category": "Structure",
+  "look": "white",
+  "prop": 0,
+  "top": true,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Coupler 1.8 m, two 1.8 m",
+  "short": "Coupler",
+  "desc": "One 1.8 m mount above, two of 1.8 m below, for two engines or stacks side by side.",
+  "mass": 260,
+  "h": 1.2,
+  "rTop": 0.9,
+  "rBot": 1.8,
+  "srfR": 0.9,
+  "shape": "coupler",
+  "nodes": {
+    "bottom1": {
+      "at": [0.93, 0.0, 0.0],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    },
+    "bottom2": {
+      "at": [-0.93, 0.0, 0.0],
+      "dir": [0, -1, 0],
+      "size": 0.9
+    }
+  },
+  "sources": ["Made-up part. The figures are game values."]
+}

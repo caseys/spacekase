@@ -1,0 +1,20 @@
+{
+  "id": "fuse.tail.S",
+  "name": "Tail cone 1.8 m",
+  "short": "Tail",
+  "kind": "adapter",
+  "category": "Aircraft",
+  "look": "white",
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "desc": "The tapering back of a light plane, for the tail surfaces.",
+  "mass": 110,
+  "prop": 0,
+  "h": 2.7,
+  "rTop": 0.9,
+  "rBot": 0.38,
+  "srfR": 0.9,
+  "sources": ["Light aircraft rear fuselages (public figures, rounded)."]
+}

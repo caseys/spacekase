@@ -1,0 +1,65 @@
+{
+  "id": "eng.k5",
+  "name": "Five-engine kerolox cluster 6 m",
+  "short": "Kerolox ×5",
+  "era": 5,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Five high-pressure engines on one thrust plate. 10.5 MN vac, Isp 311 s SL / 337 s vac.",
+  "mass": 11500,
+  "prop": 0,
+  "h": 3.8,
+  "rTop": 3.0,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 3.0,
+  "engine": {
+    "thrustVac": 10450000,
+    "ispVac": 337,
+    "ispSL": 311,
+    "throttleable": true,
+    "throttleMin": 0.4,
+    "starts": 4,
+    "spool": 1,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.8,
+        "len": 2.2
+      },
+      {
+        "x": 2,
+        "z": 0,
+        "r": 0.8,
+        "len": 2.2
+      },
+      {
+        "x": 0,
+        "z": 2,
+        "r": 0.8,
+        "len": 2.2
+      },
+      {
+        "x": -2,
+        "z": 0,
+        "r": 0.8,
+        "len": 2.2
+      },
+      {
+        "x": 0,
+        "z": -2,
+        "r": 0.8,
+        "len": 2.2
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "RD-191 class: 2.09 MN vac, Isp 311 / 337 s each (NPO Energomash public figures), five on a plate.",
+    "Lowest throttle 40% and 4 starts, as Merlin 1D (Wikipedia: SpaceX Merlin)."
+  ]
+}

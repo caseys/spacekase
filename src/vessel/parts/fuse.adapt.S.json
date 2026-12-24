@@ -1,0 +1,48 @@
+{
+  "id": "fuse.adapt.S",
+  "name": "Small spaceplane adapter",
+  "short": "Adapter",
+  "kind": "adapter",
+  "category": "Structure",
+  "look": "white",
+  "desc": "2.81 m from the small spaceplane's 3.6 m hull to a round 1.8 m joint, for an engine or a rocket stack. Choose a 3.7 m joint in its menu.",
+  "mass": 700,
+  "prop": 0,
+  "h": 2.81,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "maxTemp": 1900,
+  "shape": "wedgeadapter",
+  "lift": {
+    "area": 1.7
+  },
+  "versions": {
+    "end": {
+      "name": "Round end",
+      "options": {
+        "S": {
+          "name": "1.8 m"
+        },
+        "L": {
+          "name": "3.7 m",
+          "set": {
+            "rBot": 1.85,
+            "srfR": 1.85,
+            "desc": "2.81 m from the small spaceplane's 3.6 m hull to a round 3.7 m joint, for a big engine or a rocket stack."
+          },
+          "add": {
+            "mass": 400
+          }
+        }
+      }
+    }
+  },
+  "sources": [
+    "Made-up part, the small one of the spaceplane hulls, as long as KSP's Mk2 part it stands for at our scale (x1.48). The figures are game values."
+  ]
+}

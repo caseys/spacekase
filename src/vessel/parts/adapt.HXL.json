@@ -1,0 +1,21 @@
+{
+  "id": "adapt.HXL",
+  "name": "Adapter 4.85 → 6 m",
+  "short": "Adapter",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "4.85 m on top, 6 m below.",
+  "mass": 1800,
+  "prop": 0,
+  "h": 2.4,
+  "rTop": 2.425,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 3.0,
+  "sources": ["Estimate, scaled from the other adapter cones."],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

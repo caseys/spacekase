@@ -1,0 +1,12 @@
+[
+  {
+    "note": "Every capsule and probe core has an antenna built in",
+    "for": { "kind": "pod", "modules": { "comms.antenna": false } },
+    "change": { "modules": { "comms.antenna": { "range": 16000000 } } }
+  },
+  {
+    "note": "The hub has its own",
+    "for": { "id": "node.ring" },
+    "change": { "modules": { "comms.antenna": { "range": 16000000 } } }
+  }
+]

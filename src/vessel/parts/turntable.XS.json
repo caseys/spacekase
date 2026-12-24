@@ -1,0 +1,25 @@
+{
+  "id": "turntable.XS",
+  "name": "Turntable 0.6 m",
+  "short": "Small turntable",
+  "era": 3,
+  "kind": "part",
+  "category": "Robotics",
+  "desc": "A powered ring. It goes in line, and everything on its top turns with it, up to half a turn either way. Set where it goes in the builder's Auto tab.",
+  "mass": 25,
+  "h": 0.24,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.3,
+  "modules": {
+    "turntable": {
+      "watts": 100,
+      "hold": 15000
+    }
+  },
+  "sources": ["Made-up part. The figures are game values."]
+}

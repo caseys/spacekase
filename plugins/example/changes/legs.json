@@ -1,0 +1,5 @@
+{
+  "note": "Half-weight landing legs",
+  "for": { "id": "leg.fixed" },
+  "change": { "mass": "*0.5" }
+}

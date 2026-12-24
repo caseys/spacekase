@@ -1,0 +1,42 @@
+{
+  "id": "eng.lmde",
+  "name": "Landing engine 1.2 m (LMDE class)",
+  "short": "Landing engine",
+  "era": 2,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "Pressure-fed hypergolic landing engine. 45 kN vac, Isp 311 s vac. It throttles down to a tenth, for a soft landing. Weak at sea level.",
+  "mass": 180,
+  "prop": 0,
+  "h": 1.6,
+  "rTop": 0.6,
+  "rBot": 0.55,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "engine": {
+    "thrustVac": 45000,
+    "ispVac": 311,
+    "ispSL": 110,
+    "throttleable": true,
+    "throttleMin": 0.1,
+    "starts": 20,
+    "spool": 0.2,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.55,
+        "len": 1.2
+      }
+    ],
+    "exhaust": "hypergolic",
+    "gimbal": 6
+  },
+  "sources": [
+    "Apollo lunar module descent engine: 10,500 lbf at most, throttled from 10 to 60% and full, Isp 311 s, 179 kg (Wikipedia: Descent propulsion system; NASA ALSJ LM09).",
+    "20 starts: the real one was made for 2 and tested to 4; more here, so that one lander can do several landings."
+  ]
+}

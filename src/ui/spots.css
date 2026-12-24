@@ -1,0 +1,57 @@
+/* The pads and runways of a base, opened from the launch button or from the flight card while the ship hasn't left. */
+#spots {
+  position: fixed;
+  z-index: 95; /* over the ship chooser (90) */
+  display: grid;
+  min-width: 220px;
+  padding: 6px;
+  background: rgba(20, 28, 40, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+#spots[hidden] {
+  display: none;
+}
+#spots button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  color: #e8eef6;
+  font: 600 15px/1.2 var(--font-family);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+#spots button::before {
+  content: "";
+  width: 16px;
+}
+#spots button:is(:hover, :focus-visible) {
+  background: rgba(255, 255, 255, 0.08);
+}
+#spots button.on {
+  color: #ffb347;
+  background: rgba(255, 170, 60, 0.16);
+}
+#spots button.on::before {
+  content: "✓";
+}
+#spots button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* The flight card's "On the pad", when it opens the list. */
+.env-state.spots {
+  cursor: pointer;
+  text-decoration: underline dotted rgba(255, 255, 255, 0.4);
+  text-underline-offset: 4px;
+}
+.env-state.spots::after {
+  content: " ▾";
+  font-size: 0.8em;
+  opacity: 0.7;
+}

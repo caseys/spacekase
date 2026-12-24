@@ -1,0 +1,39 @@
+/* One short line for each mod that isn't behaving, at the top of whatever the player is looking at. */
+.mod-trouble {
+  display: grid;
+  gap: 6px;
+}
+.mod-trouble[hidden] {
+  display: none;
+}
+.mod-trouble-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  color: var(--ink);
+  font: var(--font-ui);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--warn);
+  border-radius: var(--panel-radius);
+  backdrop-filter: var(--panel-blur);
+  -webkit-backdrop-filter: var(--panel-blur);
+}
+.mod-trouble-row button:not(.info-b) {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.mod-trouble-row button:not(.info-b):hover {
+  border-color: var(--cyan);
+}
+/* (the "i" has a larger place to press, and that is measured from the button itself) */
+.mod-trouble-row .info-b {
+  position: relative;
+}

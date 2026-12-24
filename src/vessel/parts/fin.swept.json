@@ -1,0 +1,26 @@
+{
+  "id": "fin.swept",
+  "look": "white",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Fin, large swept",
+  "short": "Large fin",
+  "kind": "fin",
+  "desc": "Large fixed fin for wide first stages.",
+  "mass": 350,
+  "h": 4.0,
+  "rTop": 0.15,
+  "rBot": 0.15,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 2.2,
+    "tip": 1.6,
+    "sweep": 2.2,
+    "area": 6.2
+  },
+  "sources": ["Scaled from Saturn V S-IC fins (~7 m² each)."]
+}
