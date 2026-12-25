@@ -2,7 +2,7 @@
 import { TELLUS } from "../sim/bodies";
 import { standsOn, wheelsOf } from "../sim/wheels";
 import { hurtEntry, mendCost, mendEntry } from "../progress/ledger";
-import { PAD, standAt, type Placed, type Spot } from "../terrain/sites";
+import { PAD, standAt, type Placed, type Spot, sites } from "../terrain/sites";
 import { ask } from "../ui/worlds";
 import { compile, type Craft } from "../vessel/craft";
 import {
@@ -15,7 +15,7 @@ import {
 } from "../world/padHurt";
 import { bring, left, newStock } from "../world/stock";
 import { earning, live } from "./ctx";
-import { showMsg } from "./simLink";
+import { post, showMsg } from "./simLink";
 import { chooseSpot } from "./launchSpot";
 
 export const hurtAt = (site: string): Hurt | undefined =>
@@ -26,6 +26,20 @@ export const hurtOf = (at: Placed): Hurt | undefined => {
   const h = hurtAt(at.id);
   return h && h.kind > 2 === !!at.pad.heavy ? h : undefined;
 };
+
+let towersSaid = "{}";
+/** The sim is told what is broken whenever that changes: a blast, a repair, going back in time. Once a frame. */
+export function tellTowers() {
+  const towers: Record<string, Hurt> = {};
+  for (const s of sites()) {
+    const h = hurtAt(s.id);
+    if (h?.tower) towers[s.id] = h;
+  }
+  const said = JSON.stringify(towers);
+  if (said === towersSaid) return;
+  towersSaid = said;
+  post({ type: "towers", towers });
+}
 
 /** Something went up d m from the middle of a pad. True: it is worse for it. */
 export function hurtPad(site: Placed, fuel: number, d: number, t: number) {

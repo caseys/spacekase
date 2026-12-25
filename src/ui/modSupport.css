@@ -1,14 +1,4 @@
-/* What a converted mod supports: a dot to each kind, the parts as a bar, and the detail below on a tap. */
-.sup-head,
-.sup-dots {
-  display: grid;
-  grid-template-columns: repeat(8, 22px);
-  gap: 3px;
-  justify-content: start;
-}
-.sup-head {
-  margin: 4px 0 2px;
-}
+/* What a converted mod supports: a line to each kind. */
 .sup-g {
   font-style: normal;
   display: grid;
@@ -34,50 +24,6 @@
   color: #7a8aa3;
   border: 1px dashed #51607a;
 }
-.sup-g.x {
-  opacity: 0.18;
-}
-.sup-g.hd {
-  color: #8fb4dc;
-}
-#menu .sup button.sup-open,
-.sup button.sup-open {
-  all: unset;
-  display: block;
-  width: 100%;
-  padding: 4px 0;
-  cursor: pointer;
-}
-#menu .sup button.sup-open:focus-visible,
-.sup button.sup-open:focus-visible {
-  outline: 2px solid #3b8cff;
-  outline-offset: 2px;
-}
-.sup-bar {
-  display: flex;
-  height: 5px;
-  margin-top: 5px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: #1a2638;
-  max-width: 197px;
-}
-.sup-bar u {
-  display: block;
-  height: 100%;
-}
-.sup-bar .p0 {
-  background: #2fd49a;
-}
-.sup-bar .p1 {
-  background: #e8b83a;
-}
-.sup-bar .p2 {
-  background: #51607a;
-}
-.sup-bar .p3 {
-  background: #d4574f;
-}
 .sup-det {
   display: grid;
   gap: 5px;
@@ -96,47 +42,108 @@
 .sup-t {
   color: #a9bfdc;
 }
-/* The tabs of the mods list. */
-.mod-tabs {
+/* The list of mods: which page and for which world, the rows, and what stands under them. */
+:is(#menu, .sp-mods) .mod-seg {
   display: flex;
-  border-bottom: 1px solid rgba(140, 170, 210, 0.22);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
 }
-#menu .mod-tabs button,
-.mod-tabs button {
+.mod-seg .gap {
   flex: 1;
-  text-align: center;
-  padding: 9px 0;
+}
+:is(#menu, .sp-mods) .mod-seg button {
+  min-height: 36px;
+  padding: 0 12px;
+  font: 600 13px/1 var(--font-family);
+  color: #8fb4dc;
+  background: none;
   border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
+  border-radius: 9px;
+}
+:is(#menu, .sp-mods)
+  .mod-seg
+  button:is([aria-selected="true"], [aria-pressed="true"]) {
+  color: #fff;
+  background: rgba(120, 160, 210, 0.22);
+}
+.mod-on {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
   color: #8fb4dc;
 }
-#menu .mod-tabs button.on,
-.mod-tabs button.on {
+.mod-on > span {
+  flex: none;
+}
+.mod-on b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: #cfe0ff;
+}
+.mod-pick {
+  min-width: 0;
+  max-width: 190px;
+  height: 36px;
+  padding: 0 8px;
+  font: 600 13px/1 var(--font-family);
+  color: #cfe0ff;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(140, 170, 210, 0.3);
+  border-radius: 9px;
+}
+.mod-pick[hidden] {
+  display: none;
+}
+.mod-pick option {
   color: #e6efff;
-  border-bottom-color: #3b8cff;
-  font-weight: 600;
+  background: #0b1424;
 }
-/* A world's row: how many mods it has on. */
-.sp-row-mods {
-  align-self: center;
-  margin-left: 6px;
-  font-size: 11px;
+.mod-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 2px;
+}
+.mod-list .mod-row {
+  align-items: center;
+  min-height: 56px;
+  padding: 4px 0;
+  border: 0;
+}
+.mod-list .mod-text {
+  flex: 1;
+}
+.mod-list .mod-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.mod-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #8fb4dc;
 }
-button.sp-row-mods {
-  padding: 3px 8px;
-  border: 1px solid rgba(140, 170, 210, 0.4);
-  border-radius: 6px;
-  background: none;
-  text-decoration: underline;
+.mod-line em {
+  font-style: normal;
 }
-/* An installed mod: letters for a picture, a line on what it does, and what can be done with it at the right. */
+.mod-line em.good {
+  color: var(--green);
+}
+.mod-line em.warn {
+  color: #ffb36b;
+}
 .mod-pic {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  align-self: start;
   width: 40px;
   height: 40px;
   overflow: hidden;
@@ -145,36 +152,176 @@ button.sp-row-mods {
   color: var(--ink-faint);
   background: rgba(150, 185, 235, 0.08);
 }
-/* (over the marks, which stand beside the letters) */
-.sup-head:has(~ .mod-row > .mod-pic) {
-  margin-left: 52px;
+.mod-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.mod-pic + .mod-text {
-  flex: 1;
-}
-.mod-text > .mod-line {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.mod-acts {
+:is(#menu, .sp-mods) .mod-row .mod-get {
   flex: none;
-  justify-content: flex-end;
-  max-width: 45%;
+  min-width: 84px;
+  min-height: 36px;
+  padding: 0 12px;
+  text-align: center;
+  white-space: nowrap;
+  background: rgba(89, 210, 255, 0.2);
+  border-color: rgba(89, 210, 255, 0.6);
 }
-.mod-acts:empty {
+.mod-has {
+  flex: none;
+  min-width: 84px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+:is(#menu, .sp-mods) .mod-row .mod-more-b {
+  flex: none;
+  width: 40px;
+  height: 44px;
+  margin-left: -8px;
+  padding: 0;
+  text-align: center;
+  font-size: 18px;
+  background: none;
+  border: 0;
+}
+:is(#menu, .sp-mods) .mod-row .mod-late {
+  justify-self: start;
+  padding: 3px 0;
+  font-size: 12px;
+  color: #ffc98a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+}
+:is(#menu, .sp-mods) .mod-more {
+  margin: 8px 0;
+  min-height: 40px;
+}
+.mod-find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.mod-find > .mod-note:empty,
+.mod-kept:empty {
   display: none;
 }
-.mod-fold {
-  border-top: 1px solid var(--panel-border);
+.mod-foot {
+  display: flex;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(140, 170, 210, 0.16);
 }
-.mod-fold > summary {
-  padding: 12px 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: #8fb4dc;
-  cursor: pointer;
+:is(#menu, .sp-mods) .mod-foot button {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 4px;
+  text-align: center;
+  color: #cfe0ff;
+  background: none;
+  border: 0;
 }
-.mod-fold > .mod-row + .mod-row {
-  margin-top: 12px;
+:is(#menu, .sp-mods) .mod-foot button:hover {
+  background: rgba(120, 160, 210, 0.16);
+}
+.mod-kept {
+  margin-top: -4px;
+  text-align: center;
+}
+/* The field for an address is there once it is asked for; while a mod is fetched, looked through or added, the list makes way. */
+.mod-new:not(.asks, .at-it) > :is(.dock, .mod-last),
+.mod-new:not(.asks, .at-it):not(:has(> .ksp:not(:empty))) {
+  display: none;
+}
+.menu-mods:has(.mod-new.at-it, .ksp-list) :is(.mod-find, .mod-foot, .mod-kept),
+.menu-mods:has(.mod-new.asks) .mod-find {
+  display: none;
+}
+/* The menu is narrow: the two choices have a line of their own. */
+#menu .mod-find .gap {
+  flex-basis: 100%;
+}
+#menu .mod-find .mod-pick {
+  flex: 1;
+  max-width: none;
+}
+.mod-reload {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mod-reload .mod-note {
+  flex: 1;
+}
+:is(#menu, .sp-mods) .mod-reload button {
+  flex: none;
+  min-height: 36px;
+}
+/* What its menu says of a mod: to be read, not a readout. */
+.mod-says {
+  max-width: 236px;
+  font: 500 12.5px/1.45 var(--font-family);
+  color: #b9c9e6;
+}
+.mod-says.warn {
+  color: #ffb36b;
+}
+/* On the title the rows scroll, and what is around them stays. In a low window all of it scrolls. */
+@media (min-height: 621px) {
+  .sp-mods:not([hidden]) {
+    display: flex;
+    overflow: hidden;
+  }
+  .sp-mods .menu-mods,
+  .sp-mods .mod-find {
+    flex: 1;
+    gap: 8px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .sp-mods .menu-mods > :not(.mod-find, .mod-list, .mod-new.at-it),
+  .sp-mods .mod-find > :not(.mod-list) {
+    flex: none;
+  }
+  .sp-mods .mod-new.at-it,
+  .sp-mods .mod-new:has(.ksp-list) {
+    min-height: 0;
+    overflow: hidden auto;
+  }
+  .sp-mods .mod-list {
+    flex: 0 1 auto;
+    min-height: 60px;
+    max-height: 372px;
+    margin: 0 -8px;
+    padding: 0 8px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 620px) {
+  .mod-pick {
+    max-width: 128px;
+  }
+  :is(#menu, .sp-mods) .mod-seg button {
+    padding: 0 9px;
+  }
+  :is(#menu, .sp-mods) .mod-foot button {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  /* (there is no room for both) */
+  .sp-mods .mod-pick[aria-label="Kind"] {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .mod-pick {
+    font-size: 16px;
+  } /* no zoom on focus in iOS */
 }

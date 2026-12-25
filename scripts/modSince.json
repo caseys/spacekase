@@ -1,5 +1,5 @@
 {
-  "frozen": 4,
+  "frozen": 5,
   "lines": {
     "read ship.figures": 3,
     "read ship.stores": 3,
@@ -183,6 +183,19 @@
     "hold screen.pictures": 4,
     "hold screen.mapOrbits": 4,
     "ask mod.options": 4,
-    "hear mod.end": 4
+    "hear mod.end": 4,
+    "before ship.dock": 5,
+    "before ship.eva": 5,
+    "read ship.docked": 5,
+    "read ship.power": 5,
+    "read ship.joints": 5,
+    "read ship.buttons": 5,
+    "hear ship.autoStep": 5,
+    "ask ship.goOutside": 5,
+    "ask ship.climbIn": 5,
+    "ask ship.dockWithTarget": 5,
+    "read world.crew": 5,
+    "before world.hireCrew": 5,
+    "before world.build": 5
   }
 }

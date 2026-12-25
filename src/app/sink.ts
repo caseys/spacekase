@@ -14,7 +14,7 @@
  * and `seenDown`; its body gives `stands` its first value, as that line did there. readControls
  * calls `sinkDown`; the cockpit's readouts call `landNow`, `sinkHas`, `sinkNeeds` and `feetUp`.
  */
-import { takes } from "../sim/difficulty";
+import { lands } from "../sim/difficulty";
 import { fueled } from "../vessel/feed";
 import {
   type Body,
@@ -165,7 +165,7 @@ function standsNow(s: Snapshot) {
   if (key !== stands.key) {
     const x = landerOf(craft, s, rocket.torn)?.stages[0];
     setStands({
-      safe: x?.safe ?? takes(SAFE_SPEED),
+      safe: x?.safe ?? lands(SAFE_SPEED),
       most: x ? steepest(x) : MAX_TILT,
       key,
     });
@@ -194,7 +194,7 @@ function sinkRate(h: number, spare: number, safe: number, fast: boolean) {
   );
 }
 function sinkCurve(spare: number, safe: number, fast: boolean) {
-  const soft = fast ? safe / 2 : safe >= takes(SAFE_SPEED_TOUGH) ? 2 : 1;
+  const soft = fast ? safe / 2 : safe >= lands(SAFE_SPEED_TOUGH) ? 2 : 1;
   const brakes = fast ? Math.min(0.8 * spare, 4) : Math.min(0.7 * spare, 2.5);
   return { soft, brakes, most: fast ? 80 : 40 };
 }
@@ -313,5 +313,5 @@ export function landNow(s: Snapshot): LandNow {
 /** Called once by main.ts, where this code used to stand. */
 export function wireSink(hooks: SinkHooks) {
   ({ onShip, setWarp, seenDown } = hooks);
-  setStands({ safe: takes(SAFE_SPEED), most: MAX_TILT, key: "" });
+  setStands({ safe: lands(SAFE_SPEED), most: MAX_TILT, key: "" });
 }

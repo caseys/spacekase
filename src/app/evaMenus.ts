@@ -63,6 +63,7 @@ import {
   evaUI,
 } from "./evaControls";
 import { ownSites, keepSite } from "./worldNow";
+import { useActions } from "../gate/items";
 
 /** What plugins let whoever is outside do. */
 let crewAsked = "";
@@ -70,7 +71,12 @@ let crewAskedAt = 0;
 export function crewExtras(): CrewAction[] {
   const o = evaSnap();
   const who = evaId ? crewMember(evaId) : undefined;
-  const near = [...shack.buttons(o), ...cutScenes.doors()]; // a radio shack's door or radio, a hatch
+  // a radio shack's door or radio, a hatch, and a thing of theirs that can be used
+  const near = [
+    ...shack.buttons(o),
+    ...cutScenes.doors(),
+    ...(o ? useActions(o) : []),
+  ];
   if (!o || !who) return near;
   const { B, at } = evaGround(o);
   // Asked as the buttons are drawn, every frame: the mods are told four times a second, or when it is another's turn.
@@ -347,10 +353,10 @@ export function unfound(t: number) {
     .plaques()
     .filter((f) => f.plaque.t > t)
     .map((f) => f.plaque.site);
+  dropRoutes(gone); // (also the wishes of the routes that went just now)
   if (!gone.length) return;
   crewView.dropPlaques(gone);
   live.world.sites = live.world.sites.filter((s) => !gone.includes(s.id));
-  dropRoutes(gone);
   keepSite();
   tellSites();
   live.settle();
@@ -389,6 +395,8 @@ export function evaButtons(o: EvaSnap): EvaButton[] {
   else if (o.mode === "ladder") on("F", "Let go", () => evaDo("grab", id));
   else if (o.grab)
     on("F", "Grab ladder", () => evaDo("grab", id), { hot: true });
+  else if (o.ledge)
+    on("F", "Climb up", () => evaDo("ledge", id), { hot: true });
   else b.push(...hullGrab.buttons()); // the same key, F
   if (o.mode === "ground" || o.hull || o.mode === "ladder") {
     on("Space", o.mode === "ladder" ? "Jump off" : "Jump", () =>
@@ -402,13 +410,11 @@ export function evaButtons(o: EvaSnap): EvaButton[] {
         ? "Repack own parachute"
         : o.fix === "chute"
           ? "Repack ship's parachute"
-          : o.fix === "tire"
-            ? "Mend wheel"
-            : o.fix === "engine"
-              ? `Reprime ${o.fixName}`
-              : o.fix === "part"
-                ? `Mend ${o.fixName!.toLowerCase()}`
-                : "Patch hull",
+          : o.fix === "engine"
+            ? `Reprime ${o.fixName}`
+            : o.fix === "tire" || o.fix === "part"
+              ? `Mend ${o.fixName!.toLowerCase()}` // ("wheel", or "leg" for a spent damper)
+              : "Patch hull",
       () => evaDo("fix", id),
       { hot: true },
     );

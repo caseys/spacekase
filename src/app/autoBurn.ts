@@ -47,7 +47,7 @@ import {
 } from "./targeting";
 import { burnName, nodeBuilt, setNodeBuilt } from "./nodePanel";
 import { BODIES } from "../sim/bodies";
-import { showMsg } from "./simLink";
+import { send, showMsg } from "./simLink";
 import { uiHooks } from "../plugins/ui";
 import { setWarp } from "./viewState";
 import { type Snapshot } from "../sim/protocol";
@@ -57,6 +57,7 @@ import { happened } from "../plugins/commands";
 import { setRung } from "./transferTab";
 import { groundUnder } from "../terrain/height";
 import { phases, asItIs } from "../vessel/craft";
+import { wontStage } from "../vessel/staging";
 import { type Suborbital, type Order, order, later } from "../sim/suborbital";
 import { capBurnWarp } from "../ui/autoBurnWarp";
 import { shipWorld, siteAimed, shipName } from "./othersView";
@@ -509,7 +510,66 @@ function watchBurn() {
     burnDone();
   }
 }
+/** The burn stays planned, to see what is left of it. */
+function stopBurn(why: string) {
+  control.throttle = 0;
+  setThrottleTarget(null);
+  setAutoExec(false);
+  setAutoBurn(null);
+  control.sas = "stability";
+  showMsg(`Auto burn stopped: ${why}`);
+}
+/** s without a push, or since the last stage, before it fires the next. */
+const SURE = 1;
+/** s without a push once a stage is dropped, for it to drift off before the next engine lights. */
+const APART = 1.5;
+/**
+ * Auto burn fires the next stage once this one is spent: nothing in it burns any more, or what it drops is empty while the
+ * rest burns on. Not while an engine has fuel it could burn (one switched off, broken or out of starts), nor if that would
+ * lose something (wontStage). True: the engines wait, or the burn is over.
+ */
+function stageOn(s: Snapshot, spent: boolean): boolean {
+  const b = autoBurn!;
+  const { staged } = b;
+  if (staged && s.t < staged.t + staged.hold) {
+    control.throttle = 0;
+    b.dryT = null;
+    return true;
+  }
+  const dry = b.dryT !== null && s.t - b.dryT > SURE;
+  if (!dry && !(spent && s.thrust > 0)) return false;
+  if (staged && s.t < staged.t + staged.hold + 2 * SURE) return false;
+  if (!spent) {
+    if (!b.told) showMsg("Auto burn waits: the engine gives no thrust");
+    b.told = true;
+    return false;
+  }
+  const why =
+    staged?.from === s.stageIdx
+      ? "the next stage doesn't fire"
+      : wontStage(craft, s.stageIdx, s.prop);
+  if (why) {
+    if (dry) stopBurn(why);
+    return dry; // (still burning: what is empty comes along)
+  }
+  if (warpIdx > 0) setWarp(0);
+  b.staged = { t: s.t, from: s.stageIdx, hold: dry ? APART : 0 };
+  send({ type: "stage", auto: true });
+  return dry;
+}
+/** The burn last warned of, by its time. */
+let warned = NaN;
+/** A planned burn must not come and go unsaid with nothing to fly it. */
+function warnOff() {
+  const node = nextBurn();
+  if (autoExec || !node || !snap || snap.ground) return;
+  const ahead = node.t - burnTime(len(node.D)) / 2 - snap.t;
+  if (ahead > 60 || ahead < 0 || warned === Math.round(node.t)) return;
+  warned = Math.round(node.t);
+  showMsg(`Auto burn is off: burn in ${Math.ceil(ahead)} s`);
+}
 export function autoPilot(_dt: number) {
+  warnOff();
   watchBurn();
   flyingPlan = false;
   watchSub();
@@ -537,32 +597,27 @@ export function autoPilot(_dt: number) {
   const acc = ph ? ph.F / snap.mass : 0;
   const nose = qRotate(snap.q, [0, 1, 0]);
   const aligned = dot(nose, norm(rem));
-  setAutoBurn(autoBurn ?? { minDv: dv, lit: false, dryT: null, told: false });
+  setAutoBurn(
+    autoBurn ?? {
+      minDv: dv,
+      lit: false,
+      dryT: null,
+      staged: null,
+      told: false,
+    },
+  );
   if (!autoBurn) return; // (never: it was set on the line above. An assignment told the compiler so; a setter doesn't.)
   autoBurn.minDv = Math.min(autoBurn.minDv, dv);
   capBurnWarp(dv, acc, warpIdx, setWarp); // the last seconds of the burn run at 1×
-  if (!ph) {
-    // the burn stays, to see what is left of it
-    control.throttle = 0;
-    setThrottleTarget(null);
-    setAutoExec(false);
-    setAutoBurn(null);
-    control.sas = "stability";
-    return showMsg("Auto burn stopped: no engine with fuel");
-  }
-  // The stage ran dry: the rest of the burn waits for the next one to be lit.
+  if (!ph) return stopBurn("no engine with fuel");
+  // The stage ran dry, or was never lit: the rest of the burn waits for the next one to be lit.
   const dry =
     autoBurn.lit &&
     snap.thrust <= 0 &&
     (control.throttle > 0 || autoBurn.dryT !== null);
   autoBurn.dryT = dry ? (autoBurn.dryT ?? snap.t) : null;
-  if (dry) {
-    autoBurn.minDv = dv;
-    if (!autoBurn.told && snap.t - autoBurn.dryT! > 1) {
-      autoBurn.told = true;
-      showMsg("This stage is empty: stage, and Auto burn goes on");
-    }
-  } else if (snap.thrust > 0) autoBurn.told = false;
+  if (dry) autoBurn.minDv = dv;
+  if (stageOn(snap, ph.k > snap.stageIdx)) return;
   // An engine that can't ease off is cut a moment sooner.
   const near = Math.max(0.15, 0.04 * (snap.thrust / snap.mass));
   if (dv < near || (autoBurn.lit && dv > autoBurn.minDv + 0.5)) {

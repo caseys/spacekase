@@ -9,6 +9,7 @@ import { evaId } from "../app/ctx";
 import type { MenuRow } from "./partMenu";
 import type { EvaButton } from "./eva";
 import { titled } from "./info";
+import { useThing } from "../gate/items";
 import { defOf, usedOf } from "../vessel/inventory";
 import type { Item } from "../vessel/items";
 import type { Lying } from "../world/lying";
@@ -182,6 +183,16 @@ function build(
     };
     const bits: HTMLElement[] = [el("span", "lk-name", `${name} ×${s.item.n}`)];
     const low = name.toLowerCase();
+    const use = defOf(s.item.id)?.item?.use;
+    if (use && (s.p.at === "free" || s.p.at === "part" || s.p.at === "hands")) {
+      const b = el("button", "lk-btn", use.label);
+      b.type = "button";
+      b.onclick = () => {
+        picked = null;
+        void useThing(id, s.from, s.item.id, s.part);
+      };
+      bits.push(b);
+    }
     const w = PLACES.find((x) => WORN[x] === s.item.id && !k.worn.includes(x));
     if (w && s.p.at !== "worn")
       bits.push(btn("Put on", `Put on the ${low}`, { at: "worn", w }));

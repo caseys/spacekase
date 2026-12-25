@@ -15,6 +15,8 @@ export interface SpotsNow {
   on: Spot;
   /** Somebody else's ship stands there. */ taken: Spot[];
   go(to: Spot): void;
+  /** Somewhere to go that is no launch, listed first; it is gone to at once. */
+  first?: { label: string; go(): void };
 }
 
 export const labelOf = (s: Placed, p: Spot) =>
@@ -97,8 +99,17 @@ for (const e of ["pointerdown", "wheel"])
 export function openSpots(by: HTMLElement, now: SpotsNow, up: boolean) {
   if (opener === by) return close();
   close();
-  const { site, on, taken } = now;
+  const { site, on, taken, first } = now;
+  const there = document.createElement("button");
+  there.type = "button";
+  there.setAttribute("role", "menuitem");
+  there.textContent = first?.label ?? "";
+  there.onclick = () => {
+    close();
+    first?.go();
+  };
   list.replaceChildren(
+    ...(first ? [there] : []),
     ...spotsOf(site).map((p) => {
       const b = document.createElement("button");
       b.type = "button";

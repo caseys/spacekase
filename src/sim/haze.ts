@@ -151,7 +151,7 @@ export class Haze {
   }
   /** What the cockpit meters show. */
   faults(): Fault[] {
-    return this.fumes > 0 ? [{ system: "oxygen", level: 2 }] : [];
+    return this.fumes > 0 ? [{ system: "cabin", level: 2 }] : [];
   }
   /** Snapshot.haze: absent with none. */
   view(): { haze?: number } {

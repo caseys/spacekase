@@ -131,13 +131,15 @@ interface Controls {
   seat(): THREE.Matrix4;
   throttle: number;
   setThrottle(f: number): void;
+  /** A screen's board that swings: how far the hand is from it, and how to take it. */
+  board?: [number, () => Hold] | null;
   /** Take hold of the ball where a ray points. */
   roll(
     ray: THREE.Raycaster,
   ): ((ray: THREE.Raycaster | null, end?: "end") => void) | null;
 }
 const REACH = 0.07;
-/** The throttle, the stick or the ball: whichever the hand is nearest to, within reach. */
+/** The throttle, the stick, the ball or a swinging board: whichever the hand is nearest to, within reach. */
 export function holdControls(hand: THREE.Matrix4, c: Controls): Hold | null {
   const { panel, stick } = c;
   const p = palmOf(hand);
@@ -152,6 +154,7 @@ export function holdControls(hand: THREE.Matrix4, c: Controls): Hold | null {
       far(stick(), 0.05),
       () => holdStick(hand, () => c.seat(), stick),
     ]);
+  if (c.board) near.push(c.board);
   near.sort((a, b) => a[0] - b[0]);
   return near.length && near[0][0] < REACH ? near[0][1]() : null;
 }

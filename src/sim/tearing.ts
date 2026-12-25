@@ -3,7 +3,7 @@ import { gLimit, partDef, tempLimit } from "../vessel/catalog";
 import type { Compiled } from "../vessel/craft";
 import type { Surface } from "./aero";
 import type { SimEvent } from "./protocol";
-import { comesOff, hanging, joint } from "./knock";
+import { comesOff, divides, hanging, joint } from "./knock";
 import { damageOf } from "./damage";
 import { len, sub, type Vec3 } from "./vec";
 
@@ -66,13 +66,6 @@ export function whatGivesWay(
         event: { type: "split", part: cut },
         text: () => `Broke apart, ${why}. ${GENTLY}`,
       };
-}
-
-/** A break at joint k would leave some of the crew on each side of it. */
-function divides(def: Compiled, k: number, seats: readonly number[]) {
-  const under = hanging(def, k);
-  const n = seats.filter((x) => under.has(x)).length;
-  return n > 0 && n < seats.length;
 }
 
 /**

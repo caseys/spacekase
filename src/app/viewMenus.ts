@@ -33,6 +33,8 @@ import {
   earning,
   live,
   partMenu,
+  debris,
+  wreck,
   craft,
   fleet,
   mapMode,
@@ -56,11 +58,22 @@ import { FIELDS } from "../science/radiation";
 import { kindOf } from "./targets";
 import { inAu, SYSTEMS } from "../ui/starArrows";
 import { askName } from "../ui/worlds";
-import { latLon, findRoom, nextName } from "../world/sites";
+import {
+  latLon,
+  findRoom,
+  ridgeAhead,
+  nextName,
+  hasGround,
+  cantPut,
+} from "../world/sites";
+import { earns } from "../progress/program";
+import { canPlace, groundTaken } from "./place";
+import { placeHere } from "./switching";
 import { toggleTarget, focusBody, focusAndTarget, addNode } from "./targeting";
 import { relW, toScreen, pathTimeAt, pathOf } from "./nodePanel";
 import { onShip, pumpable, alike, partMenuFor } from "./partMenus";
 import { crewMenu } from "./evaMenus";
+import { canRecover, inStory, recover, toShack } from "./safe";
 import { othersMenu } from "./othersView";
 import {
   shipsMenu,
@@ -190,12 +203,21 @@ function viewMenu(e: { clientX: number; clientY: number }) {
     partMenu.show(e.clientX, e.clientY, () => crewMenu(who));
     return;
   }
-  if (snap.mode === "destroyed") return;
+  if (snap.mode === "destroyed") {
+    if (debris.meets(ray, wreck.group)) wreckMenu(e.clientX, e.clientY);
+    return;
+  }
   // On a spacewalk too: the part under the ray. The person's own menu (Climb in, Let go) is a right-click on them.
   const hit = rocket.pickAny(ray);
   if (!hit) {
     if (menuAt(ray, e.clientX, e.clientY)) return;
-    if (
+    if (canRecover() && debris.meets(ray, wreck.group))
+      partMenu.show(e.clientX, e.clientY, () => ({
+        title: live.active!.name,
+        sub: "A piece of it",
+        rows: recoverRows(),
+      }));
+    else if (
       snap.pad &&
       pad.visible &&
       ray.intersectObject(padGear.group, true).length
@@ -217,11 +239,46 @@ function viewMenu(e: { clientX: number; clientY: number }) {
     partMenu.hide();
     return openTank(hit.part, e.clientX, e.clientY);
   }
-  partMenu.show(e.clientX, e.clientY, () =>
-    "part" in hit
-      ? partMenuFor(hit.part, hit.on?.parent?.name === "hatch")
-      : coverMenu(hit.cover),
-  );
+  partMenu.show(e.clientX, e.clientY, () => {
+    const m =
+      "part" in hit
+        ? partMenuFor(hit.part, hit.on?.parent?.name === "hatch")
+        : coverMenu(hit.cover);
+    return { ...m, rows: [...recoverRows(), ...m.rows] };
+  });
+}
+/** First in the menu of one's ship, while it can be recovered. */
+const recoverRows = (): MenuRow[] =>
+  canRecover()
+    ? [
+        {
+          kind: "button",
+          label: "Recover",
+          act: () => {
+            partMenu.hide();
+            void recover();
+          },
+        },
+      ]
+    : [];
+/** Of what is left after a crash: nothing to recover. In the story it still leads home. */
+function wreckMenu(x: number, y: number) {
+  partMenu.show(x, y, () => ({
+    title: "Wreckage",
+    sub: "",
+    rows: inStory()
+      ? [
+          {
+            kind: "button",
+            label: "Recover",
+            act: () => {
+              partMenu.hide();
+              void toShack();
+            },
+          },
+        ]
+      : [{ kind: "info", text: "Nothing is left of it to recover" }],
+  }));
 }
 
 /** The planet or moon at a screen point in the map: on its disc, or near enough to its dot. The nearest one if several.
@@ -296,6 +353,18 @@ export function bodyMenu(i: number, x: number, y: number) {
         },
       });
     }
+    if (place && !b.star && hasGround(i) && canPlace() && !earns(live.world)) {
+      rows.push({
+        kind: "button",
+        label: "Place a ship here",
+        act: () => {
+          partMenu.hide();
+          const no = cantPut(i, place, groundTaken(i));
+          if (no) return barText(no);
+          void placeHere(i, place);
+        },
+      });
+    }
     if (!b.star || b.hole) {
       rows.push(
         ...radiationLines(radiation.book, b).map((text): MenuRow => ({
@@ -363,6 +432,27 @@ export function bodyMenu(i: number, x: number, y: number) {
     };
   });
 }
+/**
+ * A new launch site where there is room, named: kept and chosen, and the first one online begins the story. The page's
+ * map and the headset's globe both make one so. null: made; else why not. built: it is chosen, the story not yet begun.
+ */
+export async function makeSite(
+  body: number,
+  room: { dir: Vec3; height: number },
+  name: string,
+  built?: () => void,
+): Promise<string | null> {
+  const story = homeOnly() && !earning.program.now.done.size;
+  const id = addSite(body, room, name);
+  // Somebody nobody knows of yet may be there already: the first ship waits until it is certain (else it has been said why).
+  if (!(await live.keptSite(id)))
+    return "Somebody is there already. Tap somewhere else";
+  setPlacing(false);
+  chooseSite(id);
+  built?.();
+  if (story) void opening?.fly();
+  return null;
+}
 async function placeAt(x: number, y: number) {
   const hit = bodyUnder(x, y);
   if (!hit || hit.dot) return barText(hit ? "Zoom in on it first" : undefined);
@@ -371,24 +461,19 @@ async function placeAt(x: number, y: number) {
   const B = BODIES[hit.id];
   const spot = globePoint(hit.id, x, y);
   if (!spot) return barText();
-  const room = findRoom(B.id, spot);
+  const room = findRoom(B.id, spot, homeOnly());
   if (typeof room === "string") return barText(`${room}. Tap somewhere else`);
   const first = needSite();
-  const story = homeOnly() && !earning.program.now.done.size;
   const name = await askName(
-    `New launch site on ${B.name}, ${latLon(room.dir)}`,
+    `New launch site on ${B.name}, ${latLon(room.dir)}${ridgeAhead(B.id, room.dir) ? ". Mountains: hard for gliders" : ""}`,
     nextName(ownSites(), B.id),
     "Build it",
   );
   if (!name || !browsing) return;
-  const id = addSite(B.id, room, name);
-  // Somebody nobody knows of yet may be there already: the first ship waits until it is certain (else it has been said why).
-  if (!(await live.keptSite(id)))
-    return barText("Somebody is there already. Tap somewhere else");
-  setPlacing(false);
-  chooseSite(id);
-  if (toPicker || first) closeMap(); // built and chosen: on with the launch
-  if (story) void opening?.fly();
+  const why = await makeSite(B.id, room, name, () => {
+    if (toPicker || first) closeMap(); // built and chosen: on with the launch
+  });
+  if (why) barText(why);
 }
 
 export function wireViewMenus(hooks: ViewMenusHooks) {

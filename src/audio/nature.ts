@@ -4,7 +4,7 @@
  * Each of the others has its own by day, by night and in the cold, with its plants and ice heard now and then. Only
  * what can be heard is fetched and held in memory.
  */
-import { audio, Loop } from "./engine";
+import { audio, Loop, type Point } from "./engine";
 import { cities, sampleTerrain, smooth } from "../terrain/height";
 import { townsBy } from "../terrain/towns";
 import { siteDistance } from "../terrain/sites";
@@ -355,7 +355,11 @@ class Nature {
       o.silent = g > 0.001 ? 0 : o.silent + dt;
       if (o.silent > 20) this.drop(id, 0.4);
     }
-    if (!calls || !this.ground || level < 0.05) return;
+    if (!calls || !this.ground || level < 0.05) {
+      this.level = 0;
+      this.rolls = [];
+      return;
+    }
     if (!this.called) {
       this.called = true;
       void audio.preload("nat_call_");
@@ -389,22 +393,47 @@ class Nature {
     }
   }
 
-  /** Far off, now and then, when it pours; and on Nebula, whose clouds always flash. */
+  /** Thunder on its way: s until it is here, how loud, and where from. */
+  private rolls: { in: number; off: number; to: Point; bolt: boolean }[] = [];
+  /** Lightning struck (render/lightning.ts): off: m away; to: which way. Its thunder comes when the sound has. */
+  struck(all: readonly { off: number; to: Point; bolt: boolean }[]) {
+    if (!this.level) return;
+    for (const { off, to, bolt } of all)
+      this.rolls.push({ in: off / 340, off, to, bolt });
+  }
   private thunder(p: Place, level: number, dt: number) {
-    const own = p.name === "Nebula";
-    if (!own && p.raining < 0.6) return;
-    this.storm -= dt;
-    if (this.storm > 0) return;
-    this.storm = 25 + Math.random() * 60;
-    audio.play(own ? "nat_call_storm" : "nat_call_thunder", {
+    this.level = level;
+    this.rested += dt;
+    for (const r of this.rolls) r.in -= dt;
+    const here = this.rolls.filter((r) => r.in <= 0);
+    if (!here.length) return;
+    this.rolls = this.rolls.filter((r) => r.in > 0);
+    // (Rolls far off run into each other: one at a time is enough.)
+    const r = here.reduce((a, b) => (b.off < a.off ? b : a));
+    const close = r.bolt && r.off < 3500;
+    if (!close && this.rested < 7) return;
+    this.rested = 0;
+    const o = {
       bus: "ambience",
       route: "ext",
-      at: audio.around(),
-      gain: (0.5 + 0.5 * Math.random()) * level * 2,
+      at: audio.heading(r.to),
+    } as const;
+    const loud = 1 - smooth(1500, 24_000, r.off);
+    if (close)
+      audio.play("nat_call_crack", {
+        ...o,
+        gain: (1.4 - r.off / 4000) * level * 3,
+        rate: 0.9 + Math.random() * 0.2,
+      });
+    audio.play(p.name === "Nebula" ? "nat_call_storm" : "nat_call_thunder", {
+      ...o,
+      gain: (0.25 + 1.1 * loud) * level * 2,
       rate: 0.85 + Math.random() * 0.2,
+      delay: close ? 0.5 : 0,
     });
   }
-  private storm = 12;
+  private level = 0;
+  private rested = 60;
 
   private drop(id: string, fade: number) {
     this.on.get(id)?.loop.end(fade);
@@ -414,6 +443,8 @@ class Nature {
 
   /** Fade it all out and let it go (the ship is lost, the hangar, another world). */
   quiet(fade: number) {
+    this.level = 0;
+    this.rolls = [];
     for (const id of [...this.on.keys()]) this.drop(id, fade);
   }
 }

@@ -20,6 +20,12 @@
   color: var(--ink);
   font: var(--font-ui);
 }
+/* What it says, such as why a launch was refused, is read over this screen, not under it. */
+body:has(#picker:not([hidden])) #msg:not(:empty) {
+  display: block;
+  z-index: 91;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}
 #picker[hidden] {
   display: none;
 }
@@ -27,6 +33,9 @@
   font: 600 13px/1 var(--font-family);
   color: var(--ink);
   cursor: pointer;
+}
+#picker .sp-gear {
+  color: var(--accent);
 }
 #picker button:focus-visible {
   outline: 2px solid #fff;
@@ -64,6 +73,14 @@
   color: #fff;
 }
 
+.pk-which {
+  margin-left: auto;
+}
+.pk-which[hidden],
+#picker.crew .pk-which {
+  display: none;
+}
+
 .pk-grid {
   flex: 1;
   min-height: 0;
@@ -89,7 +106,7 @@
   display: grid;
   min-width: 0;
 }
-#picker .pk-del {
+#picker .pk-more {
   position: absolute;
   top: 6px;
   right: 6px;
@@ -102,9 +119,9 @@
   border: 0;
   border-radius: 10px;
 }
-#picker .pk-del:hover {
+#picker .pk-more:hover {
   color: #fff;
-  background: rgba(255, 95, 86, 0.35);
+  background: rgba(120, 160, 210, 0.16);
 }
 #picker .pk-back {
   display: none;
@@ -374,6 +391,10 @@
   background: linear-gradient(180deg, #ffc56b, #ff9d2e);
 }
 
+#picker.crew .pk-acts .pk-place {
+  display: none;
+}
+
 /* Phones: two to a row; on its side, the pictures give way. */
 @media (max-width: 620px) {
   #picker {
@@ -385,8 +406,16 @@
     flex-wrap: wrap;
     gap: 8px 14px;
   }
+  .pk-head {
+    flex-wrap: wrap;
+    gap: 10px 20px;
+  }
   .pk-head h2 {
     font-size: 18px;
+  }
+  .pk-which {
+    order: 1;
+    margin: 0;
   }
   .pk-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -453,4 +482,29 @@
 }
 #picker .rocket .more:hover {
   background: rgba(0, 0, 0, 0.12);
+}
+
+/* With Place there too: no button is pushed off. */
+@media (min-width: 621px) and (max-width: 900px) {
+  .pk-foot:has(.pk-place:not([hidden])) {
+    flex-wrap: wrap;
+  }
+  .pk-foot:has(.pk-place:not([hidden])) .pk-acts {
+    margin-left: auto;
+  }
+}
+@media (max-width: 620px) {
+  .pk-acts:has(.pk-place:not([hidden])) {
+    display: flex;
+  }
+  #picker .pk-acts:has(.pk-place:not([hidden])) button {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .pk-acts:has(.pk-place:not([hidden])) .pk-site {
+    flex: 1;
+  }
+  .pk-acts:has(.pk-place:not([hidden])) button:last-child {
+    margin-left: auto;
+  }
 }

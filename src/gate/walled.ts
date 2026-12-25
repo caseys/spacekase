@@ -4,7 +4,7 @@
  * What it is for: a player's code runs in a hidden sandboxed iframe of /wall.html, never on this page. This starts
  * and stops that iframe, carries its batches to the gate's door as the mod (so the mod's permissions and the limits
  * of limits.ts hold), and carries news and answers back, one batch a frame at most. A wall that doesn't answer a
- * ping for two seconds while the page is shown is stopped and the player is told.
+ * ping for ten seconds while the page is shown is stopped and the player is told.
  * What it owns: the walls that are running, their ping, and the size limit of a batch.
  *
  * The wire is src/wall/wire.ts. The news `gate.limit` (info `{say}`) tells the mod's maker what was refused or left out.
@@ -29,9 +29,10 @@ const MOST_BINARY = 20_000_000;
 /** Messages a second from one wall: the thin layer sends a batch a frame and a pong a second. More is a mod posting by itself, and is stopped. */
 const MOST_MESSAGES = 300;
 /** Not ready this long after it was started: stopped. */
-const SLOW_START = 20_000;
+const SLOW_START = 60_000;
 /** Silent this long while the page is shown: stopped. */
-const SILENT = 2000;
+// (a busy computer leaves a worker waiting for seconds: that is not the mod's doing. Many games at once, played by agents: each is slower still)
+const SILENT = import.meta.env?.VITE_AGENTS_ONLINE ? 60_000 : 10_000;
 /** A mod told it ends has this long, ms, to send what it keeps. */
 const END = 150;
 /** A mod's news a frame at most. */

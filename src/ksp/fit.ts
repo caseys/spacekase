@@ -92,9 +92,20 @@ export function realSolid(p: Record<string, any>, isps: [number, number][]) {
 /** kg an hour: as fast as a part file may say (works.ts). */
 const MOST_RATE = 9e5;
 
+/** kg of ore an hour a drill digs at most for each kg of its own: twice what ours does with a refinery built in. A watt digs the same in all of them. */
+const DIGS = 0.64;
+/** kg of building material in each m³ of a part's outline: as in our 3.7 m crate. */
+const CRATE = 700;
+
 const by = (o: any, k: string, n: number) => {
   if (typeof o?.[k] === "number") o[k] = +(o[k] * n).toPrecision(5);
 };
+/** Building material packs no closer than in our crates, whatever the size of the part. */
+export function crated(p: Record<string, any>) {
+  const room = Math.round(CRATE * Math.PI * p.rTop * p.rBot * p.h);
+  for (const o of [p.holds, p.carries])
+    if (o?.material > room) o.material = room;
+}
 /** Makes a converted part's figures those of its size here, and says so; its shape has been made so already. fit: what by; the smaller ones had KSP's own figures. */
 export function grown(p: Record<string, any>, fit: number, dry: number) {
   if (fit === SMALL_FIT) return;
@@ -130,6 +141,10 @@ export function grown(p: Record<string, any>, fit: number, dry: number) {
       o.rates[k] = Math.max(-MOST_RATE, Math.min(MOST_RATE, o.rates[k]));
     }
   }
+  const drill = m["isru.drill"];
+  const most = p.mass * DIGS;
+  if (drill?.rate > most)
+    for (const k of ["power", "heat", "rate"]) by(drill, k, most / drill.rate); // (its rate last: the others go by it)
 }
 
 // ---- The figures its name and description give, which are KSP's: said as the part has them here.

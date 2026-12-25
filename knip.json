@@ -4,6 +4,7 @@
     "src/boot.ts",
     "src/**/*[wW]orker.ts",
     "plugins/*/*.ts",
+    "app/*.mjs",
     "test/*.ts",
     "test/fly/*",
     "scripts/**/*.mjs",
@@ -13,6 +14,6 @@
     "src/wall/frame.ts"
   ],
   "project": ["src/**/*.ts", "plugins/**/*.ts"],
-  "ignoreBinaries": ["wrangler", "magick", "ffmpeg", "ffprobe"],
+  "ignoreBinaries": ["wrangler", "stripe", "magick", "ffmpeg", "ffprobe"],
   "ignoreExportsUsedInFile": true
 }

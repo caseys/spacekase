@@ -16,12 +16,16 @@ import {
   soundSpeed,
   Body,
   turbulenceAt,
+  level,
 } from "./bodies";
 import { brakeOut, setFlap } from "../modules/tuning";
 import { factor } from "./values";
 import { GUSTIER, conditions } from "./weather";
 import { atBody } from "./axis";
 import type { Flight } from "./flight";
+
+/** Calm on Easy, light on Standard, strong on Hard. */
+const GUSTS = { easy: 0.15, standard: 1, hard: 1.8 };
 
 /** What it needs of the flight. */
 type Ship = Pick<
@@ -139,7 +143,9 @@ export class Airflow {
     const hard = turbulenceAt(
       body,
       altitude,
-      roughness(body, r, altitude, height, this.ship.t) * GUSTIER[this.weather],
+      roughness(body, r, altitude, height, this.ship.t) *
+        GUSTIER[this.weather] *
+        GUSTS[level],
     );
     if (hard < 0.02) return;
     this.rough = hard;

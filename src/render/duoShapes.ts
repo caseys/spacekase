@@ -1,5 +1,6 @@
 /** The two-seat cabin (pod.duo): the eight-sided lander and the two rover cabs. Part axes: +Y up, +Z forward. */
 import * as THREE from "three/webgpu";
+import { mirrorsCrew } from "./crewMirror";
 import type { PartDef } from "../vessel/catalog";
 import { endFace } from "./endCaps";
 import { Bag, disc, hoop, rod, wall, type Mats } from "./partshapes";
@@ -23,11 +24,13 @@ function makeOwn() {
       side: THREE.DoubleSide,
     }),
     /** A lander's small windows: dark from outside. */
-    pane: new THREE.MeshStandardMaterial({
-      color: 0x0d1822,
-      roughness: 0.08,
-      metalness: 0.6,
-    }),
+    pane: mirrorsCrew(
+      new THREE.MeshStandardMaterial({
+        color: 0x0d1822,
+        roughness: 0.08,
+        metalness: 0.6,
+      }),
+    ),
     lamp: new THREE.MeshBasicMaterial({ color: 0xfff4e0 }),
     screen: new THREE.MeshBasicMaterial({ color: 0x58c8a0 }),
   };

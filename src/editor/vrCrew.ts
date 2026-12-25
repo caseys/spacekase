@@ -1,3 +1,4 @@
+import { hired } from "../app/crewCommands";
 import { audio } from "../audio/engine";
 import {
   GEAR,
@@ -15,7 +16,6 @@ import {
   crewRecord,
   dismiss,
   doseOf,
-  hire,
   isHired,
   pickRole,
   restFor,
@@ -29,7 +29,7 @@ import {
 } from "../crew/roster";
 import { LEVELS } from "../crew/skill";
 import { inWorld } from "../plugins/manifests";
-import { INK, MUTE } from "../render/vrGlass";
+import { INK, MUTE, SMALL } from "../render/vrGlass";
 import type { Aim } from "../render/vrPanel";
 import type { Craft, CraftPart } from "../vessel/craft";
 import { crewPicture } from "./thumbs";
@@ -37,7 +37,9 @@ import { DOTS, pictured, type Shell } from "./vrDrum";
 import { VrScreen, type ScreenHost } from "./vrScreen";
 
 const PER = 6;
-const SEATS = 8;
+const SEATS = 6;
+/** How high a key is that has a second line that can be read (Glass.button), dots. */
+const KEY = 132;
 const TITLES: Record<WearAt, string> = {
   head: "Head",
   chest: "Chest",
@@ -48,8 +50,7 @@ const face = (c: CrewMember) =>
     `crew:${c.id}:${c.role}:${c.outfit ?? ""}:${c.gear?.join() ?? ""}`,
     () => crewPicture(c),
   );
-const job = (c: CrewMember) =>
-  `${ROLES[c.role].name} · level ${crewLevel(c.id)}`;
+const job = (c: CrewMember) => `${ROLES[c.role].name} · lv ${crewLevel(c.id)}`;
 
 /** All who fly it, the player first. */
 export const aboard = (c: Craft): string[] =>
@@ -196,35 +197,36 @@ export class VrCrew extends VrScreen {
           "No seats. Add a crew capsule in Build",
           DOTS / 2,
           p.H / 2,
-          40,
+          SMALL,
           MUTE,
           "center",
         );
         return;
       }
-      const w = (DOTS - 56 - 54) / 4;
-      const h = (p.H - 108 - 146 - 18) / 2;
+      const w = (DOTS - 56 - 36) / 3;
+      const h = (p.H - 108 - 174 - 18) / 2;
       some.forEach((s, n) => {
-        const x = 28 + (n % 4) * (w + 18);
-        const y = 108 + Math.floor(n / 4) * (h + 18);
+        const x = 28 + (n % 3) * (w + 18);
+        const y = 108 + Math.floor(n / 3) * (h + 18);
         const on = seat?.part === s.part && seat.i === s.i;
         p.card(x, y, w, h, on);
         const c = s.id ? crewMember(s.id) : undefined;
         const pic = pics[n];
-        const k = h - 120;
+        const k = h - 130;
         if (pic) p.g.drawImage(pic, x + (w - k) / 2, y + 8, k, k);
         const name = c ? (c.id === you ? "You" : c.name) : "Empty";
         const color = c ? INK : MUTE;
-        p.text(name, x + w / 2, y + h - 84, 36, color, "center", true, w - 20);
+        const [cx, most] = [x + w / 2, w - 16];
+        p.text(name, cx, y + h - 90, SMALL, color, "center", true, most);
         const under =
           c?.id === you
             ? c.name
-            : s.i === 0
-              ? "At the controls"
-              : c
-                ? job(c)
+            : c
+              ? job(c)
+              : s.i === 0
+                ? "At the controls"
                 : s.pod;
-        p.text(under, x + w / 2, y + h - 38, 26, MUTE, "center", false, w - 20);
+        p.text(under, cx, y + h - 36, SMALL, MUTE, "center", false, most);
         p.spots.push({
           x,
           y,
@@ -241,9 +243,9 @@ export class VrCrew extends VrScreen {
       const b = (DOTS - 56 - 36) / 3;
       const at = (i: number) => ({
         x: 28 + i * (b + 18),
-        y: p.H - 28 - 100,
+        y: p.H - 28 - 110,
         w: b,
-        h: 100,
+        h: 110,
       });
       const here = all.find((s) => s.part === seat?.part && s.i === seat.i);
       p.button(
@@ -300,20 +302,28 @@ export class VrCrew extends VrScreen {
     const key = tiles.map((t) => [t.id, t.name, t.under, !!t.img]);
     p.paint(JSON.stringify(["free", page, pages, key]), () => {
       this.title(p, "Available");
-      p.text(`${page + 1} of ${pages}`, DOTS - 270, 60, 32, MUTE, "right");
+      const n = `${page + 1} of ${pages}`;
+      p.text(n, DOTS - 270, 60, SMALL, MUTE, "right");
       p.button(
         {
           x: DOTS - 28 - 210,
-          y: 16,
+          y: 14,
           w: 210,
-          h: 78,
+          h: 86,
           act: () => {
-            const c = hire();
-            this.say(`${c.name} joins as ${ROLES[c.role].name.toLowerCase()}`);
+            void hired().then(
+              (c) =>
+                this.say(
+                  `${c.name} joins as ${ROLES[c.role].name.toLowerCase()}`,
+                ),
+              (e: Error) => this.say(e.message),
+            );
           },
         },
-        "Hire",
+        "",
       );
+      // (a key this low would have its word too small)
+      p.text("Hire", DOTS - 133, 57, SMALL, INK, "center", true);
       this.tiles(p, tiles, 28);
     });
   }
@@ -329,18 +339,19 @@ export class VrCrew extends VrScreen {
     p.paint(JSON.stringify(["who", key]), () => {
       if (!c) return this.title(p, "Nobody is picked");
       this.title(p, c.name, c.id === aboard[0] ? "You" : "");
-      p.card(28, 108, DOTS - 56, 440);
-      if (pic) p.g.drawImage(pic, 48, 128, 400, 400);
-      p.text(job(c), 480, 166, 42, INK, "left", true, 740);
+      p.card(28, 108, DOTS - 56, 608);
+      if (pic) p.g.drawImage(pic, 48, 124, 270, 270);
+      p.text(job(c), 350, 170, 50, INK, "left", true, 880);
       const next = LEVELS[crewLevel(c.id)];
       const far = next ? `${xp} of ${next} experience` : "As good as they get";
-      const sick = dose >= 1 ? ` · radiation ${dose}% of the limit` : "";
-      p.text(far + sick, 480, 222, 30, MUTE, "left", false, 740);
-      const y = this.wrap(p, ROLES[c.role].can, 480, 284, 32, 44);
-      this.wrap(p, c.bio, 480, y + 8, 30, 47, MUTE);
+      p.text(far, 350, 240, SMALL, MUTE, "left", false, 880);
+      if (dose >= 1)
+        p.text(`Radiation ${dose}% of the limit`, 350, 310, SMALL, MUTE);
+      const y = this.wrap(p, ROLES[c.role].can, 56, 430, SMALL, 52);
+      this.wrap(p, c.bio, 56, y + 8, SMALL, 52, MUTE);
       this.clothes(p, c);
       const w = (DOTS - 56 - 36) / 3;
-      const low = { y: p.H - 28 - 110, w, h: 110 };
+      const low = { y: p.H - 28 - KEY, w, h: KEY };
       if (canPick(c) && !awayOn(c.id))
         (["pilot", "engineer", "scientist"] as const).forEach((r, i) =>
           p.button(
@@ -370,14 +381,13 @@ export class VrCrew extends VrScreen {
             },
           },
           this.sure ? "Sure?" : "Let them go",
-          this.sure ? "They leave for good" : "",
+          this.sure ? "For good" : "",
         );
     });
   }
   /** What they wear: each press is the next thing there is for that place. */
   private clothes(p: (typeof this.panes)[number], c: CrewMember) {
     if (!anythingToWear()) return;
-    const w = (DOTS - 56 - 54) / 4;
     const rows = [
       {
         title: "Suit",
@@ -402,21 +412,25 @@ export class VrCrew extends VrScreen {
           }),
       })),
     ];
-    rows
-      .filter((r) => r.all.length)
-      .forEach(({ title, none, now, all, set }, i) => {
-        const ids = [
-          undefined,
-          ...[...all]
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((x) => x.id),
-        ];
-        const next = ids[(ids.indexOf(now) + 1) % ids.length];
-        p.button(
-          { x: 28 + i * (w + 18), y: 566, w, h: 170, act: () => set(next) },
-          all.find((x) => x.id === now)?.name ?? none,
-          title,
-        );
-      });
+    const shown = rows.filter((r) => r.all.length);
+    // Suits have the long names: with four keys, theirs is the wide one.
+    const room = DOTS - 56 - 18 * (shown.length - 1);
+    const suit = shown.length === 4 ? 384 : room / shown.length;
+    const rest = (room - suit) / (shown.length - 1 || 1);
+    shown.forEach(({ title, none, now, all, set }, i) => {
+      const ids = [
+        undefined,
+        ...[...all]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((x) => x.id),
+      ];
+      const next = ids[(ids.indexOf(now) + 1) % ids.length];
+      const x = i ? 28 + suit + 18 + (i - 1) * (rest + 18) : 28;
+      p.button(
+        { x, y: 730, w: i ? rest : suit, h: KEY, act: () => set(next) },
+        all.find((x) => x.id === now)?.name ?? none,
+        title,
+      );
+    });
   }
 }

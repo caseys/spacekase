@@ -2,6 +2,7 @@ import {
   BACK,
   H,
   W,
+  paintSheet,
   sheetOf,
   type PageId,
   type Readings,
@@ -20,7 +21,7 @@ export const toldBy = (r: Readings, look: Look): Told => ({
     g.fillRect(0, 0, w, h);
     g.translate((w - W * k) / 2, (h - H * k) / 2);
     g.scale(k, k);
-    s.paint(g);
+    paintSheet(g, s);
     g.restore();
   },
 });

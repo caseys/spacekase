@@ -6,6 +6,7 @@ import { readRules, whole, type PartFile } from "../vessel/partChanges";
 import { artOf } from "../vessel/catalog";
 import { readBuilding } from "../terrain/base";
 import { sourceOf } from "./parts";
+import { readItem } from "./items";
 import { CACHE, keyOf, modFile } from "./cache";
 import { added, chosen, choose, hosted, type HostedMod } from "./choices";
 import { CODE, hasCode } from "./code";
@@ -39,7 +40,7 @@ export const MOST = 64 * 1024 * 1024;
 const MOST_ZIP = 512 * 1024 * 1024;
 const MOST_FILE = 128 * 1024 * 1024; // from a file on this computer
 const FILE =
-  /^(?:(?:parts|changes|flames|paints|scenery|decor|crew|suits|gear|worlds|buildings)\/[\w.-]+\.json|models\/[\w.-]+\.glb|(?:paints|suits|worlds)\/[\w.-]+\.(?:png|jpg|jpeg|webp)|sounds\/[\w.-]+\.(?:mp3|m4a|wav|ogg)|songs\/[\w.-]+\.(?:mp3|m4a))$/;
+  /^(?:(?:parts|changes|air|flames|paints|scenery|decor|crew|suits|gear|worlds|buildings|items)\/[\w.-]+\.json|models\/[\w.-]+\.glb|(?:paints|suits|worlds)\/[\w.-]+\.(?:png|jpg|jpeg|webp)|sounds\/[\w.-]+\.(?:mp3|m4a|wav|ogg)|songs\/[\w.-]+\.(?:mp3|m4a))$/;
 const TYPES: Record<string, string> = {
   json: "application/json",
   glb: "model/gltf-binary",
@@ -129,9 +130,28 @@ function addressOf(address: string) {
   }
   return u;
 }
+/** A page of GitHub's as the folder with the files themselves: github.com/maker/repo, or that and /tree/v1.0.0/folder. null: it is no such page. */
+export function githubFolder(address: string): string | null {
+  const u = addressOf(address);
+  const m =
+    /^\/([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/(?:tree|blob)\/(.+?))?\/*$/.exec(
+      u.pathname,
+    );
+  if (!/^(www\.)?github\.com$/.test(u.hostname) || !m) return null;
+  const [, maker, repo, at = "HEAD"] = m;
+  return `https://raw.githubusercontent.com/${maker}/${repo}/${at.replace(/\/?plugin\.json$/, "")}/`;
+}
+/** Are two addresses of the same repo on GitHub? */
+const sameRepo = (a: string, b: string) => {
+  const [x, y] = [a, b].map(
+    (u) =>
+      /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\//i.exec(u)?.[0],
+  );
+  return !!x && x.toLowerCase() === y?.toLowerCase();
+};
 /** The folder an address means: with or without plugin.json or the last slash. */
 function folderOf(address: string) {
-  const u = addressOf(address);
+  const u = new URL(githubFolder(address) ?? addressOf(address));
   u.search = u.hash = u.username = u.password = "";
   u.pathname = u.pathname.replace(/\/plugin\.json$/, "").replace(/\/*$/, "/");
   return u.href;
@@ -260,15 +280,76 @@ const onWeb = (url: string, stop?: AbortSignal): From => ({
   text: async (f) => (await getFile(url, f, stop && AT_START)).text(),
   blob: (f) => getFile(url, f, stop && AT_START),
 });
+const sha256 = async (b: BufferSource) =>
+  [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))]
+    .map((x) => x.toString(16).padStart(2, "0"))
+    .join("");
+/** The same, with a fingerprint taken of each file as it is read. sum: of all that were. */
+function printed(from: From) {
+  const prints: Record<string, string> = {};
+  return {
+    prints,
+    sum: () =>
+      sha256(
+        new TextEncoder().encode(
+          JSON.stringify(
+            Object.keys(prints)
+              .sort()
+              .map((f) => [f, prints[f]]),
+          ),
+        ),
+      ),
+    from: {
+      ...from,
+      text: async (f) => {
+        const text = await from.text(f);
+        prints[f] = await sha256(new TextEncoder().encode(text));
+        return text;
+      },
+      blob: async (f) => {
+        const b = await from.blob(f);
+        prints[f] = await sha256(await b.arrayBuffer());
+        return b;
+      },
+    } satisfies From,
+  };
+}
+/** A mod at a web address, read and not added: for whoever sends it in to the registry, and for the admin who looks at it. */
+export async function lookInto(address: string) {
+  const url = folderOf(address);
+  const { from, sum } = printed(onWeb(url));
+  const { value } = await getJson(from, "plugin.json");
+  const { manifest, files } = readManifest(value, MOST_FILES);
+  if (installed.has(manifest.id) && !isHosted(manifest.id))
+    throw new Error(`The game already has a mod called "${manifest.id}"`);
+  const got = new Map([
+    ["plugin.json", new Blob([JSON.stringify(value, null, 2)])],
+  ]);
+  let size = 0;
+  for (let i = 0; i < files.length; i += 6) {
+    await Promise.all(
+      files.slice(i, i + 6).map(async (f) => {
+        const b =
+          f.endsWith(".json") || CODE.test(f)
+            ? new Blob([await from.text(f)])
+            : await from.blob(f);
+        got.set(f, b);
+        size += b.size;
+      }),
+    );
+    if (size > MOST) throw new Error("The mod is too big");
+  }
+  return { url, manifest, files: got, size, sum: await sum() };
+}
 /** The zip an address is of, or null: it is a mod's folder. */
 export function zipAt(address: string): URL | null {
   const u = addressOf(address);
   return /\.zip$/i.test(u.pathname) ? u : null;
 }
-/** Has the server fetch a zip into the player's own storage and gives it from there (src/online/modset.ts): for an address "storage:" and its SHA-256. */
+/** Has the server fetch a zip into the player's own storage and gives it from there (src/online/modset.ts, stored): for an address "storage:" and its SHA-256. */
 export const fromStorage = {
   get: null as
-    null | ((sha: string, stop: AbortSignal, name: string) => Promise<File>),
+    null | ((u: URL, stop: AbortSignal, name: string) => Promise<File>),
 };
 /** Fetch a zip, to be opened like one from this computer. at: bytes so far, and of how many (0: the site doesn't say). */
 export async function getZip(
@@ -278,7 +359,7 @@ export async function getZip(
   name = decodeURIComponent(u.pathname.split("/").pop()!),
 ): Promise<File> {
   if (u.protocol === "storage:" && fromStorage.get)
-    return fromStorage.get(u.pathname, stop, name);
+    return fromStorage.get(u, stop, name);
   let r: Response;
   try {
     r = await fetch(u, {
@@ -336,12 +417,20 @@ export async function versionAt(url: string, id: string) {
     return null;
   }
 }
-/** Fetch a mod, check it and keep it: new, or over the copy there was. `expect`: the id it must have. Throws what to tell the player. */
-export const addMod = (
+/**
+ * Fetch a mod, check it and keep it: new, or over the copy there was. `expect`: the id it must have. `sum`: the fingerprint it must
+ * have, from the registry (one that was from there, and is fetched again, has to be the same too). Throws what to tell the player.
+ */
+export function addMod(
   address: string,
   expect?: string,
   stop?: AbortSignal,
-): Promise<Manifest> => take(onWeb(folderOf(address), stop), expect);
+  sum?: string,
+): Promise<Manifest> {
+  const url = folderOf(address);
+  const lost = lostMods().find((m) => m.id === expect && m.url === url);
+  return take(onWeb(url, stop), expect, sum ?? lost?.sum);
+}
 /** The same from a zip of a mod's folder, such as "Export" writes. */
 export async function addZip(file: File): Promise<Manifest> {
   const { BlobReader, BlobWriter, TextWriter, ZipReader, configure } =
@@ -415,6 +504,15 @@ let mayRun = async (_m: Manifest) => false;
 export const askCode = (f: typeof mayRun) => {
   mayRun = f;
 };
+/** Asks the registry why a mod may not be added (ui/mods.ts). null: it may, or there is nobody to ask. */
+let offList = async (_m: {
+  id: string;
+  url: string;
+  sum: string;
+}): Promise<string | null> => null;
+export const askOff = (f: typeof offList) => {
+  offList = f;
+};
 /** Tells one version of a mod's code, and of what it asks to be allowed, from another. */
 async function codeMark(
   data: HostedMod["data"],
@@ -425,13 +523,7 @@ async function codeMark(
     ...[...code].sort().map((f) => [f, data[f]]),
     ...(can.length ? [["can", ...[...can].sort()]] : []), // (marks from before this had none)
   ]);
-  const sum = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(text),
-  );
-  return [...new Uint8Array(sum)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return sha256(new TextEncoder().encode(text));
 }
 /** Before the game starts: get the mods from the web again that the browser has dropped. True: there are some, after a reload. */
 export async function fetchLost(): Promise<boolean> {
@@ -444,21 +536,20 @@ export async function fetchLost(): Promise<boolean> {
     return false; // private mode
   }
   const stop = new AbortController();
-  const got = lostMods()
-    .filter((m) => m.url)
-    .map((m) =>
-      addMod(m.url, m.id, stop.signal).then(
-        () => true,
-        (e) => {
-          console.error(`The mod "${m.id}" could not be fetched again`, e);
-          return false;
-        },
-      ),
-    );
+  const due = () => lostMods().filter((m) => m.url && m.off === undefined);
+  const got = due().map((m) =>
+    addMod(m.url, m.id, stop.signal).then(
+      () => true,
+      (e) => {
+        console.error(`The mod "${m.id}" could not be fetched again`, e);
+        return false;
+      },
+    ),
+  );
   const late = new Promise<boolean[]>((ok) => setTimeout(ok, AT_START, []));
   await Promise.race([Promise.all(got), late]);
   stop.abort(); // what comes later would ask its questions in the middle of the game
-  return lostMods().filter((m) => m.url).length < got.length;
+  return due().length < got.length;
 }
 /** Its worlds, against ours and those of the other mods that are on. One round another mod's may wait for that. */
 async function checkWorlds(
@@ -529,8 +620,13 @@ async function checkWorlds(
       `worlds/${bad.id.split(".")[1]}.json has a mistake: ${bad.wrong}`,
     );
 }
-async function take(from: From, expect?: string): Promise<Manifest> {
-  const { url } = from;
+async function take(
+  source: From,
+  expect?: string,
+  approved?: string,
+): Promise<Manifest> {
+  const { url } = source;
+  const { from, prints, sum } = printed(source);
   const { manifest, files } = readManifest(
     (await getJson(from, "plugin.json")).value,
     url ? MOST_FILES : MOST_FILES_ZIP,
@@ -547,7 +643,12 @@ async function take(from: From, expect?: string): Promise<Manifest> {
     );
   const was = added()[id];
   const before = lostMods().find((m) => m.id === id && m.url === url);
-  if (was && was.url !== url) {
+  // (the registry's goes over an older one from there, or from its maker's repo before it was listed)
+  if (
+    was &&
+    was.url !== url &&
+    !(approved && (was.sum || sameRepo(was.url, url)))
+  ) {
     throw new Error(
       `You already have "${was.manifest.name}" (${id}) from ${was.url ? "a web address" : "a file"}. Remove it first`,
     );
@@ -579,6 +680,16 @@ async function take(from: From, expect?: string): Promise<Manifest> {
       }),
     );
   }
+  const print = await sum();
+  const off = await offList({ id, url, sum: print });
+  if (off) throw new Error(`We took it off the list of SpaceKase mods: ${off}`);
+  if (approved) {
+    if (print !== approved)
+      throw new Error(
+        "Its files have changed since we checked it, so it wasn't added. Its maker has to send in the new version",
+      );
+    Object.assign(mod, { sum: approved, prints });
+  }
   // Its parts may use modules from its own code, or from a mod it needs: checkable only while that one is on. The game checks them again as it loads.
   if ((manifest.needs ?? []).every(isActive)) {
     for (const f of Object.keys(mod.data)) {
@@ -607,9 +718,11 @@ async function take(from: From, expect?: string): Promise<Manifest> {
     }
   }
   for (const [f, raw] of Object.entries(mod.data)) {
-    if (!/^(flames|changes|buildings)\//.test(f)) continue;
+    if (!/^(flames|changes|buildings|items)\//.test(f)) continue;
     try {
       if (f.startsWith("changes/")) readRules(raw, id, f);
+      else if (f.startsWith("items/"))
+        readItem(raw, `${id}.${f.slice(6, -5)}`, id);
       else if (f.startsWith("buildings/")) readBuilding(raw);
       else readGiven(raw);
     } catch (e) {
@@ -621,8 +734,10 @@ async function take(from: From, expect?: string): Promise<Manifest> {
   settleStars(id, mod.data);
   await checkWorlds(mod, new Map(blobs));
   for (const [f, raw] of Object.entries<any>(mod.data)) {
-    const uses = /^(gear|buildings)\//.test(f)
-      ? [`models/${raw?.model}`]
+    const uses = /^(gear|buildings|items)\//.test(f)
+      ? raw?.model === undefined && f.startsWith("items/")
+        ? []
+        : [`models/${raw?.model}`]
       : f.startsWith("suits/")
         ? [raw?.cloth, raw?.badge].filter(Boolean).map((x) => `suits/${x}`)
         : [];
@@ -635,7 +750,9 @@ async function take(from: From, expect?: string): Promise<Manifest> {
     : undefined;
   // Asked once: not for a newer copy the player asks for, unless it wants to be allowed more, nor for the same code fetched again.
   // From a file, anybody's may have the same id, so there it has to be the same code.
+  // One from the registry was looked at by us, and the list says what it can do.
   const agreed =
+    !!approved ||
     agreedCode(id) === mark ||
     (!!url &&
       !!was &&
@@ -671,7 +788,10 @@ async function take(from: From, expect?: string): Promise<Manifest> {
   return manifest;
 }
 
-export const removeMod = dropMod;
+export async function removeMod(id: string) {
+  await dropMod(id);
+  choose({ [`only:${id}`]: false }); // (added again, it is as any other)
+}
 
 /** A URL for one of a running mod's files: the kept copy, or the site's if that's gone. */
 export async function fileUrl(id: string, file: string) {
@@ -691,6 +811,10 @@ export async function fileUrl(id: string, file: string) {
   }
   if (!b) {
     b = await getFile(h.url, file, 8000);
+    if (h.prints && h.prints[file] !== (await sha256(await b.arrayBuffer())))
+      throw new Error(
+        `${file} of ${h.manifest.name} has changed since we checked it`,
+      );
     try {
       await (await caches.open(CACHE)).put(keyOf(id, h, file), new Response(b));
     } catch {

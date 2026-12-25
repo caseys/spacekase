@@ -3,7 +3,13 @@ import { BODIES } from "../sim/bodies";
 import { add, cross, len, norm, scale, sub, type Vec3 } from "../sim/vec";
 import { cities, natural } from "../terrain/height";
 import type { MenuRow } from "../ui/partMenu";
-import { guestOfJob, guestsFor, guestOf } from "../crew/roster";
+import {
+  guestOfJob,
+  guestsFor,
+  guestOf,
+  isSettler,
+  SETTLERS,
+} from "../crew/roster";
 import { fmtKg } from "../vessel/resources";
 
 /**
@@ -329,7 +335,9 @@ export function boardRows(c: {
         ),
     });
   }
-  const here = c.aboard.filter((a) => a.part === c.part && guestOfJob(a.id));
+  const here = c.aboard.filter(
+    (a) => a.part === c.part && guestOfJob(a.id) && !isSettler(a.id),
+  );
   if (here.length) {
     rows.push({
       kind: "button",
@@ -337,5 +345,76 @@ export function boardRows(c: {
       act: () => c.putOff(here.map((a) => a.id)),
     });
   }
+  return rows;
+}
+
+/** A passenger seat of the ship that nobody has. */
+export interface Seat {
+  part: number;
+  seat: number;
+}
+export type Boarder = Seat & { id: string; name: string; role: string };
+/**
+ * In the menu of a cabin, for settlers, over the whole ship: aboard and off at the player's own pad at home, and in and out of the
+ * homes of a base that works (base: how it stands, when the ship is at one).
+ */
+export function settlerRows(c: {
+  atPad: boolean;
+  base?: { homes: number; people: number };
+  free: readonly Seat[];
+  aboard: readonly { id: string }[];
+  /** On another ship already. */ elsewhere(id: string): boolean;
+  board(people: Boarder[]): void;
+  putOff(ids: string[]): void;
+  moveIn(ids: string[]): void;
+  moveOut(people: Boarder[]): void;
+}): MenuRow[] {
+  const here = c.aboard.map((a) => a.id).filter(isSettler);
+  /** So many new ones, for the first of the free seats. */
+  const some = (n: number): Boarder[] => {
+    const used = (id: string) => here.includes(id) || c.elsewhere(id);
+    let ids: string[] = [];
+    for (let m = n; ids.length < n; m += n)
+      ids = guestsFor(SETTLERS, m).filter((id) => !used(id));
+    return c.free.slice(0, n).map((at, i) => {
+      const g = guestOf(ids[i]);
+      return { id: ids[i], name: g.name, role: g.role, ...at };
+    });
+  };
+  const rows: MenuRow[] = [];
+  if (c.atPad) {
+    const n = c.free.length;
+    if (n)
+      rows.push({
+        kind: "button",
+        label: `Take settlers aboard (${lot(n, "seat")} free)`,
+        act: () => c.board(some(n)),
+      });
+    if (here.length)
+      rows.push({
+        kind: "button",
+        label: "Settlers get off",
+        act: () => c.putOff(here),
+      });
+  }
+  if (!c.base) return rows;
+  const homes = Math.max(0, c.base.homes - c.base.people);
+  if (here.length)
+    rows.push(
+      homes
+        ? {
+            kind: "button",
+            label: `Settlers move in (${lot(homes, "home")} free)`,
+            act: () => c.moveIn(here.slice(0, homes)),
+          }
+        : { kind: "info", text: "No homes free: put up a habitat" },
+    );
+  const out = Math.min(c.base.people, c.free.length);
+  if (out > 0)
+    rows.push({
+      kind: "button",
+      label: "Take people aboard",
+      act: () => c.moveOut(some(out)),
+    });
   return rows;
 }

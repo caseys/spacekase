@@ -4,10 +4,11 @@ import { takes } from "./difficulty";
 import { MassProps } from "./massprops";
 import { type Rigid } from "./contact";
 import { type Me, radiusOf, type Bump } from "./crowd";
-import { stillOn, joint, hanging } from "./knock";
+import { stillOn } from "./knock";
+import { spentText } from "./wear";
 import { judge, type Hit } from "./impact";
+import { plainly } from "../vessel/breaking";
 import { isAdrift } from "../vessel/craft";
-import { bursts, cracks } from "./boom";
 import { qRotate, Vec3, add, qmul, scale } from "./vec";
 import { conj } from "./turning";
 import { atWorld, qAtWorld } from "./axis";
@@ -19,7 +20,6 @@ import type { Flight } from "./flight";
 type Ship = Pick<
   Flight,
   | "mode"
-  | "alarm"
   | "altitude"
   | "body"
   | "thrusting"
@@ -38,10 +38,9 @@ type Ship = Pick<
   | "crew"
   | "emit"
   | "t"
-  | "splitAt"
   | "broken"
   | "wear"
-  | "strength"
+  | "wheels"
   | "pad"
   | "massProps"
   | "rigid"
@@ -104,9 +103,11 @@ export class Meeting {
         gear: this.ship.gear,
         fitted: (i) => this.ship.fitted(i),
         prop: this.ship.prop,
+        seats: this.ship.crew.aboard.map((c) => c.part),
       },
       hit,
     );
+    hit.gave = verdicts[0].gave;
     // A graze to the ship can still be a blow to a light part.
     if (hit.speed < 0.5 && verdicts.every((r) => r.what === "bump"))
       return true;
@@ -114,21 +115,11 @@ export class Meeting {
     const told = verdicts[0].what === "bump" ? hit.speed : verdicts[0].speed;
     const at = `${told.toFixed(1)} m/s`;
     this.ship.realTime();
-    for (const r of verdicts) {
-      const burst = bursts(def, this.ship.prop, r.part, r.speed, r.safe);
-      const cut =
-        r.what === "split"
-          ? joint(def, r.part, (i) => this.ship.fitted(i))
-          : -1;
-      // It can't come apart there with somebody aboard what would leave, or held to another ship: it is smashed.
-      const held =
-        cut >= 0 &&
-        (!!this.ship.docked.dock ||
-          this.ship.crew.aboard.some((p) => hanging(def, cut).has(p.part)));
-      if (!burst && !held && r.what !== "destroy") continue;
+    const end = verdicts.find((r) => r.what === "destroy");
+    if (end) {
       this.ship.mode = "destroyed";
-      const speed = `${r.speed.toFixed(1)} m/s`;
-      const why = burst
+      const speed = `${end.speed.toFixed(1)} m/s`;
+      const why = end.burst
         ? `a tank burst, hit by ${name} at ${speed}`
         : `run into ${name} at ${speed}`;
       this.ship.say(`Vessel destroyed: ${why}. Backspace to reset.`);
@@ -139,6 +130,7 @@ export class Meeting {
     const said: string[] = [];
     const off: number[] = [];
     const smashed: number[] = [];
+    const spent = { tyre: 0, damper: 0 };
     // What comes off goes before anything further in is done.
     const tear = () => {
       const whole = off.splice(0);
@@ -151,55 +143,47 @@ export class Meeting {
       for (const p of crowd.loose.at(body, t))
         if (!had.has(p)) crowd.loose.chaff(p);
     };
-    let split = false;
+    const { wear, broken, wheels } = this.ship;
     for (const r of verdicts) {
       const { part, speed } = r;
+      if (r.what === "bump") continue;
       if (r.what === "off") {
         if (!this.ship.lost.has(part)) (r.shatter ? smashed : off).push(part);
         continue;
       }
       tear();
       if (r.what === "split") {
-        split = true;
-        if (
-          this.ship.t - this.ship.splitAt > 2 ||
-          this.ship.t < this.ship.splitAt
-        ) {
-          this.ship.splitAt = this.ship.t;
-          said.push("broken in two");
-          this.ship.emit({
-            type: "split",
-            part: joint(def, part, (i) => this.ship.fitted(i)),
-          });
-        }
-      } else if (
-        cracks(def, this.ship.prop, part, speed, r.safe) &&
-        !this.ship.broken.has(part)
-      ) {
-        said.push(`${this.ship.wear.damage([part])} cracked, and venting`);
-      } else if (r.what === "snap" && !this.ship.broken.has(part)) {
-        said.push(`${this.ship.wear.damage([part])} broken`);
-      } else if (r.what === "dent") {
-        this.ship.strength = Math.max(0.4, this.ship.strength - 0.15);
-        this.ship.alarm("damage", "damage:hull", "Hull dented");
-        const jarred = this.ship.wear.jar(0.6, part);
-        said.push(
-          `hull dented (airframe at ${Math.round(this.ship.strength * 100)}%)${jarred ? `, ${jarred} broken` : ""}`,
-        );
-      }
+        said.push(...wear.dents(r.what, -1, speed, r.safe));
+        // (Held to another ship, it holds together too.)
+        if (!wear.maySplit()) continue;
+        said.push("broken in two");
+        this.ship.emit({ type: "split", part });
+      } else if (r.what === "flat") {
+        if (!wheels.driving.flat.has(part)) spent[wear.spends(part)]++;
+      } else if (r.what === "fold") said.push(`${wear.fold([part])} folded`);
+      else if (r.what === "snap") {
+        if (!broken.has(part)) said.push(`${wear.damage([part])} broken`);
+      } else said.push(...wear.dents(r.what, part, speed, r.safe));
     }
     tear();
-    if (said.length) this.ship.say(`Hit ${name} at ${at}: ${said.join(", ")}`);
-    else if (!split) this.ship.say(`Bumped into ${name} at ${at}`);
+    for (const what of ["tyre", "damper"] as const)
+      if (spent[what]) said.push(spentText(what, spent[what]));
     // Hard enough to jolt them out of an open seat (the ship's speed, not the part's).
-    if (hit.speed > takes(3))
-      this.ship.crew.throwClear(Math.min(8, hit.speed * 0.6));
+    const who = hit.speed > takes(3) && wear.throws(hit.speed * 0.6);
+    if (who) said.push(who);
+    if (said.length)
+      wear.leads(
+        `${name === "the blast" ? "Caught by" : "Hit"} ${name} at ${at}: ${said.join("; ")}`,
+      );
+    // (what has just come off it rolls about under it: not worth talking over the rest for)
+    else if (!name.startsWith("a torn-off"))
+      this.ship.say(`Bumped into ${name} at ${at}`);
     return true;
   };
   /** These leave the ship. Their names. */
   private tear(parts: number[]) {
     this.ship.emit({ type: "tornOff", parts });
-    return this.ship.wear.breakOff(parts).join(", ");
+    return [...new Set(this.ship.wear.breakOff(parts).map(plainly))].join(", ");
   }
   /** Another player's browser says it ran into this ship. */
   bumped(b: Bump) {
@@ -283,7 +267,8 @@ export class Meeting {
     );
   }
   shaped = "";
-  touched: { t: number; calm: number } | null = null; // since when, and how long it has hardly moved
+  /** Since when, how long it has hardly moved, and whether it has counted as a touchdown. */
+  touched: { t: number; calm: number; told?: boolean } | null = null;
   quiet = false; // gone back to: what it touches already is no touchdown
   steady = 0; // s left of steadying it on its legs
   off = 0; // s since it was clear of the ground

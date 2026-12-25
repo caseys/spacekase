@@ -1,6 +1,6 @@
 import { atBody } from "./axis";
 import { BODIES, density, surfaceVelocity } from "./bodies";
-import { CHUTE_Q } from "./evaChute";
+import { CHUTE_Q, canopyBy } from "./evaChute";
 import { PACK_DV, type CrewSave, type Out } from "./eva";
 import { KitCrew } from "./kitCrew";
 import { plays } from "./players";
@@ -22,6 +22,8 @@ const APART = 0.5;
 const ALL = 2;
 /** m over the ground where the parachute opens of somebody nobody plays, and s after the jump at the earliest. */
 const OPENS = 2000;
+/** m over the ground under which it opens whatever is beside them: falling clear is for those with height to spare. */
+const LATEST = 300;
 const CLEAR = 1.5;
 /**
  * s counted down before the first jumps from a ship in flight, alarm going, and it can still be called off: up high
@@ -174,12 +176,13 @@ export class PartyCrew extends KitCrew {
     }
     this.climbing.clear();
     this.bracing = Math.max(0, this.bracing - dt);
+    if (this.pulls.size) this.pull(dt);
+    super.step(dt);
+    // (after everybody has moved as far as the ship has: else they begin a step ahead of it, metres off the hatch)
     if (this.jumping.length && (this.wait -= dt) <= 0) {
       this.wait = this.gap;
       this.jump(this.jumping.shift()!);
     }
-    if (this.pulls.size) this.pull(dt);
-    super.step(dt);
   }
   private jump(id: string) {
     const c = this.aboard.find((x) => x.id === id);
@@ -196,8 +199,7 @@ export class PartyCrew extends KitCrew {
   }
   /** Is there a way out of this part? */
   private leads(part: number) {
-    const h = this.hatches.get(part);
-    return !!h && this.ship.fitted(part) && (!!h.open || !!this.ladderOf(part));
+    return this.hatches.has(part) && this.ship.fitted(part);
   }
   private pull(dt: number) {
     for (const [id, left] of this.pulls) {
@@ -223,6 +225,7 @@ export class PartyCrew extends KitCrew {
     const rho = density(B, len(o.r) - B.radius);
     if (rho < 1e-4 || 0.5 * rho * dot(wind, wind) > CHUTE_Q * 0.7) return false;
     const d = norm(atBody(B, this.ship.t, o.r));
-    return len(o.r) - this.ship.ground(B, d).R < OPENS;
+    const high = len(o.r) - this.ship.ground(B, d).R;
+    return high < OPENS && (high < LATEST || !canopyBy(o, this.out));
   }
 }

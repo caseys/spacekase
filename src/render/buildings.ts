@@ -20,7 +20,8 @@ import {
   vertexColor,
 } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import type { OwnKind } from "../terrain/base";
+import { counted } from "./merge";
+import { REACTOR_FINS, SOLAR_ROWS, type OwnKind } from "../terrain/base";
 import type { PadBuilding, RunwayKind } from "../terrain/ground";
 import {
   PAD_HALF,
@@ -192,7 +193,7 @@ export class Kit {
       )
         return this;
     }
-    const g = g0.index ? g0.toNonIndexed() : g0;
+    const g = g0.index ? g0.clone() : counted(g0);
     const n = g.attributes.position.count;
     const c = new THREE.Color(color);
     if (f.ry) g.rotateY(f.ry);
@@ -1812,6 +1813,443 @@ function tower(): Model {
   };
 }
 
+// ---- Solar field: rows of cells that look up, and the batteries they fill
+function solar(): Model {
+  const k = new Kit();
+  const lamps: Lamp[] = [];
+  const CELLS = 0x1b2b57;
+  k.box(40, 1.05, 32, 0, -1, 0, 0x8f8e88, { rough: 1 });
+  for (const z of SOLAR_ROWS) {
+    for (let x = -16; x <= 8; x += 4.8)
+      k.tube(0.1, 0.1, 1.5, x, 0.05, z, STEEL, METAL, 8);
+    k.box(28, 0.14, 0.14, -4, 1.5, z, STEEL, METAL);
+    for (let x = -15.7; x < 10; x += 4.68) {
+      k.box(4.5, 0.1, 3, x, 1.66, z, PALE, METAL).box(
+        4.34,
+        0.03,
+        2.84,
+        x,
+        1.755,
+        z,
+        CELLS,
+        { rough: 0.18, metal: 0.3 },
+      );
+      // the lines between the cells
+      for (const u of [-1.08, 0, 1.08])
+        k.box(0.04, 0.012, 2.84, x + u, 1.782, z, PALE);
+      k.box(4.34, 0.012, 0.04, x, 1.782, z, PALE);
+    }
+    k.bar([10, 1.5, z], [10.9, 0.15, z], 0.1, STEEL, METAL);
+  }
+  k.box(0.3, 0.12, 20, 10.9, 0.05, -2.4, STEEL, METAL).box(
+    1.6,
+    0.12,
+    0.3,
+    11.6,
+    0.05,
+    -2.4,
+    STEEL,
+    METAL,
+  );
+  // The batteries: a row of cabinets under one roof, each with vents to the front.
+  k.box(5.2, 0.25, 12, 15, 0.05, -2, CONCRETE)
+    .box(4.6, 2.3, 11.2, 15, 0.3, -2, WHITE, { rough: 0.5 })
+    .box(5, 0.25, 11.8, 15, 2.6, -2, WHITE, TRIM);
+  for (let z = -6.8; z < 3; z += 1.6) {
+    k.box(0.08, 1.9, 1.35, 12.68, 0.5, z, PALE, { rough: 0.4 });
+    for (let y = 0.8; y < 2.1; y += 0.3)
+      k.box(0.03, 0.08, 1, 12.63, y, z, STEEL);
+    k.box(0.05, 0.1, 0.1, 12.62, 2.2, z + 0.5, 0x4be08a);
+  }
+  lamps.push([12.2, 2.7, -5], [12.2, 2.7, 1]);
+  return { still: k.done(lamps), lamps, beacons: [], turning: [], doors: [] };
+}
+
+// ---- Reactor: a core in a thick round wall, tall radiators to both sides, and the house that makes current of its heat
+function reactor(): Model {
+  const k = new Kit();
+  const lamps: Lamp[] = [];
+  const Z = -5;
+  slab(k, 16, 16);
+  // The wall round it, stepped, and the dome on it.
+  k.tube(5.6, 5.2, 2.2, 0, 0.15, Z, CONCRETE, { rough: 1 }, 48)
+    .tube(5.25, 5.25, 0.25, 0, 2.3, Z, WHITE, TRIM, 48)
+    .tube(3.9, 3.9, 1.1, 0, 2.5, Z, WHITE, { rough: 0.45 }, 40)
+    .add(
+      new THREE.SphereGeometry(
+        3.9,
+        isCoarse() ? 14 : 40,
+        isCoarse() ? 5 : 12,
+        0,
+        Math.PI * 2,
+        0,
+        Math.PI / 2,
+      )
+        .scale(1, 0.42, 1)
+        .translate(0, 3.6, Z),
+      WHITE,
+      { rough: 0.45 },
+    )
+    .tube(0.7, 0.7, 0.3, 0, 5.15, Z, STEEL, METAL, 20);
+  for (let a = 0; a < 12; a++) {
+    const t = ((a + 0.5) * Math.PI) / 6;
+    k.tube(
+      0.13,
+      0.13,
+      0.2,
+      Math.cos(t) * 4.55,
+      2.5,
+      Z + Math.sin(t) * 4.55,
+      STEEL,
+      METAL,
+      8,
+    );
+  }
+  // Radiators: thin sheets on edge, so that they see the sky and hardly the sun.
+  for (const x of REACTOR_FINS) {
+    for (const z of [-11, -5, 1])
+      k.box(0.24, 6, 0.24, x, 0.15, z, STEEL, METAL);
+    for (let z = -11.8; z < 1.5; z += 2.3)
+      k.box(0.1, 4.7, 2.15, x, 1.2, z + 1.1, PALE, { rough: 0.35 });
+    for (const y of [1, 5.95])
+      k.box(0.3, 0.22, 14, x, y, Z, WHITE, y > 2 ? TRIM : METAL);
+  }
+  // Hot out and cool back, from the core to each side.
+  for (const s of [-1, 1])
+    for (const [z, c] of [
+      [-6, RED],
+      [-4, 0x2f5d8a],
+    ] as const)
+      k.bar([s * 5, 1.1, z], [s * 13.4, 1.1, z], 0.32, c, METAL);
+  // The house, with the pipes that feed it and its door to the road.
+  for (const x of [-1.6, 1.6])
+    k.bar([x, 1.2, 0], [x, 1.2, 5.2], 0.5, x < 0 ? RED : 0x2f5d8a, METAL);
+  k.box(8.6, 2.9, 4.2, 0, 0.15, 7.3, WHITE, { rough: 0.5 })
+    .box(9, 0.3, 4.6, 0, 3.05, 7.3, WHITE, TRIM)
+    .box(1.1, 2.1, 0.08, -2.8, 0.15, 9.42, STEEL, { rough: 0.5 })
+    .box(3, 0.8, 0.08, 1.4, 1.5, 9.42, GLASS, { lit: -1.4 });
+  for (const x of [-2.2, 0, 2.2])
+    k.tube(0.5, 0.5, 0.6, x, 3.35, 6.6, STEEL, METAL, 16);
+  for (const [x, z] of [
+    [-14.8, 14.6],
+    [14.8, 14.6],
+  ])
+    post(k, lamps, x, z, 6, 0.15);
+  lamps.push([-2.8, 2.7, 10, 6], [0, 5, 2.4, 7]);
+  return {
+    still: k.done(lamps),
+    lamps,
+    beacons: [[0, 5.7, Z]],
+    turning: [],
+    doors: [],
+  };
+}
+
+// ---- Mine: a headframe over the shaft, a gallery up into the furnace house, and what comes out stacked by the road
+function mine(): Model {
+  const k = new Kit();
+  const lamps: Lamp[] = [];
+  const X = -4.5;
+  const Z = -6.5;
+  const SPOIL = 0x6f675c;
+  const GLOW = 0xff9a3a;
+  slab(k, 16, 16);
+  // The shaft's collar, and four legs drawing in to the wheel over it.
+  k.tube(1.7, 1.7, 0.7, X, 0.15, Z, CONCRETE, { rough: 1 }, 32).tube(
+    1.3,
+    1.3,
+    0.05,
+    X,
+    0.85,
+    Z,
+    DARK,
+    {},
+    32,
+  );
+  const at = (s: number, t: number, y: number): [number, number, number] => {
+    const half = 2.2 - (y / 8.2) * 1.4;
+    return [X + s * half, y, Z + t * half];
+  };
+  for (const s of [-1, 1])
+    for (const t of [-1, 1])
+      k.bar(at(s, t, 0.15), at(s, t, 8.2), 0.3, YELLOW, METAL);
+  for (const y of [2.8, 5.5, 8.2])
+    for (const s of [-1, 1]) {
+      k.bar(at(s, -1, y), at(s, 1, y), 0.18, STEEL, METAL);
+      k.bar(at(-1, s, y), at(1, s, y), 0.18, STEEL, METAL);
+    }
+  for (const s of [-1, 1]) {
+    k.bar(at(s, -1, 2.8), at(s, 1, 5.5), 0.12, STEEL, METAL);
+    k.bar(at(s, 1, 5.5), at(s, -1, 8.2), 0.12, STEEL, METAL);
+  }
+  k.add(
+    new THREE.TorusGeometry(0.8, 0.13, 8, isCoarse() ? 12 : 32)
+      .rotateY(Math.PI / 2)
+      .translate(X, 8.95, Z),
+    DARK,
+    METAL,
+  )
+    .bar([X - 0.8, 8.95, Z], [X + 0.8, 8.95, Z], 0.16, STEEL, METAL)
+    .bar([X, 8.2, Z], [X, 8.95, Z], 0.2, STEEL, METAL)
+    .bar([X, 8.95, Z - 0.8], [X, 0.9, Z - 0.8], 0.06, DARK)
+    .bar([X, 9.6, Z + 0.4], [X, 2.5, -1.6], 0.06, DARK);
+  // The winch house that works the cable.
+  k.box(3, 2.2, 2.6, X, 0.15, -1.5, WHITE, { rough: 0.5 })
+    .box(3.3, 0.25, 2.9, X, 2.35, -1.5, WHITE, TRIM)
+    .box(1.6, 0.6, 0.08, X, 1.2, -0.18, GLASS, SHINE);
+  // The covered gallery that takes the ore up.
+  k.bar([-3.6, 1.2, -6], [0.3, 3.9, -4.5], 0.9, PALE, METAL)
+    .bar([-3.6, 1.72, -6], [0.3, 4.42, -4.5], 0.16, DARK)
+    .bar([-1.6, 0.15, -5.25], [-1.6, 2.35, -5.25], 0.22, STEEL, METAL);
+  // The furnace house, its chimney, and the door that glows.
+  k.box(7, 4.3, 8, 3.5, 0.15, -3, WHITE, { rough: 0.55 })
+    .box(7.4, 0.3, 8.4, 3.5, 4.45, -3, WHITE, TRIM)
+    .tube(0.85, 0.65, 4.7, 5.4, 4.75, -5.2, CONCRETE, { rough: 1 }, 32)
+    .tube(0.72, 0.72, 0.4, 5.4, 8.6, -5.2, RED, {}, 32)
+    .tube(0.5, 0.5, 0.05, 5.4, 9.45, -5.2, DARK, {}, 24)
+    .box(2.6, 2.7, 0.12, 3.5, 0.15, 1.05, DARK, METAL)
+    .box(1.9, 2.1, 0.06, 3.5, 0.3, 1.13, GLOW, { lit: 2.4 })
+    .box(2.6, 0.1, 0.06, 3.5, 1.4, 1.18, DARK)
+    .box(0.9, 0.16, 2.4, 3.5, 0.15, 2.4, STEEL, METAL)
+    .box(0.55, 0.05, 2.3, 3.5, 0.31, 2.4, GLOW, { lit: 1.6 });
+  for (const x of [1.2, 5.8]) k.box(1.1, 0.7, 0.08, x, 2.7, 1.04, GLASS, SHINE);
+  // Spoil.
+  for (const [x, z, r, h] of [
+    [-11.6, -5.5, 3.8, 2.9],
+    [-11, -0.6, 2.6, 1.8],
+  ] as const)
+    k.tube(r, 0.2, h, x, 0.15, z, SPOIL, { rough: 1 }, 24);
+  // Finished beams and plates, on timbers, for a ship to load.
+  for (const z of [7.2, 9, 10.8])
+    k.box(0.3, 0.25, 0.3, 7.6, 0.15, z, DARK)
+      .box(0.3, 0.25, 0.3, 11.4, 0.15, z, DARK)
+      .box(6, 0.12, 0.7, 9.5, 0.4, z, STEEL, METAL)
+      .box(6, 0.4, 0.14, 9.5, 0.52, z, STEEL, METAL)
+      .box(6, 0.12, 0.7, 9.5, 0.92, z, STEEL, METAL);
+  for (let i = 0; i < 6; i++)
+    k.box(
+      3.4,
+      0.14,
+      2.6,
+      -9.5,
+      0.15 + i * 0.22,
+      9,
+      i % 2 ? PALE : STEEL,
+      METAL,
+    );
+  for (const x of [-14.5, 14.5]) post(k, lamps, x, 14.5, 5.5, 0.15);
+  lamps.push([3.5, 3.1, 2.2, 6], [-4.5, 3.6, 0.6, 6]);
+  return {
+    still: k.done(lamps),
+    lamps,
+    beacons: [[X, 9.9, Z]],
+    turning: [],
+    doors: [],
+  };
+}
+
+// ---- Fuel plant: the cracking column and two smaller ones, a pipe rack, a low round tank and the compressors' shed
+function plant(): Model {
+  const k = new Kit();
+  const lamps: Lamp[] = [];
+  const BLUE = 0x2f5d8a;
+  slab(k, 16, 16);
+  // The columns, domed, on their footings; the big one has galleries and a ladder.
+  for (const [x, z, r, h] of [
+    [-6, -7, 1.5, 7.4],
+    [-2, -8.2, 0.9, 5.4],
+    [0.6, -8.2, 0.9, 4.6],
+  ] as const) {
+    k.tube(r + 0.3, r + 0.3, 0.5, x, 0.15, z, CONCRETE, {}, 32)
+      .tube(r, r, h, x, 0.65, z, WHITE, { rough: 0.45 }, 32)
+      .tube(r, r * 0.25, r * 0.55, x, h + 0.65, z, WHITE, { rough: 0.45 }, 32)
+      .tube(r + 0.04, r + 0.04, 0.5, x, h - 0.4, z, WHITE, TRIM, 32);
+  }
+  for (const y of [3.6, 6.2])
+    k.tube(2.1, 2.1, 0.12, -6, y, -7, STEEL, METAL, 32).tube(
+      2.1,
+      2.1,
+      0.06,
+      -6,
+      y + 0.9,
+      -7,
+      YELLOW,
+      METAL,
+      32,
+    );
+  for (const s of [-0.28, 0.28])
+    k.bar([-6 + s, 0.65, -5.4], [-6 + s, 7.1, -5.4], 0.07, STEEL, METAL);
+  for (let y = 1; y < 7; y += 0.45)
+    k.bar([-6.28, y, -5.4], [-5.72, y, -5.4], 0.05, STEEL, METAL);
+  // The low tank, its roof a shallow dome.
+  k.tube(2.8, 2.8, 0.4, 5.4, 0.15, -7.2, CONCRETE, {}, 48)
+    .tube(2.6, 2.6, 2.6, 5.4, 0.55, -7.2, WHITE, { rough: 0.4 }, 48)
+    .tube(2.6, 0.5, 0.8, 5.4, 3.15, -7.2, WHITE, { rough: 0.4 }, 48)
+    .tube(2.64, 2.64, 0.5, 5.4, 2.3, -7.2, WHITE, TRIM, 48)
+    .tube(0.25, 0.25, 0.5, 5.4, 3.9, -7.2, STEEL, METAL, 12);
+  // The rack, with the pipes along it and up into the columns and the tank.
+  for (const x of [-6, -2, 2, 6]) {
+    for (const z of [-4.4, -3])
+      k.box(0.22, 3.4, 0.22, x, 0.15, z, STEEL, METAL);
+    k.box(0.24, 0.2, 1.8, x, 3.45, -3.7, STEEL, METAL);
+  }
+  for (const [z, y, c] of [
+    [-4.2, 3.82, RED],
+    [-3.7, 3.82, BLUE],
+    [-3.2, 3.8, PALE],
+  ] as const)
+    k.bar([-6.2, y, z], [6.4, y, z], 0.3, c, METAL);
+  k.bar([-6, 3.82, -4.2], [-6, 3.82, -5.6], 0.3, RED, METAL)
+    .bar([-2, 3.82, -3.7], [-2, 3.82, -7.4], 0.3, BLUE, METAL)
+    .bar([0.6, 3.8, -3.2], [0.6, 3.8, -7.4], 0.3, PALE, METAL)
+    .bar([5.4, 3.82, -3.7], [5.4, 3.4, -5], 0.3, BLUE, METAL);
+  // Down to the valves by the road side, where the depot's lines start.
+  for (const [x, z, c] of [
+    [2.8, -4.2, RED],
+    [4.2, -3.7, BLUE],
+  ] as const) {
+    k.bar([x, 3.82, z], [x, 1, z], 0.3, c, METAL)
+      .bar([x, 1, z], [x, 1, 3], 0.3, c, METAL)
+      .bar([x, 1, 3], [x, 0.15, 3], 0.3, c, METAL)
+      .tube(0.4, 0.4, 0.12, x, 1.4, 1.6, YELLOW, METAL, 16)
+      .bar([x, 1, 1.6], [x, 1.4, 1.6], 0.1, STEEL, METAL)
+      .box(0.5, 0.7, 0.5, x, 0.15, -0.6, CONCRETE);
+  }
+  // The compressors' shed, with fans on its roof and a machine at its side.
+  k.box(6.6, 2.8, 4.4, -4.6, 0.15, 1, WHITE, { rough: 0.5 })
+    .box(7, 0.3, 4.8, -4.6, 2.95, 1, WHITE, TRIM)
+    .box(1.1, 2.1, 0.08, -6.6, 0.15, 3.22, STEEL, { rough: 0.5 })
+    .box(3, 0.8, 0.08, -3.6, 1.4, 3.22, GLASS, { lit: -1.4 });
+  for (const x of [-6.4, -4.6, -2.8])
+    k.tube(0.7, 0.7, 0.35, x, 3.25, 0.6, STEEL, METAL, 24).tube(
+      0.55,
+      0.55,
+      0.04,
+      x,
+      3.6,
+      0.6,
+      DARK,
+      {},
+      24,
+    );
+  k.add(
+    new THREE.CylinderGeometry(0.8, 0.8, 2.4, isCoarse() ? 12 : 32)
+      .rotateX(Math.PI / 2)
+      .translate(0.1, 1.15, 0.8),
+    PALE,
+    METAL,
+  )
+    .box(1.4, 0.4, 2, 0.1, 0.15, 0.8, CONCRETE)
+    .bar([0.1, 1.8, 0.8], [0.1, 3.82, -3.2], 0.25, PALE, METAL);
+  // The vent stack, stayed, with its light.
+  k.tube(0.45, 0.3, 9.6, 8.2, 0.15, 0.5, STEEL, METAL, 24).tube(
+    0.42,
+    0.42,
+    0.7,
+    8.2,
+    9.3,
+    0.5,
+    RED,
+    {},
+    24,
+  );
+  for (const [x, z] of [
+    [6.8, 2.8],
+    [9.8, 2.8],
+    [8.2, -2],
+  ] as const)
+    k.bar([x, 0.15, z], [8.2, 6.5, 0.5], 0.05, DARK);
+  for (const x of [-14.5, 14.5]) post(k, lamps, x, 13, 5.5, 0.15);
+  lamps.push([-6.6, 2.7, 4.2, 6], [1.5, 5, -1.8, 8]);
+  return {
+    still: k.done(lamps),
+    lamps,
+    beacons: [[8.2, 10.3, 0.5]],
+    turning: [],
+    doors: [],
+  };
+}
+
+// ---- Habitat: two round-ended modules banked with regolith, a tunnel between them, an airlock to the road, and a shield deck over all
+function habitat(): Model {
+  const k = new Kit();
+  const lamps: Lamp[] = [];
+  const DUST = 0x8f8b83;
+  const sides = isCoarse() ? 12 : 40;
+  slab(k, 12, 12);
+  // A part of the hull lying front to back: a round wider than it is tall.
+  const hull = (x: number, z: number, l: number, grow: number) =>
+    new THREE.CylinderGeometry(1.45, 1.45, l, sides, 1, l < 1)
+      .rotateX(Math.PI / 2)
+      .scale(1.5 * grow, grow, 1)
+      .translate(x, 1.6, z);
+  for (const x of [-3.8, 3.8]) {
+    k.add(hull(x, -1, 9.4, 1), WHITE, { rough: 0.45 });
+    for (const z of [-5.6, -1, 3.6]) k.add(hull(x, z, 0.3, 1.02), WHITE, TRIM);
+    for (const z of [-5.7, 3.7])
+      k.add(
+        new THREE.SphereGeometry(1, sides, sides >> 1)
+          .scale(2.175, 1.45, 1.2)
+          .translate(x, 1.6, z),
+        WHITE,
+        { rough: 0.45 },
+      );
+    // the bank against its outer side
+    k.add(
+      new THREE.SphereGeometry(1, sides, 8, 0, Math.PI * 2, 0, Math.PI / 2)
+        .scale(1.35, 2, 5.6)
+        .translate(x * 1.48, 0.15, -1),
+      DUST,
+      { rough: 1 },
+    );
+    // Windows: in each end, and on the side that looks to the door.
+    for (const z of [-6.82, 4.82])
+      k.add(
+        new THREE.CylinderGeometry(0.45, 0.45, 0.2, 24)
+          .rotateX(Math.PI / 2)
+          .translate(x, 1.8, z),
+        GLASS,
+        SHINE,
+      );
+    for (const z of [1.2, 2.8])
+      k.box(0.12, 0.6, 0.9, x - Math.sign(x) * 2.17, 1.4, z, GLASS, SHINE);
+  }
+  // The tunnel between, and the airlock out of it.
+  k.add(
+    new THREE.CylinderGeometry(1.1, 1.1, 3.4, sides)
+      .rotateZ(Math.PI / 2)
+      .translate(0, 1.4, -1),
+    PALE,
+    { rough: 0.5 },
+  )
+    .box(2, 2.4, 5, 0, 0.15, 2, PALE, { rough: 0.5 })
+    .box(2.4, 2.7, 0.4, 0, 0.15, 4.6, WHITE, TRIM)
+    .box(1.3, 2.1, 0.08, 0, 0.15, 4.82, STEEL, METAL)
+    .box(0.6, 0.45, 0.04, 0, 1.55, 4.87, GLASS, SHINE)
+    .box(0.1, 0.4, 0.06, 0.45, 1, 4.88, YELLOW, METAL)
+    .box(0.5, 0.14, 0.2, 0, 2.87, 4.8, DARK);
+  // The antenna.
+  k.tube(0.08, 0.05, 2.6, 5.2, 3.4, -5.4, STEEL, METAL, 8)
+    .box(1.1, 0.06, 0.06, 5.2, 5.2, -5.4, STEEL, METAL)
+    .box(0.7, 0.06, 0.06, 5.2, 5.6, -5.4, STEEL, METAL)
+    .add(
+      new THREE.SphereGeometry(0.6, 20, 6, 0, Math.PI * 2, 0, Math.PI / 3)
+        .rotateX(Math.PI * 1.25)
+        .translate(5.2, 4.8, -5.1),
+      WHITE,
+      { rough: 0.4 },
+    );
+  for (const x of [-10, 10]) post(k, lamps, x, 10, 4, 0.15);
+  lamps.push([0, 2.8, 5.4, 5]);
+  return {
+    still: k.done(lamps),
+    lamps,
+    beacons: [[5.2, 6.05, -5.4]],
+    turning: [],
+    doors: [],
+  };
+}
+
 // ---- Fuel depot --------------------------------------------------------------------------------------------------------------
 function depot(): Model {
   const k = new Kit();
@@ -2585,6 +3023,11 @@ const MAKE: Record<Exclude<OwnKind, RunwayKind | PadBuilding>, () => Model> = {
   mission,
   lounge,
   depot,
+  solar,
+  reactor,
+  mine,
+  plant,
+  habitat,
   tower,
 };
 const made = new Map<string, Model>();

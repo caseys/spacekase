@@ -2,7 +2,7 @@
 // Bakes the sea bed around the near ocean (nearOcean.ts): per texel its height (so the water is
 // coloured by depth like the terrain's) and the distance and direction to the shore, for the surf. Grid points are in the near ocean's chart: (u, v) along the anchor's
 // tangent axes, mapped orthographically onto the sphere.
-import { sampleTerrain } from "../terrain/height";
+import { hasBeaches, sampleTerrain } from "../terrain/height";
 
 export interface BakeRequest {
   id: number;
@@ -29,6 +29,7 @@ export interface BakeResult {
 
 self.onmessage = (ev: MessageEvent<BakeRequest>) => {
   const { id, R, body, O, ex, ez, cu, cv, size, n } = ev.data;
+  const beaches = hasBeaches(body);
   const h = new Float32Array(n * n * 4);
   const m = n + 2;
   const A = new Float64Array(m * m); // A: with a border, for gradients
@@ -46,8 +47,8 @@ self.onmessage = (ev: MessageEvent<BakeRequest>) => {
       ];
       const smp = sampleTerrain(body, d, R);
       const s = smp.h;
-      // Home's continent field is zero at its coast and smooth; any other world has only its height, which is zero at the waterline too.
-      const field = body === 0 ? smp.aux : s;
+      // The continent field is zero at the coast and smooth; a world without one has only its height, which is zero at the waterline too.
+      const field = beaches ? smp.aux : s;
       A[(j + 1) * m + i + 1] = field;
       if (i < 0 || j < 0 || i === n || j === n) continue;
       h[(j * n + i) * 4] = field < 0 ? Math.min(s, -30) : -30;

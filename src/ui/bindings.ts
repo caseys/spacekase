@@ -33,7 +33,7 @@ const TABLE = {
   stage: ["flight", "Next stage", ["Space"]],
   brake: ["flight", "Brake", ["KeyB"], "held"],
   gear: ["flight", "Landing gear", ["KeyG"]],
-  panels: ["flight", "Solar panels", ["Shift+KeyG"]],
+  panels: ["flight", "Solar panels", ["Semicolon"]],
   lights: ["flight", "Lights", ["KeyL"]],
   stopSpin: ["flight", "Stop rotation", ["Shift+KeyV"]],
   sas: ["flight", "SAS on / off", ["KeyF", "KeyT"]],

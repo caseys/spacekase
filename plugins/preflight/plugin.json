@@ -1,9 +1,0 @@
-{
-  "id": "preflight",
-  "name": "Preflight",
-  "version": "1.0.0",
-  "api": 4,
-  "description": "Refuses to launch a crewed ship that has no parachute.",
-  "runs": ["builder", "flight"],
-  "can": ["fly"]
-}

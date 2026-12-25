@@ -10,12 +10,14 @@ export const modsOf = (p: Planet): Node[] =>
 export const modNamed = (p: Planet, name: string) =>
   modsOf(p).filter((m) => named(m) === name);
 
-/** Its height picture, if it has one: where, and the height of black and of white, m. */
-export function heightMapOf(p: Planet, radius: number) {
-  // KSP's own, or one that packs bring with them, with a smoother or a finer way between the points of the same kind of picture.
-  const m = modsOf(p).find(
+/** What gives it its height picture: KSP's own, or one that packs bring with them, with a smoother or a finer way between the points of the same kind of picture. */
+export const heightModOf = (p: Planet) =>
+  modsOf(p).find(
     (n) => /^Vertex\w*HeightMap\w*$/.test(named(n)) && val(n, "map"),
   );
+/** Its height picture, if it has one: where, and the height of black and of white, m. */
+export function heightMapOf(p: Planet, radius: number) {
+  const m = heightModOf(p);
   const map = val(m, "map")?.trim();
   if (!m || !map) return undefined;
   const scale = yes(m, "scaleDeformityByRadius") ? radius : 1;

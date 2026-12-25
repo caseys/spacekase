@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { turnOf, wheelsOf } from "../sim/wheels";
-import type { CPart } from "../vessel/craft";
+import { orient, type CPart } from "../vessel/craft";
 import { modulePose, moduleStates } from "../modules";
 import { modelsLater, pluginModel, pluginModels } from "../plugins/files";
 import {
@@ -150,15 +150,14 @@ export async function preloadModels(
       if (part) {
         const m = cache.get(part);
         if (m) cache.set(key, m);
+        clipsOf.set(key, clipsOf.get(part) ?? []);
         return;
       }
       try {
-        cache.set(
-          key,
-          fullDetail(
-            (await loader.loadAsync((await pluginModel(plugin, file))!)).scene,
-          ),
-        );
+        const url = (await pluginModel(plugin, file))!;
+        const gltf = await loader.loadAsync(url);
+        cache.set(key, fullDetail(gltf.scene));
+        clipsOf.set(key, gltf.animations);
       } catch (e) {
         console.warn(`Model ${file} of plugin "${plugin}" failed to load.`, e);
       }
@@ -326,6 +325,10 @@ export async function haveModels(parts: Iterable<string>): Promise<void> {
 /** A fresh copy of one of a plugin's models by its file name, or null if there is none. Materials are shared between copies. */
 export const modelOf = (plugin: string, file: string): THREE.Object3D | null =>
   cache.get(`${plugin}/${file}`)?.clone(true) ?? null;
+
+/** The animations of a model `modelOf` gives. */
+export const clipsOfModel = (plugin: string, file: string) =>
+  clipsOf.get(`${plugin}/${file}`) ?? [];
 
 /** A fresh copy of a part's model, or null to use the procedural mesh. */
 export function modelFor(d: PartDef): THREE.Group | null {
@@ -509,6 +512,14 @@ export function restWheel(
   if (w) rollModel(g, turnOf(q, w.list[0], 0).turn, rise, 0, flat);
 }
 
+/** A wheel that has folded under its ship: a strut lies out to the side, an arm is pushed up with its wheel leaning. */
+export function foldWheel(g: THREE.Object3D, p: CPart) {
+  const up = partDef(p.def).tire?.up ?? [0, 1, 0];
+  const side = orient(p, [0, 0, 1])[0] * p.pos[0];
+  if (Math.abs(up[0]) > 0.5) g.rotateY(side > 0 ? -1.2 : 1.2);
+  else g.rotateZ(0.7);
+}
+
 interface Turning {
   o: THREE.Object3D;
   axis: THREE.Vector3;
@@ -651,12 +662,17 @@ export function turnModel(
   a.fresh = false;
 }
 
+/** In the sun, with a shadow: but a flame or a lamp ("glow", in our own models) throws none. */
+function litMesh(m: THREE.Mesh) {
+  m.receiveShadow = true;
+  m.castShadow = (m.material as THREE.Material).name !== "glow";
+}
 /** Shadows on, and only the most detailed meshes. */
 function fullDetail(scene: THREE.Object3D) {
   const less: THREE.Object3D[] = [];
   scene.traverse((o) => {
     if (/_LOD[12]$/.test(o.name)) less.push(o);
-    else if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
+    else if ((o as THREE.Mesh).isMesh) litMesh(o as THREE.Mesh);
   });
   for (const o of less) o.removeFromParent();
   return scene;
@@ -666,7 +682,7 @@ function withLods(scene: THREE.Object3D): THREE.Object3D {
   const levels: THREE.Object3D[][] = [[], [], []];
   scene.traverse((o) => {
     if (!(o as THREE.Mesh).isMesh) return;
-    o.castShadow = o.receiveShadow = true;
+    litMesh(o as THREE.Mesh);
     const m = /_LOD(\d)$/.exec(o.name);
     levels[m ? Math.min(2, Number(m[1])) : 0].push(o);
   });

@@ -12,7 +12,7 @@
   "rTop": 0.6,
   "rBot": 0.5,
   "top": true,
-  "bottom": false,
+  "bottom": true,
   "srf": true,
   "srfTarget": true,
   "srfR": 0.6,

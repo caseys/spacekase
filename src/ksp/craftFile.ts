@@ -206,7 +206,10 @@ export function fromCraftFile(text: string, turn?: Quat): CraftOutcome {
       name: nameOf(token),
       pos: vec(val(b, "pos")).map((v, i) => (i ? v : -v) * FIT) as Vec3,
       q: turned(val(b, "rot"), val(b, "mir")),
-      istg: Number.isFinite(+val(b, "istg")!) ? +val(b, "istg")! : -1,
+      istg:
+        Number.isFinite(+val(b, "istg")!) && !unstaged(b)
+          ? +val(b, "istg")!
+          : -1,
       sym: vals(b, "sym").slice(0, MOST_REFS).map(one),
       mirror: /mirror/i.test(val(b, "symMethod") ?? ""),
       ...limitOf(b),
@@ -222,6 +225,23 @@ export function fromCraftFile(text: string, turn?: Quat): CraftOutcome {
       att: vals(b, "attN").slice(0, MOST_REFS).map(joinOf),
     };
   });
+  // Its clamps hold it down till their stage: the engines KSP lights before that burn against them. Nothing holds it here, so all
+  // of it goes at once. (Not if something is let go before: those clamps were never staged.)
+  const freed = Math.min(
+    ...ks.filter((k) => /^launchClamp/i.test(k.name)).map((k) => k.istg),
+  );
+  if (
+    freed >= 0 &&
+    Number.isFinite(freed) &&
+    !ks.some(
+      (k, i) =>
+        k.istg > freed &&
+        kids(blocks[i], "MODULE").some((m) =>
+          DECOUPLER.test(val(m, "name") ?? ""),
+        ),
+    )
+  )
+    for (const k of ks) k.istg = Math.min(k.istg, freed);
   const n = ks.length;
   const byToken = new Map(ks.map((k, i) => [keyOf(k.token), i]));
   const ref = (r: string): number => (r ? (byToken.get(keyOf(r)) ?? -1) : -1);
@@ -490,7 +510,9 @@ export function fromCraftFile(text: string, turn?: Quat): CraftOutcome {
           ? `wing.${r.shape}.${big}`
           : `tail.plane.${big}`
       : r?.k === "gear"
-        ? `gear.${ks[c].sym.length ? "main" : "nose"}.${made[c]!.id.endsWith("L") ? "L" : "S"}`
+        ? ks[c].sym.length
+          ? `gear.main.${/^gear\.main\.([A-Z]+)/.exec(made[c]!.id)?.[1] ?? "S"}`
+          : `gear.nose.${/^gear\.\w+\.S\b/.test(made[c]!.id) ? "S" : "L"}`
         : made[c]!.id;
   };
   /**
@@ -710,9 +732,23 @@ export function fromCraftFile(text: string, turn?: Quat): CraftOutcome {
     const end = kind === "tail" ? sh.end : undefined;
     const reach =
       end && Math.min(1.2 * end.span, areaOf(end) / (0.78 * w.plan.tip));
+    // Fuel in the wings: as much to the m² as ours take, in those of its panels that have some.
+    const full = partDef("wing.swept.L@tank=full");
+    const fuel =
+      kind === "flap"
+        ? 0
+        : ks.reduce(
+            (a, _, j) =>
+              role[j] && topWing(j) === c
+                ? a + fueled(blocks[j]) * role[j].area * FIT ** 2
+                : a,
+            0,
+          ) *
+          (full.prop / full.fin!.area / 1000);
     const p = planOf({
       kind,
       ...w.plan,
+      ...(fuel ? { fuel } : {}),
       ...(winglet ? { winglet } : {}),
       ...(reach
         ? { ends: { reach, tip: 0.56 * w.plan.tip, sweep: 0.6 * reach } }
@@ -869,6 +905,25 @@ export function fromCraftFile(text: string, turn?: Quat): CraftOutcome {
     const own: Vec3 = d.tire ? [-d.srfR, mountY(d), 0] : [0, d.h / 2, 0];
     return asPart({ p: sub(at, qRotate(q, own)), q });
   };
+  /**
+   * How far ours in the place of part a is turned about its length from how the file has it: one on a side always looks out
+   * of it here. What hangs on it goes where the file has it, not round with it.
+   */
+  const twist = (a: number): Quat => {
+    const s = spots.get(a);
+    const none: Quat = [0, 0, 0, 1];
+    if (plane || !s || robots[a] || !made[a]!.swap || !made[rootOf]!.swap)
+      return none;
+    if (partDef(s.part).box || !partDef(s.part).srfTarget) return none;
+    const back = qmul(
+      conj(partQ(s)),
+      qmul(partQ(spot0), qmul(conj(facing(rootOf)), facing(a))),
+    );
+    const x = qRotate(back, [1, 0, 0]);
+    if (qRotate(back, [0, 1, 0])[1] < 0.95) return none;
+    const by = Math.atan2(-x[2], x[0]);
+    return Math.abs(by) < 0.02 ? none : qAxisAngle([0, 1, 0], by);
+  };
   const place = (c: number, group: number): Spot | null => {
     let id = made[c]!.id;
     const d = partDef(id);
@@ -974,7 +1029,9 @@ export function fromCraftFile(text: string, turn?: Quat): CraftOutcome {
       (robots[c] || (me.stands && made[c]!.swap && d.bottom && !role[c]))
     ) {
       // (A plane's hull may stand turned end for end: by the ship's axes, as below.)
-      const own = plane ? qmul(conj(partQ(pa)), F) : conj(facing(an.a, an.pn));
+      const own = plane
+        ? qmul(conj(partQ(pa)), F)
+        : qmul(twist(an.a), conj(facing(an.a, an.pn)));
       const at = onWall(
         pd,
         qmul(own, facing(c)),
@@ -999,14 +1056,36 @@ export function fromCraftFile(text: string, turn?: Quat): CraftOutcome {
         at: an.a,
         node: "surface",
       };
+    // An engine KSP has on a side, but under the end: on our joint there that is nearest to it.
+    const under = (): [string, string] | null => {
+      if (!an.surface || plane || !d.engine || !d.top) return null;
+      const l = qRotate(
+        twist(an.a),
+        qRotate(conj(facing(an.a, an.pn)), sub(me.pos, up.pos)),
+      );
+      if (l[1] >= 0 || Math.hypot(l[0], l[2]) > 0.8 * girth(pd, 0)) return null;
+      const off = (x: { at: Vec3 }) =>
+        Math.hypot(x.at[0] - l[0], x.at[2] - l[2]);
+      const free = nodesOf(pd)
+        .filter(([nm, x]) => x.dir[1] < -0.99 && !used.has(key + nm))
+        .sort((x, y) => off(x[1]) - off(y[1]));
+      return free.length ? [free[0][0], "top"] : null;
+    };
     // Where ours has no point left for it, it goes on the side.
     const np = an.surface
-      ? null
+      ? under()
       : pair(pd, d, an.pn, an.cn, dy, (nm) => used.has(key + nm));
-    if (an.surface || (!np && d.srf && pd.srfTarget && !asWing(an.a))) {
+    if (
+      (an.surface && !np) ||
+      (!np && d.srf && pd.srfTarget && !asWing(an.a))
+    ) {
       // In the parent's own axes, as if it stood upright; then turned as it is here. A plane's hull may stand turned end for end, so its places are worked out in the ship's axes and then put in the parent's.
       const own = conj(partQ(pa));
-      let local = qRotate(conj(facing(an.a, an.pn)), sub(me.pos, up.pos));
+      const turnedBy = twist(an.a);
+      let local = qRotate(
+        turnedBy,
+        qRotate(conj(facing(an.a, an.pn)), sub(me.pos, up.pos)),
+      );
       if (plane) {
         // from the middle of the parent: sideways and up as the file has it, along the hull as ours is stretched
         const o = toCraft(sub(me.pos, up.pos));
@@ -1067,7 +1146,10 @@ export function fromCraftFile(text: string, turn?: Quat): CraftOutcome {
       // A fin on a round hull points out as the file has it turned (its span along its own x), not only by where it is.
       const out =
         !plane && d.fin && !pd.box
-          ? qRotate(conj(facing(an.a, an.pn)), qRotate(me.q, [1, 0, 0]))
+          ? qRotate(
+              turnedBy,
+              qRotate(conj(facing(an.a, an.pn)), qRotate(me.q, [1, 0, 0])),
+            )
           : null;
       const way =
         out && Math.hypot(out[0], out[2]) > 0.5
@@ -1421,6 +1503,31 @@ export function fromCraftFile(text: string, turn?: Quat): CraftOutcome {
     }
   }
 
+  // A jet of KSP's that is its own intake: ours has one on its front.
+  for (const c of groups[0]) {
+    const sp = spots.get(c)!;
+    if (
+      !made[c]!.swap ||
+      !partDef(sp.part).engine?.air ||
+      groups[0].some((j) => spots.get(j)!.at === c) ||
+      !kids(blocks[c], "MODULE").some(
+        (m) => val(m, "name") === "ModuleResourceIntake",
+      )
+    )
+      continue;
+    craft.parts.push({
+      id: craft.parts.length + 1,
+      part: "intake.nose.S",
+      parent: ids.get(c)!,
+      node: "top",
+      ...asPart(
+        onto(poseOf(sp), { p: [0, partDef(sp.part).h, 0], q: [0, 0, 0, 1] }),
+      ),
+      stage: -1,
+      sym: 0,
+    });
+  }
+
   // KSP's planes have their lift behind their mass, but our parts weigh otherwise, so the lift may come to stand ahead of it, or so
   // far behind that the tail can't lift the nose: slide the main wings, with all that hangs on them, till it is a little behind (as
   // planeFacts reckons). Theirs is a share of the lift: they go that much further. Then a root that came to where the hull is
@@ -1643,8 +1750,15 @@ export function fromCraftFile(text: string, turn?: Quat): CraftOutcome {
     ...actsLine(acted, craft.parts),
     ...storeNotes.map((t) => `Locker, ${t}`),
   ];
-  // On wheels: turned again, once, so that it stands on them and they roll ahead.
-  const t = level && !plane && !turn ? onWheels(craft) : null;
+  // On wheels: turned again, once, so that it stands on them and they roll ahead. (Not one built upright on engines that push it
+  // up, as a shuttle is: its wheels are for coming home.)
+  const lifts =
+    !lying &&
+    groups[0].some(
+      (c) =>
+        partDef(made[c]!.id).engine && qRotate(ks[c].q, [0, 1, 0])[1] > 0.9,
+    );
+  const t = level && !plane && !turn && !lifts ? onWheels(craft) : null;
   if (t) return fromCraftFile(text, t);
   const sw = made.filter((m, i) => m?.swap && !stood.has(i)).length;
   craft.told = true;
@@ -1781,6 +1895,24 @@ function settle(craft: Craft) {
   for (const p of craft.parts)
     if (partDef(p.part).tire)
       p.pos = [p.pos[0], p.pos[1] - down, p.pos[2] + move];
+}
+
+const DECOUPLER = /^Module(Anchored)?Decouple(r)?$/;
+/** A decoupler its builder took out of the stages: it lets go by hand only. */
+const unstaged = (b: CfgNode) => {
+  const own = kids(b, "MODULE").filter((m) =>
+    DECOUPLER.test(val(m, "name") ?? ""),
+  );
+  return (
+    own.length > 0 &&
+    own.every((m) => /^false$/i.test(val(m, "stagingEnabled") ?? ""))
+  );
+};
+/** How full of LiquidFuel the file has a part, 0..1; 0 for one that holds none. */
+function fueled(b: CfgNode): number {
+  const f = kids(b, "RESOURCE").find((x) => val(x, "name") === "LiquidFuel");
+  const share = f ? +val(f, "amount")! / +val(f, "maxAmount")! : 0;
+  return Number.isFinite(share) ? Math.min(1, Math.max(0, share)) : 0;
 }
 
 /** The shape KSP's own variants were left on, as a .craft keeps it. */

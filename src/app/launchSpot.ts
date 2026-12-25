@@ -12,6 +12,7 @@ import {
 import { suits, type SpotsNow } from "../ui/spots";
 import { live } from "./ctx";
 import { padReady } from "./padRepair";
+import { inStory, toShack } from "./safe";
 import { clearFor } from "./wrecks";
 
 /** It stands on its wheels with its nose ahead, as the builder lays it down. */
@@ -32,9 +33,20 @@ export function chooseSpot(s: Placed, c: Craft, p: Spot) {
 /** For the ship chooser: the pads and runways of the launch site (null: just the one). */
 export function spotsFor(c: Craft): SpotsNow | null {
   const s = siteById(live.world.site);
-  return spotsOf(s).length < 2
+  // In the story one can also just go and stand at one's radio, the club's glider outside.
+  const first =
+    inStory() && s.strips.length
+      ? { label: "Radio Shack", go: () => void toShack() }
+      : undefined;
+  return spotsOf(s).length < 2 && !first
     ? null
-    : { site: s, on: spotOf(s, c), taken: [], go: (p) => chooseSpot(s, c, p) };
+    : {
+        site: s,
+        on: spotOf(s, c),
+        taken: [],
+        first,
+        go: (p) => chooseSpot(s, c, p),
+      };
 }
 /** Ready to launch from where it goes: a pad there repaired and clear. */
 export async function readyAt(

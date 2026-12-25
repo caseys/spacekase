@@ -7,14 +7,20 @@ import { partDef } from "../vessel/catalog";
 import { jointsOf, linksOf } from "../vessel/pose";
 import { orient, type CPart, type Compiled } from "../vessel/craft";
 import { freeObjects } from "./free";
-import { clipOfPiece, onModels, poseModel, restWheel } from "./models";
+import {
+  clipOfPiece,
+  foldWheel,
+  onModels,
+  poseModel,
+  restWheel,
+} from "./models";
 import { buildFairing, buildPart, buildShroud } from "./partmesh";
 
 /**
  * What of a ship is solid: the meshes it is drawn with, as posed, each separate piece as
  * the convex hull of its outermost points.
  */
-export type Look = Pick<FlightSave, "stageIdx" | "mods" | "flats">;
+export type Look = Pick<FlightSave, "stageIdx" | "mods" | "flats" | "broken">;
 
 /** Directions in which the outermost points are kept: round in twelve at three heights, and straight up and down. */
 const DIRS: Vec3[] = [
@@ -180,18 +186,20 @@ function partHulls(p: CPart, i: number, s: Look): Piece[] {
     was && links.length ? moduleStates(d, { ...was, behave: {} }) : was;
   const pose = mods ? modulePose(d, mods) : null;
   const flat = !!s.flats?.includes(i);
+  const folded = !!d.tire && !!s.broken?.includes(i);
   const key = `${p.def} ${
     pose
       ? Object.entries(pose)
           .map(([k, v]) => `${k}${v.toFixed(1)}`)
           .join()
       : ""
-  } ${d.tire ? `${p.rot.toFixed(2)} ${p.pitch.toFixed(2)} ${p.roll.toFixed(2)} ${flat}` : ""}`;
+  } ${d.tire ? `${p.rot.toFixed(2)} ${p.pitch.toFixed(2)} ${p.roll.toFixed(2)} ${flat} ${folded && p.pos[0] < 0} ${folded}` : ""}`;
   let hulls = cache.get(key);
   if (!hulls) {
     const g = buildPart(d);
     if (pose) poseModel(g, pose);
     restWheel(g, p, 0, flat);
+    if (folded) foldWheel(g, p);
     const by = links.length ? clipOfPiece(d.id) : null;
     cache.set(
       key,

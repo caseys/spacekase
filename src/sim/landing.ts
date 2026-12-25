@@ -1,4 +1,4 @@
-import { takes } from "./difficulty";
+import { asBlow, difficulty, lands, takes } from "./difficulty";
 import {
   BODIES,
   density,
@@ -10,11 +10,13 @@ import { propagate, timeToRadius } from "./kepler";
 import { waveDrag } from "./aero";
 import {
   MAX_TILT_LEGS,
+  SAFE_SPEED,
+  SAFE_SPEED_LEGS,
   SAFE_SPEED_TOUGH,
   SAFE_SPLASH,
-  DENTS,
   STRESS_LIMIT,
   T_AMBIENT,
+  FUMES,
   airHeat,
   chuteOpen,
   skinAfter,
@@ -107,7 +109,7 @@ export interface Margins {
   chute: number | null; // m above the ground where its packed parachutes first hold
   heat: { peak: number; limit: number } | null; // K, of the end nearest its limit; null: no air
   load: { q: number; g: number }; // most wind (Pa) and push (g) on the way
-  touchdown: { speed: number; safe: number }; // m/s
+  touchdown: { speed: number; safe: number; cost?: string }; // m/s; cost: what a harder one than is safe does to it
   slope: { deg: number; most: number } | null; // null: water
   control: "full" | "hand" | "none";
 }
@@ -473,6 +475,45 @@ function steep(B: Body, up: Vec3): number {
   return (all.sort((p, q) => p - q)[4] * 180) / Math.PI;
 }
 
+const STANDS = {
+  legs: SAFE_SPEED_LEGS,
+  capsule: SAFE_SPEED_TOUGH,
+  bare: SAFE_SPEED,
+};
+/**
+ * What a touchdown at this speed does to a ship that is safe up to `safe`, by the same steps as when it happens (knock.ts).
+ * fuel: kg still in its tanks. lives: it is all there still, and an engineer can mend it.
+ */
+function costOf(
+  stands: LanderStage["stands"],
+  speed: number,
+  safe: number,
+  fuel: number,
+): { lives: boolean; cost?: string } {
+  const { bends, folds, sheds, parts } = difficulty().steps;
+  const own = Math.min(safe, takes(STANDS[stands]));
+  const over = speed / asBlow(speed, safe, own);
+  const legs = stands === "legs";
+  if (over <= 1) return { lives: true };
+  if (over <= bends)
+    return {
+      lives: true,
+      cost: legs ? "ruins its legs' dampers" : "dents the hull",
+    };
+  if (over <= folds)
+    return { lives: true, cost: legs ? "folds its legs" : "crushes the hull" };
+  return {
+    lives: false,
+    cost:
+      over <= sheds
+        ? "tears parts off it"
+        : over > parts
+          ? "leaves nothing of it"
+          : fuel > FUMES
+            ? "blows it up"
+            : "breaks it in two",
+  };
+}
 interface Try {
   out: Landing;
   bad: number;
@@ -531,7 +572,7 @@ function attempt(L: Lander, i: number, from: PathEnd, now: number): Try | null {
   const safeOn = (x: LanderStage, f: Fall) =>
     x.soft ??
     (wet(f)
-      ? takes(x.stands === "capsule" ? SAFE_SPEED_TOUGH + 1 : SAFE_SPLASH)
+      ? lands(x.stands === "capsule" ? SAFE_SPEED_TOUGH + 1 : SAFE_SPLASH)
       : x.safe);
   let end = c.down;
   let speed = c.speed;
@@ -539,9 +580,19 @@ function attempt(L: Lander, i: number, from: PathEnd, now: number): Try | null {
   let brakeAt: number | null = null;
   let fuel: Margins["fuel"] = null;
   let push = c.g;
-  const dents = !wet(end) && speed <= DENTS * s.safe; // it lives, with a dent
-  if (speed > safeOn(s, end) && !s.engine && dents)
-    tight.set("hard", `touches down at ${Math.ceil(speed)} m/s`);
+  let kg = s.engine ? s.engine.mdot * s.engine.burn : 0; // of propellant
+  /** (water strikes the hull, legs or none) */
+  const cost = (x: LanderStage) =>
+    costOf(
+      wet(end) && x.stands === "legs" ? "bare" : x.stands,
+      speed,
+      safeOn(x, end),
+      kg,
+    );
+  const bare = cost(s);
+  const hard = (cost: string) =>
+    tight.set("hard", `${Math.ceil(speed)} m/s ${cost}`);
+  if (bare.cost && bare.lives && !s.engine) hard(bare.cost);
   else if (speed > safeOn(s, end)) {
     if (!s.engine) {
       const why: Lacks =
@@ -606,6 +657,7 @@ function attempt(L: Lander, i: number, from: PathEnd, now: number): Try | null {
       end = best.end;
       speed = best.speed;
       last = L.stages[best.k];
+      kg = last.engine ? last.engine.mdot * best.left : 0;
       push = Math.max(push, best.g);
       let left = 0;
       for (let k = i; k < L.stages.length && L.stages[k].engine; k++)
@@ -618,7 +670,9 @@ function attempt(L: Lander, i: number, from: PathEnd, now: number): Try | null {
           Math.max(0, Math.min(1, height(B, from0.r, from0.t) / room));
       const spare = left - need;
       fuel = { need, left };
-      if (speed > s.safe) {
+      const braked = cost(last);
+      if (braked.cost && braked.lives) hard(braked.cost);
+      else if (speed > s.safe) {
         if (s.engine.F / s.mass < 1.05 * g) bad.set("thrust", REASON.thrust!);
         else if (left > best.need) bad.set("late", REASON.late!);
       } else if (late && len(over(B, from0.r, from0.v)) > 2 * s.safe)
@@ -749,7 +803,11 @@ function attempt(L: Lander, i: number, from: PathEnd, now: number): Try | null {
         chute: c.opens,
         heat,
         load: { q: c.q, g: push },
-        touchdown: { speed, safe: safeOn(last, end) },
+        touchdown: {
+          speed,
+          safe: safeOn(last, end),
+          cost: cost(last).cost,
+        },
         slope,
         control:
           !L.aboard || (flat && !L.crew)

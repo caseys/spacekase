@@ -15,13 +15,16 @@ import type { VrView } from "../render/vr";
 import { Glass, INK } from "../render/vrGlass";
 import { palmOf, pulse, type Hold } from "../render/vrHold";
 import type { Aim, Target } from "../render/vrPanel";
+import { BODIES } from "../sim/bodies";
 import type { TowerPlan } from "../sim/tower";
+import { dot, norm, type Vec3 } from "../sim/vec";
 import { plot, type Built, type BuildingKind } from "../terrain/base";
-import { OUT, padFor, type Placed } from "../terrain/sites";
+import { OUT, fromPad, padFor, placed, type Placed } from "../terrain/sites";
 import { BaseGround } from "./baseGround";
 import { BaseRules, type BaseHost } from "./baseRules";
 import { VrBasePalette } from "./vrBasePalette";
 import type { Shell } from "./vrDrum";
+import { GOOD, VrGlobe, type GlobeHost } from "./vrGlobe";
 
 /** The table: half of it along and across, its top and how deep its tray is, m. As large as one for ping-pong. */
 const ALONG = 1.37;
@@ -37,8 +40,15 @@ const SPARE = 1.25;
 /** How near a hand that closes has to be to a building to take it, m. */
 const NEAR = 0.1;
 type Side = "left" | "right";
+/** Where the globe hangs: its middle over the back of the table, m from the table's. */
+const GLOBE = { x: 0.35, y: 1.5 - HIGH, z: -0.15 };
+/** While a site is chosen: half the table is so much ground, m; the least and most; and the ground reaches this much past it, to slide. */
+const CHOSEN = 600;
+const CHOSEN_NEAR = 200;
+const CHOSEN_FAR = 4000;
+const CHOSEN_SPARE = 2;
 
-export interface VrBaseHost extends BaseHost {
+export interface VrBaseHost extends BaseHost, GlobeHost {
   /** null: no site is chosen yet. */
   site(): Placed | null;
   /** The ship, to stand on the pad (null: none, or too much of one), its floor at y 0. */
@@ -47,6 +57,18 @@ export interface VrBaseHost extends BaseHost {
   tower(): TowerPlan;
   /** Back to the ship. */
   leave(): void;
+  /** The first launch site has been chosen. */
+  sited(): void;
+  /** There is any choosing of a site: else there is just the one. */
+  choice(): boolean;
+  /** Launch from that one from now on. */
+  choose(id: string): void;
+  /** A new site, as the page makes one (null: made; else why not). */
+  make(
+    body: number,
+    room: { dir: Vec3; height: number },
+    name: string,
+  ): Promise<string | null>;
 }
 /** What the table shows: the place in the middle, m north and east of the pad, how it is turned, and m of the table to one there. */
 interface Look {
@@ -77,7 +99,25 @@ export class VrBase {
   private ship: THREE.Object3D | null = null;
   private geared = "";
   private readonly box: THREE.LineSegments;
-  private readonly sign = new Glass(0.3, 0.062, 860);
+  private readonly sign = new Glass(0.44, 0.09, 1262);
+  /** Up while a site is being chosen, and the table then shows the ground of the spot picked on it. */
+  private globe: VrGlobe | null = null;
+  private making = false;
+  /** Where the pad would go, in the middle of the table. */
+  private readonly pin = new THREE.Group();
+  private readonly pinPaint = new THREE.MeshBasicMaterial({
+    color: GOOD,
+    transparent: true,
+    opacity: 0.45,
+    depthTest: false,
+    toneMapped: false,
+  });
+  private readonly pinSign = new Glass(0.12, 0.055, 344);
+  /** The ground there is, and the one being made. */
+  private shown: Placed | null = null;
+  private coming: Placed | null = null;
+  /** The pad has been slid to somewhere else. */
+  private slid = false;
   private look: Look = { n: 0, e: 0, yaw: 0, k: 0.005 };
   /** What the ground was made for. */
   private laid = "";
@@ -122,9 +162,27 @@ export class VrBase {
         whole: () => this.whole(),
         upgrade: (work) => this.upgrade(work),
         ship: () => host.leave(),
+        globe: () => this.globe,
+        build: () => void this.build(),
+        change: () => this.choosing(),
+        back: () => this.chosen(),
       },
       this.rules,
     );
+    this.pin.add(
+      new THREE.Mesh(
+        new THREE.CircleGeometry(0.075, 48).rotateX(-Math.PI / 2),
+        this.pinPaint,
+      ),
+      this.pinSign.group,
+    );
+    this.pin.children[0].renderOrder = 2;
+    this.pin.position.y = 0.012;
+    this.pinSign.group.position.y = 0.14;
+    this.pinSign.paint("pad", () =>
+      this.pinSign.text("Pad", 172, 82, 90, INK, "center", true),
+    );
+    this.pin.visible = false;
     this.box = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
       new THREE.LineBasicMaterial({ color: 0xffd23a }),
@@ -142,7 +200,7 @@ export class VrBase {
       this.box,
     );
     this.clip.add(this.map);
-    this.group.add(this.clip, this.sign.group, ...tableOf());
+    this.group.add(this.clip, this.sign.group, this.pin, ...tableOf());
   }
 
   // ---- In and out ------------------------------------------------------------------------------------------------
@@ -169,6 +227,9 @@ export class VrBase {
     this.sel = null;
     this.laid = "";
     lightBase(0, 0);
+    // (a first site may have been made meanwhile, on the page)
+    if (this.globe?.first && this.host.site()) this.dropGlobe();
+    if (!this.globe && !this.host.site()) this.choosing();
     this.whole();
     this.show();
   }
@@ -177,17 +238,91 @@ export class VrBase {
     this.grips.clear();
     this.from = null;
     this.group.removeFromParent();
+    this.globe?.letGo();
+    if (this.globe && !this.globe.first) this.dropGlobe();
   }
   /** The ground is there. The first piece is worked out while the loading view is up. */
   get ready() {
     this.lay();
-    this.ground.step(10);
+    if (this.ground.step(10)) this.swapped();
     return !this.ground.busy;
+  }
+
+  // ---- Choosing a site -------------------------------------------------------------------------------------------
+  /** The globe comes up, and the table shows the spot picked on it. */
+  private choosing() {
+    this.letGo();
+    this.sel = null;
+    const site = this.host.site();
+    this.globe = new VrGlobe(this.host, !site, site);
+    this.globe.group.position.set(GLOBE.x, GLOBE.y, GLOBE.z);
+    this.group.add(this.globe.group);
+    this.look = { n: 0, e: 0, yaw: 0, k: ALONG / CHOSEN };
+    this.laid = "";
+    this.slid = false;
+    this.put();
+    this.show();
+  }
+  private dropGlobe() {
+    this.globe?.dispose();
+    this.globe = null;
+    this.pin.visible = false;
+    this.laid = "";
+  }
+  /** The globe goes, and the table shows the base of the chosen site. */
+  private chosen() {
+    this.dropGlobe();
+    this.rules.forget();
+    this.sel = null;
+    this.whole();
+    this.show();
+  }
+  private async build() {
+    const g = this.globe;
+    if (!g || this.making || g.why) return;
+    this.making = true;
+    const { body, dir, height } = g.picked;
+    const why = await this.host.make(body, { dir, height }, g.name);
+    this.making = false;
+    if (g !== this.globe) return;
+    if (why) return this.say(why);
+    this.chosen();
+    audio.play("ed_attach", { bus: "ui" });
+    if (g.first) this.host.sited();
+  }
+  /** The pad has been slid: the spot is looked at again, just where it is. */
+  private moved() {
+    const g = this.globe;
+    const s = this.shown;
+    if (!g || !s || !this.slid || s.body !== g.picked.body) return;
+    this.slid = false;
+    const { n, e } = this.look;
+    const L = BODIES[s.body].radius + s.ground;
+    const up = Math.sqrt(L * L - n * n - e * e);
+    g.pick(norm(fromPad(s, [up, n, -e])), false);
+  }
+  /** New ground is there. While a site is chosen its middle is the spot: the map goes by it from now on. */
+  private swapped() {
+    const was = this.shown;
+    const now = (this.shown = this.coming!);
+    this.stale = true;
+    if (!this.globe || !was) return;
+    const L = BODIES[was.body].radius + was.ground;
+    let n = this.look.n - dot(now.up, was.north) * L;
+    let e = this.look.e + dot(now.up, was.z) * L;
+    // (it was picked far off: there is nothing to keep)
+    if (was.body !== now.body || Math.hypot(n, e) > ALONG / this.look.k)
+      n = e = 0;
+    this.look.n = n;
+    this.look.e = e;
+    this.from = null;
+    this.put();
   }
 
   // ---- The map ---------------------------------------------------------------------------------------------------
   /** All of the base, as large as the table allows. */
   private whole() {
+    if (this.globe) return this.put();
     const lo = [-LEAST, -LEAST];
     const hi = [LEAST, LEAST];
     for (const b of this.host.built()) {
@@ -223,6 +358,7 @@ export class VrBase {
     return this.pad.raise;
   }
   private get pad() {
+    if (this.globe) return padFor([]);
     const b = this.held?.over ? [this.held.b] : [];
     return padFor([...b, ...this.host.built()]); // (a pad in hand before the one it replaces)
   }
@@ -238,15 +374,24 @@ export class VrBase {
   }
   /** The ground for what the table shows now, unless that is what there is. */
   private lay() {
-    const site = this.host.site();
-    if (!site || this.grips.size || this.ground.busy) return;
+    if (this.grips.size || this.ground.busy) return;
+    const p = this.globe?.picked;
+    const site = p ? null : this.host.site();
+    if (!p && !site) return;
     const { n, e, yaw, k } = this.look;
-    const key = JSON.stringify([site.id, site.built, n, e, yaw, k]);
+    const key = JSON.stringify(
+      p ? [p.body, p.dir, yaw, k] : [site!.id, site!.built, n, e, yaw, k],
+    );
     if (key === this.laid) return;
     this.laid = key;
-    const look = { ...this.look };
-    this.ground.make(site, (u, v) =>
-      this.there(u * ALONG * SPARE, v * ACROSS * SPARE, look),
+    // (a spot picked on the globe is in the middle of its own ground, whatever the map is slid to meanwhile)
+    const look = p ? { n: 0, e: 0, yaw, k } : { ...this.look };
+    const spare = p ? CHOSEN_SPARE : SPARE;
+    this.coming = p
+      ? placed({ id: "", name: "", body: p.body, dir: p.dir, height: p.height })
+      : site!;
+    this.ground.make(this.coming, (u, v) =>
+      this.there(u * ALONG * spare, v * ACROSS * spare, look),
     );
   }
   /** One hand slides the map, two also turn it and bring it nearer: what they took hold of stays under them. */
@@ -271,10 +416,10 @@ export class VrBase {
         };
       };
       const [a, b] = [span(from.hands), span(hands)];
-      to.k = Math.max(
-        this.least,
-        Math.min(ALONG / CLOSEST, (from.k * b.far) / a.far),
-      );
+      const [least, most] = this.globe
+        ? [ALONG / CHOSEN_FAR, ALONG / CHOSEN_NEAR]
+        : [this.least, ALONG / CLOSEST];
+      to.k = Math.max(least, Math.min(most, (from.k * b.far) / a.far));
       to.yaw = from.yaw + b.turn - a.turn;
     }
     const [ax, az] = mid(from.hands);
@@ -282,10 +427,16 @@ export class VrBase {
     const [n0, e0] = this.there(ax, az, from);
     const [n1, e1] = this.there(bx, bz, { ...to, n: 0, e: 0 });
     this.look = { ...to, ...this.within(n0 - n1, e0 - e1) };
+    if (Math.hypot(this.look.n - from.n, this.look.e - from.e) > 2)
+      this.slid = true;
     this.put();
   }
   /** The middle of the table stays on ground there is something to do on. */
   private within(n: number, e: number) {
+    if (this.globe) {
+      const k = Math.min(1, ALONG / this.look.k / Math.hypot(n, e));
+      return { n: n * k, e: e * k };
+    }
     const far = this.host
       .built()
       .reduce(
@@ -335,7 +486,8 @@ export class VrBase {
   }
   private readonly tableAim: Target = (ray): Aim | null => {
     const top = this.onTable(ray.ray);
-    if (this.held) return top && { far: top.far, press: () => {} };
+    if (this.held || this.globe)
+      return top && { far: top.far, press: () => {} };
     const hit = this.pick(ray.ray);
     if (hit) {
       this.aimed = hit.b.id;
@@ -356,8 +508,26 @@ export class VrBase {
       }
     );
   };
+  private readonly globeAim: Target = (ray): Aim | null => {
+    const g = this.globe;
+    const hit = g?.hit(ray.ray);
+    if (!g || !hit) return null;
+    return {
+      far: hit.far,
+      // (with it, a hand that comes up to take hold doesn't poke a spot)
+      drag: () => {},
+      press: () => {
+        audio.play("ed_pick", { bus: "ui" });
+        if (!hit.site) return g.pick(hit.dir, true);
+        this.host.choose(hit.site.id);
+        this.chosen();
+      },
+    };
+  };
   get targets(): Target[] {
-    return this.held ? [this.tableAim] : [this.palette.aim, this.tableAim];
+    if (this.held) return [this.tableAim];
+    const at = this.globe ? [this.globeAim] : [];
+    return [this.palette.aim, ...at, this.tableAim];
   }
   private rayOf(at: THREE.Matrix4) {
     return new THREE.Ray(
@@ -433,7 +603,12 @@ export class VrBase {
       return;
     }
     this.sel = b.id;
-    this.did(() => this.rules.change(this.rules.with(b)));
+    this.rules.place(
+      b,
+      !was,
+      () => this.did(() => {}),
+      (why) => this.say(why),
+    );
   }
   /** Each frame: what is in hand goes to where the beam meets the table. */
   private carry() {
@@ -471,6 +646,7 @@ export class VrBase {
   }
   /** One of the lower buttons. */
   press(key: string) {
+    if (this.globe) return;
     if (key === "a") this.undo();
     else this.whole();
   }
@@ -510,7 +686,13 @@ export class VrBase {
   grab(side: Side, at: THREE.Matrix4): Hold | null {
     const works = side === this.busy();
     if (works && this.held) return null;
-    if (works) {
+    const g = this.globe;
+    if (g?.grab(side, palmOf(at)))
+      return {
+        move: (m) => g.drag(side, palmOf(m)),
+        drop: () => g.release(side),
+      };
+    if (works && !g) {
       const ray = this.rayOf(at);
       const kind = this.palette.kindAt(
         new THREE.Raycaster(ray.origin, ray.direction),
@@ -528,12 +710,15 @@ export class VrBase {
       drop: () => {
         this.grips.delete(side);
         this.from = null;
+        if (!this.grips.size) this.moved();
       },
     };
   }
   /** The working hand's stick: a push (step) turns what is in hand, else it turns the map. */
   stick(turn: number, step: number, dt: number) {
-    if (this.held) {
+    if (this.globe) {
+      if (turn) this.globe.spin(turn, dt);
+    } else if (this.held) {
       if (step) this.rotate(-step);
     } else if (turn && !this.grips.size) {
       this.look.yaw += turn * dt * 1.4;
@@ -546,15 +731,21 @@ export class VrBase {
     this.pull();
     this.carry();
     this.lay();
-    if (this.ground.step(2)) this.stale = true;
+    if (this.ground.step(2)) this.swapped();
     this.show();
     this.mark(eyes);
+    this.globe?.update(eyes);
+    this.markPad(eyes);
     this.palette.update(dt);
   }
   /** The buildings, the pad and what is in hand, as they are now. */
   private show() {
+    const choosing = !!this.globe;
+    this.view.group.visible = this.gear.group.visible = !choosing;
+    if (this.ship) this.ship.visible = !choosing;
+    if (choosing) this.deck.visible = false;
     const site = this.host.site();
-    if (!site) return;
+    if (!site || choosing) return;
     const list = this.host.built();
     const h = this.held;
     this.view.site = site;
@@ -575,8 +766,23 @@ export class VrBase {
     this.gear.update(null, 10); // arms away, clamps open
     this.put();
   }
+  /** The pad's place, red where nothing can stand, and its sign to the eyes. */
+  private markPad(eyes: THREE.Vector3) {
+    this.pin.visible = !!this.globe;
+    if (!this.globe) return;
+    this.pinPaint.color.copy(this.globe.mark);
+    const { group } = this.pinSign;
+    const far = group.getWorldPosition(AT).distanceTo(eyes);
+    group.scale.setScalar(Math.max(0.6, far));
+    group.lookAt(eyes);
+    group.updateMatrixWorld(true);
+  }
   /** A box round what the beam is at or is picked, and a sign over it. */
   private mark(eyes: THREE.Vector3) {
+    if (this.globe) {
+      this.box.visible = this.sign.group.visible = false;
+      return;
+    }
     const h = this.held;
     const b = h
       ? h.over
@@ -599,23 +805,27 @@ export class VrBase {
       why ?? (h ? "Let go to place it" : "Hold the trigger to move it");
     const { sign } = this;
     sign.paint(`${b.kind} ${under}`, () => {
-      sign.text(nameOf(b.kind), 40, 58, 54, INK, "left", true, 780);
+      sign.text(nameOf(b.kind), 40, 76, 74, INK, "left", true, 1180);
       const c = why ? "#ff9a7a" : h ? "#8ff0b0" : "#93a1b1";
-      sign.text(under, 40, 128, 44, c, "left", false, 780);
+      sign.text(under, 40, 182, 66, c, "left", false, 1180);
     });
     const top = new THREE.Vector3(
       this.box.position.x,
       box.max.y,
       this.box.position.z,
     ).applyMatrix4(this.map.matrix);
-    sign.group.position.copy(top.setY(top.y + 0.07));
     // (as easy to read across the table as close by)
-    const far = this.group.localToWorld(top).distanceTo(eyes);
-    sign.group.scale.setScalar(Math.max(0.6, far));
+    const far = this.group.localToWorld(AT.copy(top)).distanceTo(eyes);
+    const size = Math.max(0.6, far);
+    sign.group.position.copy(top.setY(top.y + 0.025 + 0.045 * size));
+    sign.group.scale.setScalar(size);
     sign.group.updateMatrixWorld(true);
     sign.group.lookAt(eyes);
   }
 }
+
+/** Scratch, for what runs each frame. */
+const AT = new THREE.Vector3();
 
 /** A tray in a bright rim, on two feet: what is under the model. */
 function tableOf() {

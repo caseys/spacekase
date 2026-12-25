@@ -11,12 +11,14 @@ import { colorPicture, decode, grayPng, heights, wideFor } from "./pictures.ts";
 import {
   block,
   findPlanets,
+  first,
   Refused,
   type Patch,
   type Planet,
 } from "./planet.ts";
 import { applyPatch } from "./patch.ts";
 import { standIn, STOCK } from "./names.ts";
+import { toOurMeasure } from "./measure.ts";
 import { withoutMiddles } from "./middles.ts";
 import { counts, partOf } from "./when.ts";
 import { stemOf } from "./parents.ts";
@@ -65,12 +67,20 @@ function pullOf(p: Planet): number {
   }
 }
 const EXTENSIONS = ["dds", "png", "tga", "jpg", "jpeg"];
+/** What a picture is called in a Unity bundle. */
+const bundledAs = (map: string) =>
+  map
+    .replace(/\.[a-z0-9]+$/i, "")
+    .split(/[\\/]/)
+    .pop()!
+    .toLowerCase();
 
 /** Finds the planets in a pack's cfg files, and makes worlds of them. */
 export class Worlds {
   planets: Planet[] = [];
   /** Changes to worlds that are not the pack's: left out. */ changes = 0;
   /** Changes to its own worlds that can't be made. */ unmade = 0;
+  /** It was made to another measure, and is made to ours. */ measured = false;
   private patches: Patch[] = [];
   private ctx: Ctx = {
     words: new Map(),
@@ -156,6 +166,15 @@ export class Worlds {
     // Only the first of a name: another is a change to it. A KSP world's own name is a change to ours, which stands in for it.
     this.weed();
     const before = this.planets.length;
+    // What it makes of KSP's own worlds stays behind, but its moons round them are measured by it.
+    const changed = new Map<string, number>();
+    for (const { target: name, node } of [
+      ...this.planets.map((p) => ({ target: p.name, node: p.node })),
+      ...this.patches,
+    ]) {
+      const r = first(block(node, "Properties"), "radius");
+      if (r && standIn(name) !== undefined) changed.set(name.toLowerCase(), r);
+    }
     this.planets = this.planets.filter(
       (p, i) =>
         standIn(p.name) === undefined &&
@@ -173,6 +192,7 @@ export class Worlds {
     }
     this.patches = [];
     this.planets = withoutMiddles(this.planets, pullOf);
+    this.measured = toOurMeasure(this.planets, changed);
     const stems = new Map<string, string>();
     const taken = new Set<string>();
     for (const p of this.planets) {
@@ -250,16 +270,49 @@ export class Worlds {
     );
     return this.bundles;
   }
-  /** A picture the pack names: as a file, by any of the usual endings, or inside a Unity bundle. */
-  private async picture(map: string): Promise<Image> {
-    if (/^BUILTIN\//i.test(map))
-      throw new Error(`${map.slice(8)} is one of KSP's own`);
+  /** The file of a picture the pack names, by any of the usual endings. */
+  private fileOf(map: string): string | undefined {
     const bare = map.replace(/\.[a-z0-9]+$/i, "");
     for (const end of [map.split(".").pop()!, ...EXTENSIONS]) {
       const path = this.files.find(`${bare}.${end}`);
-      if (path) return decode(await this.files.read(path), path);
+      if (path) return path;
     }
-    const name = bare.split(/[\\/]/).pop()!.toLowerCase();
+    return undefined;
+  }
+  /** How many of the pictures its worlds ask for aren't here: another zip has them. */
+  async lacks(): Promise<number> {
+    const maps = new Set<string>();
+    for (const p of this.planets) {
+      let w: Made["wanted"];
+      try {
+        w = buildWorld(p, this.ctx).wanted;
+      } catch {
+        continue; // it can't come over with them either
+      }
+      for (const map of [
+        w.height?.map,
+        w.color,
+        w.normals,
+        w.biomes?.map,
+        ...(w.rings ?? []),
+        ...BANDS.map((b) => w.tiles?.tiles[b]?.map),
+      ])
+        if (map && !/^\/?(BUILTIN|Squad)\//i.test(map) && !this.fileOf(map))
+          maps.add(bundledAs(map));
+    }
+    if (!maps.size) return 0;
+    for (const b of await this.bundled())
+      if (typeof b !== "string")
+        for (const t of b.textures) maps.delete(t.name);
+    return maps.size;
+  }
+  /** A picture the pack names: as a file, or inside a Unity bundle. */
+  private async picture(map: string): Promise<Image> {
+    if (/^BUILTIN\//i.test(map))
+      throw new Error(`${map.slice(8)} is one of KSP's own`);
+    const path = this.fileOf(map);
+    if (path) return decode(await this.files.read(path), path);
+    const name = bundledAs(map);
     const why: string[] = [];
     for (const b of await this.bundled()) {
       if (typeof b === "string") why.push(b);

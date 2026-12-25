@@ -1,9 +1,9 @@
 import { LS_WORLD, online } from "./online";
-import { BODIES } from "../sim/bodies";
-import { lasting, type Track } from "../sim/idle";
+import { BODIES, surfaceVelocity } from "../sim/bodies";
+import { lasting, low, type Track } from "../sim/idle";
 import { elements } from "../sim/kepler";
 import type { FlightSave } from "../sim/protocol";
-import { len } from "../sim/vec";
+import { len, sub } from "../sim/vec";
 import { ask } from "../ui/worlds";
 import type { LiveWorld } from "../world/live";
 import {
@@ -14,6 +14,8 @@ import {
   type Vessel,
 } from "../world/store";
 import { fmtDist } from "../ui/hud";
+import { sayLine } from "../ui/messages";
+import { giveBack } from "./switching";
 
 /** What becomes of the ship last flown when another is taken from the title or the builder. */
 export interface Fate {
@@ -76,6 +78,11 @@ export async function fateFor(
       return { track, stays: false, to: m };
   return { track, stays: false, to: "launch" };
 }
+/** On its wheels and still, though the sim still has it as flying. */
+export const standing = (s: FlightSave) =>
+  s.mode === "flight" &&
+  !!Object.keys(s.press ?? {}).length &&
+  len(sub(s.v, surfaceVelocity(BODIES[s.body], s.r))) < 1;
 /** Where it was left, in words. where: what the list of ships says. */
 function leftAt(v: Vessel, { track, stays }: Fate, where: string): string {
   const s = v.state;
@@ -83,6 +90,9 @@ function leftAt(v: Vessel, { track, stays }: Fate, where: string): string {
   const B = BODIES[s.body];
   const up = len(s.r) - B.radius;
   const high = `${fmtDist(up)} up`;
+  const still = len(sub(s.v, surfaceVelocity(B, s.r))) < 1;
+  // (held on the cable by its wheels, it has no weight on them yet)
+  if (standing(s) || (still && low(s))) return `On the ground on ${B.name}`;
   if (up < B.railsFloor) return `Flying over ${B.name}, ${high}`;
   if (track && track.stop !== null) {
     const last = BODIES[track.patches[track.patches.length - 1].body];
@@ -222,8 +232,10 @@ export async function putAway(
   } else {
     const r = live.world.revert!;
     h.worldBack(to === "launch" ? r.launch : to);
-    if (to === "launch") live.world.revert = null;
-    else toMark(r, live.idle.get(r.vessel)!.v, to);
+    if (to === "launch") {
+      giveBack(null, r.took); // as if never launched
+      live.world.revert = null;
+    } else toMark(r, live.idle.get(r.vessel)!.v, to);
     void live.save();
   }
   return true;
@@ -275,8 +287,11 @@ export function recaller(
       const fate = await h.fateOf(v);
       if (fate.stays) return false;
       await h.goHangar();
-      if (live.all.includes(v))
+      if (live.all.includes(v)) {
         await putAway(v, live, { ...h, fateOf: async () => fate }, true);
+        // (or it is "on the pad" next, with nobody having seen it go back)
+        if (fate.to) sayLine(`${v.name} is back: ${nameOf(v, fate.to)}`);
+      }
       return true;
     },
     /** To the builder: recalled there, or gone there as it is. */

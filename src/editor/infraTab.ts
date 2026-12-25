@@ -18,7 +18,9 @@ import { fxMaterial, toFx } from "../render/fx";
 import { haveBuilding } from "../render/modBuildings";
 import { fmtKg } from "../vessel/resources";
 import { weighs } from "../world/stock";
-import { BaseRules, type BaseHost } from "./baseRules";
+import { BaseRules, holding, type BaseHost } from "./baseRules";
+import type { Balance } from "../world/colony";
+import { fmtW } from "../vessel/power";
 import { upgradesHtml, upgradesSay } from "./upgrades";
 import {
   CELL,
@@ -48,6 +50,8 @@ interface Host extends BaseHost {
   leave(): void;
   /** The builder's element: it carries the state for the styles. */
   ui(): HTMLElement;
+  /** How the base stands now. null: it is no base that works with time. */
+  balance(): Balance | null;
 }
 const PAD = "pad";
 const SLIP = 6; // px: a press that moves less is a click
@@ -62,6 +66,28 @@ const TWIST = Math.PI / 6; // two fingers turned this far turn the view a quarte
 
 const icon = (d: string) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+/** The base's balance in a few lines, as the material's is said; a line with nothing to say is left out. */
+function balanceHtml(b: Balance) {
+  const line = (name: string, say: string, short = false) =>
+    `<div class="cr-hd${short ? " short" : ""}"><b>${name}</b><span>${say}</span></div>`;
+  const makes = (["material", "propellant"] as const)
+    .filter((w) => b.makes[w] > 0)
+    .map((w) => `${fmtKg(b.makes[w])} of ${w}`);
+  return [
+    b.need || b.have
+      ? line("Power", `${fmtW(b.need)} of ${fmtW(b.have)}`, b.need > b.have)
+      : "",
+    makes.length ? line("Makes", `${makes.join(" and ")} an hour`) : "",
+    b.tank ? line("Propellant", `${fmtKg(b.fuel)} of ${fmtKg(b.tank)}`) : "",
+    b.homes || b.people || b.aboard
+      ? line(
+          "People",
+          `${b.people} of ${b.homes} homes${b.aboard ? `, ${b.aboard} aboard ships` : ""}`,
+        )
+      : "",
+  ].join("");
+}
+
 const TURN = "M19 12a7 7 0 1 1-2.6-5.4M17 2.5v4.6h-4.6";
 
 export class InfraTab {
@@ -86,6 +112,8 @@ export class InfraTab {
   private moving = 0; // frames: what is in hand follows the pointer while the view moves under it
   private mouse: { x: number; y: number } | null = null;
   private last = 0;
+  /** s since the balance was last said: it moves with the world's time. */
+  private said = 0;
   private rolled = { sum: 0, at: 0, stepped: 0 };
   /** Fingers on the view, and what two of them are doing. */
   private readonly fingers = new Map<number, { x: number; y: number }>();
@@ -519,6 +547,7 @@ export class InfraTab {
   }
   /** Once a frame while open. */
   tick(dt: number) {
+    if ((this.said += dt) >= 3) this.sayBalance();
     if (this.moving > 0 && this.moving-- && this.held && this.mouse)
       this.aim(this.mouse.x, this.mouse.y);
     this.strength.value +=
@@ -823,9 +852,13 @@ export class InfraTab {
     this.host.ui().classList.remove("in-holding");
     this.sel = inMiddle(h.b) ? PAD : h.b.id;
     const w = h.was;
+    const placed = () => {
+      audio.play("ed_attach", { bus: "ui" });
+      this.draw();
+    };
     if (w?.n !== h.b.n || w.e !== h.b.e || w.turn !== h.b.turn)
-      this.change(this.rules.with(h.b));
-    audio.play("ed_attach", { bus: "ui" });
+      this.rules.place(h.b, !w, placed, (why) => this.host.toast(why));
+    else placed();
     this.draw();
     return true;
   }
@@ -988,6 +1021,21 @@ export class InfraTab {
   }
 
   // ---- The panel -------------------------------------------------------------------------------------------------
+  /** The balance and what holds the selected building back: written into their places alone, so the panel stays as it is scrolled. */
+  private sayBalance() {
+    this.said = 0;
+    const at = this.root.querySelector(".in-bal");
+    if (!at) return;
+    const b = this.host.balance();
+    const works = this.host.built().some((x) => {
+      const k = buildingOf(x.kind);
+      return [k.works, k.use, k.homes, k.tank, k.power].some(Boolean);
+    });
+    at.innerHTML = b && works ? balanceHtml(b) : "";
+    const s = this.sel === PAD ? null : this.selected();
+    const note = this.root.querySelector(".in-work");
+    if (note) note.textContent = b && s ? holding(b, buildingOf(s.kind)) : "";
+  }
   draw() {
     this.viewSay(); // a runway lets it zoom further out
     const list = this.host.built();
@@ -1014,9 +1062,9 @@ export class InfraTab {
       this.sel === PAD
         ? `<div class="in-card"><b>${heavy ? nameOf(heavy.kind) : "Launch pad"}</b>${about}${heavy ? '<div class="in-acts"><button data-in="move">Move</button><button data-in="remove" class="del">Remove</button></div>' : ""}</div>`
         : s
-          ? `<div class="in-card"><b>${safeText(nameOf(s.kind))}</b>${safeText(buildingOf(s.kind).about)}<div class="in-acts"><button data-in="move">Move</button><button data-in="turn" title="Q, E">Turn</button>${buildingOf(s.kind).doors ? `<button data-in="doors" title="O">${s.open ? "Shut" : "Open"} doors</button>` : ""}${buildingOf(s.kind).core ? "" : '<button data-in="remove" class="del">Remove</button>'}</div></div>`
+          ? `<div class="in-card"><b>${safeText(nameOf(s.kind))}</b>${safeText(buildingOf(s.kind).about)}<div class="in-work"></div><div class="in-acts"><button data-in="move">Move</button><button data-in="turn" title="Q, E">Turn</button>${buildingOf(s.kind).doors ? `<button data-in="doors" title="O">${s.open ? "Shut" : "Open"} doors</button>` : ""}${buildingOf(s.kind).core ? "" : '<button data-in="remove" class="del">Remove</button>'}</div></div>`
           : "";
-    this.root.innerHTML = `${base}${mat ? `<div class="cr-hd in-mat"><b>Material</b><span>${fmtKg(mat.left)}</span></div>` : ""}<div class="cr-hd"><b>Buildings</b><span>Drag onto the ground</span></div>
+    this.root.innerHTML = `${base}${mat ? `<div class="cr-hd in-mat"><b>Material</b><span>${fmtKg(mat.left)}</span></div>` : ""}<div class="in-bal"></div><div class="cr-hd"><b>Buildings</b><span>Drag onto the ground</span></div>
       <div class="in-tiles">${kinds.map((k) => `<button class="part${h && !h.was && h.b.kind === k ? " on" : ""}${locked(k) ? " late" : ""}" data-in="tile" data-kind="${safeText(k)}" title="${safeText(buildingOf(k).about)}"><span class="pt-img"><img alt="" draggable="false" data-thumb="${safeText(k)}"></span><b>${safeText(nameOf(k))}</b>${locked(k) ? `<i>${locked(k)}</i>` : mat ? `<i class="ok">${fmtKg(weighs(k))}</i>` : ""}</button>`).join("")}</div>
       <div class="cr-hd"><b>At this site</b></div>
       <div class="in-list">${row(PAD, heavy ? nameOf(heavy.kind) : "Launch pad", "Fixed")}${list
@@ -1024,6 +1072,7 @@ export class InfraTab {
         .map((b) => row(b.id, safeText(nameOf(b.kind)), dist(b)))
         .join("")}</div>${card}
       <div class="in-help">Drag a building to move it. Drag the ground to slide the view${document.body.classList.contains("touch") ? ", pinch to zoom, twist two fingers to turn it." : ", scroll to zoom, A and D to turn it."}</div>`;
+    this.sayBalance();
     const next = at ? upgradesSay(at) : [];
     if (next.length) {
       const i = info("base-level", "upgrading a base", next);

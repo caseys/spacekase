@@ -1,0 +1,9 @@
+{
+  "id": "snacks",
+  "name": "Snacks",
+  "version": "1.0.0",
+  "api": 5,
+  "enabled": false,
+  "description": "Crews snack. Morale is not guaranteed.",
+  "can": ["build"]
+}

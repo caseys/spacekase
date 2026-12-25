@@ -4,11 +4,15 @@ import { sameGroup } from "../modules";
 import { inB, lit, rowsOf, type Bound } from "../modules/press";
 import { isComputer } from "../vessel/breaking";
 import { partDef } from "../vessel/catalog";
+import type { ActValue } from "../sim/buttonRuns";
 import type { PartAct } from "../vessel/craft";
 import { craft, engineCfg, flown, lightsOn, snap } from "./ctx";
 import { send } from "./simLink";
 
 type Usable = (i: number, a: PartAct) => boolean;
+
+/** What a mod's step was last set to, by part: nothing else holds it. (A new flight starts over.) */
+const stepped = new WeakMap<object, Record<string, ActValue>>();
 
 /** What is on button n now, each once: the copies and the group of a part do it with it. */
 function on(n: number, usable: Usable): Bound[] {
@@ -36,8 +40,15 @@ function on(n: number, usable: Usable): Bound[] {
       if (!can) continue;
       if (act.k === "engine") can.now = engineCfg.get(i)?.on ?? true;
       if (act.k === "lamp") can.now = lightsOn;
+      if (can.step !== undefined && can.kind === "slider")
+        can.now = stepped.get(p)?.[act.k] ?? can.now;
       if (snap!.broken.includes(i) && !isComputer(d)) can.now = undefined;
       out.push({ part: i, act, can });
+      // (A mod's step runs once for a part and its copies.)
+      if (can.step !== undefined && q.sym)
+        craft.parts.forEach((o, j) => {
+          if (o.sym === q.sym && o.def === q.def) covered.add(`${act.k}:${j}`);
+        });
       const m = splitKey(act.k);
       if (!m) continue;
       craft.parts.forEach((o, j) => {
@@ -62,12 +73,13 @@ export function pressNow(n: number, usable: Usable) {
   const list = on(n, usable);
   const going = snap!.runs?.[n];
   if (!list.length && going === undefined) return;
-  send({
-    type: "press",
-    n,
-    on: going === undefined ? !inB(list) : !going,
-    rows: rowsOf(list),
-  });
+  const to = going === undefined ? !inB(list) : !going;
+  for (const { part, act, can } of list) {
+    const p = flown.parts[part];
+    if (can.step !== undefined && act.to)
+      stepped.set(p, { ...stepped.get(p), [act.k]: act.to[+to] });
+  }
+  send({ type: "press", n, on: to, rows: rowsOf(list) });
 }
 /** The ship's buttons, and whether each is lit: in B, or on its way there. Asked for every frame, looked at ten times a second. */
 export function buttonsNow(usable: Usable) {

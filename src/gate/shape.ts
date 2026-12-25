@@ -16,6 +16,8 @@ export interface Field {
   /** object: the fields it has. */
   shape?: Shape;
   optional?: boolean;
+  /** string: a number is taken too. */
+  or?: "number";
   enum?: readonly string[];
   min?: number;
   max?: number;
@@ -60,23 +62,25 @@ type Is<F> =
       ? E
       : F extends { type: "number" }
         ? number
-        : F extends { type: "string" }
-          ? string
-          : F extends { type: "boolean" }
-            ? boolean
-            : F extends { type: "array" }
-              ? F extends { items: { type: "number" } }
-                ? number[]
-                : F extends {
-                      items: { type: "object"; shape: infer S extends Shape };
-                    }
-                  ? Fits<S>[]
-                  : F extends { items: { type: "object" } }
-                    ? unknown[]
-                    : string[]
-              : F extends { type: "object"; shape: infer S extends Shape }
-                ? Fits<S>
-                : unknown;
+        : F extends { type: "string"; or: "number" }
+          ? string | number
+          : F extends { type: "string" }
+            ? string
+            : F extends { type: "boolean" }
+              ? boolean
+              : F extends { type: "array" }
+                ? F extends { items: { type: "number" } }
+                  ? number[]
+                  : F extends {
+                        items: { type: "object"; shape: infer S extends Shape };
+                      }
+                    ? Fits<S>[]
+                    : F extends { items: { type: "object" } }
+                      ? unknown[]
+                      : string[]
+                : F extends { type: "object"; shape: infer S extends Shape }
+                  ? Fits<S>
+                  : unknown;
 /** What data that fits a shape is, in TypeScript: a field left out where it is optional. */
 export type Fits<S extends Shape> = Flat<
   { [K in keyof S as Left<S[K]> extends true ? never : K]: Is<S[K]> } & {
@@ -130,6 +134,7 @@ export function misfit(shape: Shape | undefined, data: unknown): string | null {
   for (const [key, f] of Object.entries(shape)) {
     const v = rec[key];
     if (v === undefined && f.optional) continue;
+    if (f.or === "number" && Number.isFinite(v)) continue;
     if (!isType(v, f)) return `"${key}" must be of type ${f.type}`;
     if (f.shape) {
       const no = misfit(f.shape, v);

@@ -38,39 +38,45 @@
           <!-- prettier-ignore -->
           <div><!--first--><!--/first--></div>
           <p>
-            Next: the <a href="#glance">interface at a glance</a>, then
+            Next: <a href="#can">what your mod can do</a>, with
+            <a href="#panels">panels</a> and <a href="#hooks">hooks</a>, then
             <a href="#reference">every line</a>. For your editor,
             <a href="/modding/mod.d.ts">mod.d.ts</a> has the types of all of it.
             Agents: <a href="/agents/MODDING.md">MODDING.md</a>.
           </p>
         </section>
 
+        <!-- prettier-ignore -->
+        <div style="display: contents"><!--can--><!--/can--></div>
+
         <section id="glance">
           <h2><small>Learn</small>The interface at a glance</h2>
           <p>
             One object, <code>ctx</code>, in nine parts by what they are about.
-            Every part uses the same four spellings.
+            Every part uses the same four spellings, and <code>ctx.ship</code> a
+            fifth: <a href="#hooks"><code>before</code></a
+            >, to be asked first.
           </p>
           <div class="four">
             <div class="sp">
-              <h4>Read</h4>
+              <h3>Read</h3>
               <pre><code>ctx.world.ships</code></pre>
               <p>
                 The last copy the game sent. A plain property, never a call.
               </p>
             </div>
             <div class="sp">
-              <h4>Hear</h4>
+              <h3>Hear</h3>
               <pre><code>ctx.world.on("ships", fn)</code></pre>
               <p>News. Gives back a function that stops it.</p>
             </div>
             <div class="sp">
-              <h4>Ask</h4>
+              <h3>Ask</h3>
               <pre><code>await ctx.world.ground(p)</code></pre>
               <p>A command. Its answer, or a refusal thrown with the reason.</p>
             </div>
             <div class="sp">
-              <h4>Hold</h4>
+              <h3>Hold</h3>
               <pre><code>ctx.physics.set("wind", t)</code></pre>
               <p>A value that stays set. <code>null</code> takes it back.</p>
             </div>
@@ -80,6 +86,18 @@
               A read is empty until its first copy comes, so start in
               <code>ctx.mod.on("begin", …)</code>: the game tells it once the
               mod's kept data is there.
+            </li>
+            <li>
+              <code>begin</code> comes once each time the mod starts, in the
+              middle of a flight too. <code>setInterval</code> and
+              <code>setTimeout</code> work as anywhere.
+            </li>
+            <li>
+              Commands that read (<code>readParts</code>,
+              <code>listParts</code>) answer in words, for agents. For data, use
+              a read: <code>ctx.ship.parts</code>,
+              <a href="#format-FlightState"><code>ctx.ship.figures</code></a
+              >.
             </li>
             <li>Whatever can be read can be heard under the same name.</li>
             <li>
@@ -106,13 +124,16 @@
           <div><!--glance--><!--/glance--></div>
         </section>
 
+        <!-- prettier-ignore -->
+        <div style="display: contents"><!--guide--><!--/guide--></div>
+
         <section id="reference">
           <h2><small>Reference</small>Every line, by part</h2>
           <p>
             Each line shows its spelling, what it takes or gives, the permission
-            it needs, how often it may be used, and a real example from one of
-            our mods. A permission other than <b>look</b>, <b>own</b> or
-            <b>show</b> is asked for in <code>can</code> in
+            it needs, how often it may be used, and an example, from one of our
+            mods where it says so. A permission other than <b>look</b>,
+            <b>own</b> or <b>show</b> is asked for in <code>can</code> in
             <code>plugin.json</code>. Made from the game's own code as the page
             is built.
           </p>
@@ -130,6 +151,11 @@
           </p>
           <div class="table">
             <table class="files">
+              <tr>
+                <th>File</th>
+                <th>What it is</th>
+                <th>Its format</th>
+              </tr>
               <tr>
                 <td><code>parts/*.json</code></td>
                 <td>A part: a tank, an engine, a capsule</td>
@@ -164,6 +190,11 @@
                 <td><code>crew/*.json, suits/*.json, gear/*.json</code></td>
                 <td>People, their suits, and what they wear</td>
                 <td><a href="#format-CrewJson">CrewJson</a></td>
+              </tr>
+              <tr>
+                <td><code>items/*.json</code></td>
+                <td>A thing to carry and use</td>
+                <td><a href="#format-ItemJson">ItemJson</a></td>
               </tr>
               <tr>
                 <td><code>scenery/*.json</code></td>
@@ -230,12 +261,14 @@
           <h2><small>More</small>Share a mod</h2>
           <p>
             Put the folder on the web as it is and give people its address; they
-            add it under <b>Menu, Mods</b>. The folder's
+            add it under <b>Menu, Mods, Find mods, Your own</b>. The folder's
             <code>plugin.json</code> lists every file in <code>files</code>
             (a web folder can't be looked through), and the site must send
             <code>Access-Control-Allow-Origin: *</code> (GitHub Pages does). The
             address is <code>https://</code>, or <code>http://localhost</code>
-            while you work. Or give them a zip of the folder.
+            while you work. The address of a GitHub repo works there too, a
+            branch included. Or give them a zip of the folder, which
+            <b>Export</b> writes.
           </p>
           <p>
             The game fetches and checks everything once, then runs from its own
@@ -250,7 +283,43 @@
             <a href="/modding/spacerace-example-mods.zip"
               >Example mods (.zip)</a
             >
-            to start from.
+            to start from: a part and a paint, a crew member with a suit, and
+            one with code (a panel, a menu button and a question before launch).
+          </p>
+          <h3 id="list">Get your mod on the list</h3>
+          <ol>
+            <li>
+              Put the mod's folder in a public GitHub repo, at the top or in a
+              folder of it: <code>plugin.json</code> and every file in
+              <code>files</code>. No Git LFS (the game would get the pointer,
+              not the file). At most 400 files and 64 MB.
+            </li>
+            <li>
+              List what it does in <code>can</code>. Anything not listed is
+              refused. Players see it in the list of mods.
+            </li>
+            <li>
+              Tag a release, such as <code>v1.0.0</code>. A branch is not
+              accepted, because it changes. No slash in the tag's name.
+            </li>
+            <li>
+              In the game: <b>Mods, Find mods, Submit your mod</b>. You need a
+              login, not a membership. Paste
+              <code>github.com/you/your-mod/tree/v1.0.0</code>, and add
+              <code>/folder</code> if it is in one. At most 5 may wait at a
+              time.
+            </li>
+            <li>
+              We read it. Then we approve it, or refuse it with a reason, which
+              shows under <b>Submit your mod</b>.
+            </li>
+          </ol>
+          <p>
+            For a new version, make a new tag and submit again. Don't move or
+            edit a tag that is listed: the game checks a fingerprint of the
+            approved files and won't add changed ones. A mod's id belongs to the
+            repo that has it listed. Ids that start with <code>ksp-</code> and
+            those of the game's own mods are taken.
           </p>
         </section>
       </main>

@@ -5,6 +5,7 @@
 import { buttonFor, stickFor } from "../render/vrButtons";
 import * as THREE from "three/webgpu";
 import { control, live, snap } from "./ctx";
+import { stageStep } from "./nextStep";
 import { ACTIONS, type ActionId } from "../ui/bindings";
 import { pointed } from "../ui/voiceHints";
 import { BODIES, surfaceVelocity } from "../sim/bodies";
@@ -65,7 +66,7 @@ export function pointOut(
 function whatDoes(id: ActionId): string {
   if (id === "yawRight") return `${stickFor("yaw")}: nose to the side`;
   if (id === "stage")
-    return `${buttonFor("stage") || "Both triggers"}: next stage`;
+    return `${buttonFor("stage") || "Both triggers"}: ${(snap && stageStep(snap)?.word.toLowerCase()) ?? "next stage"}`;
   if (id === "full" || id === "cut")
     return `${buttonFor(id) || stickFor("throttle")}: ${id === "full" ? "full throttle" : "engine off"}`;
   if (id === "map" || id === "gear") {

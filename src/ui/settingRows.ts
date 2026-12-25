@@ -154,7 +154,7 @@ export function settingsPage(
 ) {
   const rows = new Map<string, Row>();
   return () => {
-    const list = allSettings().filter((s) => s.group === group);
+    const list = allSettings().filter((s) => s.group === group && !s.own);
     const els: HTMLElement[] = [];
     for (const s of list) {
       let row = rows.get(s.id);

@@ -1,4 +1,8 @@
 import * as THREE from "three/webgpu";
+import {
+  mergeGeometries,
+  mergeVertices,
+} from "three/addons/utils/BufferGeometryUtils.js";
 
 /**
  * The crew capsules' shapes, shared by the outside model (partmesh.ts) and the inside view
@@ -164,21 +168,43 @@ function capsule(C: CapsuleSpec) {
     return { y, r, xe, zw: Math.sqrt(r * r - xe * xe), f };
   }
 
+  /** Where the groove's floor stops sloping: there it is as deep as it gets. */
+  const knee = C.notch.yRef + (C.notch.zRef - C.notch.zMin) / C.notch.slope;
+  /** The height between two others, the hull whole at the first, where the groove is x wide to each side. */
+  function whereWide(x: number, from: number, to: number) {
+    for (let k = 0; k < 40; k++) {
+      const y = (from + to) / 2;
+      if (hullR(y) ** 2 - notchFloor(y) ** 2 > x * x) to = y;
+      else from = y;
+    }
+    return to;
+  }
+  /** Its lower edge is an arch: the heights where it is wider by an eighth. */
+  const arch = Array.from({ length: 9 }, (_, i) =>
+    whereWide((C.notch.halfW * i) / 8, 0.12 * L, knee),
+  );
+  /** Toward the nose the hull closes in on it: from where, and on to its end. */
+  const closing = [0, 1, 2].map((i) => {
+    const y = whereWide(C.notch.halfW, C.notch.yEnd, knee);
+    return y + ((C.notch.yEnd - y) * i) / 3;
+  });
+  /** The heights that go all the way round: the hull is straight between them. */
+  const RINGS = [0.1 * L, 0.12 * L, 0.86 * L, 0.9 * L, L];
+
   function rows(): Row[] {
     const { notch, pane, side } = C;
     const ys = [
-      0.1 * L,
-      0.12 * L,
+      ...RINGS,
       ...steps(pane),
       ...steps(side),
-      notch.yRef + (notch.zRef - notch.zMin) / notch.slope,
+      ...arch,
+      knee,
+      ...closing,
       notch.yEnd,
-      0.86 * L,
-      0.9 * L,
-      L,
     ];
-    for (let y = 0.4; y < notch.yEnd; y += 0.035)
-      if (ys.every((o) => Math.abs(o - y) > 0.008)) ys.push(y);
+    // (Above the arch the groove's edge hardly bends.)
+    for (let y = arch[8] + 0.2; y < closing[0]; y += 0.2)
+      if (ys.every((o) => Math.abs(o - y) > 0.05)) ys.push(y);
     ys.sort((a, b) => a - b);
     const out: Row[] = [];
     for (const y of ys) {
@@ -191,9 +217,11 @@ function capsule(C: CapsuleSpec) {
   /**
    * The cone and docking collar with the groove notched in and the window holes left open. One
    * surface, facing outward: the outside model draws its front faces, the cabin its front faces (the
-   * groove seen through the panes) and its back faces (the walls around the pilot).
+   * groove seen through the panes) and its back faces (the walls around the pilot). Made once, for all.
    */
-  function hullGeometry(): THREE.BufferGeometry {
+  let hull: THREE.BufferGeometry | undefined;
+  const hullGeometry = () => (hull ??= makeHull());
+  function makeHull(): THREE.BufferGeometry {
     const { pane, side, hatch } = C;
     // The way through the hatch: a hole in the −Z side, which its frame and door cover.
     const [hx, lo, hi] = [
@@ -322,11 +350,15 @@ function capsule(C: CapsuleSpec) {
       }
     };
     const all = rows();
+    const cuts = all.map(section);
+    // (+3: the arc starts with the columns leading in from the groove's edge.)
+    // From a column beyond one port to a column short of the other, round the back: only RINGS are needed there.
+    const back = [ports[0].k1 + 4, ports[1].k0 + 2];
     for (let j = 0; j + 1 < all.length; j++) {
       const lo = all[j];
       const hi = all[j + 1];
-      const A = section(lo);
-      const B = section(hi);
+      const A = cuts[j];
+      const B = cuts[j + 1];
       const dy = hi.y - lo.y;
       const slope = dy > 1e-6 ? (hi.r - lo.r) / dy : 0;
       const k = 1 / Math.hypot(1, slope);
@@ -339,7 +371,7 @@ function capsule(C: CapsuleSpec) {
         dy > 1e-6 && lo.y >= y0 - 1e-6 && hi.y <= y1 + 1e-6;
       out = { pos, nrm };
       for (let i = 0; i + 1 < A.arc.length; i++) {
-        // (+3: the arc starts with the columns leading in from the groove's edge.)
+        if (i >= back[0] && i < back[1]) continue;
         if (
           inside(side.y0, side.y1) &&
           ports.some((p) => i >= p.k0 + 3 && i < p.k1 + 3)
@@ -362,6 +394,36 @@ function capsule(C: CapsuleSpec) {
         tri(A.flat[i + 1], B.flat[i + 1], B.flat[i]);
       }
     }
+    out = { pos, nrm };
+    for (let j = 0; j + 1 < RINGS.length; j++) {
+      const from = all.findIndex((o) => o.y === RINGS[j]);
+      const to = all.findIndex((o) => o.y === RINGS[j + 1]);
+      const [A, B] = [cuts[from].arc, cuts[to].arc];
+      const slope =
+        (all[to].r - all[from].r) / Math.max(1e-6, all[to].y - all[from].y);
+      const k = 1 / Math.hypot(1, slope);
+      const add = (...t: P[]) => {
+        const [na, nb, nc] = t.map((p): P => {
+          const r = Math.hypot(p[0], p[2]);
+          return [(p[0] / r) * k, -slope * k, (p[2] / r) * k];
+        });
+        tri(t[0], t[1], t[2], na, nb, nc);
+      };
+      for (let i = back[0] + 1; i < back[1] - 1; i++) {
+        add(A[i], A[i + 1], B[i]);
+        add(A[i + 1], B[i + 1], B[i]);
+      }
+      // At either end a column with a point in every row meets one with two.
+      const half = Math.ceil((from + to) / 2);
+      const [l, r] = back;
+      for (let n = from; n < to; n++) {
+        const far = n < half ? A : B;
+        add(cuts[n].arc[l], far[l + 1], cuts[n + 1].arc[l]);
+        add(far[r - 1], cuts[n].arc[r], cuts[n + 1].arc[r]);
+      }
+      add(A[l + 1], B[l + 1], cuts[half].arc[l]);
+      add(A[r - 1], cuts[half].arc[r], B[r - 1]);
+    }
     const g = new THREE.BufferGeometry();
     g.addGroup(0, pos.length / 3, 0);
     g.addGroup(pos.length / 3, groove.pos.length / 3, 1);
@@ -376,7 +438,7 @@ function capsule(C: CapsuleSpec) {
         2,
       ),
     );
-    return g;
+    return mergeVertices(g); // (in the same order, so the groups still hold)
   }
 
   type V = THREE.Vector3;
@@ -435,22 +497,104 @@ function capsule(C: CapsuleSpec) {
     return g;
   }
 
-  /** A rounded surround proud of the hull round each window (the outside model only). */
-  function bezelMeshes(mat: THREE.Material): THREE.Mesh[] {
-    return windowLoops().map(
-      (q) =>
-        new THREE.Mesh(
-          new THREE.TubeGeometry(
-            new THREE.CatmullRomCurve3(q, true, "centripetal"),
-            q.length * 4,
-            0.019,
-            8,
-            true,
-          ),
-          mat,
-        ),
+  /**
+   * One smooth strip along a line, mitred where it turns. out: which way is out of the surface it lies on; ring: its
+   * section, as points and the way each faces, out and across.
+   */
+  function strip(
+    line: V[],
+    out: (p: V) => V,
+    ring: [number, number, number, number][],
+    closed = false,
+  ): THREE.BufferGeometry {
+    const n = line.length;
+    const m = ring.length;
+    const pos: number[] = [];
+    const nrm: number[] = [];
+    const idx: number[] = [];
+    line.forEach((p, i) => {
+      const before = closed || i ? line[(i + n - 1) % n] : null;
+      const after = closed || i + 1 < n ? line[(i + 1) % n] : null;
+      const to = (after ?? p)
+        .clone()
+        .sub(after ? p : before!)
+        .normalize();
+      const from = before ? p.clone().sub(before).normalize() : to;
+      const along = from.clone().add(to).normalize();
+      const up = out(p).normalize();
+      up.addScaledVector(along, -up.dot(along)).normalize();
+      const side = up.clone().cross(along);
+      // What lies in the plane of the bend is as much longer there as the mitre is wider.
+      const bend = to.clone().sub(from).normalize();
+      const more = 1 / Math.max(0.5, along.dot(to)) - 1;
+      for (const [u, w, nu, nw] of ring) {
+        const at = up.clone().multiplyScalar(u).addScaledVector(side, w);
+        at.addScaledVector(bend, at.dot(bend) * more).add(p);
+        pos.push(at.x, at.y, at.z);
+        const f = up.clone().multiplyScalar(nu).addScaledVector(side, nw);
+        nrm.push(f.x, f.y, f.z);
+      }
+      if (!after) return;
+      for (let k = 0; k < m; k++) {
+        const [a, b] = [i * m + k, i * m + ((k + 1) % m)];
+        const [c, d] = [
+          ((i + 1) % n) * m + k,
+          ((i + 1) % n) * m + ((k + 1) % m),
+        ];
+        idx.push(a, c, b, b, c, d);
+      }
+    });
+    for (const end of closed ? [] : [0, n - 1]) {
+      const face = line[end]
+        .clone()
+        .sub(line[end ? n - 2 : 1])
+        .normalize();
+      const first = pos.length / 3;
+      pos.push(...pos.slice(end * m * 3, (end + 1) * m * 3));
+      for (let k = 0; k < m; k++) nrm.push(face.x, face.y, face.z);
+      for (let k = 1; k + 1 < m; k++)
+        idx.push(first, first + k + (end ? 1 : 0), first + k + (end ? 0 : 1));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+    g.setAttribute(
+      "uv",
+      new THREE.Float32BufferAttribute(
+        new Float32Array((pos.length / 3) * 2),
+        2,
+      ),
     );
+    g.setIndex(idx);
+    return g;
   }
+  /** A square section t wide, its corners taken off. */
+  const square = (t: number) =>
+    [0, 1, 2, 3].flatMap((q) => {
+      const [c, s] = [Math.cos((q * Math.PI) / 2), Math.sin((q * Math.PI) / 2)];
+      return [-0.28, 0.28].map((w): [number, number, number, number] => [
+        t * (c / 2 - s * w),
+        t * (s / 2 + c * w),
+        c,
+        s,
+      ]);
+    });
+  const round = (r: number) =>
+    Array.from({ length: 8 }, (_, i): [number, number, number, number] => {
+      const [c, s] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)];
+      return [r * c, r * s, c, s];
+    });
+  /** Out of the groove floor, for its window, or out of the hull. */
+  const outward = (p: V, w: number) =>
+    w === 0 ? v(0, C.notch.slope, -1) : v(p.x, 0, p.z);
+
+  /** A rounded surround proud of the hull round each window (the outside model only). */
+  const bezelGeometry = () =>
+    mergeGeometries(
+      windowLoops().map((q, w) =>
+        strip(q, (p) => outward(p, w), round(0.019), true),
+      ),
+    );
 
   /** Glass filling each window, set back and facing out (the outside model only). */
   function glassGeometry(): THREE.BufferGeometry {
@@ -493,55 +637,40 @@ function capsule(C: CapsuleSpec) {
     return g;
   }
 
-  /** A square bar from a to b. */
-  function bar(a: V, b: V, t: number, mat: THREE.Material) {
-    const m = new THREE.Mesh(
-      new THREE.BoxGeometry(t, a.distanceTo(b) + t * 0.6, t),
-      mat,
-    );
-    m.position.copy(a).add(b).multiplyScalar(0.5);
-    m.quaternion.setFromUnitVectors(v(0, 1, 0), b.clone().sub(a).normalize());
-    return m;
-  }
-
   /** Two stiffening ribs running up the groove floor, above the front window. */
-  function ribMeshes(mat: THREE.Material): THREE.Mesh[] {
+  function ribGeometry(): THREE.BufferGeometry {
     const { pane, notch } = C;
-    const knee = notch.yRef + (notch.zRef - notch.zMin) / notch.slope; // where the floor stops sloping
-    const ys = [pane.y1 + 0.035, knee, notch.yEnd - 0.12];
-    return [-notch.halfW / 3, notch.halfW / 3].flatMap((x) =>
-      [0, 1].map((i) =>
-        bar(
-          v(x, ys[i], -notchFloor(ys[i]) - 0.004),
-          v(x, ys[i + 1], -notchFloor(ys[i + 1]) - 0.004),
-          0.016,
-          mat,
+    const foot = pane.y1 + 0.035;
+    const ys = [foot, ...(knee > foot ? [knee] : []), notch.yEnd - 0.12];
+    return mergeGeometries(
+      [-notch.halfW / 3, notch.halfW / 3].map((x) =>
+        strip(
+          ys.map((y) => v(x, y, -notchFloor(y) - 0.004)),
+          (p) => outward(p, 0),
+          square(0.016),
         ),
       ),
     );
   }
 
-  /** Window frames and the rim of the groove. */
-  function frameMeshes(mat: THREE.Material): THREE.Mesh[] {
-    const out: THREE.Mesh[] = [];
-    windowLoops().forEach((q) =>
-      q.forEach((p, i) => out.push(bar(p, q[(i + 1) % q.length], 0.012, mat))),
-    );
+  /** The rim of the groove, up one side from its foot and up the other. */
+  function rimGeometry(): THREE.BufferGeometry {
     const cut = rows().filter((o) => o.xe > 0.001);
-    for (let i = 0; i + 1 < cut.length; i += 1) {
-      for (const k of [-1, 1]) {
-        out.push(
-          bar(
-            v(k * cut[i].xe, cut[i].y, -cut[i].zw),
-            v(k * cut[i + 1].xe, cut[i + 1].y, -cut[i + 1].zw),
-            0.012,
-            mat,
-          ),
-        );
-      }
-    }
-    return out;
+    const up = (k: number) => cut.map((o) => v(k * o.xe, o.y, -o.zw));
+    return strip(
+      [...up(-1).reverse(), v(0, arch[0], -hullR(arch[0])), ...up(1)],
+      (p) => outward(p, 1),
+      square(0.012),
+    );
   }
+
+  /** The windows' frames, as the cabin sees them (outside, the surrounds cover them). */
+  const frameGeometry = () =>
+    mergeGeometries(
+      windowLoops().map((q, w) =>
+        strip(q, (p) => outward(p, w), square(0.012), true),
+      ),
+    );
 
   /** The docking collar above the cone. */
   function collarGeometry(): THREE.BufferGeometry {
@@ -565,10 +694,11 @@ function capsule(C: CapsuleSpec) {
     hullGeometry,
     windowLoops,
     revealGeometry,
-    bezelMeshes,
+    bezelGeometry,
     glassGeometry,
-    ribMeshes,
-    frameMeshes,
+    ribGeometry,
+    rimGeometry,
+    frameGeometry,
     collarGeometry,
   };
 }

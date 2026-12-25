@@ -304,7 +304,7 @@ export class ShipModules {
    * What the modules push with now, in the ship's axes: force N, and its torque about the ship's origin N·m. null: nothing
    * pushes. Only for the ship being flown; worked out once a moment, however often it is asked.
    */
-  pushes(): { F: Vec3; tau: Vec3 } | null {
+  pushes(): { F: Vec3; tau: Vec3; carry?: Vec3 } | null {
     const f = this.ship;
     if (!this.watched || !f.mods.size) return null;
     if (this.pushed?.t === f.t) return this.pushed.is;
@@ -315,7 +315,7 @@ export class ShipModules {
           hasPush(partDef(f.def.parts[i].def)),
         ),
       };
-    let is: { F: Vec3; tau: Vec3 } | null = null;
+    let is: { F: Vec3; tau: Vec3; carry?: Vec3 } | null = null;
     let ship: Env | null = null;
     let air: Vec3 | null = null;
     for (const i of this.pushers.parts) {
@@ -362,6 +362,7 @@ export class ShipModules {
         is.F = add(is.F, F);
         is.tau = add(is.tau, cross(at, F));
         if (u.torque) is.tau = add(is.tau, orient(p, u.torque));
+        if (u.carry) is.carry = add(is.carry ?? [0, 0, 0], orient(p, u.carry));
       }
     }
     this.pushed = { t: f.t, is };

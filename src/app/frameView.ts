@@ -87,7 +87,7 @@ import {
   spin,
 } from "../sim/bodies";
 import { hasGround } from "../world/sites";
-import { read as readValues, readLast } from "../gate/page";
+import { leastWeather, read as readValues, readLast } from "../gate/page";
 import { audio } from "../audio/engine";
 import { setWindowShine } from "../render/partmesh";
 import { surfaceHeight, MAX_HEIGHT } from "../terrain/height";
@@ -121,9 +121,11 @@ import {
   seasonHeat,
 } from "../sim/season";
 import { skies } from "../sim/weather";
+import { nature } from "../audio/nature";
 import { rainOn } from "../render/puddles";
+import { inShack } from "../terrain/shack";
 import { groundLook } from "../render/snowLights";
-import { mapLight, bodyLight } from "../render/worldLight";
+import { mapLight, bodyLight, groundBelow } from "../render/worldLight";
 import { showDesk } from "./frameCamera";
 import { tickSickView } from "./sickView";
 import { firstCrew } from "./worldNow";
@@ -272,7 +274,7 @@ export function frameEye(f: Frame) {
         rel(vesselRoot),
         rocket.group.quaternion,
       ),
-      evaO!.pack,
+      crewView.pushOf(evaO!.id),
     );
   } else if (vr?.on && evaS) {
     const { feet, up, ahead, speed } = vrOutside.place(
@@ -291,7 +293,7 @@ export function frameEye(f: Frame) {
       speed === null ? "hang" : "stand",
       speed ?? 0,
       undefined,
-      evaO!.pack,
+      crewView.pushOf(evaO!.id),
     );
   } else if (vr?.on && float.id) {
     afloat!.update(dtVr, camera);
@@ -444,7 +446,7 @@ export function frameGround(f: Frame) {
     { body: B, centre: rel(bodyPos(B, t)), t },
     craft.area[snap.stageIdx],
   );
-  nearOcean.follow(B, TELLUS, t, camWorld, rel, camera, (id) =>
+  nearOcean.follow(B, TELLUS, t, f.look, camWorld, rel, camera, (id) =>
     splashes.ripples(id),
   );
   tellSea(nearOcean, t);
@@ -452,6 +454,7 @@ export function frameGround(f: Frame) {
   f.camWorld = camWorld;
 }
 
+const FLASH_SKY = new THREE.Color(0.7, 0.8, 1);
 /**
  * A phase of the frame. Sky, weather and light: the sky pass, seasons, snow, air specks, the ship's
  * lights, eclipse (the sun's strength), vapour, glare, the backdrop, the lens flare, light bounced off
@@ -459,7 +462,8 @@ export function frameGround(f: Frame) {
  */
 export function frameSky(f: Frame) {
   flying(snap);
-  const { now, B, r, v, t, evaS, evaB, sunK, rel, camWorld } = f;
+  const { now, B, r, v, t, look, evaS, evaB, sunK, rel, camWorld } = f;
+  const warp = f.lookWarp;
   // The sky pass follows whichever atmospheric body the camera is closest to (in atmosphere-heights).
   let skyBody = skyBodyId;
   let skyD = Infinity;
@@ -481,7 +485,7 @@ export function frameSky(f: Frame) {
     .clone()
     .sub(v3(rel(bodyPos(BODIES[skyBody], t))));
   sky.uSunCol.value.copy(suns.color);
-  sky.update(skyCam, sunDir, spin(BODIES[skyBody], t), t, mapMode);
+  sky.update(skyCam, sunDir, spin(BODIES[skyBody], t), look, mapMode, warp);
   sky.uFxDist.value = camera.position.length();
   vrSky?.update(v3(rel(bodyPos(BODIES[skyBody], t))), camera.position);
   // Fade the stars in daylight.
@@ -505,41 +509,48 @@ export function frameSky(f: Frame) {
     const y = norm(cam)[1];
     const altitude = len(cam) - B.radius;
     for (const b of WORLDS)
-      if (b.seasons) warmthOf(b.name).value = warmth(t, b.name);
-    FALL_COLORS.value = fallColors(t, B.name, y);
-    const grows = plants(t, B.name, y);
+      if (b.seasons) warmthOf(b.name).value = warmth(look, b.name);
+    FALL_COLORS.value = fallColors(look, B.name, y);
+    const grows = plants(look, B.name, y);
     WILT.value = grows.wilt;
     BARE.value = grows.bare;
     FRESH.value = grows.fresh;
     FLOWERS.value = grows.flowers;
     RESTING.value = resting(
-      t,
+      look,
       B.name,
       y,
       dot(up, [sunDir.x, sunDir.y, sunDir.z]),
     );
     // Snow falls from the clouds: none above them.
     // A mod's weather is at least: never less than the game's own.
-    const mod = readLast("weather");
+    const mod = leastWeather();
     groundLook(readLast("snow_lights"), readLast("ground_sparkle"), B);
     const below = Math.max(0, Math.min(1, (4500 - altitude) / 2000));
-    const over = skies(t, B, norm(cam), altitude);
-    sky.uFront.value = B.id === skyBody ? over.front * below : 0;
+    const over = skies(look, B, norm(cam), altitude);
+    const rain = Math.max(over.rain, mod.rain);
+    // A mod's rain brings its clouds: they gather over where it was last low down.
+    const front = mod.rain ** 0.7;
+    const here = B.id === skyBody && !!B.atmosphere;
+    if (here) sky.gather(below ? norm(cam) : null, front);
+    sky.front = here ? Math.max(over.front, front) * below : 0;
     const w = B.atmosphere
       ? {
-          rain: over.rain * below,
-          snow: Math.max(over.snow, mod?.snow ?? 0) * below,
-          ground: Math.max(snowLying(t, B.name, y), mod?.ground ?? 0),
+          rain: rain * below,
+          snow: Math.max(over.snow, mod.snow) * below,
+          ground: Math.max(snowLying(look, B.name, y), mod.ground),
         }
       : { ...CLEAR, rain: 0 };
-    const dtW =
-      Math.min(0.1, (now - lastFrameTime) / 1000) * Math.min(1, snap.effWarp);
+    const roofed =
+      w.rain + w.snow > 0.01 && f.here?.body === B.id && inShack(f.here, cam);
+    const dtW = Math.min(0.1, (now - lastFrameTime) / 1000) * Math.min(1, warp);
     // (Puddles come and go by the world's time, in time warp too.)
     rainOn(
       w.rain,
-      Math.min(0.1, (now - lastFrameTime) / 1000) * snap.effWarp,
+      Math.min(0.1, (now - lastFrameTime) / 1000) * warp,
       cam,
       sunDir,
+      look,
     );
     snowfall.update(
       dtW,
@@ -556,13 +567,13 @@ export function frameSky(f: Frame) {
         0,
         Math.min(1, dot(up, [sunDir.x, sunDir.y, sunDir.z]) * 4 + 0.4),
       ),
-      !mapMode && snap.effWarp <= 4,
-      falling(t, B.name, y),
+      !mapMode && warp <= 4 && !roofed,
+      falling(look, B.name, y),
     );
     const sunUp = dot(up, [sunDir.x, sunDir.y, sunDir.z]);
     adrift.update(
       dtW,
-      t,
+      look,
       cam,
       camera.position,
       B,
@@ -570,7 +581,7 @@ export function frameSky(f: Frame) {
       atBody(B, t, [sunDir.x, sunDir.y, sunDir.z]),
       Math.max(0, Math.min(1, sunUp * 4 + 0.4)),
       w.rain,
-      !mapMode && !infraOn && snap.effWarp <= 4,
+      !mapMode && !infraOn && warp <= 4,
     );
   }
   {
@@ -617,7 +628,7 @@ export function frameSky(f: Frame) {
   const low = 1 - THREE.MathUtils.smoothstep(len(own) - B.radius, 8e3, 2e4);
   // How far into summer it is where one looks from, 0..1, in the lower air: the sun is stronger then.
   const summer =
-    low * Math.max(0, seasonHeat(t, B.name, norm(atBody(B, t, own))[1]));
+    low * Math.max(0, seasonHeat(look, B.name, norm(atBody(B, t, own))[1]));
   {
     // Eclipse: the sun goes out when a body sits between it and the vessel, with a soft,
     // reddened edge where sunlight grazes through the atmosphere (~25 km).
@@ -625,7 +636,7 @@ export function frameSky(f: Frame) {
     const sd: Vec3 = [sunDir.x, sunDir.y, sunDir.z];
     let lit = 1;
     for (const b of WORLDS) {
-      if (b.star) continue;
+      if (b.star || look !== t) continue; // (they stand where they do now, not then)
       const oc = sub(bodyPos(b, t), vw);
       const along = dot(oc, sd);
       if (along <= 0) continue; // the body is behind us, away from the sun
@@ -637,7 +648,7 @@ export function frameSky(f: Frame) {
       );
     }
     sun.intensity =
-      3.2 * lit * sunK * (1 + 0.15 * summer) * (1 - 0.45 * sky.uFront.value);
+      3.2 * lit * sunK * (1 + 0.15 * summer) * (1 - 0.45 * sky.front);
     sun.color
       .setHex(0xfff4e6)
       .multiply(suns.color)
@@ -731,12 +742,41 @@ export function frameSky(f: Frame) {
         ? low *
             THREE.MathUtils.smoothstep(up, -0.04, 0.05) *
             (0.7 + 0.6 * summer) *
-            (1 - 0.9 * THREE.MathUtils.smoothstep(sky.uFront.value, 0.45, 0.9))
+            (1 - 0.9 * THREE.MathUtils.smoothstep(sky.front, 0.45, 0.9))
         : 0,
       1 - THREE.MathUtils.smoothstep(up, 0, 0.45),
     );
   }
   // (In a headset the cabin keeps its own light, whatever the page's map was doing.)
   if (mapMode && !vr?.on) mapLight(sun, skyLight, sunDir);
-  else bodyLight(sun, skyLight, sunDir, B, r, air, high);
+  else
+    bodyLight(
+      sun,
+      skyLight,
+      sunDir,
+      B,
+      r,
+      air,
+      high,
+      groundBelow(B, atBody(B, t, r), look),
+    );
+  {
+    const b = BODIES[skyBody];
+    const mid = v3(rel(bodyPos(b, t)));
+    const lit = sky.lightning.update(
+      look,
+      atBody(b, t, sub(camWorld, bodyPos(b, t))),
+      spin(b, t),
+      mid,
+      camera.position,
+      warp > 4,
+      mapMode && !vr?.on,
+    );
+    // (The sky it lights fills in the shaded sides.)
+    if (lit) {
+      skyLight.color.lerp(FLASH_SKY, Math.min(0.8, lit * 0.4));
+      skyLight.intensity += lit * 0.25;
+    }
+    if (warp <= 1) nature.struck(sky.lightning.struck);
+  }
 }

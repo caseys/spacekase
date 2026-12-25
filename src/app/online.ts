@@ -1,3 +1,4 @@
+import type { OurList } from "../plugins/modRegistry";
 import type { QuadTerrain } from "../render/terrain";
 import type { Matrix4, Object3D, Scene, Vector3 } from "three/webgpu";
 import type { VrView } from "../render/vr";
@@ -23,8 +24,9 @@ import type { Pack } from "../ksp/pack";
 import type { ShipView } from "../plugins/shipViews";
 import type { MapInfoData } from "../ui/mapInfo";
 import type { MenuRow } from "../ui/partMenu";
+import type { OnOffer } from "../ui/findMods";
 import type { Title } from "../ui/firstSplash";
-import type { Row } from "../ui/worlds";
+import type { Foot, Row } from "../ui/worlds";
 import type { Other, Others } from "../world/others";
 import type {
   BrowserStore,
@@ -135,7 +137,13 @@ export interface Game {
   /** The headset, if there is one. */
   vr(): VrView | null | undefined;
   /** The cabin of the ship flown: at a screen its scene is drawn over the world. stand: where it is in the world. */
-  cockpit: { readonly scene: Scene; stand(part: Object3D): Matrix4 };
+  cockpit: {
+    readonly scene: Scene;
+    stand(part: Object3D): Matrix4;
+    /** How the screens that swing stand (Cockpit.swings); what is heard is checked there. */
+    get swings(): number[];
+    set swings(a: unknown);
+  };
   /** The view from in there is what is on the screen. */
   inside(): boolean;
   /** The eyes the game is seen with, in the scene. */
@@ -191,7 +199,7 @@ export interface Kept {
   /** Where else it is deleted, said after "gone for good". */
   goneToo(id: string): string;
   /** Under the list of worlds. again: shows it anew. */
-  foot(again: () => void): { label: string; act(): void }[];
+  foot(again: () => void): Foot[];
   /** False: it is still there, and the player has been told why. */
   remove(id: string): Promise<boolean>;
   /** Where else it is, for the list of worlds. */
@@ -209,12 +217,20 @@ export interface KspMod {
   /** Bytes. */ size: number;
 }
 export interface KspMods {
-  /** To pick from. take: fetch this zip, and open it as if it had been dropped. */
-  browse?: (take: (zip: { url: URL; name: string }) => void) => HTMLElement;
+  /** To pick from. take: fetch this zip, and open it as if it had been dropped. page: the player is to get it from its author, whose page this opens. */
+  offers?: (
+    take: (zip: { url: URL; name: string }) => void,
+    page: (mod: { id: string; name: string; page: string }) => void,
+  ) => Promise<OnOffer[]>;
+  /** What Import means for this player. */ note: () => string;
   /** This zip was opened and its parts tried out (null: there is nothing in it for here). */
   tried(zip: File, pack: Pack | null): Promise<void>;
   /** The mods this zip takes things from. url: there is a copy to fetch; if not, the player gets it from its author's page. */
   needs(zip: File): Promise<KspMod[]>;
+  /** Bytes: bigger zips are neither fetched nor kept with the account. */
+  limit: number;
+  /** The player's mods are kept with their account. */
+  keeps(): boolean;
   /** It is in the game now, as this mod. */
   added(zip: File, mod: string): Promise<void>;
   /** Of the mods the player has from the catalog, by their ids here: those that are there in a newer version. */
@@ -234,6 +250,12 @@ export interface KspMods {
   ): Promise<number>;
   /** Asks the player how this mod works out, if it is one of the catalog's. */
   ask(mod: string): (() => void) | null;
+}
+
+/** The registry of mods made for this game. */
+export interface OurMods {
+  /** What is listed, and what was taken off. */ list(): Promise<OurList>;
+  /** Send one in; for an admin, see to those that were. */ submit(): void;
 }
 
 /** What the first time in the shared world needs of main.ts. */
@@ -259,8 +281,8 @@ export interface Start {
   terrains: ReadonlyMap<number, QuadTerrain>;
 }
 export interface FirstPlay {
-  /** The glider everybody is given stands outside, and one begins at the radio. */
-  fly(): Promise<void>;
+  /** The glider everybody is given stands outside, and one begins at the radio. again: with no opening film. */
+  fly(again?: boolean): Promise<void>;
   /** Who one is, and a place for a base first. */
   begin(): Promise<void>;
 }
@@ -325,8 +347,12 @@ export interface Online {
   chooseAstronaut(
     to?: (s: { id: string; name: string }) => void,
   ): Promise<void>;
+  /** To the title screen, if that is at another address (false: it is here). */
+  toList(): boolean;
   /** The settings' Character tab, brought up to date. */
   characterTab(into: HTMLElement): void;
+  /** The Friends pane's part on who is visiting, brought up to date. */
+  friendsTab(into: HTMLElement): void;
   /** Worlds kept at another address of the game are fetched from there. tell: the player, if they couldn't be. */
   bringOver(tell: (title: string, text: string) => void): Promise<void>;
   /** Worlds of one's own are kept at this address. */
@@ -359,6 +385,7 @@ export interface Online {
   accountRow(into: HTMLElement): void;
   callSettings(): HTMLElement;
   readonly kspMods: KspMods;
+  readonly ourMods: OurMods;
 
   // ---- Flying beside others ----
   snapshot(s: Snapshot): void;

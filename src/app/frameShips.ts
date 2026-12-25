@@ -1,4 +1,5 @@
 /** The phases of a frame for other ships, the crew, sound, wrecks and shadows. */
+import { hurtNow, runwayLately } from "./landed";
 import { baseOf } from "../vessel/dock";
 import {
   type Vec3,
@@ -74,12 +75,15 @@ import {
   infraOn,
   stayInside,
   lightsOn,
+  jolt,
+  setJolt,
 } from "./ctx";
 import { send, showMsg, post, cutOff } from "./simLink";
 import { inside, exposedSeat } from "./viewState";
 import { online } from "./online";
 import { type Frame } from "./framePose";
-import { flyHint, pointOut, wingsOf } from "./vrSeat";
+import { flyHint, pointOut } from "./vrSeat";
+import { wingView } from "../audio/pilot";
 import {
   TELLUS,
   BODIES,
@@ -91,9 +95,11 @@ import {
   density,
 } from "../sim/bodies";
 import { type CrewView } from "../render/crewView";
+import { crewShadowFrame } from "../render/crewShadow";
 import { story } from "./story";
 import { worldObjects } from "../plugins/worldObjects";
 import { queueView } from "./nodePanel";
+import { leastWeather } from "../gate/page";
 import { audio } from "../audio/engine";
 import { season, snowLying } from "../sim/season";
 import { skies } from "../sim/weather";
@@ -122,7 +128,7 @@ import { cableGen, setCableGen } from "./controls";
 import { span, domeBubbles, SOLID_REACH, meet, blastAround } from "./solid";
 import { approach } from "./docking";
 import { HALF } from "../sim/evaPose";
-import { stillCrew, drawEva, lockIn } from "./evaControls";
+import { stillCrew, drawEva, lockIn, hullGrab } from "./evaControls";
 import { evaSurroundings } from "./evaPlace";
 import { drawHose } from "./hose";
 import { showCabinAir } from "./cabinAir";
@@ -140,11 +146,12 @@ import {
   burnTime,
   electricOnly,
 } from "./targeting";
-import { sitesOn, LEVEL } from "../terrain/sites";
+import { sitesOn, LEVEL, roughAt } from "../terrain/sites";
 import { updateMusic } from "../music/director";
 import { blastPush, shipPush } from "../render/windPush";
 import { dustColor } from "../render/dust";
 import { fromDeck } from "../render/pads";
+import { cloudSize } from "../render/smoke";
 import { toggleInside } from "./inOut";
 import { v3, flying } from "./frameTools";
 
@@ -155,6 +162,10 @@ let prevNose: Vec3 | null = null;
 let smoothTurn = 0;
 let lastSmoke!: number;
 let lastWreck!: number;
+/** Where a hull last struck or slid over earth, planet-fixed, how fast, and till when (page clock) that throws dirt up. */
+let dug: { at: Vec3; speed: number; till: number } | null = null;
+/** N: a plume that blows up as much as that. */
+const EARTH = 6000;
 
 /** A ship drawn here. whose: nobody's is something left behind (app/story.ts). */
 export interface ShipNear {
@@ -301,25 +312,27 @@ export function frameShips(f: Frame) {
   }
   place(rocket.group, vesselRoot);
   {
-    const c = snap.cable;
-    const on =
-      c && c !== "ready"
-        ? {
-            drum: c.at,
-            pull: c.pull,
-            hook: atBody(B, t, add(r, qRotate(q, c.hook))),
-          }
-        : null;
+    const c = snap.cable === "ready" ? snap.line : snap.cable;
+    const on = c
+      ? {
+          drum: c.at,
+          pull: typeof snap.cable === "object" ? snap.cable.pull : null,
+          hook: atBody(B, t, add(r, qRotate(q, c.hook))),
+        }
+      : null;
     if (cableGen !== snap.gen) {
       setCableGen(snap.gen);
       winchCable.clear();
     }
+    const dropped = winchCable.dropping;
     const end = winchCable.update(
       on,
       dt * (snap.effWarp || 0),
       (d) => B.radius + surfaceHeight(B.id, d, B.radius),
       (p) => atWorld(B, t, p),
     );
+    // Off the hook: a small jolt, to be felt.
+    if (winchCable.dropping && !dropped) setJolt(Math.max(jolt, 0.3));
     if (end) {
       place(winchCable.group, add(bodyPos(B, t), atWorld(B, t, end)));
       winchCable.group.visible = !mapMode;
@@ -328,6 +341,7 @@ export function frameShips(f: Frame) {
   const sunUp = dot(norm(r), [sunDir.x, sunDir.y, sunDir.z]);
   const eye = {
     camera,
+    tall: vr?.dots ?? innerHeight,
     night:
       1 -
       THREE.MathUtils.smoothstep(sunUp, -0.1, 0.2) *
@@ -382,8 +396,19 @@ export function frameShips(f: Frame) {
     solid.update(craft, snap);
   rocket.group.quaternion.copy(tmpQ.set(q[0], q[1], q[2], q[3]));
   approach(t, Math.min(0.1, (now - lastDust) / 1000) * snap.effWarp);
-  for (const c of clashes.splice(0))
-    meet(c, c.kind === "vent" && c.speed === 2 ? c.at : sub(c.at, r)); // (boil-off says it from the ship)
+  for (const c of clashes.splice(0)) {
+    // (what the ship says of itself it says from itself)
+    const own = c.ground || (c.kind === "vent" && c.speed === 2);
+    const at = c.ground ? atBody(B, t, add(r, c.at)) : null;
+    const soft = !!at && roughAt(B.id, norm(at), B.radius);
+    if (soft)
+      dug = {
+        at,
+        speed: c.speed,
+        till: now + (c.kind === "thud" ? 250 : 80),
+      };
+    meet(c, own ? c.at : sub(c.at, r), soft);
+  }
   sparks.update(
     Math.min(0.05, (now - lastDust) / 1000) * Math.min(1, snap.effWarp),
     v3(rel(vesselCentre)),
@@ -525,6 +550,8 @@ export function frameCrew(f: Frame) {
     );
     crewView.tool = welder.on && evaId ? { id: evaId, at: aim } : null;
     crewView.worn = vr?.on ? evaId : null;
+    crewView.holding = hullGrab.on ? evaId : null;
+    crewView.hazeLight = sparks.haze.light;
     cutScenes.crew();
     crewView.update(
       step,
@@ -569,6 +596,7 @@ export function frameCrew(f: Frame) {
   }
   rocket.steerFins(Math.min(0.1, (now - lastDust) / 1000), snap.fin);
   rocket.updateRcs(snap.rcs);
+  rocket.together();
   const k = snap.stageIdx;
   // (the sun's height over the horizon as seen from up here, which lies below level; out by the sun it is always day)
   const up = norm(r);
@@ -605,12 +633,12 @@ export function frameSound(f: Frame) {
     heard = rocket;
     world.expect(craft.parts.map((p) => partDef(p.def)));
   }
-  const { now, B, r, t, vesselCentre, evaS, focus, alt, hUnder } = f;
+  const { now, B, r, t, look, vesselCentre, evaS, focus, alt, hUnder } = f;
   {
     const [x, y, z] = sub(vesselCentre, focus);
     audio.ship(mapMode ? null : { x, y, z });
     const vs = sub(snap.v, surfaceVelocity(B, r));
-    const over = skies(t, B, norm(atBody(B, t, r)), len(r) - B.radius);
+    const over = skies(look, B, norm(atBody(B, t, r)), len(r) - B.radius);
     const burnt = rocket.exhaust?.kind ?? null;
     const thr =
       burnt === "jet" ? null : burnt === "methalox" ? "hydrolox" : burnt; // jets and propellers have sounds of their own
@@ -676,10 +704,10 @@ export function frameSound(f: Frame) {
               R: B.radius,
               above: len(r) - B.radius - hUnder(),
               sun: dot(norm(r), [sunDir.x, sunDir.y, sunDir.z]),
-              season: season(t, B.name, sinLat(B, r))!,
+              season: season(look, B.name, sinLat(B, r))!,
               snowing: over.snow,
-              raining: over.rain,
-              lying: snowLying(t, B.name, sinLat(B, r)),
+              raining: Math.max(over.rain, leastWeather().rain),
+              lying: snowLying(look, B.name, sinLat(B, r)),
               roof: inside() && !exposedSeat(),
             }
           : null,
@@ -710,12 +738,15 @@ export function frameSound(f: Frame) {
           ship: live.active?.id ?? craft.name,
           body: snap.body,
           target,
-          wings: wingsOf(craft),
+          wings: wingView(craft, snap, control.sas === "plane"),
           new: !live.active?.flown,
           stall: snap.plane?.stall ?? 0,
+          runway: snap.plane ? runwayLately() : null,
+          hurt: hurtNow(),
           legs: craft.parts.some(
             (p) => partDef(p.def).kind === "leg" && !partDef(p.def).tire?.up,
           ),
+          crewed: snap.crew.aboard.length > 0,
           dvLeft: burns.left,
           plan: burns.list,
           enough: burns.enough,
@@ -745,6 +776,7 @@ export function frameSound(f: Frame) {
           peAlt: el ? el.periapsis - B.radius : -B.radius,
           tilt,
           east: dot(nose, norm(cross(poleOf(B), upv))),
+          vEast: dot(vs, norm(cross(poleOf(B), upv))),
           climb: climbStages(craft, phasesNow(snap)),
           turn: smoothTurn,
           sasPrograde: control.sas === "prograde",
@@ -923,13 +955,20 @@ export function frameWreck(f: Frame) {
         strength = (1 - along / reach) ** 2;
       }
     }
+    // A hull that strikes or slides over open ground throws up earth, where there is no plume to.
+    const digs = !imp && !mapMode && dug && now < dug.till ? dug : null;
+    if (digs) {
+      const pf = norm(digs.at);
+      imp = scale(pf, B.radius + groundHeight(B.id, pf, B.radius));
+      groundN = surfaceNormal(B.id, pf, B.radius, 6);
+    }
     const light = Math.max(
       0,
       Math.min(1, dot(up, [sunDir.x, sunDir.y, sunDir.z]) * 3 + 0.3),
     );
     // The same blast flattens the grass; a hull on the ground pushes it aside.
     blastPush(
-      kind === "water" ? null : imp,
+      kind === "water" || digs ? null : imp,
       strength,
       snap.thrust,
       Math.min(0.1, (now - lastDust) / 1000),
@@ -946,8 +985,8 @@ export function frameWreck(f: Frame) {
       ((now - lastDust) / 1000) * snap.effWarp,
       imp,
       groundN,
-      strength,
-      snap.thrust,
+      digs ? Math.min(1, digs.speed / 30) : strength,
+      digs ? EARTH : snap.thrust,
       kind,
       light,
       B.mu / (B.radius * B.radius),
@@ -971,7 +1010,7 @@ export function frameWreck(f: Frame) {
         Math.hypot(n, w) < 40
           ? Math.max(0, Math.min(1, 1 - (up - 10) / 150))
           : 0;
-      smoke.padBurst(dtSmoke, padAt, near, ex.kind);
+      smoke.padBurst(dtSmoke, padAt, near, ex.kind, cloudSize(snap.thrust));
     }
     smoke.update(
       dtSmoke,
@@ -1073,6 +1112,16 @@ export function frameShadows(f: Frame) {
     sun.shadow.bias = (infraOn ? -0.3 : room ? -0.015 : -0.03) / far;
     sun.shadow.camera.updateProjectionMatrix();
   }
+  // Those outside have a sharp one of their own, up there too, where it falls on the ship.
+  crewShadowFrame(
+    mapMode || vr?.on ? [] : crewView.about(),
+    sunDir,
+    shipSize * 2 +
+      (shadowsOn
+        ? Math.min(3_000, (sun.shadow.camera.far - 3 * size) * 1.1)
+        : 0),
+    sun.castShadow ? 1 : 0,
+  );
 }
 
 /** What of it runs once, as the page loads: main.ts calls it at its place in the order there. */

@@ -17,6 +17,8 @@ export interface Quality {
   scatter: number; // scatter density multiplier (0 = off)
   scatterLevels: number; // how many of the finest terrain levels get scatter
   shadowMap: number; // shadow map size
+  crewShadow: number; // size of the shadow map of those outside alone (render/crewShadow.ts)
+  mirrors: number; // how many of those outside show in metal, water and puddles near them (render/crewMirror.ts); 0 = none, 3 at most
   terrainSplit: number; // terrain refines when closer than this × tile size
   msaa: number; // scene-pass MSAA samples (when anti-aliasing is left on Auto)
   plumeSteps: number; // plume ray-march steps per nozzle (fewer in vacuum)
@@ -38,6 +40,7 @@ export interface Quality {
   hole: "picture" | "simple" | "full"; // the black hole (render/blackHole.ts): a small still turned to face you, nothing bent behind it; bent light; all of it, with jets
   adrift: number; // leaves, dandelion seeds and bees in the air by the ground (render/adrift.ts), at most
   godRays: number; // steps of the light that fans out from the sun through the clouds (render/godRays.ts); 0 = none
+  nooks: 0 | 1 | 2 | 3; // soft dark where things meet (render/nooks.ts): none; 8 looks round each place; 18; 32
   haze: number; // motes of gas hanging about the ship in sunlight (render/gasHaze.ts), at most (0 = none)
   shells: boolean; // soft glow shells on engines and thrusters (render/glow.ts), else only the part's own glow
   rooms: boolean; // rooms behind the windows (render/rooms.ts), else dark glass
@@ -53,6 +56,7 @@ export interface Quality {
   lampShadows: number; // how many of them, the nearest, cast shadows (0 = none). Each is a texture in everything lit, which has 16 in all: 4 at most
   lampCones: boolean; // a faint beam in the air from each lamp that holds a real light (render/lampCones.ts)
   pads: "light" | "full"; // the heavy launch pads and their tower close by: without glass and small parts; or all of it
+  shipsWhole: number; // ships nobody flies drawn whole at once, the nearest first; any more are one plain grey shape (render/fleet.ts)
 }
 
 export const PRESETS: Record<Preset, Quality> = {
@@ -73,6 +77,8 @@ export const PRESETS: Record<Preset, Quality> = {
     scatter: 0.35,
     scatterLevels: 1,
     shadowMap: 1024,
+    crewShadow: 512,
+    mirrors: 0,
     terrainSplit: 1.4,
     cloudRes: 0.5,
     plumeSteps: 8,
@@ -89,6 +95,7 @@ export const PRESETS: Record<Preset, Quality> = {
     haze: 0,
     adrift: 150,
     godRays: 0,
+    nooks: 0,
     shells: false,
     ice: 0,
     bubble: 0,
@@ -102,6 +109,7 @@ export const PRESETS: Record<Preset, Quality> = {
     lampShadows: 0,
     lampCones: false,
     pads: "light",
+    shipsWhole: 4,
   },
   medium: {
     sky: "full",
@@ -120,6 +128,8 @@ export const PRESETS: Record<Preset, Quality> = {
     scatter: 0.7,
     scatterLevels: 2,
     shadowMap: 2048,
+    crewShadow: 1024,
+    mirrors: 0,
     terrainSplit: 1.8,
     cloudRes: 0.5,
     plumeSteps: 12,
@@ -136,6 +146,7 @@ export const PRESETS: Record<Preset, Quality> = {
     haze: 800,
     adrift: 500,
     godRays: 16,
+    nooks: 1,
     shells: true,
     ice: 1,
     bubble: 1,
@@ -149,6 +160,7 @@ export const PRESETS: Record<Preset, Quality> = {
     lampShadows: 1,
     lampCones: true,
     pads: "full",
+    shipsWhole: 8,
   },
   high: {
     sky: "full",
@@ -167,6 +179,8 @@ export const PRESETS: Record<Preset, Quality> = {
     scatter: 1,
     scatterLevels: 2,
     shadowMap: 2048,
+    crewShadow: 1024,
+    mirrors: 1,
     terrainSplit: 2.1,
     cloudRes: 0.5,
     plumeSteps: 14,
@@ -183,6 +197,7 @@ export const PRESETS: Record<Preset, Quality> = {
     haze: 6000,
     adrift: 1000,
     godRays: 24,
+    nooks: 2,
     shells: true,
     ice: 2,
     bubble: 2,
@@ -196,6 +211,7 @@ export const PRESETS: Record<Preset, Quality> = {
     lampShadows: 4,
     lampCones: true,
     pads: "full",
+    shipsWhole: 12,
   },
   ultra: {
     sky: "full",
@@ -214,6 +230,8 @@ export const PRESETS: Record<Preset, Quality> = {
     scatter: 1.5,
     scatterLevels: 3,
     shadowMap: 3072,
+    crewShadow: 2048,
+    mirrors: 3,
     terrainSplit: 2.5,
     cloudRes: 0.75,
     plumeSteps: 16,
@@ -230,6 +248,7 @@ export const PRESETS: Record<Preset, Quality> = {
     haze: 10_000,
     adrift: 1500,
     godRays: 32,
+    nooks: 3,
     shells: true,
     ice: 2,
     bubble: 2,
@@ -243,6 +262,7 @@ export const PRESETS: Record<Preset, Quality> = {
     lampShadows: 4,
     lampCones: true,
     pads: "full",
+    shipsWhole: 12,
   },
 };
 const KEY = "spacerace.quality.v1";
@@ -261,7 +281,7 @@ const chosen =
   saved && Object.hasOwn(PRESETS, saved) ? (saved as Preset) : DEFAULT;
 /** What of a level can be taken from another one. */
 const PARTS = {
-  shadows: ["shadowMap", "cityShadows"],
+  shadows: ["shadowMap", "crewShadow", "cityShadows", "nooks"],
   clouds: ["cloudSteps", "cloudLight", "cloudRes", "sky"],
   plants: [
     "scatter",

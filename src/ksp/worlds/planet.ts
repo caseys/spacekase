@@ -5,6 +5,7 @@ export interface Planet {
   /** As the pack names it. */ name: string;
   node: Node;
   /** The cfg file. */ path: string;
+  /** It is all air (measure.ts says so, by its size as the pack has it). */ gas?: boolean;
   /** The names of the blocks it stands in, with their conditions (when.ts). */ when: string[];
 }
 

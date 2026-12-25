@@ -1,4 +1,4 @@
-import { canDo, firstTo, type Can } from "../modules/acts";
+import { canDo, firstTo, missingSteps, type Can } from "../modules/acts";
 import {
   BUTTONS,
   actsOf,
@@ -45,7 +45,8 @@ export class AutoRules {
 
   can(p: CraftPart): Can[] {
     const d = partDef(p.part);
-    return canDo(d, moduleStates(d, p.mod), p.mode).map((c) => {
+    const has = canDo(d, moduleStates(d, p.mod), p.mode);
+    return [...has, ...missingSteps(actsOf(p), has)].map((c) => {
       const t = splitKey(c.k) ? undefined : this.tried.get(`${p.id}:${c.k}`);
       return t === undefined || c.kind === "once" ? c : { ...c, now: t };
     });
@@ -134,7 +135,10 @@ export class AutoRules {
     const to = firstTo(c);
     this.host.edit(() => {
       for (const q of this.host.twins(p))
-        q.act = [...actsOf(q), { b, k: c.k, ...(to && { to }) }];
+        q.act = [
+          ...actsOf(q),
+          { b, k: c.k, ...(to && { to }), ...(c.step && { label: c.step }) },
+        ];
     });
   }
   /** Changes a line on all its parts; null: takes it off. */
@@ -175,7 +179,7 @@ export class AutoRules {
 
   // ---- Trying it --------------------------------------------------------------------
   press(n: number, on: boolean) {
-    const rows = rowsOf(this.lines(n));
+    const rows = rowsOf(this.lines(n).filter((l) => !l.can.missing));
     if (!rows.length) return;
     this.host.before();
     this.runs.press(n, on, rows, this.act);

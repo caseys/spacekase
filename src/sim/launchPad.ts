@@ -157,7 +157,7 @@ export class LaunchPad {
       Math.floor(was / 3) !== Math.floor(p.seq / 3)
     ) {
       if (!this.ship.engines.engineLit)
-        this.ship.say("Held down: no engine lit, Space fires the next stage");
+        this.ship.say("Held down: no engine lit, {stage} fires the next stage");
       else if (!this.ship.thrusting)
         this.ship.say("Held down: throttle up to release");
       else if (this.liftoffAccel() <= 0)

@@ -99,7 +99,8 @@ export function sortFlight(w: World, vessels: readonly Vessel[]) {
   } else if (w.active && w.away?.flight) {
     delete w.away.flight;
   }
-  if (w.revert?.placed && !isThere(w.revert.placed.body)) w.revert = null;
+  const placed = w.revert?.placed ?? w.revert?.placedOn;
+  if (placed && !isThere(placed.body)) w.revert = null;
   for (const s of vessels) {
     const p = s.plan;
     if (

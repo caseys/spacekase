@@ -10,6 +10,7 @@ const LENGTH = new Set([
   "rBot",
   "srfR",
   "srfY",
+  "front",
   "at",
   "size",
   "hatch",

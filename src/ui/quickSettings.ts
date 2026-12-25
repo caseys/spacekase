@@ -34,6 +34,8 @@ export interface Setting {
   more?: true;
   /** Only on the page. */
   page?: true;
+  /** Not in the page's list: the page draws it its own way. */
+  own?: true;
   /** A heading over it, on the page. */
   head?: string;
   /** Said behind an "i", on the page. */

@@ -199,7 +199,7 @@ export class DrainShow {
     this.drawLegend(n);
   }
 
-  /** The First / Then / Last dots go into the Ship panel's legend (.ed-legend), beside the marks'. */
+  /** The First / Then / Last dots go into the legend beside the tools' buttons (.ed-legend), after the marks'. */
   private drawLegend(n: number) {
     const host = document.querySelector(".ed-legend");
     if (!host) return;

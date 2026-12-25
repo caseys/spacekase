@@ -1,11 +1,11 @@
 /**
  * A sequence of shots framed on the ground of a site, one after another: an opening, a scene of the story. It is played
- * by the money shots' director (director.ts), so it has their ways: the panels slide away, Escape or Return skips the
- * whole of it, and in a headset nobody is moved: dark, they stand still at each shot's place and watch, dark again.
+ * by the money shots' director (director.ts), so it has their ways: the panels slide away, its icon held (skip.ts) skips
+ * the whole of it, and in a headset nobody is moved: dark, they stand still at each shot's place and watch, dark again.
  * It can start while the world is still loading: a shot that isn't ready holds the one before until it is.
  */
 import * as THREE from "three/webgpu";
-import { renderFocus, renderT } from "../ctx";
+import { loadScreen, renderFocus, renderT } from "../ctx";
 import { BODIES, bodyPos } from "../../sim/bodies";
 import { atWorld } from "../../sim/axis";
 import {
@@ -21,6 +21,7 @@ import { isRunway, type Built } from "../../terrain/base";
 import type { RunwayKind } from "../../terrain/ground";
 import type { Vec3 } from "../../sim/vec";
 import { smooth } from "../../render/scene/timeline";
+import { hush } from "../../ui/messages";
 import type { Director, Shot, View } from "./director";
 
 /** m north and east of the site's pad, and up over its level ground. */
@@ -43,10 +44,16 @@ export interface SeqShot {
   ready?: () => boolean;
   /** Told as it begins. */
   cue?: string;
+  /** From this shot on, once glided into, under the world's own sky again (Sequence.moment): for one indoors, where the change isn't seen. */
+  now?: boolean;
 }
 export interface Sequence {
   site: Site;
   shots: SeqShot[];
+  /** Under the sky there is at this time of the world's clock, and not now's (director.ts Shot). */
+  moment?: number;
+  /** A second or two on the way to something: straight there, and with no icon to hold (whoever plays it ends it at a press). */
+  quick?: boolean;
   /** A shot's cue has come. */
   cue?(name: string): void;
   /** It is over: played to the end, or skipped. */
@@ -63,8 +70,12 @@ export const sequenceDirector = (d: Director) => (director = d);
 export function playSequence(seq: Sequence): boolean {
   if (!director || !seq.shots.length) return false;
   director.play(sequenceShot(seq));
+  hush(true);
   return true;
 }
+
+/** Whatever plays, a moment of the flight too, is over at once. */
+export const cutShot = () => director?.cut();
 
 /** Named places of a site to frame shots on, where it has them: its radio shack, and where one stands at its radio. */
 export function spotsOf(site: Site) {
@@ -78,13 +89,20 @@ export function spotsOf(site: Site) {
   const m = shackOf(s, b);
   const a = (b.turn * Math.PI) / 2;
   const [c, n] = [Math.cos(a), Math.sin(a)];
-  const radio = atRadio(s, b, 1.6);
+  const radio = atRadio(s, b, 1.15);
   const spot = (p: Vec3): Spot => {
     const [up, N, z] = toPad(s, p);
     return [N, -z, up - L];
   };
+  /** In the shack: x, z of its own axes (terrain/shack.ts), y over its floor. */
+  const inside = (x: number, y: number, z: number): Spot => [
+    b.n + (m.x + x) * c + (m.z + z) * n,
+    b.e - (m.x + x) * n + (m.z + z) * c,
+    m.y + y,
+  ];
   return {
-    shack: [b.n + m.x * c + m.z * n, b.e - m.x * n + m.z * c, m.y] as Spot,
+    inside,
+    shack: inside(0, 0, 0),
     radio: {
       at: spot(radio.at),
       // (on the radio on its desk, below the eyes)
@@ -107,6 +125,11 @@ function inScene(s: Placed, L: number, [n, e, h]: Spot) {
     at[2] + w[2] - renderFocus[2],
   );
 }
+
+export const placeOf = (site: Site, spot: Spot) => {
+  const s = placed(site);
+  return inScene(s, levelAt(s, BODIES[s.body].radius), spot);
+};
 
 function sequenceShot(seq: Sequence): Shot {
   const s = placed(seq.site);
@@ -149,12 +172,21 @@ function sequenceShot(seq: Sequence): Shot {
     // (it ends itself: a shot that isn't ready holds the one before)
     length: Infinity,
     cutBack: true,
+    cutIn: seq.quick,
+    apart: !seq.quick,
+    get moment() {
+      const back = shots.findIndex((x) => x.now);
+      const there = i > back || into >= (shots[i].glide ?? 0);
+      return back >= 0 && i >= back && there ? undefined : seq.moment;
+    },
     part: () => i,
     view(): View | null {
       // By the clock, not by frames: on a slow computer it takes as long as on a fast one. (A long stall, such as a
       // hidden tab, is not made up for.)
       const clock = performance.now() / 1000;
-      const dt = last === null ? 0 : Math.min(0.5, Math.max(0, clock - last));
+      // Nor does it run on behind the loading screen, where nobody sees it.
+      const unseen = last === null || loadScreen.style.opacity === "1";
+      const dt = unseen ? 0 : Math.min(0.5, Math.max(0, clock - last!));
       last = clock;
       const x = shots[i];
       if (cued < i) {
@@ -184,6 +216,9 @@ function sequenceShot(seq: Sequence): Shot {
         .normalize();
       return { eye: now.eye, look: now.look, up, fov: now.fov };
     },
-    end: (skipped) => seq.ends?.(skipped),
+    end: (skipped) => {
+      hush(false);
+      seq.ends?.(skipped);
+    },
   };
 }

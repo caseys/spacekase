@@ -48,6 +48,7 @@ const throttle = (to: "full" | "cut") => [
   `#navCluster .nc-thr-pct:not(.nc-g)|${to}`,
   "#navCluster .nc-thr-track",
   "#navCluster .nc-thr-knob",
+  "#navCluster .dk-lever",
 ];
 const STAGE = [".stage-btn|stage"];
 /** The nose, to be brought down to the east. */
@@ -154,13 +155,68 @@ const orbiting = () =>
     (f) => f.thrusting || f.landed || f.body !== SELENE.id,
     panel("return", "add"),
   );
-const warp = () => ["#environment .warp|warpUp"];
+/** The ball, which is the stick, and the key that moves it so. */
+const stick = (way: "pitchUp" | "pitchDown" | "yawLeft" | "yawRight") =>
+  `#navCluster .nc-ball|${way}`;
+const DEG = Math.PI / 180;
+const hello: Rule = { pri: 1, stale: (f) => !f.new, flash: () => STAGE };
+/** A step of a plane's lesson: it waits its turn, and is dropped once done or on the ground again. */
+const wing = (
+  pri: number,
+  stale: (f: VoiceFrame) => boolean = () => false,
+  flash?: string[],
+): Rule => ({
+  pri,
+  ttl: 12,
+  stale: (f) => f.landed || stale(f),
+  flash: flash && ((f) => (stale(f) ? [] : flash)),
+});
+/** Something a plane does wrong: at once or not at all, over any of its lesson. */
+const mistake = (target: string, stale: (f: VoiceFrame) => boolean): Rule =>
+  now(3, {
+    over: 2,
+    ttl: 3,
+    stale: (f) => f.landed || stale(f),
+    flash: (f) => (stale(f) || !target ? [] : [target]),
+  });
+/** Wrong on the way in: heard out, the heights wait for it. */
+const onTheWayIn = (
+  target: string,
+  stale: (f: VoiceFrame) => boolean,
+): Rule => ({ ...mistake(target, stale), pri: 4, over: 3 });
+const warp = () => ["#environment .warp|warpUp", ".m-warp"];
+/** About to run onto rough ground, rolling or all but: over anything else, or not at all. */
+const runsOut = (target: string): Rule =>
+  now(4, {
+    over: 3,
+    ttl: 2,
+    stale: (f) => f.drift < 10,
+    flash: () => [target],
+  });
+
+/** A line of the headset's lessons (src/app/lessons.ts): said at once (voice.teach), and only what matters more cuts in. */
+const lesson: Rule = { pri: 1, gap: 0 };
 
 const LINES: Record<string, Rule> = {
-  // Flight help: asked once in a standard world (src/app/flightHelp.ts); an answer cuts the question short.
+  // Flight help: asked once in a standard world and online (src/app/flightHelp.ts); an answer cuts the question short.
   help_ask: { pri: 3 },
   help_yes: { pri: 3, over: 3 },
   help_no: { pri: 3, over: 3 },
+  room_hello: lesson,
+  room_turn: lesson,
+  room_take: lesson,
+  room_click: lesson,
+  room_wrist: lesson,
+  room_copy: lesson,
+  room_copy_hands: lesson,
+  room_set: lesson,
+  room_move: lesson,
+  room_out: lesson,
+  room_skip: lesson,
+  map_turn: lesson,
+  map_pick: lesson,
+  map_burn: lesson,
+  map_back: lesson,
   // Pad and launch
   welcome: {
     pri: 1,
@@ -194,7 +250,10 @@ const LINES: Record<string, Rule> = {
     flash: prograde,
   }),
   turn_more: pitch(2),
-  turn_flat: pitch(3),
+  // (while SAS holds prograde the stick does little)
+  turn_flat: pitch(3, {
+    flash: (f) => (f.sasPrograde ? sasTo("stability") : []),
+  }),
   orbit_short: { pri: 2, ttl: 20, stale: (f) => f.landed },
   joy_1: joke,
   joy_2: joke,
@@ -227,10 +286,7 @@ const LINES: Record<string, Rule> = {
     after: ["maxq"],
     stale: (f, { qPeak }) => qPeak > 8000 && f.q < qPeak * 0.9,
     wording: (f) => f.throttle <= 0.9 && "maxq_approach_eased",
-    flash: (f) =>
-      f.throttle > 0.9
-        ? ["#navCluster .nc-thr-track", "#navCluster .nc-thr-knob"]
-        : [],
+    flash: (f) => (f.throttle > 0.9 ? throttle("cut").slice(1) : []),
   },
   maxq: { pri: 3, wording: (f) => f.throttle < 0.95 && "maxq_eased" },
   maxq_eased: { pri: 3, flash: throttleBelow(0.95) },
@@ -445,25 +501,118 @@ const LINES: Record<string, Rule> = {
   pod_lost: now(3),
   pod_falling: now(3),
   pod_down: down,
-  // On wings
-  welcome_glider: { pri: 1, stale: (f) => !f.new, flash: () => STAGE },
-  welcome_plane: { pri: 1, stale: (f) => !f.new, flash: () => STAGE },
+  // On wings (pilot.ts says when): how each kind is flown, then what goes wrong
+  welcome_glider: hello,
+  welcome_plane: hello,
+  welcome_fast: hello,
+  welcome_space: hello,
   winch_on: now(2, { over: 1, ttl: 5, stale: (f) => f.height > 150 }),
-  winch_off: { pri: 2, ttl: 12, stale: (f) => f.landed },
-  wing_slow: now(3, { over: 2, ttl: 3, stale: (f) => f.stall < 0.8 }),
+  winch_off: {
+    pri: 2,
+    ttl: 12,
+    stale: (f) => f.landed,
+    flash: () => [stick("yawLeft")],
+  },
+  wing_rotate: now(3, {
+    over: 2,
+    ttl: 4,
+    stale: (f) => !f.landed,
+    flash: (f) => (f.landed ? [stick("pitchUp")] : []),
+  }),
+  wing_gear: wing(2, (f) => !f.gear, GEAR),
+  wing_wide: wing(1),
+  wing_cruise: wing(1, (f) => f.throttle < 0.8, [
+    stick("pitchDown"),
+    ...throttle("cut"),
+  ]),
+  wing_home: wing(2, undefined, [stick("yawLeft")]),
+  wing_fuel: wing(2),
+  wing_glide: wing(2, (f) => f.thrusting),
+  wing_land: wing(2, (f) => f.height > 300),
+  wing_fast: now(2, { ttl: 2, stale: (f) => f.landed || f.vDown < 0 }),
   wing_line_up: now(2, { ttl: 4, stale: (f) => f.landed }),
-  wing_flare: now(3, { over: 2, ttl: 1, stale: (f) => f.landed }),
-  wheels_down: now(2, { ttl: 4, stale: (f) => !f.landed || f.rest }),
+  wing_flare: now(3, {
+    over: 2,
+    ttl: 1,
+    stale: (f) => f.landed,
+    flash: () => [stick("pitchUp")],
+  }),
+  wheels_down: now(2, {
+    ttl: 4,
+    stale: (f) => !f.landed || f.rest,
+    flash: () => [".nc-pedal|brake"],
+  }),
+  wing_long: runsOut(".nc-pedal|brake"),
+  wing_off_left: runsOut(stick("yawRight")),
+  wing_off_right: runsOut(stick("yawLeft")),
+  wing_slow: mistake(stick("pitchDown"), (f) => f.stall < 0.8),
+  wing_low: onTheWayIn("", (f) => f.vDown <= 0),
+  wing_left: onTheWayIn(stick("yawRight"), (f) => f.height < 8),
+  wing_right: onTheWayIn(stick("yawLeft"), (f) => f.height < 8),
+  wing_high: mistake(stick("pitchDown"), (f) => f.tilt > 75 * DEG),
+  wing_dive: {
+    ...mistake(stick("pitchUp"), (f) => f.vDown < 10),
+    pri: 4,
+  },
+  wing_sink: mistake(stick("pitchUp"), (f) => f.vDown < 4),
+  wing_over: {
+    ...mistake("", (f) => !!f.wings?.steady),
+    pri: 4, // (no height called cuts it off)
+    flash: (f) => (f.wings?.steady ? [] : sasTo("plane")),
+    hold: 8,
+  },
+  wing_bail: now(4, { ttl: 2, stale: (f) => !f.wings?.leave || f.vDown < 15 }),
+  // And to orbit on them
+  space_east: wing(2, (f) => f.altitude > 12_000, [stick("yawRight")]),
+  space_steep: now(2, {
+    over: 1,
+    ttl: 5,
+    stale: (f) => f.tilt > 78 * DEG || !!f.wings?.rocket,
+    flash: () => [stick("pitchDown")],
+  }),
+  space_rocket: now(3, {
+    over: 2,
+    ttl: 8,
+    stale: (f) => f.altitude > f.atmoTop,
+    flash: () => [stick("pitchUp")],
+  }),
+  space_skip: now(3, {
+    over: 2,
+    ttl: 20,
+    stale: (f) => f.vDown > 0,
+    flash: () => [stick("yawLeft")],
+  }),
+  space_entry: now(3, {
+    over: 2,
+    ttl: 20,
+    flash: () => [stick("pitchUp")],
+  }),
   touchdown_ok: down,
+  touchdown_off: down,
   touchdown_away: down,
   touchdown_hard: down,
   splashdown: down,
 };
 
-/** Unlisted lines are facts; every crash line cuts in. */
-/** Is it said? With flight help off, only the question about it and its answers are: they are how it is chosen. */
-export const said = (id: string, help: boolean) =>
-  help || id.startsWith("help_");
+/** Lines with no take yet: shown as words only until they are recorded (scripts/voice-manifest.json). */
+export const UNRECORDED: Record<string, string> = {
+  wing_low: "You're low. You'll come down short of the runway.",
+  wing_left: "You're left of the runway. Ease over to the right.",
+  wing_right: "You're right of the runway. Ease over to the left.",
+  touchdown_off: "Down in one piece. Shame about missing the runway.",
+  wing_long: "You're long. Go around, or brake hard.",
+  wing_off_left: "You're running off to the left. Steer right.",
+  wing_off_right: "You're running off to the right. Steer left.",
+};
 
+export const lessonLine = (id: string) => /^(room|map)_/.test(id);
+/**
+ * Is it said? With flight help off, only the question about it and its answers are (they are how it is chosen), and a
+ * lesson's lines, which have their own Skip.
+ */
+export const said = (id: string, help: boolean) =>
+  help || id.startsWith("help_") || lessonLine(id);
+
+/** Unlisted lines are facts; every crash line cuts in. */
 export const rule = (id: string): Rule =>
   LINES[id] ?? (id.startsWith("crash") ? now(4) : { pri: 1 });

@@ -1,3 +1,4 @@
+import type { Hurt } from "../world/padHurt";
 import type { WayOut } from "./wayOut";
 import type { HostedMod } from "../plugins/choices";
 import type { ActValue, Row, Run } from "./buttonRuns";
@@ -11,7 +12,7 @@ import type { Beat } from "./beat";
 import type { ModuleStates } from "../modules/types";
 import type { Fault } from "./faults";
 import type { Sounding } from "./alarm";
-import type { PowerLoad } from "./power";
+import type { Grid, PowerLoad } from "./power";
 import type { Site } from "../terrain/sites";
 import type { CCrew, Compiled } from "../vessel/craft";
 import type { Parcels } from "../vessel/cargo";
@@ -41,7 +42,12 @@ export interface InOrbit {
   r: Vec3;
   v: Vec3;
 }
-export type StartAt = "pad" | "orbit" | "moon" | InOrbit;
+/** Put down on the ground: where, planet-fixed and unit length. */
+export interface OnGround {
+  body: number;
+  ground: Vec3;
+}
+export type StartAt = "pad" | "orbit" | "moon" | InOrbit | OnGround;
 
 export interface ControlInput {
   pitch: number;
@@ -74,6 +80,12 @@ export interface ValueMsg {
   name: string;
   key?: string;
   is: unknown | null;
+}
+
+/** A fuel depot that isn't bottomless: kg of propellant in it, and room for more. */
+export interface Depot {
+  fuel: number;
+  room: number;
 }
 
 export type ToSim =
@@ -116,8 +128,8 @@ export type ToSim =
   /** Begin again from the page that runs this ship, as it was then, and catch up with it. */
   | { type: "adopt"; save: FlightSave }
   | ({ type: "input" } & ControlInput)
-  /** direct: fire the next stage now, skipping the pad's launch sequence. */
-  | { type: "stage"; direct?: boolean }
+  /** direct: fire the next stage now, skipping the pad's launch sequence. auto: the ship does it by itself, in a burn it was told to fly. */
+  | { type: "stage"; direct?: boolean; auto?: boolean }
   /** Launch infrastructure: start the countdown, swing the tower arms away / back, open the clamps. */
   | { type: "pad"; act: "sequence" | "arms" | "release" }
   /** A flight begins: at world time t, or from a saved moment, telling the player `say`. */
@@ -128,11 +140,17 @@ export type ToSim =
       t: number;
       site?: string;
       spot?: string;
+      /** How full its tanks are, solid motors and monopropellant aside (absent: full). */
+      fill?: number | undefined;
     }
   /** A ship that hasn't left yet goes to another place to start from there (Flight.moveTo). */
   | { type: "moveTo"; site: string; spot: string }
   /** The launch sites there are: the ground under them is level. */
   | { type: "sites"; sites: Site[] }
+  /** What has been broken at the bases, by site: a wrecked tower is solid only as far as it stands. */
+  | { type: "towers"; towers: Record<string, Hurt> }
+  /** What the fuel depots hold, by site. A site that is absent has a bottomless one. */
+  | { type: "depots"; depots: Record<string, Depot> }
   | { type: "level"; level: Level; earn: boolean }
   /** joined: this flight is the one the ship started by docking, or by undocking. */
   | {
@@ -169,8 +187,14 @@ export type ToSim =
   | { type: "chute"; part: number; cut?: boolean }
   /** Part menus: pump propellant from this tank's stage to that one's, or stop. */
   | { type: "transfer"; from: number; to: number; on: boolean }
+  /** It shares a base's power, with a battery this full (0 to 1), or no longer does. */
+  | { type: "grid"; grid: Grid | null; part: number }
   /** Part menus: fill the tanks and batteries from the fuel depot it stands beside, or stop. */
-  | { type: "fill"; on: boolean }
+  | {
+      type: "fill";
+      on: boolean;
+      /** The other way, into the depot. */ into?: boolean;
+    }
   /** Part menu: throw out all there is of a resource. */
   | {
       type: "dump";
@@ -222,6 +246,16 @@ export type ToSim =
       from: Place;
       thing: string;
       token?: number;
+      /** A thing with a use was used up (from the hands too): nothing was put down. */ used?: true;
+    }
+  /** A mod gives (n above 0) or takes (below 0) a thing: of a person (id) or the locker of a part. Answered with "moved". */
+  | {
+      type: "grant";
+      id?: string;
+      part?: number;
+      item: string;
+      n: number;
+      token: number;
     }
   /** The player's target, for modules asking `env.to('target')`; null: none. */
   | { type: "target"; at: Aimed | null }
@@ -293,6 +327,8 @@ export interface Orbit {
 
 export type EvaAct =
   | "out"
+  /** Pull up onto the edge ahead. */
+  | "ledge"
   /** Bail out, and everybody else aboard before them. */
   | "everyone"
   /** Call a bail out off while it is still being counted down. */
@@ -337,6 +373,11 @@ export interface EvaSnap {
   chute: number; // metres up the ladder; canopy open 0..1
   at: { p: Vec3; q: Quat } | null; // on a ladder: the pose against the ship (stack axes), so they don't shake apart
   hatch: boolean;
+  /** No weight here: a hand holds anything on the ship. */
+  weightless: boolean;
+  /** An edge ahead is in reach to pull up onto; s still doing it. */
+  ledge?: boolean;
+  haul?: number;
   /** What they wear and carry, if not all as they started. */
   kit?: Kit;
   grab: boolean;
@@ -354,6 +395,8 @@ export interface EvaSnap {
     open: boolean;
     door: boolean;
     radio: boolean;
+    bench: boolean;
+    /** Under its roof. */ inside: boolean;
   } | null;
   o2: number;
   /** How hot they are, 0 to 100 (sim/suitHeat.ts). Absent: cool. */
@@ -412,6 +455,8 @@ export type SimEvent =
   | { type: "unloaded"; resource: string; kg: number; to: string }
   /** And came from one. */
   | { type: "loaded"; resource: string; kg: number; from: string }
+  /** Propellant pumped into a base's depot (less than 0: taken from it). */
+  | { type: "depot"; site: string; kg: number }
   | { type: "rcs"; on: boolean }
   | { type: "rcsEmpty" }
   | { type: "tornOff"; parts: number[] }
@@ -439,7 +484,7 @@ export type SimEvent =
   /** How much went through a hose: more than 0 into the ship, less than 0 out of it. */
   | { type: "poured"; what: string; amount: number; token?: number }
   /** An order with a token was done (ok), or was not. */
-  | { type: "moved"; token: number; ok: boolean }
+  | { type: "moved"; token: number; ok: boolean; why?: string }
   /** Joined with another ship, or came apart from one (the flight that follows begins with it), went into the air or out of it, the sun came up or went down on the ship, and the battery ran out or came back. */
   | ({ type: "dock" } & DockWith)
   | ({ type: "undock" } & DockWith)
@@ -499,6 +544,14 @@ export type SimEvent =
   | { type: "partSound"; part: number; sound: string }
   /** An action button has come to something the page looks after: an engine, its mode, the lights. */
   | { type: "acted"; part: number; k: string; v: ActValue }
+  /** An action button came to one of its steps (told to mods). */
+  | {
+      type: "autoStep";
+      button: number;
+      part: number;
+      action: string;
+      value: string;
+    }
   | { type: "checkpoint"; save: FlightSave }
   /** The clock has come to the limit set. */
   | { type: "limit"; at: number }
@@ -529,8 +582,14 @@ export interface FlightSave {
   /** In gusts: the torque its steering makes up for, N·m (sim/gusts.ts). */ felt?: Vec3;
   crew?: CrewSave;
   mods?: Record<number, ModuleStates>; // what parts' modules keep, by part index
-  /** The battery, and what fills and drains it with nobody at the controls. Absent: launched before ships had one, and it never runs out. */
-  power?: { charge: number; cap: number; dead: boolean; load: PowerLoad };
+  /** The battery, and what fills and drains it with nobody at the controls. Absent: launched before ships had one, and it never runs out. grid: it shares a base's power, and charge is of its share; cap and load are its own parts'. */
+  power?: {
+    charge: number;
+    cap: number;
+    dead: boolean;
+    load: PowerLoad;
+    grid?: Grid;
+  };
   stores?: Record<string, number>; // kg of each resource aboard (src/vessel/resources.ts)
   /** What is packed in lockers, where it differs from the design, by part index (src/vessel/inventory.ts). */
   inv?: Record<number, Item[]>;
@@ -562,7 +621,7 @@ export interface FlightSave {
   pad: PadState | null;
   throttle: number;
   sas: SasMode;
-  flats?: number[]; // wheels that are flat, by part index
+  flats?: number[]; // wheels that are flat and legs whose damper is spent, by part index
   float?: Floating; // on the water, and not lying still
   /** The same from before float.ts: no longer read. */ bob?: Bob;
   /** s it has been in the water, for the bags that turn a capsule upright (bags.ts). */ wet?: number;
@@ -584,6 +643,8 @@ export interface SavedMsg {
   type: "saved";
   id: number;
   save: FlightSave | null;
+  /** Pumped to (less than 0: from) a depot since the page was last told, kg. It goes with the state, or a new flight would lose it. */
+  depot?: { site: string; kg: number } | undefined;
 } // null: destroyed
 
 /** Caps on loose pieces (collide-everything-plan.md section 4). solid: awake pieces in the solver, all owners; litter: pieces at rest, all owners. pairs and points: the GJK pairs and contact points a step may spend on pieces. */
@@ -730,13 +791,15 @@ export interface Snapshot {
     dead: boolean;
     /** 0 fine, 1 saving (lights, drills off), 2 critical (wheels, electric engines off), 3 flat. */
     level?: 0 | 1 | 2 | 3;
+    /** It shares a base's: its name, the ships that do, and Wh of all their batteries. */
+    grid?: Pick<Grid, "name" | "ships" | "all">;
   } | null;
   /** Systems that are failing, for the cockpit to glitch as a clue (sim/faults.ts). The page adds what it can see itself (battery, panels, antennas, heat, damage); leaks, radiation and damage add theirs here. Absent: none. */
   faults?: Fault[];
   /** The alarms sounding now (sim/alarm.ts), for the master alarm. Absent: none. */
   alarms?: Sounding[];
-  /** The air in the cabin, 1 is normal (101 kPa, 21% oxygen). Absent: normal, so nothing reads wrong until something fills it in. */
-  cabin?: { pressure: number; oxygen: number };
+  /** The air in the cabin, 1 is normal (101 kPa). Absent: normal, so nothing reads wrong until something fills it in. */
+  cabin?: { pressure: number };
   /** Radiation stage by crew id, as the sim has it (sim/unwell.ts). Absent: everyone is well. */
   rad?: Record<string, number>;
   /** Who is unwell, aboard or outside, by crew id: why and how badly (sim/unwell.ts). Absent: all well. */
@@ -753,6 +816,8 @@ export interface Snapshot {
   flows?: { from: number; to: number }[];
   /** It stands beside a fuel depot: filling up, full, or neither. */
   depot?: "filling" | "full" | "ready";
+  /** kg in that depot and room for more, where it isn't bottomless. into: the tanks are being pumped into it. */
+  depotHas?: Depot & { into: boolean };
   /** What drills, processors and so on are doing, by part index: kg/h as they are going, how hard (0..1), and a line about each thing. */
   works?: Record<
     number,
@@ -762,6 +827,8 @@ export interface Snapshot {
   mods?: Record<number, ModuleStates>;
   /** On the ground: m each leg is pressed in, by part index. */
   press?: Record<number, number>;
+  /** What is left of the airframe's strength, once it has been hurt (absent: all of it). */
+  strength?: number;
   /** Parts that don't work, by index; and whether any computer is left to run SAS. */
   broken: number[];
   computer: boolean;
@@ -784,6 +851,8 @@ export interface Snapshot {
         pull: number;
         /** the hook, from r, its own axes */ hook: Vec3;
       };
+  /** While 'ready': the cable lies hooked on. The drum and the hook, as above. */
+  line?: { at: Vec3; hook: Vec3 };
   /** It is a plane: it has wings enough to fly on. rolls: it is on its wheels. stall: as near to stalling as 1. */
   plane?: { rolls: boolean; stall: number };
   /**

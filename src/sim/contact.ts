@@ -2,6 +2,7 @@ import { groundHeight } from "../terrain/height";
 import { folds, footOf, partDef, stacks } from "../vessel/catalog";
 import { orient, type Compiled } from "../vessel/craft";
 import { fixedToWorld, poleOf, worldToFixed } from "./axis";
+import { ONE_BLOW } from "./limits";
 import { spin as turnAt, type Body } from "./bodies";
 import { siteOn } from "../terrain/sites";
 import { limbs } from "./surroundings";
@@ -54,6 +55,8 @@ export function outline(
   /** how far a folding wheel is open, 0..1: folded it touches nothing */ open: (
     part: number,
   ) => number = () => 1,
+  /** Legs whose damper is spent: pressed all the way in, and they give no more. */
+  spent?: ReadonlySet<number>,
 ): Touch[] {
   const all: Touch[] = [];
   const ring = (part: number, at: (v: Vec3) => Vec3, y: number, r: number) => {
@@ -105,10 +108,13 @@ export function outline(
   if (gear) {
     for (const r of rods) {
       if (r.leg && r.r > 0.15 && on(r.part)) {
+        const p = def.parts[r.part];
+        const { at, travel } = footOf(partDef(p.def));
+        const done = !!spent?.has(r.part);
         all.push({
-          c: orientFoot(def, r.part),
+          c: add(p.pos, orient(p, done ? add(at, [0, travel, 0]) : at)),
           leg: true,
-          gives: footOf(partDef(def.parts[r.part].def)).travel,
+          gives: done ? 0 : travel,
           part: r.part,
         });
       }
@@ -153,10 +159,6 @@ export function outline(
   }
   return [...keep];
 }
-const orientFoot = (def: Compiled, i: number) => {
-  const p = def.parts[i];
-  return add(p.pos, orient(p, footOf(partDef(p.def)).at));
-};
 
 /** The ship as the solver sees it, world axes about the body. w: rad/s, world axes; com: its center of mass. */
 export interface Rigid {
@@ -180,9 +182,22 @@ interface Spot extends Touch {
 }
 
 const GRIP = 0.9; // friction of feet and hull on any ground
+const SLIDE = 0.45; // and of a hull that is sliding over it,
+const SLIDES = 3; // m/s, faster than this
 const SLOP = 0.01; // m a point rests in the ground
 const OUT = 1; // m/s, the fastest a point is pushed out of the ground
 const SAG = 0.075; // m a wheel's suspension is pressed in standing still, in any gravity: so that all of them bear, on a small moon too
+// A driven wheel's springs. Standing it is pressed in this share of its travel, so that it can follow a dip as far; from HALF of
+// it on they stiffen, up to so many times at its end; and they go back out slower than they give, so a bump doesn't throw it.
+const SIT = 0.35;
+const HALF = 0.5;
+const STIFF = 5;
+const GIVES = 0.7;
+const BACK = 1.4;
+/** What the wheels share of a bump or a twist, as on a rocker: each bears about the same, and the body only heaves, pitches and rolls. */
+const SHARE = 0.8;
+/** How far below where it hangs by itself the others press such a wheel, a share of its travel. */
+const DROOP = 0.5;
 const LEG_HZ = 2.5; // how springy a leg is
 const SOFT: Record<Body["terrain"]["recipe"], number> = {
   // m that what stands on it sinks in: dust gives, rock and ice don't
@@ -202,6 +217,42 @@ const SOFT: Record<Body["terrain"]["recipe"], number> = {
 const TURNS = 10; // rounds of solving
 const BASE = 1; // m between the heights a slope is taken from
 
+/**
+ * Told each point that comes against the ground, and how fast: into it and along it, m/s; falls: how fast the middle of
+ * the ship goes into it, as the top of a tower that falls over is much faster than the tower. It answers null (it holds),
+ * or that it breaks off, taking this much of the speed with it, m/s; Infinity ends the step there.
+ */
+export type Met = (
+  t: Touch,
+  into: number,
+  along: number,
+  n: Vec3,
+  falls: number,
+) => number | null;
+/**
+ * How far each wheel's height is off the plane that goes best through them all, m: what its body can't follow by heaving,
+ * pitching or rolling. at: where they are along the ship and across it; s: their heights. Three wheels are never off it.
+ */
+function offPlane(at: [number, number][], s: number[]): number[] {
+  const n = s.length;
+  if (n < 4) return s.map(() => 0);
+  const mid = (f: (i: number) => number) =>
+    s.reduce((a, _, i) => a + f(i), 0) / n;
+  const mx = mid((i) => at[i][0]);
+  const mz = mid((i) => at[i][1]);
+  const ms = mid((i) => s[i]);
+  const xx = mid((i) => (at[i][0] - mx) ** 2);
+  const zz = mid((i) => (at[i][1] - mz) ** 2);
+  const xz = mid((i) => (at[i][0] - mx) * (at[i][1] - mz));
+  const xs = mid((i) => (at[i][0] - mx) * (s[i] - ms));
+  const zs = mid((i) => (at[i][1] - mz) * (s[i] - ms));
+  const det = xx * zz - xz * xz;
+  if (det < 1e-4) return s.map(() => 0); // all in one line
+  const kx = (xs * zz - zs * xz) / det;
+  const kz = (zs * xx - xs * xz) / det;
+  return s.map((v, i) => v - ms - kx * (at[i][0] - mx) - kz * (at[i][1] - mz));
+}
+
 /** A step under way (Contact.begin). */
 export interface Session {
   solve(out: boolean): void;
@@ -218,6 +269,8 @@ export class Contact {
   touching = false;
   /** What the ground does to it, N, world axes. */
   force: Vec3 = [0, 0, 0];
+  /** The hull slides over the ground: where it bears most (world axes, from the center of mass), up from there, and how fast, m/s. */
+  scrapes: { r: Vec3; n: Vec3; speed: number } | null = null;
   /** Which way is up from the ground under its wheels, the planet's frame (null: far up, or it has none). */
   get slope(): Vec3 | null {
     const on = this.spots.filter((x) => x.wheel && x.from && x.s < 2);
@@ -232,6 +285,8 @@ export class Contact {
       ? norm(on.reduce<Vec3>((s, x) => add(s, x.n), [0, 0, 0]))
       : null;
   }
+  /** The legs and wheels that gave way in the blow under way: when last, how much they took out of the ship and the strongest of them could, m/s. */
+  private legs = { t: -Infinity, took: 0, most: 0 };
   /** Each wheel, by part: whether it bears, and the push along the way it rolls, N. */
   readonly wheels = new Map<number, { on: boolean; push: number }>();
 
@@ -250,12 +305,14 @@ export class Contact {
     this.clear = Infinity;
     this.touching = false;
   }
-  /** How far each leg is pressed in, m, by part. */
+  /** How far each leg or wheel is pressed in, m, by part; less than 0: a wheel the others press down into a dip. */
   pressed(): Record<number, number> {
     const out: Record<number, number> = {};
     for (const x of this.spots) {
       if ((x.leg || x.wheel) && x.s < -SLOP)
         out[x.part] = Math.round((-x.s - SLOP) * 1000) / 1000;
+      else if (x.wheel && x.push > 0 && x.s > SLOP)
+        out[x.part] = Math.round(-x.s * 1000) / 1000;
     }
     return out;
   }
@@ -334,11 +391,17 @@ export class Contact {
     }
   }
 
+  /** What each point begins the next step with, N·s, is no more than this. */
+  ease(most: number) {
+    for (const x of this.spots)
+      if (x.push > most) {
+        x.push = most;
+        x.grip = [0, 0];
+      }
+  }
   /**
    * One step of h seconds: forces are in v and w already; moves the ship and leaves it with the speeds it has after.
-   * spin: the ground's own turning, rad/s about +Y. met: told each point that comes against the ground, and how fast
-   * (into it, along it, m/s). It answers null (it holds), or that it breaks off, taking this much of the speed with it, m/s;
-   * Infinity ends the step there.
+   * spin: the ground's own turning, rad/s about +Y.
    */
   step(
     B: Body,
@@ -348,7 +411,7 @@ export class Contact {
     spin: number,
     h: number,
     drives: ReadonlyMap<number, Drive> | null,
-    met: (t: Touch, into: number, along: number, n: Vec3) => number | null,
+    met: Met,
   ): boolean {
     const s = this.begin(B, t, b, com, spin, h, drives, met);
     if (!s) return false;
@@ -370,12 +433,13 @@ export class Contact {
     spin: number,
     h: number,
     drives: ReadonlyMap<number, Drive> | null,
-    met: (t: Touch, into: number, along: number, n: Vec3) => number | null,
+    met: Met,
   ): Session | null {
     this.look(B, t, b, com);
     const a = turnAt(B, t);
     this.touching = false;
     this.force = [0, 0, 0];
+    this.scrapes = null;
     this.wheels.clear();
     const inv: Quat = [-b.q[0], -b.q[1], -b.q[2], b.q[3]];
     const turn: Vec3 = scale(poleOf(B), spin);
@@ -384,6 +448,11 @@ export class Contact {
       return qRotate(b.q, [l[0] / b.I[0], l[1] / b.I[1], l[2] / b.I[2]]);
     };
     const speed = (r: Vec3, g: Vec3): Vec3 => sub(add(b.v, cross(b.w, r)), g);
+    /** That along the ground. */
+    const over = (r: Vec3, g: Vec3, n: Vec3) => {
+      const u = speed(r, g);
+      return sub(u, scale(n, dot(u, n)));
+    };
     let on = this.spots.flatMap((x) => {
       if (x.s > 0.5 + h * 20 + h * len(sub(b.v, cross(turn, b.com)))) {
         x.push = 0;
@@ -422,32 +491,69 @@ export class Contact {
           t2,
           g,
           D,
-          mu: GRIP * (x.wheel ? x.wheel.tire.grip * (D?.grip ?? 1) : 1),
+          mu: x.wheel
+            ? GRIP * x.wheel.tire.grip * (D?.grip ?? 1)
+            : x.leg || len(over(r, g, n)) < SLIDES
+              ? GRIP
+              : SLIDE,
           roll: rolls ? (D ? D.most * h : 0) : Infinity,
           gives: x.wheel ? x.wheel.tire.travel : (x.gives ?? 0),
           N: give(n),
           A: give(t1),
           C: give(t2),
           s: x.s,
+          droop: x.wheel?.tire.motor ? DROOP * x.wheel.tire.travel : 0,
+          /** m of its height that the other wheels take. */ off: 0,
         },
       ];
     });
+    // Those that can reach the ground share its bumps; one over a hole deeper than that hangs, and has no part in it.
+    const pack = on.filter((o) => o.droop > 0 && o.s < o.droop);
+    offPlane(
+      pack.map((o) => [
+        dot(o.x.wheel!.hub, o.x.wheel!.fwd),
+        dot(o.x.wheel!.hub, cross(o.x.wheel!.fwd, o.x.wheel!.up)),
+      ]),
+      pack.map((o) => o.s),
+    ).forEach((x, i) => (pack[i].off = SHARE * x));
     const kick = (way: Vec3, e: { j: Vec3 }, p: number) => {
       b.v = add(b.v, scale(way, p / b.m));
       b.w = add(b.w, scale(e.j, p));
     };
-    const gone = new Set<Spot>();
+    const gone: { o: (typeof on)[number]; took: number; p: number }[] = []; // p: N·s
+    const mid = sub(b.v, cross(turn, b.com));
     for (const o of on) {
       const u = speed(o.r, o.g);
       const into = -dot(u, o.n);
       if (o.s - into * h >= 0) continue;
-      const took = met(o.x, into, len(add(u, scale(o.n, into))), o.n);
+      const along = len(add(u, scale(o.n, into)));
+      const took = met(o.x, into, along, o.n, -dot(mid, o.n));
       if (took === null) continue;
       if (took === Infinity) return null;
-      gone.add(o.x);
-      kick(o.n, o.N, o.N.k * Math.max(0, Math.min(into, took)));
+      gone.push({ o, took, p: o.N.k * Math.max(0, Math.min(into, took)) });
     }
-    if (gone.size) on = on.filter((o) => !gone.has(o.x));
+    if (gone.length) {
+      const share = (of: typeof gone, v: number) => {
+        const p = of.reduce((sum, g) => sum + g.p, 0);
+        const k = Math.min(1, (v * b.m) / p);
+        if (p > 0) for (const g of of) g.p *= k;
+        return p > 0 ? (p * k) / b.m : 0;
+      };
+      // All that gives way at once takes no more out of the ship than the strongest of it alone; and so do four legs that
+      // fold one after the other, as they do when it comes down crooked.
+      const most = (of: typeof gone) => Math.max(...of.map((g) => g.took));
+      share(gone, most(gone));
+      const stood = gone.filter(({ o }) => o.x.leg || o.x.wheel);
+      if (stood.length) {
+        const was = this.legs;
+        const same = t - was.t < ONE_BLOW && t >= was.t;
+        const had = same ? was.took : 0;
+        const can = Math.max(same ? was.most : 0, most(stood));
+        this.legs = { t, took: had + share(stood, can - had), most: can };
+      }
+      for (const { o, p } of gone) kick(o.n, o.N, p);
+      on = on.filter((o) => !gone.some((g) => g.o === o));
+    }
     for (const o of on) {
       kick(o.n, o.N, o.x.push);
       kick(o.t1, o.A, o.x.grip[0]);
@@ -462,15 +568,26 @@ export class Contact {
     };
     const hard = spring(Math.min(30, 0.25 / h), 10);
     const leg = spring(LEG_HZ, 1);
-    const tire = spring(
-      Math.max(
-        0.25,
-        Math.min(
-          1.8,
-          Math.sqrt(B.mu / (B.radius * B.radius) / SAG) / (2 * Math.PI),
-        ),
-      ),
-      0.9,
+    const g0 = B.mu / (B.radius * B.radius);
+    const hz = (sag: number) =>
+      Math.max(0.25, Math.min(1.8, Math.sqrt(g0 / sag) / (2 * Math.PI)));
+    const tire = spring(hz(SAG), 0.9);
+    const springs = new Map(
+      on.flatMap((o) => {
+        if (!o.droop) return [];
+        const x = Math.min(1, Math.max(0, -o.s / o.gives - HALF) / (1 - HALF));
+        const out = dot(speed(o.r, o.g), o.n) > 0;
+        return [
+          [
+            o,
+            spring(
+              hz(Math.max(SAG, SIT * o.gives)) *
+                Math.sqrt(1 + (STIFF - 1) * x * x),
+              out ? BACK : GIVES,
+            ),
+          ] as const,
+        ];
+      }),
     );
     const round = (out: boolean) => {
       for (const o of on) {
@@ -496,13 +613,15 @@ export class Contact {
         const away = dot(speed(o.r, o.g), o.n);
         const old = o.x.push;
         let p = old;
-        const k = o.x.wheel ? tire : leg;
+        const k = springs.get(o) ?? (o.x.wheel ? tire : leg);
         const springy = () =>
-          old - o.N.k * k.soft * (away + k.rate * (o.s + SLOP)) - k.fade * old;
+          old -
+          o.N.k * k.soft * (away + k.rate * (o.s - o.off + SLOP)) -
+          k.fade * old;
         if (o.gives && o.s > -o.gives) {
           // A leg gives way like a spring with its damper, so the others come down before it has thrown the ship over.
           if (!out) continue;
-          p = o.s > 0 ? 0 : springy();
+          p = o.s > o.droop ? 0 : springy();
         } else if (out && o.s > 0) p -= o.N.k * (away + o.s / h);
         else if (out) {
           p -=
@@ -529,7 +648,13 @@ export class Contact {
         for (const o of on) o.s += dot(speed(o.r, o.g), o.n) * h;
       },
       done: () => {
+        let most = 0;
         for (const o of on) {
+          if (!o.x.wheel && !o.x.leg && o.x.push > most) {
+            const v = len(over(o.r, o.g, o.n));
+            most = o.x.push;
+            this.scrapes = v > SLIDES ? { r: o.r, n: o.n, speed: v } : null;
+          }
           this.force = add(
             this.force,
             scale(

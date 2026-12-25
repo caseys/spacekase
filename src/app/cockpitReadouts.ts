@@ -30,6 +30,7 @@ import {
   engineCfg,
   queue,
   autoExec,
+  sinking,
   target,
   targetShip,
   patches,
@@ -38,6 +39,7 @@ import {
   autoDock,
   flownItems,
 } from "./ctx";
+import { canRecover } from "./safe";
 import * as THREE from "three/webgpu";
 import { send, showMsg } from "./simLink";
 import { theFrame } from "./framePose";
@@ -91,12 +93,13 @@ import { chartNow } from "./chart";
 import { sites } from "../terrain/sites";
 import { feetUp, wireSink } from "./sink";
 import { freePorts, partQ } from "../vessel/dock";
-import { burnt, fuelName } from "../vessel/propellants";
+import { burnt } from "../vessel/propellants";
 import { fmtLast, fmtW } from "../vessel/power";
 import { onBoard } from "../vessel/fuelCheck";
 import { fmtKg, RESOURCES } from "../vessel/resources";
 import { stallNow } from "./cabin";
 import { matesNear, portPair } from "./docking";
+import { powerNow } from "./nextStep";
 import { shipWorld, shipName, shipPath } from "./othersView";
 import { aimAt, agencyOf } from "./ownShips";
 import { sasShown, brakes } from "./controls";
@@ -132,9 +135,40 @@ const SAS_KEYS: SasPick[] = [
   "altitude",
   "detranslate",
   "plane",
+  "off",
 ];
 const count = (x: number) => (Math.round(x) || 0).toLocaleString("en-US");
 const percent = (x: number) => `${Math.round(x * 100)}%`;
+
+/** What of the dials is flown by: cheap enough to ask for many times a second. */
+export function flownNow(
+  s: Snapshot,
+  speed: number,
+  climb: number,
+  height: number,
+): Pick<Deck, "num" | "text"> {
+  const log = (v: number, top: number) => Math.log10(1 + Math.abs(v)) / top;
+  const airspeed = len(sub(s.v, surfaceVelocity(BODIES[s.body], s.r)));
+  const altitude = len(s.r) - BODIES[s.body].radius;
+  return {
+    num: {
+      airspeed: airspeed / 400,
+      stall: s.plane?.stall ?? 0,
+      speed: log(speed, 4),
+      climb: 0.5 + (Math.sign(climb) * log(climb, 3)) / 2,
+      height: log(height, 7),
+      altitude: log(altitude, 7),
+    },
+    text: {
+      airspeed: `${count(airspeed)} m/s`,
+      stall: s.plane ? percent(s.plane.stall) : "NONE",
+      speed: `${count(speed)} m/s`,
+      climb: `${climb > 0.5 ? "+" : ""}${Math.abs(climb) < 10 ? (Math.round(climb * 10) / 10 + 0).toFixed(1) : count(climb)} m/s`,
+      height: fmtDist(height),
+      altitude: fmtDist(altitude),
+    },
+  };
+}
 
 /** For the dials, lights and switches round the cockpit's main panel. */
 export function deckNow(
@@ -168,6 +202,7 @@ export function deckNow(
     broken: s.broken.length > 0,
     voice: audio.settings.voice,
     home: homeInSight(s.body, s.r, s.t),
+    recover: canRecover() ? true : null,
     settings: cockpit.shows("SETTINGS"),
     warp1: s.warp <= 1 && s.warpTarget === null,
     warpAp: o && o.el.e < 1 && !round ? false : null,
@@ -188,6 +223,7 @@ export function deckNow(
     brake: brakes(s) ? !!control.brake : null,
     stall: stallNow(s),
     rcsOn: s.rcs ? s.rcs.on : null,
+    sink: s.plane ? null : sinking,
   };
   for (const m of SAS_KEYS) {
     lit[`sas:${m}`] =
@@ -200,17 +236,12 @@ export function deckNow(
   engines.forEach((i, n) => {
     lit[`engine:${n + 1}`] = onShip(i) ? (engineCfg.get(i)?.on ?? true) : null;
   });
-  const airspeed = len(sub(s.v, surfaceVelocity(BODIES[s.body], s.r)));
+  const flown = flownNow(s, speed, climb, height);
   const tall = (x: number) => fmtDist(x - o!.radius);
   return {
     num: {
-      airspeed: airspeed / 400,
-      stall: s.plane?.stall ?? 0,
-      speed: log(speed, 4),
-      climb: both(climb, 3),
+      ...flown.num,
       g: gMeter.g / 10,
-      height: log(height, 7),
-      altitude: log(len(s.r) - BODIES[s.body].radius, 7),
       twr: s.thrust / weight / 4,
       heat,
       load: s.stress ?? 0,
@@ -221,6 +252,7 @@ export function deckNow(
       rcs: s.rcs?.frac ?? 0,
       battery: p ? p.charge / p.cap : 0,
       power: p ? both(p.make - p.use, 3) : 0.5,
+      link: signalRow()?.level ?? 0,
       ...cabin.num,
     },
     lit,
@@ -231,13 +263,8 @@ export function deckNow(
           x.label ? `${x.n} ${x.label}` : `${x.n}`,
         ]),
       ),
-      airspeed: `${count(airspeed)} m/s`,
-      stall: s.plane ? percent(s.plane.stall) : "NONE",
+      ...flown.text,
       mach: s.density > 0 ? s.mach.toFixed(2) : "--",
-      speed: `${count(speed)} m/s`,
-      climb: `${climb > 0.5 ? "+" : ""}${Math.abs(climb) < 10 ? (Math.round(climb * 10) / 10 + 0).toFixed(1) : count(climb)} m/s`,
-      height: fmtDist(height),
-      altitude: fmtDist(len(s.r) - BODIES[s.body].radius),
       twr: (s.thrust / weight).toFixed(2),
       fuel:
         fuelAtLaunch > 0
@@ -245,6 +272,7 @@ export function deckNow(
           : "NONE",
       rcs: s.rcs ? percent(s.rcs.frac) : "NONE",
       battery: p ? percent(p.charge / p.cap) : "NONE",
+      link: signalRow()?.value ?? "NONE",
       ...cabin.text,
       power: p
         ? `${p.make > p.use ? "+" : ""}${count(p.make - p.use)} W`
@@ -266,6 +294,7 @@ export function deckNow(
       air: percent(air),
     },
     stages: stagesNow(s),
+    tanks: tanksAboard(s),
     clock: [
       ["T+", fmtTime(Math.max(0, worldTime() - (live.since ?? worldTime())))],
       ["BURN", b ? (b.t > s.t ? fmtTime(b.t - s.t) : "now") : "none"],
@@ -289,6 +318,7 @@ export const gearNow = (s: Snapshot): Gear => ({
   legs: !!craft.legs[s.stageIdx],
   chutes: craft.chutes.some((c) => onShip(c.part)),
   seats: cockpit.seats,
+  wings: !!s.plane,
 });
 
 /** For the cockpit's ORBIT page. */
@@ -605,54 +635,69 @@ export function stagesNow(s: Snapshot): StagesNow {
         .join(", "),
       dv: p?.dv ?? 0,
       fuel: p?.fed ? p.propFrac : null,
-      ...burnt(p?.fed ? p.tanks : []),
       lit: e === s.stageIdx - 1 && s.engineLit,
     });
   }
   return {
+    power: powerNow(s),
     dv: ph.reduce((a, p) => a + p.dv, 0),
     twr: s.thrust / (s.mass * (BODIES[s.body].mu / dot(s.r, s.r))),
     list,
   };
 }
 
-/** For the STORES page: electricity, thruster fuel, resources, and what is at work. */
+/** What the whole ship still carries in its tanks, for the Supplies tab and the cockpit's screen alike. */
+const tanksAboard = (s: Snapshot) =>
+  burnt(
+    [...onBoard(craft, s.prop, s.stageIdx)].map(([fuel, x]) => ({
+      fuel,
+      ...x,
+    })),
+  );
+
+/** For the STORES page: cabin air, fuel, thruster fuel, electricity, resources, and what is at work, in the order of the SUPPLIES screen (render/supplyShows.ts). */
 export function storesNow(s: Snapshot): Readout[] {
-  const out: Readout[] = [];
-  const p = s.power;
-  if (p) {
-    const net = p.make - p.use;
+  const out: Readout[] = cabinRows(s);
+  for (const t of tanksAboard(s)) {
     out.push({
-      label: "BATTERY",
-      value: `${Math.round((p.charge / p.cap) * 100)}%`,
-      level: p.charge / p.cap,
-      low: p.charge < 0.1 * p.cap,
-      system: "power",
-      note:
-        net < -0.5
-          ? `${fmtLast(p.charge / -net)} left`
-          : net > 0.5 && p.charge < 0.999 * p.cap
-            ? `+${fmtW(net)}`
-            : "steady",
+      label: t.name,
+      value: t.amount,
+      level: t.level,
+      low: t.level < 0.1,
+      system: "fuel",
     });
   }
   if (s.rcs) {
     out.push({
       label: "RCS FUEL",
-      value: `${Math.round(s.rcs.frac * 100)}%`,
+      value: percent(s.rcs.frac),
       level: s.rcs.frac,
       low: s.rcs.frac < 0.1,
       system: "fuel",
     });
   }
-  out.push(...cabinRows(s));
-  for (const [id, x] of onBoard(craft, s.prop, s.stageIdx)) {
+  const p = s.power;
+  if (p) {
+    const net = p.make - p.use;
+    const part = p.charge / p.cap;
     out.push({
-      label: fuelName(id).toUpperCase(),
-      value: fmtKg(x.kg),
-      level: x.kg / x.cap,
-      low: x.kg < 0.1 * x.cap,
-      system: "fuel",
+      label: "BATTERY",
+      value: percent(part),
+      level: part,
+      low: (p.level ?? 0) >= 2 || part < 0.1,
+      system: "power",
+      note: p.dead
+        ? "flat"
+        : p.level === 2
+          ? "critical"
+          : p.level === 1
+            ? "saving"
+            : net < -0.5
+              ? `${fmtLast(p.charge / -net)} left`
+              : net > 0.5 && part < 0.999
+                ? `+${fmtW(net)}`
+                : "steady",
+      title: `Makes ${fmtW(p.make)}, uses ${fmtW(p.use)}`,
     });
   }
   for (const [id, kg] of Object.entries(s.stores?.kg ?? {})) {
@@ -681,6 +726,8 @@ export function storesNow(s: Snapshot): Readout[] {
 /** Mods' rows, as last asked for. */
 export let modRows: Readout[] = [];
 export const setModRows = (v: typeof modRows) => (modRows = v);
+/** How strong the signal is (plugins/comms), for the SUPPLIES screen. */
+const signalRow = () => modRows.find((r) => r.label === "SIGNAL");
 
 /** Warp to a little before the orbit's high or low point, but not past a burn. */
 export function warpToApsis(high: boolean) {

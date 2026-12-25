@@ -36,6 +36,8 @@ interface Listed {
   name: string;
   url: string;
   code?: string;
+  /** From the registry: the fingerprint of what was approved. */ sum?: string;
+  /** Taken off the registry's list, and why: it isn't loaded (choices.ts) until a copy that may be here is added. */ off?: string;
 }
 function listed(): Record<string, Listed> {
   try {
@@ -70,6 +72,15 @@ export const lostMods = (): (Listed & { id: string })[] =>
     : [];
 /** The mark of the code the player agreed to, for a mod added before. */
 export const agreedCode = (id: string) => listed()[id]?.code;
+/** Why a mod the player added isn't loaded: what the registry said when it was taken off the list. null: it is loaded. */
+export const offWhy = (id: string) => listed()[id]?.off ?? null;
+/** null: it may be loaded again. */
+export const markOff = (id: string, why: string | null) =>
+  list((l) => {
+    if (!l[id]) return;
+    if (why === null) delete l[id].off;
+    else l[id].off = why;
+  });
 /** Those from a file whose models, images or sounds the browser has dropped. From the web, they are fetched again as they're needed. */
 export async function findGone() {
   try {
@@ -205,7 +216,12 @@ export async function keepMod(h: HostedMod, mark?: string) {
   all = { ...all, [id]: h };
   gone.delete(id);
   list((l) => {
-    l[id] = { name, url: h.url, ...(mark ? { code: mark } : {}) };
+    l[id] = {
+      name,
+      url: h.url,
+      ...(mark ? { code: mark } : {}),
+      ...(h.sum ? { sum: h.sum } : {}),
+    };
   });
 }
 export async function dropMod(id: string) {

@@ -17,6 +17,7 @@ import type {
 } from "./api";
 import { add, ask, agent, builtin, type Caller as Who } from "../gate/door";
 import { misfit } from "../gate/shape";
+import { canOf } from "./manifests";
 
 /** What src/app/commands.ts hands in. */
 export interface CommandHost {
@@ -32,6 +33,8 @@ export interface CommandHost {
   settled(): boolean;
   /** Something is wanted of a game that may be standing still behind another tab. */
   wake(): void;
+  /** Whether it stands still may have changed (thinking). */
+  rest(): void;
 }
 let host: CommandHost | null = null;
 export const setCommandHost = (h: CommandHost) => {
@@ -164,6 +167,35 @@ export function tickCommands() {
 }
 export const commandsBusy = () =>
   waits.size > 0 || performance.now() - lastRun < AWAKE;
+
+// ---- Taking turns ---------------------------------------------------------------------------------
+/** The game stands still between the calls of an agent, which may think for longer than a rocket can wait. */
+let turns = false;
+/** Orders being carried out. */
+let running = 0;
+/** Nothing heard for so long, ms: whoever took turns is gone, and the game goes on for the player. */
+const GONE = 300_000;
+let gone: ReturnType<typeof setTimeout> | undefined;
+export const thinking = () => turns && running === 0 && waits.size === 0;
+/** The player flies, or nobody is there any more. */
+export function endTurns() {
+  if (!turns) return;
+  turns = false;
+  host?.rest();
+}
+const TURNS: Command = {
+  name: "take_turns",
+  description:
+    "Whether the game stands still between your calls. On, no time passes while you think: it passes only while an order is carried out, so let it pass with wait_until. In a world of the player's own only. It ends by itself after five minutes without a call.",
+  input: { on: { type: "boolean", description: "On or off" } },
+  run: ({ on }) => {
+    turns = on as boolean;
+    return turns
+      ? "The game stands still until you call. Time passes in wait_until"
+      : "The game goes on while you think";
+  },
+};
+addCommand(TURNS);
 
 const numbersOf = (s: FlightState) =>
   Object.entries({ ...s, ...s.readings })
@@ -443,6 +475,20 @@ async function carryOut(
     const c = commandOf(name, who);
     const why = host.closed() ?? (c.anywhere ? null : host.blocked());
     if (why) return { ok: false, say: why };
+    // An agent guesses names, and would take the answer for what it asked.
+    const odd =
+      who.who === "agent" && Object.keys(args).find((k) => !c.input?.[k]);
+    if (odd)
+      return {
+        ok: false,
+        say: `"${c.name}" takes no "${odd}", only: ${Object.keys(c.input ?? {}).join(", ") || "nothing"}`,
+      };
+    // (the ship may still be flying behind the question)
+    if (!c.readOnly && !c.anywhere && host.question())
+      return {
+        ok: false,
+        say: "The game asks something first: use answer_question",
+      };
     host.wake();
     job = { who, seen: caller, signal };
     const r = await ask(who, c.name, args); // (the gate checks who may, and the arguments)
@@ -468,7 +514,14 @@ async function answer(
   signal?: AbortSignal,
 ): Promise<CommandAnswer> {
   lastRun = performance.now();
+  clearTimeout(gone);
+  const looks = all.get(name)?.readOnly && name !== WAIT.name;
+  if (!looks) running++;
+  host?.rest();
   const done = await carryOut(who, caller, name, args, signal);
+  if (!looks) running--;
+  host?.rest();
+  if (turns) gone = setTimeout(endTurns, GONE);
   lastRun = performance.now();
   const events = newsFor(caller).map((e) =>
     e.type === "message" ? e.text : e.text ? `${e.type} (${e.text})` : e.type,
@@ -485,7 +538,7 @@ async function answer(
 /** One for each mod: what it has been told of is its own. */
 export function commandsFor(mod: string): Commands {
   const caller: Seen = { seen: count };
-  const me = builtin(mod);
+  const me = builtin(mod, canOf(mod));
   return {
     get closed() {
       return host ? host.closed() : "The game is still loading";

@@ -1,9 +1,11 @@
 {
-  "about": "What this app opens. home: the game online. hosts: these addresses, and all under them, stay in the window; anything else opens in the browser. embeds: what those pages may show inside themselves. ports: where a game on this computer is looked for. link: the kind of address by which the browser hands a login back (also in src-tauri/Info.plist). The name is also in src-tauri/tauri.conf.json.",
+  "about": "What this app opens. home: the game online. own: the address where players' own worlds are on the web: here that is the game inside the app. hosts: these addresses, and all under them, stay in the window; anything else opens in the browser. embeds: what those pages may show inside themselves. ports: where a game on this computer is looked for. link: the kind of address by which the browser hands a login back (also in src-tauri/Info.plist). downloads: where the files of a version are to be had (release.mjs). The name is also in src-tauri/tauri.conf.json.",
   "name": "SpaceKase",
   "home": "https://online.spacekase.modcard.app/",
+  "own": "sandbox.spacekase.modcard.app",
   "hosts": ["spacekase.modcard.app"],
   "embeds": ["challenges.cloudflare.com"],
   "link": "spacekase",
+  "downloads": "https://github.com/caseys/spacekase/releases/download/v{version}/",
   "ports": [5173, 5174, 5175, 4173, 3000, 8000, 8080]
 }

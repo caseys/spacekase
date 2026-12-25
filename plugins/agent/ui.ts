@@ -61,7 +61,7 @@ const burn = (b: BurnState, i: number) =>
 function summary(s: FlightState): string {
   const lines = [
     `${s.ship}, ${s.situation}, ${s.body}, t+${n(s.time)}s${s.countdown === null ? "" : `, ignition in ${n(s.countdown, 1)}s`}${s.paused ? ", PAUSED" : ""}`,
-    `altitude ${far(s.altitude)} ground ${far(s.ground)} climb ${n(s.climb)} speed ${n(s.speed)} orbit_speed ${n(s.orbit_speed)}`,
+    `altitude ${far(s.altitude)} (over the sea) ground ${far(s.ground)} (over what is below) climb ${n(s.climb)} speed ${n(s.speed)} orbit_speed ${n(s.orbit_speed)} latitude ${n(s.latitude, 2)} longitude ${n(s.longitude, 2)}`,
     `pitch ${n(s.pitch)} heading ${n(s.heading)} path_pitch ${n(s.path_pitch)} path_heading ${n(s.path_heading)} sas ${s.sas}${s.turning ? " (turning)" : ""}`,
     `throttle ${n(s.throttle)}% thrust_to_weight ${n(s.thrust_to_weight, 2)} stage ${s.stage}/${s.stages} fuel ${n(s.fuel)}% delta_v ${n(s.delta_v)}`,
   ];
@@ -144,18 +144,23 @@ function said(text: string, image?: string) {
   };
 }
 
+/** A build for trying the game out with agents: nobody else is there to take the ship back, and they press keys themselves. */
+const alone = !!import.meta.env.VITE_AGENTS_ONLINE;
+
 /** The keys that fly the ship: pressing one takes it back from the agent. */
 const FLIES =
   /^(Key[WASDQEZXUFTGRHNIJKLB]|Shift(Left|Right)|Control(Left|Right)|Space)$/;
 
 export default (p: UiPlugin) => {
   let offered = false;
+  let game: ModCtx | undefined;
   /** The player flies, until they give the ship back. */
   let mine = false;
   let calls = new AbortController();
   const sign = badge((take) => {
     mine = take;
     if (!take) return;
+    void game?.commands.run("take_turns", { on: false }); // (it would stand still for the player too)
     calls.abort();
     calls = new AbortController();
   });
@@ -168,7 +173,7 @@ export default (p: UiPlugin) => {
         inputSchema: schema(c.input),
         annotations: { readOnlyHint: c.readOnly },
         async execute(args) {
-          sign.show(mine);
+          if (!alone) sign.show(mine);
           if (mine && !c.readOnly)
             return said(
               "NOT DONE: the player has taken the controls. Only what changes nothing works until they give the ship back.",
@@ -186,6 +191,7 @@ export default (p: UiPlugin) => {
   const open = (_: unknown, ctx: ModCtx) => {
     if (offered) return;
     offered = true;
+    game = ctx;
     const to = agents();
     if (to) offer(ctx, to);
   };

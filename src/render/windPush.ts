@@ -225,6 +225,7 @@ interface Mark {
   mid: number;
   ring: number;
   /** m out to which trees go over. */ fell?: number;
+  stays?: boolean;
   /** s since the blast. */ age?: number;
 }
 /** s until the land begins to recover from a blast, and s until it has. */
@@ -271,6 +272,14 @@ export function shockPush(pf: Vec3, R: number, burn = 1, fell = 0) {
     age: 0,
   };
   nextShock = 1 - nextShock;
+}
+
+/** A patch that stays burnt for as long as this is called, out to about a third of R m. It gives way to a blast. */
+export function burntGround(pf: Vec3, R: number) {
+  const i =
+    SHOCKS.find((k) => marks[k]?.stays) ?? SHOCKS.find((k) => !marks[k]);
+  if (i !== undefined)
+    marks[i] = { pf, R, lean: 0, shake: 0, mid: 1, ring: -1, stays: true };
 }
 
 /** The hull standing on the ground (or null): pushes aside and crushes what is under it. */

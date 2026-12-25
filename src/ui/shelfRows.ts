@@ -1,5 +1,5 @@
 import game from "../../game.json";
-import { LS_WORLD, online } from "../app/online";
+import { online } from "../app/online";
 import { importWorld } from "./importGame";
 import {
   fromWhere,
@@ -8,9 +8,10 @@ import {
   modsOf,
   modSet,
   openNow,
-  takeModsOf,
+  openNext,
 } from "../app/worldMods";
 import { added, chosen } from "../plugins/choices";
+import { offWhy } from "../plugins/kept";
 import { installed, isActive, isHosted } from "../plugins/manifests";
 import { modsScreen } from "./mods";
 import { getLacks, onlyThere } from "./shipMods";
@@ -28,6 +29,7 @@ import {
   askName,
   askWorld,
   download,
+  saying,
   type Row,
   type inlineList,
 } from "./worlds";
@@ -78,6 +80,7 @@ export async function mayOpen(
       (id) =>
         (id in added() || installed.has(id)) &&
         !isActive(id) &&
+        offWhy(id) === null &&
         (c.world.mods?.[id] ?? chosen()[`only:${id}`]),
     );
   if (!lacks.length && !asleep()) return true;
@@ -90,21 +93,36 @@ export async function mayOpen(
         { skip: "Open it anyway", go: "Open it", came: onlyThere },
       );
   if (!got || modsScreen.world || (got === "skip" && !asleep())) return !!got;
-  takeModsOf(c.world);
-  try {
-    localStorage.setItem(LS_WORLD, w.id);
-  } catch {
-    /* private mode */
-  }
+  openNext(c.world);
   modsScreen.reload();
   return new Promise(() => {});
 }
 
-/** "12 mods": those on in a world (none said: nothing shown). */
+/** How many mods are on in a world, and how many of those aren't here (none said: nothing known). */
 function modCount(set: Record<string, boolean> | undefined) {
-  if (!set) return undefined;
-  const n = Object.values(set).filter(Boolean).length;
-  return { text: `${n} mod${n === 1 ? "" : "s"}` };
+  const on = Object.keys(set ?? {}).filter((id) => set![id]);
+  const gone = on.filter((id) => !installed.has(id) && !(id in added())).length;
+  const mods = (n: number) => `${n} mod${n === 1 ? "" : "s"}`;
+  return {
+    on: on.length ? `${mods(on.length)} on` : "",
+    gone: gone ? `${mods(gone)} missing` : "",
+  };
+}
+/** The day something was played last: Today, Yesterday, Dec 20. */
+export function dayOf(ms: number): string {
+  const day = new Date(ms);
+  const now = new Date();
+  const ago = Math.round(
+    (new Date(now).setHours(0, 0, 0, 0) - new Date(ms).setHours(0, 0, 0, 0)) /
+      86_400_000,
+  );
+  if (ago === 0) return "Today";
+  if (ago === 1) return "Yesterday";
+  return day.toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+    ...(day.getFullYear() !== now.getFullYear() && { year: "numeric" }),
+  });
 }
 
 /** The rows of those kept in this browser, and what stands under them. */
@@ -135,16 +153,17 @@ export async function shelfRows(
   const own = all.map((w): Row => {
     const on = w.id === here.id;
     const loaded = on ? here.open : undefined;
+    const mods = modCount(loaded ? modSet() : w.mods);
+    const note = online?.kept.note(w.id);
     return {
       title: loaded ? loaded.world.name : w.name,
       on,
       sub:
         (whole(w).level === "standard" ? "" : `${LEVEL_NAME[w.level]} · `) +
-        (loaded
-          ? openNow()
-          : `Last played ${new Date(w.saved).toLocaleDateString()}`),
-      mods: modCount(loaded ? modSet() : w.mods),
-      note: online ? online.kept.note(w.id) : "Only in this browser",
+        (loaded ? openNow() : dayOf(w.saved)),
+      // (the first words of the note are enough on the row)
+      warn: loaded ? undefined : mods.gone || note?.split(":")[0],
+      note: [mods.on, note].filter(Boolean).join(" · "),
       open: on ? undefined : () => void here.pick(w),
       acts: [
         {
@@ -155,7 +174,7 @@ export async function shelfRows(
               if (loaded) {
                 loaded.world.name = n;
                 await loaded.save();
-              } else await db.rename(w.id, n);
+              } else await db.change(w.id, { name: n });
               const c = loaded ? loaded.contents() : await db.load(w.id);
               if (c) online?.kept.changed(c);
             }
@@ -187,6 +206,7 @@ export async function shelfRows(
         },
         {
           label: "Delete",
+          apart: true,
           off: loaded ? "Open another world first" : undefined,
           act: async () => {
             if (
@@ -233,14 +253,14 @@ export async function shelfRows(
         },
       },
       {
-        label: "Import world",
+        label: "Import",
         file: true,
         act: async () => {
           await importWorld();
           again();
         },
       },
-      ...(online?.kept.foot(again) ?? []),
+      ...(online?.kept.foot(again) ?? [saying("Kept on this device only")]),
     ],
   ];
 }

@@ -1,6 +1,6 @@
 import { BASES, SHOPS, type Works } from "../progress/steps";
-import { BODIES } from "../sim/bodies";
-import { Vec3, add, cross, len, norm, scale, sub } from "../sim/vec";
+import { BODIES, sunAt } from "../sim/bodies";
+import { Vec3, add, cross, dot, len, norm, scale, sub } from "../sim/vec";
 import { cities, natural, sampleTerrain } from "../terrain/height";
 import { towns, townsBy } from "../terrain/towns";
 import {
@@ -33,7 +33,7 @@ import {
   type BuildingKind,
 } from "../terrain/base";
 import { PAD_KINDS } from "../terrain/ground";
-import { atWorld } from "../sim/axis";
+import { atBody, atWorld } from "../sim/axis";
 
 /** Where a launch site can go. */
 export const hasGround = (body: number) =>
@@ -64,8 +64,85 @@ function off(d: Vec3, a: number, m: number, R: number): Vec3 {
     ),
   );
 }
-/** Why there can be no site at unit direction d (null: there can). */
-function trouble(body: number, d: Vec3): string | null {
+// ---- A ship put down on the ground ------------------------------------------------------------------------------
+/** The ground rises or falls no more than this much in each metre round a ship put down: just under 3°. */
+const FLAT = 0.05;
+/** How near another ship, m. */
+const ROOM = 60;
+/** Why a ship can't be put down at unit direction d (null: it can). ships: those on the ground there, unit directions. */
+export function cantPut(body: number, d: Vec3, ships: Vec3[]): string | null {
+  const B = BODIES[body];
+  const R = B.radius;
+  if (!hasGround(body)) return `${B.name} has no ground`;
+  const far = (o: Vec3) => len(sub(d, o)) * R;
+  const h = sampleTerrain(body, d, R).h;
+  if (B.ocean && h < 2) return "That is in the sea";
+  for (const m of [3, 8, 16]) {
+    for (let k = 0; k < 8; k++) {
+      const x = sampleTerrain(body, off(d, (k * Math.PI) / 4, m, R), R).h;
+      if (B.ocean && x < 2) return "Too close to the water";
+      if (Math.abs(x - h) > m * FLAT) return "Too steep there";
+    }
+  }
+  const base = sitesOn(body).find((s) => toLevel(s, d, R) < ROOM);
+  if (base) return `Too close to ${base.name}`;
+  if (
+    body === 0 &&
+    [...cities(), ...townsBy(d)].some((c) => far(c.dir) < c.r * 1.2 + ROOM)
+  )
+    return "Too close to a town";
+  if (ships.some((o) => far(o) < ROOM)) return "Too close to another ship";
+  return null;
+}
+/**
+ * A place to put a ship down on a world at time t: near the equator, in daylight, flat and clear. The same each time for
+ * the same world, time and ships. Null: none found.
+ */
+export function groundSpot(
+  body: number,
+  t: number,
+  ships: Vec3[],
+): Vec3 | null {
+  const B = BODIES[body];
+  const sun = atBody(B, t, norm(sunAt(B, [0, 0, 0], t).to));
+  const noon = Math.atan2(-sun[2], sun[0]);
+  const part = (x: number) => x - Math.floor(x) - 0.5;
+  for (let i = 0; i < 12_000; i++) {
+    // (spread evenly: within 55° of noon along the equator and 12° of it, then further each way where the day side is rough)
+    const wide = 1 + Math.floor(i / 2000);
+    const lon = noon + part(i * 0.6180339887 + 0.5) * Math.min(2.4, 1.9 * wide);
+    const lat = part(i * 0.7548776662 + 0.5) * Math.min(2.4, 0.42 * wide);
+    const d: Vec3 = [
+      Math.cos(lat) * Math.cos(lon),
+      Math.sin(lat),
+      -Math.cos(lat) * Math.sin(lon),
+    ];
+    if (dot(d, sun) > 0.3 && !cantPut(body, d, ships)) return d;
+  }
+  return null;
+}
+
+/** A plane leaves a strip heading north or east: how far that way is looked, m, and how steeply the ground may rise. */
+const AHEAD = 3000;
+const RISE = 1 / 12;
+/** Whether the ground round unit direction d would stand in the way of a glider leaving a strip there. */
+export function ridgeAhead(body: number, d: Vec3): boolean {
+  const { radius: R, atmosphere } = BODIES[body];
+  if (!atmosphere) return false;
+  const h = sampleTerrain(body, d, R).h;
+  // (of off's bearings, 0 is east and a quarter turn north)
+  return [0, Math.PI / 2].some((a) => {
+    for (let m = 300; m <= AHEAD; m += 150)
+      if (
+        sampleTerrain(body, off(d, a, m, R), R).h - h >
+        Math.max(40, m * RISE)
+      )
+        return true;
+    return false;
+  });
+}
+/** Why there can be no site at unit direction d (null: there can). first: the one a new player begins at, with a glider. */
+export function trouble(body: number, d: Vec3, first = false): string | null {
   const B = BODIES[body];
   const R = B.radius;
   const far = (o: Vec3) => len(sub(d, o)) * R;
@@ -85,6 +162,8 @@ function trouble(body: number, d: Vec3): string | null {
       if (Math.abs(x - h) > SLOPE) return "Too steep there";
     }
   }
+  if (first && ridgeAhead(body, d))
+    return "Mountains would be in a glider's way";
   return null;
 }
 /** Why the ground at site s can't be levelled for building b, which is (or is going to be) in this list (null: it can). */
@@ -307,6 +386,7 @@ export function atLevel(site: Site, have: Works): Built[] {
 export function findRoom(
   body: number,
   d: Vec3,
+  first = false,
 ): { dir: Vec3; height: number } | string {
   if (!hasGround(body)) return `${BODIES[body].name} has no ground to build on`;
   const R = BODIES[body].radius;
@@ -314,13 +394,13 @@ export function findRoom(
     dir,
     height: sampleTerrain(body, dir, R).h + PAD_RAISE,
   });
-  const why = trouble(body, d);
+  const why = trouble(body, d, first);
   if (!why) return at(d);
   const most = Math.min(12_000, R * 0.05);
   for (let m = 500; m <= most; m += 500) {
     for (let k = 0, n = Math.min(16, 4 + m / 500); k < n; k++) {
       const x = off(d, (k / n) * 2 * Math.PI, m, R);
-      if (!trouble(body, x)) return at(x);
+      if (!trouble(body, x, first)) return at(x);
     }
   }
   return why;
@@ -344,7 +424,7 @@ function roomNear(
   ...places: ({ body: number; dir: Vec3 } | null)[]
 ): { body: number; at: { dir: Vec3; height: number } } | null {
   for (const p of places) {
-    const at = p && findRoom(p.body, norm(p.dir));
+    const at = p && findRoom(p.body, norm(p.dir), true);
     if (at && typeof at !== "string" && !skip--) return { body: p.body, at };
   }
   return null;

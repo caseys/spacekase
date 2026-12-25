@@ -8,6 +8,7 @@ import {
   isHosted,
   onByDefault,
 } from "../plugins/manifests";
+import { isHidden } from "../plugins/modRegistry";
 import { verdicts } from "../sim/bodies";
 import { numberOf } from "../sim/worldNumber";
 import { baseId } from "../vessel/versions";
@@ -15,6 +16,7 @@ import { missing } from "../world/aside";
 import { isFrom, type Lack } from "../vessel/shipFile";
 import type { Contents, World } from "../world/store";
 import { live } from "./ctx";
+import { LS_WORLD } from "./online";
 import { kspMods } from "../ksp/ckan";
 
 /** Where a mod the player added is to be had again, for whoever gets a world or a ship that needs it. */
@@ -151,24 +153,32 @@ const everyId = () => new Set([...installed.keys(), ...Object.keys(added())]);
 const byDefault = (id: string) =>
   installed.has(id) ? onByDefault(installed.get(id)!) : true;
 /**
- * Before another world is opened (the page loads again): its own set of mods becomes the one for that load. w: the world's, or
- * null for a new one, which has every mod at its default. A world from before there were sets keeps what the game has.
- * A mod that was added with a world open is off wherever it wasn't switched on.
+ * Every mod as it is on or off in a world that isn't open (null: in a new one, which has every mod at its default). A world from
+ * before there were sets has what the game has. A mod that was added with a world open is off wherever it wasn't switched on.
  */
-export function takeModsOf(w: Partial<World> | null) {
+export function modsIn(w: Partial<World> | null): Record<string, boolean> {
   const c = chosen();
-  const only = (id: string) => c[`only:${id}`];
   // (one it was saved with, and that came since)
   const had = (id: string) => !!w?.plugins?.some((p) => p?.id === id);
-  choose(
-    Object.fromEntries(
-      [...everyId()].flatMap((id) =>
-        w && !w.mods && !only(id)
-          ? []
-          : [[id, w?.mods?.[id] ?? ((!only(id) || had(id)) && byDefault(id))]],
-      ),
-    ),
+  return Object.fromEntries(
+    [...everyId()].map((id) => {
+      if (isHidden(id)) return [id, true];
+      const only = c[`only:${id}`];
+      if (w && !w.mods && !only) return [id, c[id] ?? byDefault(id)];
+      return [id, w?.mods?.[id] ?? ((!only || had(id)) && byDefault(id))];
+    }),
   );
+}
+/** Before another world is opened (the page loads again): its own set of mods becomes the one for that load. */
+export const takeModsOf = (w: Partial<World> | null) => choose(modsIn(w));
+/** Once the page has loaded again this one is first, with its mods. */
+export function openNext(w: World) {
+  takeModsOf(w);
+  try {
+    localStorage.setItem(LS_WORLD, w.id);
+  } catch {
+    /* private mode */
+  }
 }
 /** The world is open: mods that are on in it alone are on for the next visit too, which begins with it. */
 export function stayOn(w: World) {

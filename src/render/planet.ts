@@ -3,7 +3,6 @@ import { positionLocal } from "three/tsl";
 import { PAD_HALF, PAD_RAISE, TRENCH_HALF } from "../terrain/sites";
 import { mergeAll } from "./merge";
 import { rainedOn } from "./puddles";
-import { VR } from "./vrLog";
 
 /**
  * Launch pad, in the planet-fixed frame around the site (+X up; the deck top is x = 0, the ground
@@ -101,6 +100,6 @@ export function createLaunchPad(): THREE.Group {
     o.receiveShadow = true;
     o.castShadow = o instanceof THREE.Mesh;
   });
-  if (VR) mergeAll(g); // (nothing in it moves: one draw for each material)
+  mergeAll(g); // (nothing in it moves: one draw for each material)
   return g;
 }

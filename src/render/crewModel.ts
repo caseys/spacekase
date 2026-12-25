@@ -1,8 +1,9 @@
 import { SICK, flushOf, illOf, sickOf, unwellOf } from "../crew/warmth";
+import { freeObjects } from "./free";
 import { SuitTint, UNCANNY } from "./suitTint";
 import * as THREE from "three/webgpu";
 import { heldAt } from "./stick";
-import { PackArms } from "./packArms";
+import { PackArms, PackJets, type PackPush } from "./packArms";
 import { SculptedFace } from "./crewFace";
 import { LightFace } from "./crewFaceLight";
 import type { Speech } from "./speech";
@@ -17,9 +18,10 @@ import {
   strap,
   streak,
   stripe,
+  plaster,
   visor,
 } from "./crewHelmet";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { counted, roundBox } from "./merge";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { doseOf, type CrewMember, type Role } from "../crew/roster";
 import { glowOf } from "../science/radiation";
@@ -32,7 +34,18 @@ import { glossy } from "./shine";
  * backpack and a tail, built from simple solids with a colour per vertex. Origin at the soles, +Y up, +Z ahead. The
  * face is sculpted close by (crewFace.ts), and a light likeness of that elsewhere (crewFaceLight.ts). pose() moves the bones; nothing here knows about physics or where the body is.
  */
-export type Mood = "calm" | "happy" | "panic" | "focus" | "wow";
+export type Mood =
+  | "calm"
+  | "happy"
+  | "panic"
+  | "focus"
+  | "wow"
+  // what the body is going through: unwell (sim/unwell.ts), or pressed by hard g
+  | "hot"
+  | "cold"
+  | "nuked"
+  | "ill"
+  | "strain";
 export type Move =
   | "stand"
   | "walk"
@@ -58,6 +71,8 @@ export interface PoseIn {
   speech?: Speech;
   /** Jetpack push, body axes; metres climbed; stick (pitch, yaw, roll) and throttle for someone flying the ship. */
   jet?: readonly number[];
+  /** The jetpack is on, with their hands on its controls. */ steers?: boolean;
+  /** 0..1: how near the ground is that they come down on. */ lands?: number;
   climb?: number;
   /** rise: how far they have got from lying on their back (0) to standing (1). crawl: from holding a hatch's frame (0) to their hands on the ground before it (1). */ up?: number;
   stick?: readonly [number, number, number];
@@ -90,6 +105,28 @@ const easeTo = (
   r.y += (y - r.y) * k;
   r.z += (z - r.z) * k;
 };
+
+/** Something loose: it comes after what pushes them, and swings past it. */
+class Loose {
+  readonly at = new THREE.Vector3();
+  private readonly v = new THREE.Vector3();
+  constructor(
+    private readonly stiff: number,
+    private readonly damp: number,
+  ) {}
+  step(dt: number, to: readonly number[]) {
+    const n = Math.min(10, Math.ceil(dt / 0.02));
+    const h = Math.min(0.02, dt / n);
+    for (let i = 0; i < n; i++) {
+      for (const [k, a] of (["x", "y", "z"] as const).entries())
+        this.v[a] += (to[k] - this.at[a]) * this.stiff ** 2 * h;
+      this.v.multiplyScalar(Math.exp(-2 * this.damp * this.stiff * h));
+      this.at.addScaledVector(this.v, h);
+    }
+  }
+}
+/** The arm (x, z, elbow) that has its hand round a grip of the jetpack's controls. */
+const GRIP = [-0.53, 0.578, -1.345];
 
 /** Heights of the parts of the body, m (size 1). front: how far the eyes are ahead of its middle. */
 export const BODY = {
@@ -215,7 +252,10 @@ class Bake {
     r: [number, number, number] = [0, 0, 0],
     s: [number, number, number] = [1, 1, 1],
   ) {
-    const f = g.index ? g.toNonIndexed() : g.clone();
+    const patterned = this.cloth?.of.has(color);
+    // (the cloth is laid on triangle by triangle)
+    const f = patterned && g.index ? g.toNonIndexed() : g.clone();
+    if (!patterned) counted(f);
     g.dispose();
     f.applyMatrix4(
       new THREE.Matrix4().compose(
@@ -224,7 +264,6 @@ class Bake {
         V(...s),
       ),
     );
-    const patterned = this.cloth?.of.has(color);
     if (patterned) wrapCloth(f, this.cloth!);
     else f.deleteAttribute("uv");
     const n = f.attributes.position.count;
@@ -254,11 +293,7 @@ class Bake {
     p: [number, number, number],
     round = 0.35,
   ) {
-    return this.add(
-      new RoundedBoxGeometry(w, h, d, 1, Math.min(w, h, d) * round),
-      color,
-      p,
-    );
+    return this.add(roundBox(w, h, d, 1, Math.min(w, h, d) * round), color, p);
   }
   /** One smooth turned shape through (radius, height) points, squashed front to back by flat. */
   turned(pts: [number, number][], color: string, flat: number) {
@@ -364,7 +399,6 @@ const haloTexture = () => {
 };
 let cloth: THREE.MeshStandardMaterial | null = null;
 let glass: THREE.MeshStandardMaterial | null = null;
-let jetMat: THREE.MeshBasicMaterial | null = null;
 let glow: THREE.MeshBasicMaterial | null = null;
 let shine: THREE.MeshBasicMaterial | null = null;
 export const clothMat = () =>
@@ -378,7 +412,7 @@ let hard: THREE.MeshStandardMaterial | null = null;
 const hardMat = () => {
   if (!hard) {
     hard = new THREE.MeshStandardMaterial({ vertexColors: true });
-    glossy(hard, 0.2, 0.3);
+    glossy(hard, 0.2, 0.3, false);
   }
   return hard;
 };
@@ -390,14 +424,6 @@ const glassMat = () =>
     roughness: 0.08,
     metalness: 0,
     depthWrite: false,
-  }));
-const gasMat = () =>
-  (jetMat ??= new THREE.MeshBasicMaterial({
-    color: 0xe8f0ff,
-    transparent: true,
-    opacity: 0.35,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
   }));
 const shineMat = () =>
   (shine ??= new THREE.MeshBasicMaterial({
@@ -488,7 +514,11 @@ export class CrewModel {
   readonly controls = new PackArms(0.27);
   private readonly tail: THREE.Group[] = [];
   private readonly antennae: THREE.Group[] = [];
-  private readonly jets: { m: THREE.Mesh; d: THREE.Vector3 }[] = [];
+  /** Its flames, once it has been on. */
+  jets: PackJets | null = null;
+  /** The pack's push as their limbs feel it: some follow at once, some swing after. */
+  private readonly quick = new Loose(9, 0.55);
+  private readonly slow = new Loose(5, 0.4);
   private readonly lens: THREE.Mesh;
   private readonly mats: THREE.Material[] = [];
   private readonly q = new Map<THREE.Object3D, THREE.Euler>();
@@ -568,32 +598,6 @@ export class CrewModel {
     this.pack.scale.setScalar(GROWN);
     this.pack.position.set(0, 0.04, 0.04);
     this.torso.add(this.pack);
-    for (const s of [-1, 1]) {
-      for (const d of [
-        V(0, -1, 0),
-        V(0, 1, 0),
-        V(s, 0, 0),
-        V(0, 0, 1),
-        V(0, 0, -1),
-      ]) {
-        const j = new THREE.Mesh(
-          new THREE.ConeGeometry(0.03, 0.24, 6, 1, true).translate(0, -0.12, 0),
-          gasMat(),
-        );
-        j.quaternion.setFromUnitVectors(V(0, -1, 0), d);
-        j.position
-          .set(
-            s * 0.135,
-            d.y > 0 ? y(0.58) : d.y < 0 ? y(0.32) : y(0.45),
-            -0.175,
-          )
-          .addScaledVector(d, 0.02);
-        j.visible = false;
-        this.pack.add(j);
-        this.jets.push({ m: j, d });
-      }
-    }
-
     // Head, antennae and face.
     this.head.position.set(0, BODY.neck - SIZE.waist, -0.005 * SIZE.all);
     this.head.scale.setScalar(HEAD);
@@ -845,6 +849,25 @@ export class CrewModel {
   }
 
   /** Off, the antennae sit down on the head itself. */
+  private stuck: THREE.Group | null = null;
+  /** Two strips of sticking plaster, crossed, on the brow of the helmet. */
+  set plaster(on: boolean) {
+    if (!on === !this.stuck) return;
+    if (this.stuck) {
+      this.stuck.removeFromParent();
+      freeObjects(this.stuck);
+      this.stuck = null;
+      return;
+    }
+    const b = new Bake();
+    b.add(plaster(0.65, 0.17, 0.048, 0.005), "#d8955f");
+    b.add(plaster(-0.65, 0.17, 0.048, 0.007), "#d8955f");
+    b.add(plaster(-0.65, 0.06, 0.04, 0.009), "#f6e3cb");
+    this.stuck = new THREE.Group();
+    this.stuck.add(b.mesh(hardMat()));
+    this.stuck.position.y = SKULL;
+    this.helmet.add(this.stuck);
+  }
   set helmetOn(on: boolean) {
     this.helmet.visible = on;
     for (const n of [0, 3]) {
@@ -881,6 +904,13 @@ export class CrewModel {
   /** Somebody without a jetpack has the life support on their back and no more. */
   set jetOn(on: boolean) {
     this.jet.visible = on;
+  }
+  /** Each frame, for whoever has the pack on: its jets as it pushes. null: it is off. */
+  fire(dt: number, does: PackPush | null) {
+    if (!does && !this.jets) return;
+    if (!this.jets) this.jet.add((this.jets = new PackJets()).group);
+    this.group.updateWorldMatrix(true, true);
+    this.jets.update(dt, does);
   }
   set packOn(on: boolean) {
     this.pack.visible = on;
@@ -1056,6 +1086,7 @@ export class CrewModel {
     const hy = this.glance * 0.35;
     let sway = 1;
     const breathe = sin(t * 1.7) * 0.02;
+    for (const l of [this.quick, this.slow]) l.step(dt, i.jet ?? [0, 0, 0]);
     switch (i.move) {
       case "stand":
         A[0][1] += breathe;
@@ -1063,9 +1094,11 @@ export class CrewModel {
         hx = breathe;
         break;
       case "walk": {
-        const run = min(1, max(0, (i.speed - 1.7) / 1.8));
-        const amp = min(1, i.speed / 1.4) * (0.55 + 0.45 * run);
-        this.gait += i.speed * dt * (6.4 - 2.2 * run) * STRIDE;
+        const run = min(1, max(0, (i.speed - 2.6) / 1.6)); // (a brisk walk is still a walk)
+        const amp = min(1, i.speed / 1.4) * (0.55 + 0.6 * run);
+        // Faster, the strides get longer more than quicker: the legs don't blur.
+        this.gait +=
+          min(i.speed * (6.4 - 2.6 * run), 13 + 5 * run) * dt * STRIDE;
         const g = this.gait;
         for (const s of [0, 1]) {
           const w = g + s * PI;
@@ -1097,6 +1130,43 @@ export class CrewModel {
         break;
       case "fly": {
         const j = i.jet ?? [0, 0, 0];
+        if (i.steers) {
+          // Leaning into it, legs trailing; to stop, feet first; to land, feet down.
+          const f = this.slow.at;
+          const q = this.quick.at;
+          const down = i.lands ?? 0;
+          for (const s of [0, 1]) {
+            const m = s ? -1 : 1;
+            A[s] = [
+              GRIP[0] - q.z * 0.07,
+              GRIP[1] + m * q.x * 0.05,
+              GRIP[2] + q.y * 0.08,
+            ];
+            const top =
+              -0.42 +
+              f.z * 0.75 +
+              max(0, f.y) * 0.32 +
+              sin(t * 0.7 + s * 2.4) * 0.05 +
+              s * 0.1;
+            const knee =
+              0.85 -
+              max(0, f.y) * 0.6 +
+              max(0, -f.y) * 0.5 -
+              max(0, -f.z) * 0.45 +
+              s * 0.18;
+            L[s] = [
+              top + (-0.3 - top) * down,
+              0.07 - m * f.x * 0.28 + 0.06 * down,
+              knee + (0.42 - knee) * down,
+            ];
+          }
+          lean = f.z * 0.2;
+          pitch = f.z * 0.16;
+          roll = -f.x * 0.2;
+          hx = 0.2 * down - (lean + pitch) * 0.8;
+          sway = 1.5;
+          break;
+        }
         for (const s of [0, 1]) {
           A[s] = [
             -0.35 + sin(t * 0.8 + s * 2) * 0.12 - j[2] * 0.3,
@@ -1226,11 +1296,16 @@ export class CrewModel {
     const ease = (o: THREE.Object3D, x: number, y: number, z: number) =>
       easeTo(o, x, y, z, k);
     const flies = i.move === "sit" && !!i.stick;
+    const steers = i.move === "fly" && !!i.steers;
+    const holds = (s: number) =>
+      s
+        ? flies || (steers && !i.aim && !this.gesture)
+        : steers && !this.gesture;
     this.suit.bones.arms.forEach((a, s) => {
       const side = s ? -1 : 1;
       ease(a.top, A[s][0], 0, side * A[s][1]);
       ease(a.fore, A[s][2], 0, 0);
-      ease(a.hand, 0, s && flies ? HANDLE : 0, 0); // (thumb up, round the stick)
+      ease(a.hand, 0, holds(s) ? (s ? HANDLE : -HANDLE) : 0, 0); // (thumb up, round the stick)
     });
     this.suit.bones.legs.forEach((l, s) => {
       ease(l.top, L[s][0], 0, (s ? -1 : 1) * L[s][1]);
@@ -1239,7 +1314,7 @@ export class CrewModel {
     for (const s of [0, 1] as const)
       this.suit.hand(
         s,
-        s && flies ? BAR : (HOLDS[i.move] ?? OPEN),
+        holds(s) ? BAR : (HOLDS[i.move] ?? OPEN),
         dt || undefined,
       );
     ease(this.torso, lean, 0, 0);
@@ -1266,12 +1341,6 @@ export class CrewModel {
       a.rotation.x = r.x + sin(t * 1.5 - n) * 0.05;
       a.rotation.z = sin(t * 2.1 * sway - n * 0.8) * 0.13;
     });
-    const j = i.jet;
-    for (const { m, d } of this.jets) {
-      const f = j ? max(0, -(j[0] * d.x + j[1] * d.y + j[2] * d.z)) : 0;
-      m.visible = f > 0.15;
-      if (m.visible) m.scale.setScalar(f * (0.75 + 0.35 * Math.random()));
-    }
     this.look(dt, i, hx);
   }
   /** Only their face goes on: somebody else moves the body. */
@@ -1329,6 +1398,7 @@ export class CrewModel {
 
   dispose() {
     this.group.removeFromParent();
+    this.jets?.dispose();
     this.group.traverse((o) => {
       if (!o.userData.shared) (o as THREE.Mesh).geometry?.dispose();
     });

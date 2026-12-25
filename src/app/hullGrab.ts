@@ -1,3 +1,4 @@
+import { vr } from "./ctx";
 import { cap } from "../ui/bindings";
 import * as THREE from "three/webgpu";
 import { bodyPos, type BODIES } from "../sim/bodies";
@@ -12,6 +13,14 @@ const REACH = 1;
 const OUT = 0.12;
 /** Hand over hand along the hull, m/s. */
 const CRAWL = 0.6;
+/** The view of somebody outside: this far off the hull, no nearer to them, and only of theirs this near (from farther off it is the ship that is looked at), m. */
+const CLEAR = 0.3;
+const NEAREST = 1;
+const THEIRS = 15;
+/** Their head, over the middle of them. */
+const HEAD = 0.7;
+/** Which way round them it looks for a clear view, rad: behind them if it can. */
+const TURNS = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI];
 const WAYS = [-1, 0, 1]
   .flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => [x, y, z])))
   .filter((d) => d.some(Boolean))
@@ -56,6 +65,10 @@ export class HullGrab {
   /** No air here: whoever comes out holds on, rather than drifting off (a bail out in the air is to get clear). */
   space = false;
   private readonly ray = new THREE.Raycaster();
+  /** The view has just been put behind them: aim() is to find it a clear side. */
+  anew = false;
+  /** How much of its distance the view has. */
+  private near = 1;
   constructor(private readonly tell: (s: string) => void) {}
 
   /** The button, when there is something to hold or it is held. */
@@ -71,12 +84,8 @@ export class HullGrab {
     else this.asked = this.can;
   }
 
-  /** The surface nearest p (world) in any way, or along `dir`. */
-  private probe(
-    hull: THREE.Object3D,
-    p: THREE.Vector3,
-    dir?: THREE.Vector3,
-  ): Spot | null {
+  /** Lists what of the ship is solid, now and then. */
+  private list(hull: THREE.Object3D) {
     const now = performance.now();
     if (now - this.listed > 1000) {
       this.listed = now;
@@ -87,6 +96,77 @@ export class HullGrab {
           this.solid.push(x);
       });
     }
+  }
+  /** How much of the way from somebody outside (the middle of the picture) to a camera there the ship leaves clear, 0 to 1: from their middle and their head both. */
+  private sight(hull: THREE.Object3D, cam: THREE.Vector3, up: THREE.Vector3) {
+    this.list(hull);
+    let k = 1;
+    for (const over of [0, HEAD]) {
+      const from = up.clone().multiplyScalar(over);
+      const way = cam.clone().sub(from);
+      const far = way.length();
+      this.ray.far = far + CLEAR;
+      this.ray.set(from, way.divideScalar(far));
+      const at = this.ray.intersectObjects(this.solid, false)[0]?.distance;
+      if (at !== undefined) k = Math.min(k, Math.max(0, at - CLEAR) / far);
+    }
+    return k;
+  }
+  /**
+   * Each frame before the view is set: put behind them just now, it goes on round to where the ship isn't in the way.
+   * q: the frame the view stands in.
+   */
+  aim(
+    hull: THREE.Object3D,
+    chase: { az: number; el: number; dist: number },
+    q: THREE.Quaternion,
+  ) {
+    if (!this.anew) return;
+    this.anew = false;
+    this.near = 1;
+    this.listed = -Infinity; // (it may be another ship)
+    hull.updateMatrixWorld(true);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+    let best = { clear: 0, turn: 0 };
+    for (const turn of TURNS) {
+      const cam = new THREE.Vector3()
+        .setFromSphericalCoords(
+          chase.dist,
+          Math.PI / 2 - chase.el,
+          Math.PI - chase.az - turn,
+        )
+        .applyQuaternion(q);
+      const clear = this.sight(hull, cam, up);
+      if (clear > best.clear) best = { clear, turn };
+      if (clear === 1) break;
+    }
+    chase.az += best.turn;
+  }
+  /** And after: the view comes in nearer to them than the ship. cam: the camera, from them. */
+  clear(
+    hull: THREE.Object3D,
+    cam: THREE.Vector3,
+    up: THREE.Vector3,
+    dt: number,
+  ) {
+    const far = cam.length();
+    const k =
+      far > THEIRS
+        ? 1
+        : Math.min(1, Math.max(NEAREST / far, this.sight(hull, cam, up)));
+    this.near = Math.min(
+      k,
+      this.near + (k - this.near) * (1 - Math.exp(-dt * 4)),
+    );
+    cam.multiplyScalar(this.near);
+  }
+  /** The surface nearest p (world) in any way, or along `dir`. */
+  private probe(
+    hull: THREE.Object3D,
+    p: THREE.Vector3,
+    dir?: THREE.Vector3,
+  ): Spot | null {
+    this.list(hull);
     this.ray.far = REACH;
     let best: THREE.Intersection | null = null;
     for (const d of dir ? [dir] : WAYS) {
@@ -119,7 +199,9 @@ export class HullGrab {
   ): { to: Vec3; v: Vec3 } | null {
     const was = this.was;
     this.was = o.id + o.mode;
-    if (!f.evaS || o.mode === "ladder" || o.mode === "swim") {
+    if (this.on && !o.weightless) this.tell("Nothing to hold on to");
+    // With weight a plain hull is not to be held (sim/climbing.ts).
+    if (!f.evaS || o.mode === "ladder" || o.mode === "swim" || !o.weightless) {
       this.on = this.asked = this.can = false;
       return null;
     }
@@ -153,7 +235,11 @@ export class HullGrab {
       this.on = this.can = true;
       if (!this.told)
         this.tell(
-          `${cap("grab")}: let go · ${cap("forward")} ${cap("left")} ${cap("back")} ${cap("right")} crawl`,
+          vr?.on
+            ? "Let go with its button, and crawl with the left stick"
+            : document.body.classList.contains("touch")
+              ? "Tap Let go to let go, and crawl with the stick"
+              : `${cap("grab")}: let go · ${cap("forward")} ${cap("left")} ${cap("back")} ${cap("right")} crawl`,
         );
       this.told = true;
     } else {

@@ -1,6 +1,7 @@
 /** What the menu in a headset (src/render/vrMenu.ts) has in it. main.ts hands in how each thing is done. */
-import { appMode, live, menu } from "./ctx";
+import { appMode, live, menu, vrMap } from "./ctx";
 import { menuLines } from "./gameMenu";
+import { lessonOf, type Room } from "./lessons";
 import { ROWS, type MenuHost, type MenuLine } from "../render/vrMenu";
 import { online } from "./online";
 import { quickSettings } from "../ui/quickSettings";
@@ -36,7 +37,8 @@ export function vrMenuHost(h: VrMenuHooks): MenuHost {
       map,
       exit: () => h.leave(),
     });
-    return all.flatMap((l): MenuLine[] => {
+    const room: Room | null = vrMap?.on ? "map" : h.building() ? "room" : null;
+    const out = all.flatMap((l): MenuLine[] => {
       if (!("returns" in l)) {
         const recall = l.kind === "resume" && menu.recallNote;
         return [
@@ -48,9 +50,9 @@ export function vrMenuHost(h: VrMenuHooks): MenuHost {
         ];
       }
       // Only so many rows fit: the latest two checkpoints and the start, fewer where other lines need the rows.
-      const room = ROWS - (all.length - 1) - l.more.length;
+      const left = ROWS - (all.length - 1) - l.more.length - (room ? 1 : 0);
       const marks = l.returns.filter(
-        (_, i, of) => i < Math.min(2, room - 1) || i === of.length - 1,
+        (_, i, of) => i < Math.min(2, left - 1) || i === of.length - 1,
       );
       return [
         ...marks.map((r) => ({
@@ -61,6 +63,13 @@ export function vrMenuHost(h: VrMenuHooks): MenuHost {
         ...l.more,
       ];
     });
+    // The room's lesson (lessons.ts) again, right under "Resume".
+    if (room)
+      out.splice(1, 0, {
+        label: "Lesson",
+        go: closing(() => lessonOf(room).replay()),
+      });
+    return out;
   };
   return {
     get open() {

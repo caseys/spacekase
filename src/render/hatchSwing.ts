@@ -119,3 +119,122 @@ export function holdHatch(h: THREE.Object3D, p: THREE.Vector3) {
     },
   };
 }
+
+// ---- The roof of a cockpit ----------------------------------------------------------------------------------
+/** How far it swings (radians), and how near somebody outside has to be, m: they stand on the ground beside it. */
+const ROOF_SWING = 1.75;
+const ROOF_NEAR = 3.5;
+/** Blown off, m/s out of the hull and m/s² back along it, how fast it turns over (radians/s), and s till it is out of sight. */
+const BLOW = 12;
+const DRAG = 14;
+const OVER = 5;
+const GONE = 3;
+interface Roof {
+  /** m from the axis to its foot on either side, and out to it (−Z). */
+  hinge: readonly [number, number];
+  open: number;
+  /** The side it is hinged on now: away from whoever it opens for. */
+  side: 1 | -1;
+  /** s since it was blown off. */
+  blown?: number;
+}
+/** It opens to either side, or flies off. In the part's own axes, along Y with −Z up. Named, so that nothing puts it together with the hull. */
+export function cockpitRoof(
+  hinge: Roof["hinge"],
+  ...meshes: THREE.Mesh[]
+): THREE.Group {
+  const g = new THREE.Group();
+  g.name = "roof";
+  for (const m of meshes) m.name = "roofPiece";
+  const roof: Roof = { hinge, open: 0, side: 1 };
+  g.userData.roof = roof;
+  return g.add(...meshes);
+}
+const roofs = new WeakMap<THREE.Object3D, THREE.Object3D[]>();
+function roofsOn(ship: THREE.Object3D) {
+  let list = roofs.get(ship);
+  if (!list) {
+    list = [];
+    ship.traverse((o) => void (o.userData.roof && list!.push(o)));
+    roofs.set(ship, list);
+  }
+  return list;
+}
+function poseRoof(o: THREE.Object3D) {
+  const { hinge, open, side, blown } = o.userData.roof as Roof;
+  const [wide, out] = hinge;
+  o.visible = blown === undefined || blown < GONE;
+  // What it turns about: its hinge, or its own middle.
+  const about =
+    blown === undefined
+      ? new THREE.Vector3(side * wide, 0, -out)
+      : new THREE.Vector3(0, 0.9, -out);
+  o.rotation.set(
+    (blown ?? 0) * OVER,
+    -side * open * open * (3 - 2 * open) * ROOF_SWING,
+    0,
+  );
+  o.position.copy(about).sub(about.clone().applyEuler(o.rotation));
+  if (blown !== undefined) {
+    o.position.z -= BLOW * blown;
+    o.position.y -= (DRAG * blown * blown) / 2;
+  }
+}
+/** The middle of the edge a cockpit's roof lies on (the part's axes); null: it has none. */
+export function roofEdge(
+  part: THREE.Object3D,
+): [number, number, number] | null {
+  const o = roofsOn(part)[0];
+  return o ? [0, 0.8, -(o.userData.roof as Roof).hinge[1]] : null;
+}
+/** Which side of it (along the part's X) somebody is about to come down, or up: it opens to the other. */
+export function faceRoof(part: THREE.Object3D, x: number) {
+  for (const o of roofsOn(part)) {
+    const roof = o.userData.roof as Roof;
+    if (roof.open < 0.2) roof.side = x > 0 ? -1 : 1;
+  }
+}
+/** Off it goes, for whoever bails out from under it. */
+export function blowRoof(part: THREE.Object3D) {
+  for (const o of roofsOn(part)) (o.userData.roof as Roof).blown ??= 0;
+}
+/** All in place again: the ship is as it was before. */
+export function mendRoofs(ship: THREE.Object3D) {
+  for (const o of roofsOn(ship)) {
+    const roof = o.userData.roof as Roof;
+    delete roof.blown;
+    roof.open = 0;
+    poseRoof(o);
+  }
+}
+/** One frame, for one ship as drawn. people: where those are who are outside, not in its seats (in the scene). */
+export function swingRoofs(
+  ship: THREE.Object3D,
+  people: readonly THREE.Vector3[],
+  dt: number,
+) {
+  for (const o of roofsOn(ship)) {
+    const roof = o.userData.roof as Roof;
+    if (roof.blown !== undefined) {
+      if (roof.blown < GONE) {
+        roof.blown += dt;
+        poseRoof(o);
+      }
+      continue;
+    }
+    const mid = new THREE.Vector3(0, 0.9, -roof.hinge[1]);
+    const by = people
+      .map((p) => o.parent!.worldToLocal(p.clone()).sub(mid))
+      .find((p) => p.length() < ROOF_NEAR);
+    const want = by ? 1 : 0;
+    if (want === roof.open) continue;
+    // (whoever sits in it still is on neither side: faceRoof)
+    if (by && !roof.open && Math.abs(by.x) > 0.3) roof.side = by.x > 0 ? -1 : 1;
+    roof.open = THREE.MathUtils.clamp(
+      roof.open + ((want ? 1 : -1) * dt) / SECONDS,
+      0,
+      1,
+    );
+    poseRoof(o);
+  }
+}

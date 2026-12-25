@@ -1,13 +1,19 @@
 import { online, type KspMod } from "../app/online";
+import { modSet } from "../app/worldMods";
 import { kspMods } from "../ksp/ckan";
 import { squash } from "../ksp/stockParts";
 import { isBody } from "../ksp/worlds/names";
-import { added, choose } from "../plugins/choices";
+import { added, choose, chosen } from "../plugins/choices";
 import { addMod, getZip } from "../plugins/install";
-import { lostMods } from "../plugins/kept";
+import { lostMods, offWhy } from "../plugins/kept";
 import { KspZip } from "../plugins/kspPack";
-import { installed, isActive } from "../plugins/manifests";
-import { REGISTRY } from "../plugins/modRegistry";
+import {
+  installed,
+  isActive,
+  isHosted,
+  onByDefault,
+} from "../plugins/manifests";
+import { REGISTRY, barred } from "../plugins/modRegistry";
 import { numberOf } from "../sim/worldNumber";
 import type { Lack } from "../vessel/shipFile";
 import { info } from "./info";
@@ -25,6 +31,7 @@ interface Row {
   /** None: the player has it, switched off, or it is no mod of KSP's. */ mod?: KspMod;
   /** The mod it has to be here, under its own id: that of a world or a ship of ours. */ lack?: Lack;
   /** The address of one made for this game. */ web?: string;
+  /** Its fingerprint, if our registry has it. */ sum?: string;
   /** Only wanted for what others take from it. */ lent?: true;
   state: "" | "busy" | "done" | "bad";
   say: HTMLElement;
@@ -33,28 +40,63 @@ interface Row {
 }
 const count = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
-/** Where a mod is to be had: switched on again, from its address, or of KSP's list, by what CKAN calls it or else by what it has. */
-async function wayTo(
-  l: Lack,
-): Promise<{ off?: true; web?: string; mod?: KspMod; none?: true }> {
+const NONE = "Not found: add it under Mods";
+const UNREACHED =
+  "The list of mods can't be reached right now. Try again later";
+/** It comes with the game. (One the player has removed is there until a reload.) */
+const comesWith = (id: string) =>
+  isHosted(id) ? undefined : installed.get(id);
+interface Way {
+  off?: true;
+  web?: string;
+  sum?: string;
+  name?: string;
+  mod?: KspMod;
+  none?: string;
+}
+/**
+ * Where a mod is to be had: switched on again, from our registry (as it was approved, whatever version the file knew), from its
+ * address, or of KSP's list, by what CKAN calls it or else by what it has.
+ */
+async function wayTo(l: Lack): Promise<Way> {
   const h = added()[l.id];
   const ksp = l.id.startsWith("ksp-");
   const whole = h && l.parts.every((p) => !ksp || `parts/${p}.json` in h.data);
-  if (whole || (installed.has(l.id) && !h)) return { off: true };
+  const off = h ? offWhy(l.id) : null;
+  if ((whole && off === null) || (comesWith(l.id) && !h)) return { off: true };
+  // (null: it can't be reached)
+  const ours = ksp ? undefined : await online?.ourMods.list().catch(() => null);
+  const our = ours?.listed.find((m) => m.id === l.id);
+  if (our) return { web: our.url, sum: our.sum, name: our.name };
   const web =
     REGISTRY.get(l.id)?.url ||
     lostMods().find((m) => m.id === l.id)?.url ||
     (l.from?.startsWith("https:") ? l.from : "");
+  const no = off ?? (ours && barred(ours, { id: l.id, url: web }));
+  if (no) return { none: `Taken off the list of SpaceKase mods. ${no}` };
   if (web) return { web };
   const list = kspMods();
-  if (!ksp) return { none: true };
+  if (!ksp) return { none: ours === null ? UNREACHED : NONE };
   const ckan = l.from?.startsWith("ckan:") ? l.from.slice(5) : "";
-  const mod =
-    (ckan && (await list.find([ckan]).catch(() => null))?.get(ckan)) ||
-    (l.parts.length &&
-      (await list.who(l.parts.map(squash)).catch(() => []))[0]);
-  return mod ? { mod } : { none: true };
+  try {
+    const mod =
+      (ckan && (await list.find([ckan])).get(ckan)) ||
+      (l.parts.length && (await list.who(l.parts.map(squash)))[0]);
+    return mod ? { mod } : { none: NONE };
+  } catch {
+    return { none: UNREACHED };
+  }
 }
+/** What a mod that is here can't work without, and that is missing or off. */
+export const needsOf = (id: string): Lack[] => {
+  const has = (x: string) => added()[x]?.manifest ?? comesWith(x);
+  return (has(id)?.needs ?? []).flatMap((x) => {
+    const m = has(x);
+    return m && offWhy(x) === null && (chosen()[x] ?? onByDefault(m))
+      ? []
+      : [{ id: x, name: m?.name ?? x, parts: [] }];
+  });
+};
 /** A mod that was fetched for a world that isn't open: on in that one alone (takeModsOf, app/worldMods.ts). */
 export const onlyThere = (id: string, fresh: boolean) => {
   if (fresh) choose({ [id]: false, [`only:${id}`]: true });
@@ -134,6 +176,10 @@ export async function missingMods(
     tell(r);
     return r;
   };
+  const waits = (r: Row) => r.state !== "busy" && r.state !== "done";
+  /** The player is to get it from its author: we can't fetch it, or it didn't come. */
+  const byHand = (r: Row) =>
+    !!r.mod && waits(r) && (!r.mod.url || r.state === "bad");
   const tell = (r: Row, text?: string) => {
     const worlds = r.lack?.worlds?.length ?? r.parts.filter(isBody).length;
     const parts = r.parts.filter((p) => !isBody(p)).length;
@@ -144,17 +190,19 @@ export async function missingMods(
         parts && count(parts, "part"),
         worlds && count(worlds, "world"),
         r.mod && `${Math.max(1, Math.round(r.mod.size / MB))} MB`,
-        r.web && new URL(r.web, location.href).hostname,
+        r.sum
+          ? "from the list of SpaceKase mods"
+          : r.web && new URL(r.web, location.href).hostname,
       ]
         .filter(Boolean)
         .join(" · ");
     r.root.classList.toggle("done", r.state === "done");
     r.act.replaceChildren();
     if (r.state === "done") r.act.textContent = "✓";
-    else if (r.mod && !r.mod.url && r.state !== "busy") {
+    else if (byHand(r)) {
       const a = el("a", "", "Download ↗") as HTMLAnchorElement;
       Object.assign(a, {
-        href: (r.mod.from ?? r.mod.page).toString(),
+        href: (r.mod!.from ?? r.mod!.page).toString(),
         target: "_blank",
         rel: "noopener noreferrer",
       });
@@ -165,7 +213,10 @@ export async function missingMods(
 
   const came = (id: string, fresh: boolean) => {
     if (then?.came) then.came(id, fresh);
-    else choose({ [id]: true });
+    else {
+      choose({ [id]: true });
+      modsScreen.world?.keep(modSet());
+    }
     ready.add(id);
   };
   // Its parts are here already, only off.
@@ -175,11 +226,33 @@ export async function missingMods(
         came(id, false);
         r.state = "done";
         tell(r);
-        draw();
+        void alsoFor(id).finally(draw);
       }),
     );
+  const addLack = (l: Lack, way: Way, lent?: true) => {
+    const r = add(way.name ?? l.name, l.parts.map(squash), way.mod, lent);
+    Object.assign(r, { lack: l, web: way.web, sum: way.sum });
+    tell(r, way.none);
+    return r;
+  };
+  /** One is here: what it can't work without goes on with it. Gives those that are to be fetched first. */
+  async function alsoFor(id: string): Promise<Row[]> {
+    const due: Row[] = [];
+    for (const l of needsOf(id)) {
+      if (rows.some((r) => r.lack?.id === l.id)) continue;
+      const way = await wayTo(l);
+      const r = addLack(l, way, true);
+      if (r.web) due.push(r);
+      if (!way.off) continue;
+      came(l.id, false);
+      r.state = "done";
+      tell(r);
+      due.push(...(await alsoFor(l.id)));
+    }
+    return due;
+  }
   for (const [id, h] of gone.length ? Object.entries(added()) : []) {
-    if (isActive(id)) continue;
+    if (isActive(id) || offWhy(id) !== null) continue;
     // (the smaller parts KSP's were once here fit none of its ships now)
     const parts = Object.entries(h.data).flatMap(([f, d]) => {
       const key = f.startsWith("parts/") ? squash(f.slice(6, -5)) : "";
@@ -195,18 +268,18 @@ export async function missingMods(
   const found = left.size
     ? await kspMods()
         .who([...left])
-        .catch(() => [])
+        .catch(() => null)
     : [];
   for (const m of found ?? []) add(m.name, m.parts, m);
   const ways = await Promise.all(lacks.map(wayTo));
   for (const [i, l] of lacks.entries()) {
     const way = ways[i];
-    const r = add(l.name, l.parts.map(squash), way.mod);
-    Object.assign(r, { lack: l, web: way.web });
-    tell(r, way.none ? "Not found: add it under Mods" : undefined);
+    const r = addLack(l, way);
     if (way.off) switchOn(r, l.id);
   }
-  if (!rows.length || !into.isConnected) return;
+  if (!into.isConnected) return;
+  if (!found) into.append(el("div", "wd-text", `${UNREACHED}.`));
+  if (!rows.length) return;
 
   const has = rows.reduce((n, r) => n + r.parts.length, 0);
   const things = [
@@ -247,9 +320,8 @@ export async function missingMods(
     file.value = "";
     void take(got);
   };
-  const waits = (r: Row) => r.state !== "busy" && r.state !== "done";
   const ours = () => rows.filter((r) => (r.mod?.url ?? r.web) && waits(r));
-  const theirs = () => rows.filter((r) => r.mod && !r.mod.url && waits(r));
+  const theirs = () => rows.filter(byHand);
   const get = button("", () => void fetchAll(), "primary");
   const zips = button("Choose zips", () => file.click());
   /** The mods that have new parts now. */
@@ -284,12 +356,12 @@ export async function missingMods(
     bar.hidden = !busy;
     if (!busy)
       say.textContent = theirs().length
-        ? `Download ${rows.some((r) => r.mod?.url ?? r.web) ? "the others" : "them"} from their authors, then drop the zips here.`
+        ? `Download ${rows.some((r) => !byHand(r)) ? "the others" : "them"} from their authors, then drop the zips here.`
         : "";
   };
   const show = (text: string, done: number, of: number) => {
     say.textContent = text;
-    if (!of) return;
+    if (!of) return bar.removeAttribute("value"); // (it only moves)
     bar.max = of;
     bar.value = done;
   };
@@ -299,6 +371,7 @@ export async function missingMods(
   const zipOf = async (m: KspMod) => {
     const there = files.get(m.size);
     if (there) return there;
+    show(`Fetching ${m.name}`, 0, 0);
     const f = await getZip(
       m.url!,
       stop.signal,
@@ -384,15 +457,16 @@ export async function missingMods(
       zip.close();
     }
   }
-  /** One made for this game, from its address: checked as any other (install.ts). */
+  /** One made for this game, from its address: checked as any other (install.ts). Gives those it needs. */
   async function fetchWeb(r: Row) {
     const { id } = r.lack!;
     const before = !!added()[id];
     show(`Fetching ${r.name}`, 0, 0);
-    await addMod(r.web!, id, stop.signal);
+    await addMod(r.web!, id, stop.signal, r.sum);
     came(id, !before);
     r.state = "done";
     tell(r);
+    return alsoFor(id);
   }
   async function each(some: Row[], zip: (r: Row) => Promise<File>) {
     busy = true;
@@ -403,7 +477,7 @@ export async function missingMods(
       tell(r);
       try {
         if (r.web) {
-          await fetchWeb(r);
+          some.push(...(await fetchWeb(r))); // (this loop gets to them)
           continue;
         }
         const f = await zip(r);

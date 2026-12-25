@@ -45,6 +45,9 @@ interface Host {
   keepCurrent: (c: Craft) => void;
 }
 
+/** What a control of a part is about. */
+export type PartGroup = "size" | "fuel" | "paint" | "buttons" | "more";
+
 /** The controls of the selected parts in the part menu, and what each of them changes. */
 export class PartRows {
   constructor(private readonly host: Host) {}
@@ -249,10 +252,16 @@ export class PartRows {
   }
   /** The controls of the selected parts. */
   partRows(ps: CraftPart[]): MenuRow[] {
-    const rows: MenuRow[] = [];
+    return this.grouped(ps).map((x) => x.row);
+  }
+  /** The same, each with what it is about: the glass in a headset shows one group at a time (vrPart.ts). */
+  grouped(ps: CraftPart[]): { group: PartGroup; row: MenuRow }[] {
+    const all: { group: PartGroup; row: MenuRow }[] = [];
+    const put = (group: PartGroup, ...rows: MenuRow[]) =>
+      all.push(...rows.map((row) => ({ group, row })));
     const lamps = ps.filter((p) => partDef(p.part).light);
     if (lamps.length) {
-      rows.push({
+      put("paint", {
         kind: "color",
         label: "Light color",
         value: lamps[0].color ?? partDef(lamps[0].part).light!.color,
@@ -267,7 +276,7 @@ export class PartRows {
       const ms = partDef(ps[0].part).engine!.modes!;
       const own = switches(partDef(ps[0].part).engine);
       const now = ms.find((m) => m.id === ps[0].mode) ?? ms[0];
-      rows.push({
+      put("more", {
         kind: "choice",
         label: "Engine mode",
         value: own && !ps[0].mode ? AUTO : now.id,
@@ -279,7 +288,7 @@ export class PartRows {
       });
     }
     if (motors.length) {
-      rows.push({
+      put("more", {
         kind: "slider",
         label: "Thrust limit",
         value: motors[0].limit ?? 1,
@@ -296,7 +305,7 @@ export class PartRows {
     );
     if (decs.length) {
       const on = decs.every((p) => p.shroud !== false);
-      rows.push({
+      put("more", {
         kind: "toggle",
         label: "Shroud",
         on,
@@ -307,8 +316,9 @@ export class PartRows {
           ),
       });
     }
-    if (!ps.length) return rows;
-    rows.push(
+    if (!ps.length) return all;
+    put(
+      "more",
       ...platingRow(
         ps,
         this.craft.parts,
@@ -316,7 +326,8 @@ export class PartRows {
         () => this.rebuild(),
       ),
     );
-    rows.push(
+    put(
+      "fuel",
       ...feedRow(
         ps,
         this.craft.parts,
@@ -324,7 +335,8 @@ export class PartRows {
         () => this.rebuild(),
       ),
     );
-    rows.push(
+    put(
+      "fuel",
       ...fuelUseRow(
         ps,
         this.craft.parts,
@@ -332,7 +344,8 @@ export class PartRows {
         () => this.rebuild(),
       ),
     );
-    rows.push(
+    put(
+      "more",
       ...lockerRows(
         ps,
         this.craft.parts,
@@ -341,7 +354,8 @@ export class PartRows {
       ),
     );
     const d = partDef(ps[0].part);
-    rows.push(
+    put(
+      "size",
       ...sizeRows(
         ps,
         this.craft,
@@ -351,9 +365,10 @@ export class PartRows {
       ),
     );
     if (ps.every((p) => p.part === ps[0].part))
-      rows.push(...this.buttonRows(ps, d));
+      put("buttons", ...this.buttonRows(ps, d));
     if (d.modules && ps.every((p) => p.part === ps[0].part)) {
-      rows.push(
+      put(
+        "more",
         ...moduleRows(
           jointless(d),
           moduleStates(d, ps[0].mod)!,
@@ -370,7 +385,7 @@ export class PartRows {
         if (c === FILL) {
           const full = partDef(this.versionFor(ps[0], FILL, "f100"));
           const kg = full.prop || full.mono || 0;
-          rows.push({
+          put("fuel", {
             kind: "slider",
             label: "Propellant",
             value: +has[0][c].slice(1),
@@ -385,7 +400,7 @@ export class PartRows {
           });
           continue;
         }
-        rows.push({
+        put(c === HOLDS ? "fuel" : "more", {
           kind: "choice",
           label: x.name,
           value: has[0][c],
@@ -406,7 +421,7 @@ export class PartRows {
         });
       }
     }
-    return rows;
+    return all;
   }
   /** Symmetry copies go along, so the thrust stays balanced. No rebuild: it would replace the slider being held. */
   private limitAt = -Infinity;

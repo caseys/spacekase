@@ -1,9 +1,9 @@
 import { BODIES } from "../sim/bodies";
-import { norm, sub, type Vec3 } from "../sim/vec";
+import { norm, scale, sub, type Vec3 } from "../sim/vec";
 import { LANE, RUNWAYS, type RunwayKind } from "./ground";
 import { surfaceHeight } from "./height";
 import { fromPad, levelAt, toPad, type Placed } from "./sites";
-import type { Built, Solid } from "./base";
+import { isRunway, type Built, type Solid } from "./base";
 
 /**
  * The radio shack by every runway (render/shack.ts draws it): where it stands, what of it is solid, and where its door
@@ -14,7 +14,7 @@ export const SHACK = { along: 5, deep: 4, high: 2.4 };
 /** The doorway, in the shack's own axes (its middle at 0, 0, its front to +z): x from, x to, and how high. */
 export const DOORWAY = { x0: -1.9, x1: -0.9, h: 2 };
 /** Where the radio set sits on the desk, shack's axes, and how near a hand must be. */
-export const RADIO = { x: 1, z: -SHACK.deep / 2 + 0.35, reach: 1.4 };
+export const RADIO = { x: 1, z: -SHACK.deep / 2 + 0.25, reach: 1.3 };
 
 /** How far a ball of radius R falls away x, z m from its top. */
 const sag = (x: number, z: number, R: number) => {
@@ -70,23 +70,42 @@ export function shackOf(s: Placed, b: Built & { kind: RunwayKind }) {
   return { x, z, y: y - sag(x, z, R) };
 }
 
-/** Standing at its radio, and which way that faces: planet's frame, up m over the floor. */
-export function atRadio(
+/** Standing in it at one place and facing another (x and z of its own axes): planet's frame, up m over the floor. */
+export function inShackAt(
   s: Placed,
   b: Built & { kind: RunwayKind },
   up: number,
+  from: { x: number; z: number },
+  to: { x: number; z: number },
 ): { at: Vec3; face: Vec3 } {
   const m = shackOf(s, b);
   const L = levelAt(s, BODIES[s.body].radius);
   const a = (b.turn * Math.PI) / 2;
   const [c, n] = [Math.cos(a), Math.sin(a)];
-  const spot = (x: number, z: number) => {
+  const spot = ({ x, z }: { x: number; z: number }) => {
     const X = b.n + (m.x + x) * c + (m.z + z) * n;
     const Z = b.e - (m.x + x) * n + (m.z + z) * c;
     return fromPad(s, [L + m.y + up, X, -Z]);
   };
-  const at = spot(RADIO.x - 0.8, RADIO.z + 0.95); // (beside the chair)
-  return { at, face: norm(sub(spot(RADIO.x, RADIO.z), at)) };
+  const at = spot(from);
+  return { at, face: norm(sub(spot(to), at)) };
+}
+/** At its radio, beside the chair. */
+export const atRadio = (
+  s: Placed,
+  b: Built & { kind: RunwayKind },
+  up: number,
+) => inShackAt(s, b, up, { x: RADIO.x - 0.8, z: RADIO.z + 0.95 }, RADIO);
+
+/** The middle of its doorway, a metre off the floor. Planet's frame. */
+export function doorOf(s: Placed, b: Built & { kind: RunwayKind }): Vec3 {
+  const m = shackOf(s, b);
+  const L = levelAt(s, BODIES[s.body].radius);
+  const a = (b.turn * Math.PI) / 2;
+  const [c, n] = [Math.cos(a), Math.sin(a)];
+  const x = m.x + (DOORWAY.x0 + DOORWAY.x1) / 2;
+  const z = m.z + SHACK.deep / 2;
+  return fromPad(s, [L + m.y + 1, b.n + x * c + z * n, x * n - z * c - b.e]);
 }
 
 /**
@@ -125,6 +144,10 @@ export function roomFor(
   );
 }
 
+/** Whether a place is under the roof of one of the site's shacks. p: planet's frame. */
+export const inShack = (s: Placed, p: Vec3) =>
+  !!s.built?.some((b) => isRunway(b) && roomFor(s, b, p, scale(p, 1.001)) < 1);
+
 /** What can't be walked through, runway's axes; and the footing and floor, which can be stood on. */
 export function shackSolids(
   at: { x: number; z: number; y: number },
@@ -153,7 +176,16 @@ export function shackSolids(
     box(x0, x1, h, H + 0.25, hd - T, hd),
     box(-hw, hw, H, H + 0.25, -hd, hd),
     // The radio desk.
-    box(-0.4, 2.35, 0, 0.78, -hd, -hd + 0.75),
+    box(0.16, 1.81, 0, 0.47, -hd, -hd + 0.55),
+    // The workbench.
+    box(
+      BENCH.x - BENCH.long / 2,
+      BENCH.x + BENCH.long / 2,
+      0,
+      0.53,
+      BENCH.z - BENCH.deep / 2,
+      hd,
+    ),
     open
       ? box(x0 - 0.06, x0 + 0.04, 0, h, hd, hd + x1 - x0)
       : box(x0, x1, 0, h, hd - T, hd + 0.02),
@@ -172,7 +204,15 @@ export function shackSolids(
   return { walls, floors };
 }
 
-/** How near point q (runway's axes) is to its door and to its radio: whether either is within reach. */
+/** The workbench under the window: its middle, shack's axes, and how long and deep it is. */
+export const BENCH = {
+  x: 0.55,
+  z: SHACK.deep / 2 - 0.26,
+  long: 1.1,
+  deep: 0.32,
+};
+
+/** How near point q (runway's axes) is to its door, its radio and its workbench: whether each is within reach. */
 export function shackReach(
   at: { x: number; z: number; y: number },
   q: [number, number, number],
@@ -180,14 +220,16 @@ export function shackReach(
   const dx = q[0] - at.x;
   const dz = q[2] - at.z;
   const up = q[1] - at.y;
-  if (up < -1.5 || up > 3.5) return { door: false, radio: false };
+  if (up < -1.5 || up > 3.5)
+    return { door: false, radio: false, bench: false, inside: false };
   const mid = (DOORWAY.x0 + DOORWAY.x1) / 2;
+  const inside =
+    Math.abs(dx) < SHACK.along / 2 && Math.abs(dz) < SHACK.deep / 2;
   return {
+    inside,
     door: Math.hypot(dx - mid, dz - SHACK.deep / 2) < 1.8,
     // From inside only: the back wall is between the set and who stands behind the shack.
-    radio:
-      Math.abs(dx) < SHACK.along / 2 &&
-      Math.abs(dz) < SHACK.deep / 2 &&
-      Math.hypot(dx - RADIO.x, dz - RADIO.z) < RADIO.reach,
+    radio: inside && Math.hypot(dx - RADIO.x, dz - RADIO.z) < RADIO.reach,
+    bench: inside && Math.abs(dx - BENCH.x) < 1 && dz > 0.5,
   };
 }

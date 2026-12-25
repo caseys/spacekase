@@ -12,6 +12,7 @@ import { hinge, piston, swivel, turntable } from "./joints";
 import { trim } from "./trim";
 import { converter, radiator } from "./works";
 import { lights } from "./lights";
+import { warp } from "./warp";
 import { load } from "./load";
 import { counter } from "./counter";
 import { sample } from "./sample";
@@ -40,6 +41,7 @@ const MODULES = new Map<string, { def: PartModule; plugin: string | null }>([
   ["converter", { def: converter, plugin: null }],
   ["radiator", { def: radiator, plugin: null }],
   ["lights", { def: lights, plugin: null }],
+  ["warp", { def: warp, plugin: null }],
   ["load", { def: load, plugin: null }],
   ["counter", { def: counter, plugin: null }],
   ["sample", { def: sample, plugin: null }],
@@ -206,7 +208,8 @@ export const isModuleEvent = (type: string) =>
   type !== "pluginError" &&
   type !== "checkpoint" &&
   type !== "partSound" &&
-  type !== "acted";
+  type !== "acted" &&
+  type !== "autoStep";
 export const hasWork = (d: PartDef) =>
   Object.entries(d.modules ?? {}).some(([n, set]) => {
     const m = MODULES.get(n)?.def;
@@ -264,7 +267,7 @@ export const hasPush = (d: PartDef) =>
     return !!m?.push && m.pushes?.(set) !== false;
   });
 /** The most a module may push with, by each kg of its part: N (about what the strongest engines give), m of lever for its torque and of how far from the centre it acts, m² of drag. */
-const MOST = { N: 1000, arm: 10, drag: 10 };
+const MOST = { N: 1000, arm: 10, drag: 10, carry: 1e9 };
 const fine = (v: unknown): v is [number, number, number] =>
   Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
 const cut = (v: [number, number, number], most: number) => {
@@ -287,6 +290,10 @@ function checkedPush(p: Push, kg: number): Push | null {
           ? MOST.arm
           : MOST.N * m * MOST.arm,
     );
+  }
+  if (p.carry !== undefined) {
+    if (!fine(p.carry)) return null;
+    out.carry = cut(p.carry, MOST.carry);
   }
   if (p.drag !== undefined) {
     const { area, cd } = p.drag ?? {};

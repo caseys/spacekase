@@ -112,7 +112,7 @@ import { forField, forView } from "../ui/keys";
 import { actionOf, cap, type ActionId, type KeySet } from "../ui/bindings";
 import { openMap, closeMap } from "./builderMap";
 import { buttonOfCode } from "../modules/buttons";
-import { takesKey } from "../gate/page";
+import { takesKey, lockedWhy } from "../gate/page";
 import { cycleShip } from "./takeOver";
 import { marksOf } from "../world/store";
 import { firstCrew } from "./worldNow";
@@ -122,7 +122,7 @@ import { showLoading, toggleInside } from "./inOut";
 export interface KeyboardHooks {
   setTrajectory: (on: boolean) => void;
   hideCrash: () => void;
-  startLabel: () => "Launch pad" | "Orbit start";
+  startLabel: () => "Launch pad" | "Orbit start" | "Ground start";
   goHangar: () => Promise<void>;
 }
 let main: KeyboardHooks;
@@ -239,6 +239,8 @@ let revertArmed = 0;
 function revertKey() {
   const safe = safeShip()?.safe;
   if (!live.world.revert && !safe) return showMsg(noWayBack());
+  const held = safe ? null : lockedWhy("no_revert");
+  if (held) return showMsg(held);
   const now = performance.now();
   if (now - revertArmed < 3000) {
     revertArmed = 0;

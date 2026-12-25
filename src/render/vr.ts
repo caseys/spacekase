@@ -10,6 +10,7 @@ import { FX_LAYER, fxStraight, trackFx } from "./fx";
 import { Board, type Aim, type Target } from "./vrPanel";
 import { Tunnel, palmAt, pulse, stickOf, type Hold } from "./vrHold";
 import { type Curl, fingers } from "./handRig";
+import { typeIn } from "./vrType";
 import { VrMenu, type MenuHost } from "./vrMenu";
 import {
   act,
@@ -393,6 +394,15 @@ export class VrView {
   get on() {
     return this.renderer.xr.isPresenting;
   }
+  /** How many dots high an eye's picture is (null: no headset has the view). */
+  get dots(): number | null {
+    if (!this.on) return null;
+    const l = this.renderer.xr.getBaseLayer() as {
+      textureHeight?: number;
+      framebufferHeight?: number;
+    } | null;
+    return l?.textureHeight ?? l?.framebufferHeight ?? null;
+  }
   private say(s: string) {
     this.button.textContent = s;
   }
@@ -451,6 +461,7 @@ export class VrView {
       });
       this.onSite = true;
       this.tracked.start(s);
+      typeIn(s);
       s.addEventListener("end", () => {
         over = true;
         setTimeout(() => {
@@ -458,6 +469,7 @@ export class VrView {
         });
         /* (three.js puts its own size back first) */ fxStraight(false);
         this.quads.end();
+        typeIn(null);
         this.draws.stop();
         this.rig.removeFromParent();
         this.place.removeFromParent();
@@ -798,6 +810,10 @@ export class VrView {
     return h?.ray.visible
       ? { at: this.tracked.at(h), pad: this.tracked.pad(h) }
       : null;
+  }
+  /** They have no controllers, only hands. */
+  get bare() {
+    return this.tracked.any;
   }
   /** How their legs are where they sit (seatLegs.ts). */
   legs: readonly [number, number] | undefined;

@@ -1,12 +1,12 @@
 /**
- * asks.ts: the game's two questions to the mods, before a launch and before a recovery (the plan's slice 6, lane C).
+ * asks.ts: the game's questions to the mods before a launch, a recovery, docking, going outside and building (the plan's slice 6).
  *
  * What it is for: main.ts calls `askLaunch` and `askRecover` where the player's (or an agent's) action begins; they put the
  * arguments together, call `before` (before.ts) and turn the answer into what the game does. Nobody registered: no wait.
- * What it owns: the arguments of the two questions and what a change does. A refusal's line is told to the player by the
+ * What it owns: the arguments of the questions and what a change does. A refusal's line is told to the player by the
  * caller, in the game's own message style: "<mod>: <reason>".
  */
-import { showMsg } from "../app/simLink";
+import { showMsg, tellHere } from "../app/simLink";
 import { live } from "../app/ctx";
 import { seat } from "../app/crewCommands";
 import { roster, seating } from "../crew/roster";
@@ -17,6 +17,14 @@ import type { Earning } from "../world/earning";
 import type { Vessel } from "../world/store";
 import { uiHooks } from "../plugins/ui";
 import { before } from "./before";
+
+/** Asks the mods about an action that they can only refuse. True: one did, and the player has been told. */
+export async function stopped(name: string, args: Record<string, unknown>) {
+  const r = await before(name, args);
+  if (r.ok) return false;
+  if (r.say) showMsg(r.say); // ("": the same is being asked already)
+  return true;
+}
 
 /** The names of those in a design's seats now. */
 const flyers = (c: Craft) => {
@@ -76,7 +84,7 @@ export async function askLaunch(
   );
   if (!r.ok) {
     refused = r.say;
-    if (r.say) showMsg(r.say); // ("" : the same launch is being asked already)
+    if (r.say) tellHere(r.say); // ("" : the same launch is being asked already)
     return true;
   }
   const now = r.args.crew as string[];
@@ -86,7 +94,7 @@ export async function askLaunch(
     seat(c, now);
     return false;
   } catch (e) {
-    showMsg(
+    tellHere(
       `The crew a mod chose can't fly: ${e instanceof Error ? e.message : String(e)}`,
     );
     return true;
@@ -121,6 +129,7 @@ export const ended = (
     uiHooks.emit("flight_ended", {
       ship: v.name,
       how: home ? "recovered" : "left",
+      why: home ? "recovered" : "left",
       ...(home && { back }),
       ...(crew.length && { crew }),
     });

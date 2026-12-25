@@ -66,6 +66,7 @@ export interface LeakSave {
   cabin?: number;
   /** The part that was hit. */
   cabinAt?: number;
+  /** Cabin pressure, twice over: the second was its oxygen, and the shape of a save stays. */
   air?: [number, number];
   sealed?: number[];
 }
@@ -75,8 +76,8 @@ export class Leaks {
   private fuel = new Map<number, number>();
   private cabin = 0;
   private cabinAt?: number;
-  /** Cabin pressure and oxygen, 1 is normal. */
-  private air: [number, number] = [1, 1];
+  /** Cabin pressure, 1 is normal. */
+  private air = 1;
   /** Tanks left hollow with a vacuum in them. */
   private sealed = new Set<number>();
   constructor(private readonly ship: Ship) {}
@@ -159,10 +160,9 @@ export class Leaks {
     }
     const goal = this.cabin ? AIR_FLOOR : 1;
     const k = this.cabin ? AIR_RATE[this.cabin] : REFILL;
-    if (this.air[0] !== goal) {
-      this.air[0] = goal + (this.air[0] - goal) * Math.exp(-k * dt);
-      if (Math.abs(this.air[0] - goal) < 0.002) this.air[0] = goal;
-      this.air[1] = Math.max(0, 1 - 1.3 * (1 - this.air[0]));
+    if (this.air !== goal) {
+      this.air = goal + (this.air - goal) * Math.exp(-k * dt);
+      if (Math.abs(this.air - goal) < 0.002) this.air = goal;
     }
     this.crush();
   }
@@ -238,9 +238,7 @@ export class Leaks {
   }
   /** Snapshot.cabin: absent while it is normal. */
   cabinAir() {
-    return this.air[0] < 1
-      ? { pressure: this.air[0], oxygen: this.air[1] }
-      : undefined;
+    return this.air < 1 ? { pressure: this.air } : undefined;
   }
   save(): { leaks?: LeakSave } {
     if (!this.any && !this.sealed.size) return {};
@@ -248,7 +246,9 @@ export class Leaks {
       leaks: {
         ...(this.fuel.size ? { fuel: [...this.fuel] } : {}),
         ...(this.cabin ? { cabin: this.cabin, cabinAt: this.cabinAt } : {}),
-        ...(this.air[0] < 1 ? { air: [...this.air] as [number, number] } : {}),
+        ...(this.air < 1
+          ? { air: [this.air, this.air] as [number, number] }
+          : {}),
         ...(this.sealed.size ? { sealed: [...this.sealed] } : {}),
       },
     };
@@ -257,7 +257,7 @@ export class Leaks {
     this.fuel = new Map((s?.fuel ?? []).filter(([i]) => i < parts));
     this.cabin = s?.cabin ?? 0;
     this.cabinAt = s?.cabinAt;
-    this.air = s?.air ? [...s.air] : [1, 1];
+    this.air = s?.air?.[0] ?? 1;
     this.sealed = new Set((s?.sealed ?? []).filter((i) => i < parts));
   }
 }

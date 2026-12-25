@@ -34,6 +34,7 @@ import {
 import { Q } from "../quality";
 import { vnoise } from "./shore";
 import type { ScatterGPU, ScatterPool } from "./gpuScatter";
+import { RULES } from "../terrain/scatter";
 import { fixedToWorld, worldToFixed } from "../sim/axis";
 import type { Body } from "../sim/bodies";
 
@@ -46,7 +47,7 @@ const CROWN: Record<string, [number, number]> = {
   mushroom: [0.6, 0.38],
   plume: [0.65, 0.34],
   spire: [0.4, 0.09],
-  cactus: [0.5, 0.12],
+  cactus: [0.5, 0.18],
   crystaltree: [0.55, 0.22],
   icetower: [0.45, 0.2],
   crystal: [0.35, 0.18],
@@ -58,6 +59,18 @@ export const blobLike = (kind: string, as: string) => {
 };
 export const castsBlob = (kind: string) => kind in CROWN;
 const DARK = 0.55; // how much of the ground's light a crown takes
+/**
+ * m a texel may be on a world: a third of the crown's radius of the slightest thing that grows there, or its shadow is lost
+ * between them. So the map reaches less far where all is slender (cacti) than among woods. (Not for what mods add.)
+ */
+const texelOn = (body: number) =>
+  Math.min(
+    ...RULES.filter((x) => x.body === body && !x.preview).map((x) =>
+      x.kind in CROWN && !x.kind.includes(".")
+        ? (CROWN[x.kind][1] * (x.size[0] + x.size[1])) / 6
+        : Infinity,
+    ),
+  );
 
 export const blobMap = new THREE.RenderTarget(16, 16, {
   depthBuffer: false,
@@ -102,10 +115,13 @@ export class TreeShadows {
     t: number;
   } | null = null;
 
+  private readonly texel: number;
   constructor(
     private readonly g: ScatterGPU,
     pools: Record<string, ScatterPool>,
+    body: number,
   ) {
+    this.texel = texelOn(body);
     for (const [kind, pool] of Object.entries(pools)) {
       const crown = CROWN[kind];
       if (!crown) continue;
@@ -182,7 +198,7 @@ export class TreeShadows {
     const now = performance.now();
     const big = Q().ocean >= 3;
     const size = big ? 2048 : 1024;
-    const h = big ? 1300 : 700;
+    const h = Math.min(big ? 1300 : 700, (size / 2) * this.texel);
     strength.value = this.draws.length
       ? Math.max(0, Math.min(1, (sinE - 0.03) / 0.15))
       : 0;
@@ -193,6 +209,7 @@ export class TreeShadows {
     const stale =
       !a ||
       blobMap.width !== size ||
+      half.value !== h || // (another world's)
       len(sub(foot, a.c)) > h * 0.12 ||
       vdot(a.sun, s) < 0.99999 ||
       (a.n !== n && now - a.t > 300);

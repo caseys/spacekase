@@ -1,15 +1,16 @@
-import { inTip, whenBound } from "./bindings";
 import { WARP_LEVELS } from "../config";
 import type { AlarmBoard } from "../sim/alarm";
 import { spotsFrom } from "./spots";
 import { fmtDist, fmtTime, putU } from "./hud";
-import { info } from "./info";
+import { info, titled } from "./info";
+import type { DeedId } from "../progress/steps";
+import type { Goal } from "../progress/watch";
 
 // The Environment card (top left): the ship, its clock and warp, and what matters where it is, on tabs:
-// the orbit, the air (loads and heat), radiation, alarms. It picks the tab by itself; a tap on one keeps it.
+// the mission (where things have to be earned), the orbit, the air (loads and heat), radiation, alarms. It picks the tab by itself; a tap on one keeps it.
 // DOM is only touched when something changes.
 
-export type EnvTab = "orbit" | "air" | "rad" | "alarms";
+export type EnvTab = "mission" | "orbit" | "air" | "rad" | "alarms";
 /** The crossed-out speaker (Lucide volume-x), for an alarm that is silenced. */
 export const MUTE =
   "M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5zM22 9l-6 6M16 9l6 6";
@@ -33,7 +34,24 @@ export interface Radiation {
   dose: number;
 }
 
+/** What the Mission tab shows. */
+export interface Mission {
+  /** A story is being told: the tab is open by itself. */
+  story: boolean;
+  /** Another name: another world, with goals of its own. */
+  world: string;
+  now: { title: string; text?: string } | null;
+  next: Goal[];
+  done: ReadonlySet<DeedId>;
+}
+/** ms a reached goal stays, ticked, once it has been seen. */
+const TICKED = 8_000;
+
 export interface EnvData {
+  /** null: nothing is earned here, so there is no such tab. */
+  mission: Mission | null;
+  /** Somebody outside is being steered: only the mission stays up. */
+  onFoot: boolean;
   name: string;
   body: string;
   /** The named place it is over, where the world has them and it is low; else "". */
@@ -114,8 +132,16 @@ export class EnvironmentPanel {
   private tabs = new Map<EnvTab, HTMLButtonElement>();
   private auto = el("button", "env-auto", "Auto");
   private pinned: EnvTab | null = null;
+  /** The one page there is to show, whatever else is up (the phone's sheet, dock.ts); null: as above. */
+  only: EnvTab | null = null;
   private flight = -1;
+  /** The goals on the tab; till: when a reached one gives up its place (unset: not seen yet). */
+  private goals: { goal: Goal; done: boolean; till?: number }[] = [];
+  private world = "";
+  private drawn = "";
+  private last: Mission | null = null;
   private pages: Record<EnvTab, HTMLElement> = {
+    mission: el("div", "env-page env-mission"),
     orbit: el("div", "env-page"),
     air: el("div", "env-page"),
     rad: el("div", "env-page"),
@@ -152,21 +178,8 @@ export class EnvironmentPanel {
   private events = el("div", "events");
   private evKinds = "";
   private about: HTMLElement | null = null;
-  /** Trajectory toggle: lives in the button rail (main puts it there). */
-  readonly trajBtn = el("button", "m-sbtn traj-btn");
-
-  constructor(
-    setWarp: (i: number) => void,
-    onTrajectory: () => void,
-    gauges: HTMLElement,
-  ) {
+  constructor(setWarp: (i: number) => void, gauges: HTMLElement) {
     this.root.id = "environment";
-    this.trajBtn.innerHTML =
-      '<svg viewBox="0 0 20 12"><path d="M1 8c3-7 6-7 9-2s6 5 9-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-    this.trajBtn.onclick = onTrajectory;
-    whenBound(() => (this.trajBtn.title = `Trajectory line${inTip("path")}`));
-    this.trajBtn.setAttribute("aria-label", "Trajectory line");
-
     const i = info("environment", "this card", [
       "It shows what matters where you are. Tap a tab to keep it there; Auto lets it choose again. ! on a tab or a number means it is near its limit, !! that it is past what is safe.",
       "Orbit: AP and PE are the highest and lowest points, INC the tilt from the equator.",
@@ -193,6 +206,7 @@ export class EnvironmentPanel {
     const bar = el("div", "env-tabs");
     bar.setAttribute("role", "tablist");
     for (const [id, label] of [
+      ["mission", "Mission"],
       ["orbit", "Orbit"],
       ["air", "Air"],
       ["rad", "Radiation"],
@@ -200,6 +214,7 @@ export class EnvironmentPanel {
     ] as const) {
       const b = el("button", "env-tab", label);
       b.setAttribute("role", "tab");
+      b.dataset.tab = id;
       b.onclick = () => (this.pinned = id);
       bar.append(b);
       this.tabs.set(id, b);
@@ -224,6 +239,12 @@ export class EnvironmentPanel {
       this.cabinInfo.box,
       this.doseRow,
     );
+
+    // In a narrow window only NOW is shown until the page is tapped (hud.css).
+    this.pages.mission.onclick = (e) => {
+      if (!(e.target as Element).closest("button, .info-box"))
+        this.pages.mission.classList.toggle("all");
+    };
 
     const slow = info("ship-clock", "the ship's clock", [
       "Time runs slower near a black hole. This is how fast the ship's own clock goes against one at home, and how far it is behind.",
@@ -283,10 +304,6 @@ export class EnvironmentPanel {
     ch.addEventListener("pointercancel", end);
   }
 
-  setTrajectory(on: boolean) {
-    this.trajBtn.classList.toggle("on", on);
-  }
-
   update(d: EnvData) {
     if (d.flight !== this.flight) {
       this.flight = d.flight;
@@ -312,8 +329,13 @@ export class EnvironmentPanel {
       this.fresh = d.alarms.fresh;
       if (alarmed) this.pinned = null; // a new one is shown, whatever was kept
     }
-    // What matters most first: an alarm, something close to breaking, then radiation, the air, the orbit.
-    const tab: EnvTab =
+    const { mission } = d;
+    this.root.classList.toggle("missions", !!mission);
+    show(this.tabs.get("mission")!, !!mission);
+    if (!mission && this.pinned === "mission") this.pinned = null;
+    // What matters most first: an alarm, something close to breaking, radiation; then the story, the air, the orbit.
+    let tab: EnvTab =
+      this.only ??
       this.pinned ??
       (alarmed
         ? "alarms"
@@ -321,11 +343,14 @@ export class EnvironmentPanel {
           ? "air"
           : radHot
             ? "rad"
-            : d.aero || (!d.flying && d.atmosphere)
-              ? "air"
-              : d.flying
-                ? "orbit"
-                : "rad");
+            : mission?.story
+              ? "mission"
+              : d.aero || (!d.flying && d.atmosphere)
+                ? "air"
+                : d.flying
+                  ? "orbit"
+                  : "rad");
+    if (mission && d.onFoot) tab = "mission";
     for (const [id, b] of this.tabs) {
       b.classList.toggle("on", id === tab);
       b.setAttribute("aria-selected", String(id === tab));
@@ -335,12 +360,79 @@ export class EnvironmentPanel {
       if (id === "alarms") b.classList.toggle("danger", alarmed);
       show(this.pages[id], id === tab);
     }
+    if (mission) this.missionPage(mission);
     show(this.auto, this.pinned !== null);
     if (tab === "orbit") this.orbit(d);
     else if (tab === "air") this.air(d);
     else if (tab === "rad") this.radiation(rad);
-    else this.alarms(d.alarms);
+    else if (tab === "alarms") this.alarms(d.alarms);
     this.tell(d.events);
+  }
+
+  private missionPage(m: Mission) {
+    // (a new one a few times a second: the frames between have nothing to do here)
+    if (m === this.last) return;
+    this.last = m;
+    const at = performance.now();
+    const page = this.pages.mission;
+    if (m.world !== this.world) {
+      this.world = m.world;
+      this.goals = [];
+    }
+    // A goal that was listed and is now reached keeps its place, ticked, until it has been seen for a while.
+    const seen = page.offsetParent !== null;
+    const reached = this.goals.filter((g) => {
+      g.done = m.done.has(g.goal.id);
+      if (g.done && seen) g.till ??= at + TICKED;
+      return g.done && !(g.till! < at);
+    });
+    this.goals = [
+      ...reached,
+      ...m.next.map((goal) => ({ goal, done: false })),
+    ].slice(0, 3);
+    this.tabs
+      .get("mission")!
+      .classList.toggle("ticked", reached.length > 0 && !seen);
+    const key = JSON.stringify([
+      m.now,
+      this.goals.map((g) => [g.goal.id, g.goal.pays, g.done]),
+    ]);
+    if (key === this.drawn) return;
+    this.drawn = key;
+    const item = (cls: string, mark: string, ...words: HTMLElement[]) => {
+      const r = el("div", `env-goal ${cls}`);
+      const text = el("div");
+      text.append(...words);
+      r.append(el("i", "", mark), text);
+      return r;
+    };
+    page.replaceChildren(
+      ...(m.now
+        ? [
+            el("h4", "", "Now"),
+            item(
+              "now",
+              "▶",
+              el("b", "", m.now.title),
+              el("span", "", m.now.text ?? ""),
+            ),
+          ]
+        : []),
+      ...(this.goals.length ? [el("h4", "next", "Next")] : []),
+      ...this.goals.map(({ goal, done }) =>
+        item(
+          done ? "done" : "",
+          done ? "✓" : "○",
+          ...titled(
+            el("b", "", goal.name),
+            `goal:${goal.id}`,
+            goal.name,
+            [goal.counts].filter(Boolean),
+          ),
+          el("span", "", done ? `Done · ${goal.pays}` : goal.pays),
+        ),
+      ),
+    );
   }
 
   private alarms(board: AlarmBoard) {

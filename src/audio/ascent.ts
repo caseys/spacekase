@@ -12,6 +12,7 @@ import {
   soundSpeed,
   type Body,
 } from "../sim/bodies";
+import { CUT_SHARE, burnNowS, burnSoonS } from "./lines";
 import { waveDrag } from "../sim/aero";
 import type { Compiled, Phase } from "../vessel/craft";
 import type { VoiceFrame } from "./voice";
@@ -165,16 +166,37 @@ export function reaches(f: VoiceFrame) {
   return answer;
 }
 
-/** What is still said when the pilot is off on a joyride: danger, and the way down. */
-const STILL =
-  /^(crash|h_|land_|vac_|chute|no_chute|touchdown|splash|reentry|fuel|overheat|hazard|pod|help|joy|cd\d|ignition|clamps)/;
+/**
+ * What a pilot on a joyride is spared: the talk of how to climb. All else is still said, the cut and the burns that make an
+ * orbit too: those come only to a ship that is on its way there, so if the joke was wrong nothing that matters is missed.
+ */
+const SPARED = /^(turn_|pitch_|brief_|alt_|speed_fact|orbit_short)/;
 const JOKES = 4;
 const ASTRAY = 6; // s of it before it is said
 const ANSWER = 7; // s a pilot has to do as told, once it has been said
 const WORTH = 90; // m/s to be gained before it is worth a word
 const LEAD = 1.5; // s from the start of the call to its first word done as told
 
+/** Where the climb is: under the engine; the engine shut and the path out of the air; the burn at its top. */
+type Part = "climb" | "coast" | "burn";
+/** Something asked of the pilot: again while it is still needed, after `every` s, at most `most` times. */
+interface Order {
+  id: string;
+  every?: number;
+  most?: number;
+}
+
+/**
+ * The climb as one thing: what part of it this is, what is needed next, and what was asked and not yet done. All of it is
+ * told from how the ship flies now, never from what was said before, so a line that wasn't heard, or a pilot who does it in
+ * another order, doesn't throw it off.
+ */
 export class Ascent {
+  private part: Part = "climb";
+  private engineOff = 0; // s
+  private turned = false; // it leans on its way, told to or not
+  private arrived = false;
+  private times = new Map<string, number>(); // line → how often it was heard
   private on = false; // on the way up from the ground, not in orbit yet
   private goal: "orbit" | "hop" | null = null;
   private turn: Turn | null = null;
@@ -188,22 +210,28 @@ export class Ascent {
   private stage = -1; // the stage whose end has been called
   private joke = Math.floor(Math.random() * JOKES);
   private off = false;
-  private was = { node: false, throttle: 0 };
+  private topped = false; // the path has led above the air: the engine may go off, though drag pulls it back in
+  private joked = false;
 
   reset() {
-    this.on = this.off = false;
+    this.on = this.off = this.joked = this.turned = this.arrived = false;
+    this.topped = false;
     this.goal = this.turn = null;
     this.said.clear();
+    this.times.clear();
+    this.part = "climb";
+    this.engineOff = 0;
     this.t = this.look = this.astray = this.short = this.flat = this.steep = 0;
     this.stage = -1;
   }
   /** This line is being said. */
   heard(id: string) {
     this.said.set(id, this.t);
+    this.times.set(id, (this.times.get(id) ?? 0) + 1);
   }
   /** Not to be said to somebody on a joyride. */
   hushes(id: string) {
-    return this.off && !STILL.test(id);
+    return this.off && SPARED.test(id);
   }
   /** It isn't going to orbit: nothing is said of the burns that make one. */
   get noOrbit() {
@@ -220,7 +248,7 @@ export class Ascent {
     return Math.min(turn, dry > 5 ? dry - 5 : Infinity);
   }
   private get called() {
-    return this.ago("turn") < Infinity;
+    return this.turned || this.ago("turn") < Infinity;
   }
   /** s since the turn (or its repeat) was called; Infinity: not yet. */
   private ago(what: "turn" | "turn_late") {
@@ -262,46 +290,118 @@ export class Ascent {
     this.t += f.dt;
     if (level === "hard") return [];
     if (f.landed || (f.padSeq !== null && f.padSeq < 0)) {
-      if (this.on) this.reset();
+      if (this.on || this.arrived) this.reset();
       return [];
     }
     const up = f.vDown < 0;
     const round = f.peAlt > f.atmoTop;
     if (!this.on) {
-      // Up from the ground, under its own power. Taken up on the way, or leaving Selene (mission.ts has that): not for here.
-      if (!(f.thrusting && up && f.height < 300 && f.body !== SELENE.id))
+      // Leaving Selene is mission.ts's.
+      if (!f.thrusting || !up || round || f.body === SELENE.id) return [];
+      if (this.arrived || (f.height >= 300 && f.altitude > f.atmoTop))
         return [];
       this.on = true;
-      this.turn = bestTurn(f);
-      this.goal = (this.turn?.spare ?? -1) > 0 ? "orbit" : "hop";
+      // (On wings pilot.ts has the way up; from the cut on it is as for any other.)
+      const ground = f.height < 300 && !f.wings;
+      this.turn = ground ? bestTurn(f) : null;
+      // Taken up on the way: it was turned already, and orbit is what it is for.
+      this.goal = !ground || (this.turn?.spare ?? -1) > 0 ? "orbit" : "hop";
+      this.turned = !ground;
     }
     if (round) {
+      this.arrived = true; // (what comes after is not a launch, until it has stood on the ground again)
       this.on = this.off = false;
       return [];
     }
-    if (this.off) return this.back(f);
-    const out: string[] = [];
     this.look -= f.dt;
     const looks = this.look <= 0;
     if (looks) this.look = 1;
+    this.engineOff = f.thrusting ? 0 : this.engineOff + f.dt;
+    if (looks) this.high = coastsTo(f);
+    this.topped ||= f.apAlt > f.atmoTop;
+    this.follow(f);
+    const out: string[] = [];
+    if (f.wings) {
+      const next = this.needs(f, looks);
+      return next && this.asks(next) ? [next.id] : [];
+    }
+    if (this.off) out.push(...this.back(f, looks));
     if (f.thrusting && this.dry(f) < 5) {
       if (this.dry(f) > 2 && f.climb[0].burn > 2) out.push("stage_soon");
       this.stage = f.climb[0].k;
     }
     if (this.goal !== "orbit") return out;
-    const gone = this.joyride(f);
+    const gone = this.off ? null : this.joyride(f);
     if (gone) return [gone];
     if (looks && !this.called && f.thrusting)
       this.turn = bestTurn(f) ?? this.turn;
-    if (!this.called) {
-      if (f.thrusting && f.tilt < 10 * DEG && this.due(f) <= 0)
-        out.push(`turn_${this.turn!.angle}`);
-    } else out.push(...this.correct(f, looks));
+    const next = this.needs(f, looks);
+    if (next && this.asks(next)) out.push(next.id);
     if (looks && this.outOfReach(f)) {
       this.goal = "hop";
       out.push("orbit_short");
     }
     return out;
+  }
+  private high = 0; // m it would coast up to from here
+
+  /** Which part of the climb this is, by what the ship does. */
+  private follow(f: VoiceFrame) {
+    if (f.altitude > 300 && this.path(f) > 5 * DEG) this.turned = true;
+    const out = this.high > f.atmoTop + 3_000;
+    if (this.part === "climb") {
+      if (this.engineOff > 2 && out) this.part = "coast";
+    } else if (!out && f.altitude < f.atmoTop)
+      this.part = "climb"; // the air took too much: more is needed
+    else if (this.part === "coast" && f.thrusting && this.atTop(f))
+      this.part = "burn";
+    else if (this.part === "burn" && this.engineOff > 2) this.part = "coast";
+  }
+  /** Close enough to the top of the path to burn there, or over it. */
+  private atTop = (f: VoiceFrame) =>
+    f.altitude > f.atmoTop && (f.vDown > 0 || f.toAp < 2 * burnNowS(f));
+
+  /** The one thing needed most just now; null: it goes well, or somebody else flies it. */
+  private needs(f: VoiceFrame, looks: boolean): Order | null {
+    if (f.node || f.auto) return null; // (voice.ts has what is said of a planned burn)
+    if (this.part === "coast") {
+      if (f.thrusting || f.atmoTop === 0) return null;
+      if (f.altitude > f.atmoTop && (f.vDown > 0 || f.toAp < burnNowS(f)))
+        return { id: "burn_now", every: 12, most: 3 };
+      if (f.toAp < burnSoonS(f)) return { id: "burn_soon" };
+      return this.engineOff > 5 && f.altitude > 0.55 * f.atmoTop
+        ? { id: "coast" }
+        : null;
+    }
+    if (this.part === "burn") return null; // (pe_ok ends it)
+    if (f.wings && !f.thrusting) return null;
+    if (!f.thrusting) {
+      // No push, and not out of the air yet: the next stage, or the throttle.
+      if (this.engineOff < 5 || !f.climb.length || f.vDown > 0) return null;
+      return {
+        id: f.throttle > 0 ? "burnout" : "moon_now",
+        every: 12,
+        most: 2,
+      };
+    }
+    if (!this.called)
+      return f.tilt < 10 * DEG && this.due(f) <= 0
+        ? { id: `turn_${this.turn!.angle}` }
+        : null;
+    const enough = f.atmoTop > 0 && this.high > f.atmoTop + 10_000;
+    if (enough && f.sideways >= CUT_SHARE * f.orbitSpeed)
+      return { id: "ap_ok", every: 12, most: 3 };
+    if (enough && f.altitude > 0.3 * f.atmoTop && f.tilt < 70 * DEG)
+      return { id: "not_yet", every: 25, most: 2 };
+    const [id] = f.wings ? [] : this.correct(f, looks);
+    return id ? { id, every: 20, most: 3 } : null;
+  }
+  /** Asked already, and is it time to ask again? */
+  private asks(o: Order) {
+    return (
+      (this.times.get(o.id) ?? 0) < (o.most ?? 1) &&
+      this.t - (this.said.get(o.id) ?? -Infinity) > (o.every ?? 0) + 5
+    );
   }
 
   private path = (f: VoiceFrame) => Math.atan2(f.drift, -f.vDown);
@@ -311,6 +411,7 @@ export class Ascent {
     const since = this.ago("turn");
     const want = (this.turn?.angle ?? 5) * DEG;
     if (!f.thrusting || f.altitude > f.atmoTop) return [];
+    if (f.tilt > 10 * DEG && f.east < 0.1) return []; // it leans some other way: nothing here is about that
     const tipped = f.tilt > 0.7 * want;
     if (
       tipped &&
@@ -318,8 +419,16 @@ export class Ascent {
       f.vDown < 0 &&
       !this.said.has("turn_hold")
     ) {
-      if (this.path(f) > 0.5 * want) return ["turn_hold"];
+      // (gone far past it, that is no angle to hold: it is told of below)
+      const at = this.path(f);
+      if (at > 0.5 * want && at < 1.5 * want) return ["turn_hold"];
     }
+    if (
+      tipped &&
+      !f.sasPrograde &&
+      this.t - (this.said.get("turn_hold") ?? this.t) > 25
+    )
+      return ["pitch_follow"];
     if (f.tilt < 0.4 * want && this.path(f) < 0.4 * want)
       return since > 5 + ANSWER && !this.said.has("turn_late")
         ? ["turn_late"]
@@ -342,6 +451,10 @@ export class Ascent {
     if (this.flat > 2 && this.again("turn_flat")) return ["turn_flat"];
     if (this.steep > 2 && this.again("turn_more")) return ["turn_more"];
     return [];
+  }
+  /** Too low for how far it leans, or told so a moment ago. */
+  get flattened() {
+    return this.flat > 0 || !this.again("turn_flat");
   }
   /** It has just been told to move the nose. */
   lately() {
@@ -372,55 +485,96 @@ export class Ascent {
     return this.short > 3;
   }
 
-  /** Flying that fits no way to orbit, for long enough. */
+  /** Doing as told, or on the way there: whatever it looks like, that is no joyride. */
+  private following(f: VoiceFrame) {
+    return (
+      f.sasPrograde ||
+      f.node ||
+      f.auto ||
+      this.topped ||
+      this.part !== "climb" ||
+      this.said.has("ap_ok") ||
+      this.said.has("not_yet") ||
+      this.lately()
+    );
+  }
+  /** Flying that can only be meant, for long enough: against what was asked, not just short of it. Said once a flight. */
   private joyride(f: VoiceFrame): string | null {
-    const trouble =
-      f.turn > 40 * DEG ||
-      !f.control ||
-      !f.power ||
-      (f.ends === "impact" && !f.thrusting && f.throttle > 0);
+    const trouble = f.turn > 40 * DEG || !f.control || !f.power;
     const late = this.ago("turn_late");
     const straight =
       late < Infinity &&
       late > 5 + ANSWER - ASTRAY &&
+      f.thrusting &&
       f.tilt < 3 * DEG &&
       this.path(f) < 5 * DEG;
-    const air = f.altitude < f.atmoTop;
     const away =
       f.thrusting &&
-      air &&
-      (f.tilt > 100 * DEG || (f.tilt > 25 * DEG && f.east < -0.35));
+      f.altitude < f.atmoTop &&
+      // By where it goes too: a rocket that swings round against its pilot's will still goes up and east.
+      ((f.tilt > 100 * DEG && f.vDown > 0) ||
+        (f.tilt > 25 * DEG && f.east < -0.35 && f.vEast < 0));
     const level =
       f.thrusting &&
       f.altitude < 0.2 * f.atmoTop &&
       f.speed > 60 &&
-      Math.abs(f.vDown) < 0.15 * f.speed &&
-      !f.sasPrograde &&
-      !this.lately(); // following, or doing as told, is no joyride
-    const cut =
+      Math.abs(f.vDown) < 0.15 * f.speed;
+    // Over the top with the engine shut and fuel left. (On the way up it may be a stage change, or a cut that was asked for.)
+    const down =
       !f.thrusting &&
       f.throttle === 0 &&
       f.climb.length > 0 &&
-      f.fuelFrac > 0.05 &&
-      f.apAlt < f.atmoTop;
+      f.fuelFrac > 0.12 && // (under that he is told to think about it: fuel_low)
+      f.vDown > 20;
     this.astray =
-      !trouble && !f.node && (straight || away || level || cut)
+      !trouble && !this.following(f) && (straight || away || level || down)
         ? this.astray + f.dt
-        : Math.max(0, this.astray - 2 * f.dt);
-    if (this.astray < ASTRAY) return null;
-    this.off = true;
+        : 0;
+    if (this.astray < ASTRAY || this.joked) return null;
+    this.off = this.joked = true;
     this.astray = 0;
-    this.was = { node: f.node, throttle: f.throttle };
     this.joke = (this.joke + 1) % JOKES;
     return `joy_${this.joke + 1}`;
   }
-  /** After a joyride: on the way to orbit after all. */
-  private back(f: VoiceFrame) {
-    const going =
-      (f.node && !this.was.node) ||
-      (f.apAlt > f.atmoTop && f.sideways > 0.5 * f.orbitSpeed && f.vDown < 0);
-    if (!going) return [];
+  /** After a joyride: on the way to orbit after all, by a burn planned or by where the climb leads from here. */
+  private back(f: VoiceFrame, looks: boolean) {
+    const climbs =
+      f.thrusting && f.vDown < 0 && f.east > 0.1 && this.path(f) > 5 * DEG;
+    if (!f.node && !(looks && climbs && foresee(f, {}).spare > 0)) return [];
     this.off = false;
     return ["joy_back"];
   }
+}
+
+/**
+ * How high it gets with the engine shut off now, m: the air still slows it on the way, so the path's own top is too much
+ * to promise.
+ */
+export function coastsTo(f: Sky & Pick<VoiceFrame, "apAlt">) {
+  const B = BODIES[f.body];
+  const s = f.climb[0];
+  const top = B.atmosphere?.top ?? 0;
+  if (!s || f.altitude >= top || f.vDown >= 0) return f.apAlt;
+  const turning = f.sideways - f.drift;
+  let r = B.radius + f.altitude;
+  let vr = -f.vDown;
+  let vt = f.sideways;
+  for (let i = 0; i < 1_200 && vr > 0 && r < B.radius + top; i++) {
+    const h = r - B.radius;
+    const side = vt - turning;
+    const v = Math.hypot(vr, side);
+    const mach = v / soundSpeed(B, h);
+    const drag =
+      (0.5 * density(B, h) * v * s.cdA * waveDrag(mach, s.wave)) / s.m0;
+    const up = (vt * vt) / r - B.mu / (r * r) - drag * vr;
+    vt -= (drag * side + (vr * vt) / r) * 0.5;
+    vr += up * 0.5;
+    r += vr * 0.5;
+  }
+  if (vr <= 0) return r - B.radius;
+  const E = (vr * vr + vt * vt) / 2 - B.mu / r;
+  if (E >= 0) return Infinity;
+  const L = r * vt;
+  const e = Math.sqrt(Math.max(0, 1 + (2 * E * L * L) / (B.mu * B.mu)));
+  return (-B.mu / (2 * E)) * (1 + e) - B.radius;
 }

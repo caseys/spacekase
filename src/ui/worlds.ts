@@ -1,6 +1,8 @@
 import { online } from "../app/online";
 import { LEVELS, type Level } from "../sim/bodies";
+import { holdMenu } from "./holdMenu";
 import { titled } from "./info";
+import { PartMenu, type MenuRow } from "./partMenu";
 
 // Dialogs about the world: a question, the list of ships, the list of worlds. Names come from players and from
 // files, so everything is written as text, never as markup.
@@ -114,10 +116,12 @@ export function ask(
     acts.querySelector<HTMLButtonElement>(".primary")?.focus();
   });
 }
+/** most: letters. other: there is another way, and "" says that they took it. */
 export function askName(
   title: string,
   value: string,
   go: string,
+  { most = 40, other = "" } = {},
 ): Promise<string | null> {
   return new Promise((ok) => {
     let name: string | null = null;
@@ -131,8 +135,16 @@ export function askName(
     };
     inp.type = "text";
     inp.value = value;
-    inp.maxLength = 40;
-    acts.append(button("Cancel", close), button(go, done, "primary"));
+    inp.maxLength = most;
+    acts.append(button("Cancel", close));
+    if (other)
+      acts.append(
+        button(other, () => {
+          name = "";
+          close();
+        }),
+      );
+    acts.append(button(go, done, "primary"));
     box.append(inp, acts);
     inp.focus();
     inp.select();
@@ -191,6 +203,7 @@ export function askWorld(): Promise<{ name: string; level: Level } | null> {
         "Standard: so do home, Selene and Ochre, or nearly. A few others are well out of the plane.",
         "Hard: every orbit is stretched and tilted, and home leans: launching east doesn't line you up with anything.",
         "Rocket engines get 15% more out of their fuel on Easy and 5% on Standard. On Hard they are as real ones.",
+        "On Hard, night sides are pitch black: nothing lights them but your own lamps.",
         "On Hard, cold fuels slowly boil away (hydrogen fastest), and engines light only so many times (an experienced engineer outside can reprime them).",
         `It can't be changed later.${online ? " The online world is Standard." : ""}`,
       ]),
@@ -247,6 +260,8 @@ interface Act {
   label: string;
   act: Doing;
   off?: string;
+  /** A line before it in a menu: it isn't like the others. */
+  apart?: boolean;
   /** It is about a file of the computer's: not for a headset. */
   file?: boolean;
 }
@@ -255,13 +270,17 @@ export interface Foot {
   act: Doing;
   primary?: boolean;
   file?: boolean;
+  /** Only said, in small print under the others; with act, a link there. */
+  small?: boolean;
 }
 /** open: the main thing to do with it, if there is one. */
 export interface Row {
   title: string;
   sub: string;
-  /** Good to know about it: a small "!", which says it in place of sub while pointed at, or when tapped. */
+  /** Good to know about it: at the top of its menu, or in a dialog's list behind a small "!". */
   note?: string;
+  /** What is out of the ordinary with it, in a word or two: in place of sub. */
+  warn?: string;
   on?: boolean;
   /** Its color, as a dot before the title; and a green mark after it if it is there now. */
   color?: string;
@@ -269,9 +288,9 @@ export interface Row {
   open?: () => void;
   /** It can't be opened now, and why: gray, with this in red in place of sub. */
   shut?: string;
+  /** What the button to open it says, where it has one. */
+  go?: string;
   acts: Act[];
-  /** How many mods it has on; with open, a link to where they are switched (the open world's). */
-  mods?: { text: string; open?: () => void };
   /** Only on the page itself, as logging in is: what a headset says of it. */
   page?: string;
 }
@@ -296,49 +315,105 @@ const actButton = (a: Act, act = a.act) => {
   }
   return b;
 };
-const modsLink = ({ text, open }: NonNullable<Row["mods"]>) =>
-  open ? button(text, open, "sp-row-mods") : el("span", "sp-row-mods", text);
-/** The worlds on the title screen: press one to open it; ⋯ shows what else can be done to it. */
+const nothing = () => {};
+/** What else can be done to one, as a menu beside the button. Deleting comes last, apart from the rest. */
+export function rowMenu(r: Row, x: number, y: number) {
+  const menu = PartMenu.shared;
+  menu.show(x, y, () => ({
+    title: r.title,
+    sub: r.note ?? "",
+    rows: r.acts.flatMap((a): MenuRow[] => [
+      ...(a.apart ? [{ kind: "heading", text: "" } as const] : []),
+      a.off
+        ? { kind: "info", text: `${a.label}: ${a.off.toLowerCase()}` }
+        : {
+            kind: "button",
+            label: a.label,
+            act: () => {
+              menu.hide();
+              void a.act();
+            },
+          },
+    ]),
+  }));
+}
+export function moreButton(r: Row) {
+  const more = button("⋯", nothing, "sp-row-more");
+  more.setAttribute("aria-label", `More for ${r.title}`);
+  more.setAttribute("aria-haspopup", "menu");
+  more.onclick = (e) => {
+    const at = more.getBoundingClientRect();
+    if (e.isTrusted) return rowMenu(r, at.right - 198, at.bottom - 4); // (their right edges in line)
+    // Pressed in a headset (render/vrPage.ts), where a question shows and a menu doesn't.
+    const can = r.acts.filter((a) => !a.off && !a.file);
+    void ask(r.title, r.note ?? "", ["Close", ...can.map((a) => a.label)]).then(
+      (n) => void can[n - 1]?.act(),
+    );
+  };
+  return more;
+}
+/** What stands in a list of worlds with the ways to start (splash.ts): it goes into the row of the one that is on. */
+export const STARTS = "sp-starts";
+/** The worlds on the title screen and in the menu: press one to open it; ⋯, a right click or a held finger show what else can be done to it. */
 export function inlineList(into: HTMLElement, all: Row[], foot: Foot[]) {
-  const rows = all.map((r) => {
+  const starts = into.querySelector<HTMLElement>(`.${STARTS}`);
+  const had = starts?.contains(document.activeElement)
+    ? (document.activeElement as HTMLElement)
+    : null;
+  const box = el("div", "sp-rows");
+  for (const r of all) {
     const row = el("div", `sp-row${r.on ? " on" : ""}${r.shut ? " shut" : ""}`);
     const main = r.open
       ? button("", r.open, "sp-row-main")
       : el("div", "sp-row-main");
-    const sub = el("span", "", r.shut ?? r.sub);
-    main.append(el("b", "", r.title), sub);
+    main.append(
+      el("b", "", r.title),
+      el("span", r.warn ? "warn" : "", r.shut ?? r.warn ?? r.sub),
+    );
     if (r.on) main.setAttribute("aria-current", "true");
     if (r.page) main.dataset.page = r.page;
     row.append(main);
-    if (r.mods) {
-      row.append(modsLink(r.mods));
-    }
-    if (r.note) row.append(noteButton(r.note, sub));
     if (r.acts.length) {
-      const acts = el("div", "sp-row-acts");
-      acts.hidden = true;
-      acts.append(...r.acts.map((a) => actButton(a)));
-      const more = button(
-        "⋯",
-        () => {
-          acts.hidden = !acts.hidden;
-          more.setAttribute("aria-expanded", String(!acts.hidden));
-          if (!acts.hidden) acts.scrollIntoView({ block: "nearest" });
-        },
-        "sp-row-more",
-      );
-      more.setAttribute("aria-label", `More for ${r.title}`);
-      more.setAttribute("aria-expanded", "false");
-      row.append(more, acts);
+      row.append(moreButton(r));
+      holdMenu(main, (x, y) => rowMenu(r, x, y));
     }
-    return row;
-  });
-  const box = el("div", "sp-rows");
+    if (r.on && starts) {
+      row.append(starts);
+      // (the ways to start may be named after the world, as this row is)
+      const name = starts.querySelector<HTMLElement>(".sp-from b");
+      if (name) name.hidden = name.textContent === r.title;
+    }
+    box.append(row);
+  }
+  if (starts && !all.some((r) => r.on)) box.prepend(starts);
   const f = el("div", "sp-foot");
-  box.append(...rows);
-  f.append(...foot.map((a) => actButton(a)));
-  into.replaceChildren(box, ...(foot.length ? [f] : []));
+  f.append(...foot.filter((a) => !a.small).map((a) => actButton(a)));
+  const small = el("div", "sp-kept");
+  for (const a of foot.filter((x) => x.small))
+    small.append(
+      a.act === nothing ? el("span", "", a.label) : button(a.label, a.act),
+    );
+  into.replaceChildren(
+    box,
+    ...(f.childElementCount ? [f] : []),
+    ...(small.childElementCount ? [small] : []),
+  );
+  had?.focus();
+  // More than fit: the last one fades, till one has scrolled to it.
+  const edge = () =>
+    box.classList.toggle(
+      "more",
+      box.scrollHeight - box.scrollTop - box.clientHeight > 4,
+    );
+  box.onscroll = edge;
+  new ResizeObserver(edge).observe(box);
 }
+/** Something only said under a list, with nothing to press. */
+export const saying = (label: string): Foot => ({
+  label,
+  act: nothing,
+  small: true,
+});
 /** A list in the menu's pane (rows null: only words). */
 export function inPane(
   into: HTMLElement,
@@ -389,12 +464,11 @@ export function list(
       );
     }
     const sub = el("span", "", r.shut ?? r.sub);
-    const mods = r.mods && modsLink(r.mods);
     if (r.note) {
       const head = el("div", "wd-head");
       head.append(name, noteButton(r.note, sub));
-      row.append(head, sub, ...(mods ? [mods] : []), acts);
-    } else row.append(name, sub, ...(mods ? [mods] : []), acts);
+      row.append(head, sub, acts);
+    } else row.append(name, sub, acts);
     box.append(row);
   }
   const f = el("div", "wd-acts");

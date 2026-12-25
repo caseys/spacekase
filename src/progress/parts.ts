@@ -40,7 +40,9 @@ function needs(d: PartDef): StepId[] {
   const plane = !!e?.air || !!d.intake || !!d.crew?.sit;
   const body = inPlane(d);
   if (body) s.add("props");
-  if (!plane && !body && !d.survival) {
+  const cap = d.kind === "nose" && wide > 0.6 && wide <= 1.2; // the glider's, so given with it
+  if (cap) s.add("glider");
+  if (!plane && !body && !cap && !d.survival) {
     s.add(
       widthStep(d.kind === "adapter" ? 2 * Math.min(d.rTop, d.rBot) : wide),
     ); // (an adapter comes with its narrow end)
@@ -222,11 +224,21 @@ const ruleFor = (d: PartDef) => {
   const r = ruleTable().get(d.base ?? d.id);
   return r ? sizedRule(r, d.id) : ruleOf(d);
 };
-export const priceOf = (d: PartDef) => ruleFor(d).price;
+/** The mods' factor on what a part costs (src/gate/page.ts says it). What a recovery pays does not go by it. */
+let factor = (_id: string) => 1;
+export const pricesFrom = (f: typeof factor) => void (factor = f);
+const cost = (id: string, price: number) => Math.round(price * factor(id));
+export const priceOf = (d: PartDef) => cost(d.base ?? d.id, ruleFor(d).price);
 export const stepsOf = (d: PartDef) => ruleFor(d).steps;
 /** What a design costs and needs. */
-export const billOf = (c: Pick<Craft, "parts">): Bill =>
+export const billOf = (
+  c: Pick<Craft, "parts">,
+  paying?: Parameters<typeof billWith>[2],
+): Bill =>
   billWith(
     (id) => ruleTable().get(id),
     c.parts.map((p) => (p.inv && !lockerOf(p.part) ? { part: p.part } : p)), // what is in a part with no locker isn't kept
+    paying,
   );
+/** The bill as it is paid, at the mods' prices. */
+export const billToPay = (c: Pick<Craft, "parts">) => billOf(c, cost);

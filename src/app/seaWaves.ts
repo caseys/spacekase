@@ -49,6 +49,7 @@ export function tellSea(sea: { waves(t: number): Waves | null }, t: number) {
     flight === toldFor &&
     w.O === told?.O &&
     w.list === told.list &&
+    Math.abs(w.rough - told.rough) < 0.03 &&
     Math.min(off, LOOP - off) < OFF
   )
     return;

@@ -3,7 +3,7 @@ import { audio } from "../audio/engine";
 import { titleScreen } from "../plugins/title";
 import { uiHooks } from "../plugins/ui";
 import { VR, chooseVr, vrFirst } from "../render/vr";
-import { ask } from "./worlds";
+import { STARTS, ask, el } from "./worlds";
 import { shareLink } from "./share";
 const appleTouch =
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -41,7 +41,13 @@ export const startFull = () => {
     return true;
   }
 };
-/** Beside the gear: that choice, or on an iPhone or iPad, how to get there. Nothing where there is no way, or already there. */
+/** What a way to start says; none given: what it said before, and whether that is in the headset. */
+export function nameStart(b: HTMLElement, text?: string) {
+  text ??= b.dataset.text ?? b.textContent;
+  b.dataset.text = text;
+  b.textContent = VR && vrFirst() ? `${text} in VR` : text;
+}
+/** Beside the menu button: that choice, or on an iPhone or iPad, how to get there. Nothing where there is no way, or already there. */
 export function fullscreenChoice(root: HTMLElement) {
   const [row, how] = root.querySelectorAll<HTMLElement>(".sp-full");
   const box = row.querySelector("input")!;
@@ -59,15 +65,8 @@ export function fullscreenChoice(root: HTMLElement) {
     row.hidden = false;
     row.lastChild!.textContent = "Start in VR";
     const name = () => {
-      for (const [go, text] of [
-        ["back", "Continue"],
-        ["pad", "Launch pad"],
-        ["hangar", "Builder"],
-      ]) {
-        const b = root.querySelector(`.sp-start[data-go=${go}]`);
-        const t = (b as HTMLElement | null)?.dataset.text ?? text;
-        if (b) b.textContent = box.checked ? `${t} in VR` : t;
-      }
+      for (const b of root.querySelectorAll<HTMLElement>(".sp-start[data-go]"))
+        nameStart(b);
     };
     box.checked = vrFirst();
     name();
@@ -135,37 +134,55 @@ export interface TitleMods {
   mark(b: HTMLElement): HTMLElement;
   askLost(open: () => void): Promise<void>;
 }
-/** Under the buttons: the worlds, and on their other tab the mods. */
-export function titleLists(box: HTMLElement, mods: TitleMods) {
-  const list = document.createElement("div");
-  list.className = "sp-worlds";
-  const tabs = document.createElement("div");
-  const modList = document.createElement("div");
-  tabs.className = "sp-tabs";
+/** The panel of a title: the worlds, and the mods. */
+export interface TitlePanel {
+  root: HTMLElement;
+  /** Where the worlds go. */ list: HTMLElement;
+  /** The ways to start, and what they go on with. They stand in what they start: in the list, the row of the world that is on. */
+  starts: HTMLElement;
+  showMods: () => void;
+}
+/** Puts it where box, the ways to start, stood. */
+export function titlePanel(box: HTMLElement, mods: TitleMods): TitlePanel {
+  const root = el("div", "sp-panel");
+  const tabs = el("div", "sp-tabs");
+  const list = el("div", "sp-worlds");
+  const modList = el("div", "sp-mods");
+  const starts = el("div", STARTS);
+  const pages = new Map<HTMLElement, HTMLElement>();
   tabs.setAttribute("role", "tablist");
-  modList.className = "sp-mods";
-  modList.hidden = true;
+  modList.dataset.page = "out";
   modList.append(mods.root);
-  tabs.dataset.page = modList.dataset.page = "out";
+  const show = (page: HTMLElement) => {
+    for (const [p, b] of pages) {
+      p.hidden = p !== page;
+      b.setAttribute("aria-selected", String(p === page));
+    }
+    if (page === modList) mods.show(false);
+  };
   const tab = (name: string, page: HTMLElement) => {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = name;
     b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", String(!page.hidden));
-    b.onclick = () => {
-      list.hidden = page !== list;
-      modList.hidden = page !== modList;
-      for (const o of tabs.children)
-        o.setAttribute("aria-selected", String(o === b));
-      if (page === modList) mods.show(false);
-    };
+    b.onclick = () => show(page);
+    pages.set(page, b);
     return b;
   };
   const modTab = tab("Mods", modList);
+  modTab.dataset.page = "out";
   tabs.append(tab("Worlds", list), mods.mark(modTab));
-  box.after(tabs, list, modList);
-  return { list, modTab };
+  box.before(root);
+  starts.append(box);
+  list.append(starts);
+  root.append(tabs, list, modList);
+  show(list);
+  return {
+    root,
+    list,
+    starts,
+    showMods: () => show(modList),
+  };
 }
 
 /** The title is there for mods to dress, from now until it has faded. */
@@ -216,7 +233,7 @@ export function goPicked(
   uiHooks.emit("begin", { to: picked });
   fade(root);
 }
-/** Puts Continue before the other starts. */
+/** Puts Continue before the other starts: from then on it is the main one. */
 export function addContinue(box: HTMLElement) {
   const b = document.createElement("button");
   b.className = "sp-start";
@@ -312,7 +329,7 @@ export function wireStarts(
 
 /**
  * The title once the game has loaded: Continue if there is something to go on with, "Launch pad" (fly the current craft) and
- * "Builder", and under them the worlds and mods. Returns what shows the worlds anew.
+ * "Builder", in the row of the open world. Returns what shows the worlds anew.
  */
 export function splashReady(h: TitleReady): () => void {
   const root = document.getElementById("splash");
@@ -335,10 +352,10 @@ export function splashReady(h: TitleReady): () => void {
     box.querySelector("[data-go=pad]")!.classList.add("sp-alt");
   }
   titleLines(box, h.say);
-  const { list, modTab } = titleLists(box, h.mods);
+  const { list, showMods } = titlePanel(box, h.mods);
   h.worlds(list);
   titleShare(root);
   wireStarts(root, h);
-  void h.mods.askLost(() => modTab.click());
+  void h.mods.askLost(showMods);
   return () => h.worlds(list);
 }

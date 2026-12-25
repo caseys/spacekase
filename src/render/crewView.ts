@@ -5,14 +5,15 @@ import { wears } from "../vessel/kit";
 import * as THREE from "three/webgpu";
 import { crewMember, isGuest } from "../crew/roster";
 import type { EvaSnap } from "../sim/protocol";
-import { BODIES } from "../sim/bodies";
+import { BODIES, pressureRatio } from "../sim/bodies";
 import { propagate } from "../sim/kepler";
-import { HALF, SEAT } from "../sim/evaPose";
+import { HALF, PACK_ACC, SEAT } from "../sim/evaPose";
 import { sampleTerrain, surfaceHeight } from "../terrain/height";
 import {
   Quat,
   Vec3,
   add,
+  dot,
   len,
   norm,
   qRotate,
@@ -34,9 +35,12 @@ import {
 } from "./crewModel";
 import { Q } from "../quality";
 import { freeObjects } from "./free";
+import { GasHaze } from "./gasHaze";
+import type { PackPush } from "./packArms";
 import { wearLimbs } from "./limbs";
 import { speechOf } from "./speech";
 import { getAccent } from "./partmesh";
+import { HAUL } from "../sim/climbing";
 import { claimBeam, claimPoint } from "./sharedLights";
 import {
   atBody,
@@ -136,6 +140,98 @@ const footing = (p: Vec3, q: Quat, over: number): Footing => ({
   q: new THREE.Quaternion(...q),
 });
 
+/** Where each one was drawn before they began to pull themselves up (planet's frame). */
+const stood = new Map<string, Vec3>();
+/** Drawn going up and then over to where the sim has put them already. */
+function hauled(e: EvaSnap, t: number, to: Shown): Shown {
+  const B = BODIES[e.body];
+  const pf = atBody(B, t, to.r);
+  const from = e.haul ? stood.get(e.id) : undefined;
+  if (!from) {
+    stood.set(e.id, pf);
+    return to;
+  }
+  const up = norm(from);
+  const all = sub(pf, from);
+  const rise = scale(up, dot(all, up));
+  const k = (1 - e.haul! / HAUL) * 1.6;
+  const at = add(
+    add(from, scale(rise, Math.min(1, k))),
+    scale(sub(all, rise), Math.max(0, k - 0.6)),
+  );
+  return { ...to, r: atWorld(B, t, at) };
+}
+
+/** Somebody's jetpack: what it does, from how they are pushed and turn, and the gas it leaves behind. */
+class Pack {
+  readonly haze = new GasHaze(true);
+  constructor() {
+    this.haze.mesh.userData.own = true;
+  }
+  does: PackPush | null = null;
+  private was: THREE.Quaternion | null = null;
+  private readonly w = new THREE.Vector3();
+  private since = 0;
+  private readonly dv = new THREE.Vector3();
+  private owed = 0;
+  /** q: how they are turned; on: it is on and they fly; jet: its push, body axes. */
+  turn(
+    dt: number,
+    q: THREE.Quaternion,
+    on: boolean,
+    jet: readonly [number, number, number],
+    air: number,
+  ) {
+    if (!on) {
+      this.does = this.was = null;
+      return;
+    }
+    const kick = new THREE.Vector3();
+    this.since += dt;
+    if (!this.was) {
+      this.was = q;
+      this.since = 0;
+      this.w.set(0, 0, 0);
+    } else if (this.since > 0.05) {
+      // (over a few frames: the sim's steps don't fall in with them)
+      const d = q.clone().multiply(this.was.invert());
+      if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
+      const s = Math.hypot(d.x, d.y, d.z);
+      const rate = s > 1e-6 ? (2 * Math.atan2(s, d.w)) / s / this.since : 0;
+      const w = new THREE.Vector3(d.x, d.y, d.z).multiplyScalar(rate);
+      if (w.distanceTo(this.w) > 0.3) kick.subVectors(w, this.w);
+      this.w.copy(w);
+      this.was = q;
+      this.since = 0;
+    }
+    const push = new THREE.Vector3(...jet).applyQuaternion(q);
+    this.dv.addScaledVector(push, PACK_ACC * dt);
+    this.does = { push, kick, air };
+  }
+  /** What its jets let out, from the middle of their feet, where the haze is hung. */
+  gas(dt: number, m: CrewModel) {
+    const { haze } = this;
+    haze.goes(this.dv.toArray(), [0, 0, 0], m.group.quaternion);
+    if (m.jets?.firing.length) {
+      const { group, firing } = m.jets;
+      const mid = m.group.getWorldPosition(new THREE.Vector3());
+      const turned = group.getWorldQuaternion(new THREE.Quaternion());
+      for (const f of firing) {
+        this.owed += 90 * f.k * dt;
+        const n = Math.floor(this.owed);
+        this.owed -= n;
+        haze.out(
+          group.localToWorld(f.at.clone()).sub(mid).toArray(),
+          f.out.clone().applyQuaternion(turned).toArray(),
+          n,
+          1.4,
+        );
+      }
+    }
+    haze.update(dt);
+  }
+}
+
 /** The crew outside, and the flags they have planted. */
 export class CrewView {
   readonly group = new THREE.Group();
@@ -160,6 +256,18 @@ export class CrewView {
       .filter(([id, m]) => m.group.visible || id === this.worn)
       .map(([, m]) => m.group.getWorldPosition(new THREE.Vector3()));
   }
+  /** Those who are drawn, nearest to the camera first. */
+  about(): THREE.Object3D[] {
+    const eye = new THREE.Vector3();
+    if (this.eyes) eye.setFromMatrixPosition(this.eyes);
+    return [...this.models.values()]
+      .map((m) => m.group)
+      .filter((g) => g.visible)
+      .sort(
+        (a, b) =>
+          a.position.distanceToSquared(eye) - b.position.distanceToSquared(eye),
+      );
+  }
   /** A new flight: everyone in it, built now so stepping outside doesn't stall. */
   setCrew(ids: string[]) {
     for (const m of this.models.values()) {
@@ -167,6 +275,8 @@ export class CrewView {
       m.dispose();
     }
     for (const c of this.canopies.values()) scrap(c);
+    for (const p of this.packs.values()) scrap(p.haze.mesh);
+    this.packs.clear();
     this.models.clear();
     this.canopies.clear();
     ids.forEach((id) => this.make(id));
@@ -215,6 +325,11 @@ export class CrewView {
   }
   /** Who is the player in VR: their body is another one (vrAvatar.ts). */
   worn: string | null = null;
+  /** A sticking plaster on their helmet, or none: they came home the hard way. */
+  plaster(id: string, on: boolean) {
+    this.make(id);
+    if (this.models.has(id)) this.models.get(id)!.plaster = on;
+  }
   play(id: string, g: Gesture) {
     this.models.get(id)?.play(g);
   }
@@ -250,6 +365,14 @@ export class CrewView {
    * the two keep still against each other.
    */
   static shown(
+    e: EvaSnap,
+    t: number,
+    dt: number,
+    ship: { r: Vec3; v: Vec3; q: Quat; rails: boolean },
+  ): Shown {
+    return hauled(e, t, CrewView.put(e, t, dt, ship));
+  }
+  private static put(
     e: EvaSnap,
     t: number,
     dt: number,
@@ -383,7 +506,7 @@ export class CrewView {
                     : "stand"
                   : e.chute > 0
                     ? "chute"
-                    : near && !thrust
+                    : near && !thrust && !e.pack
                       ? "air"
                       : "fly";
       const mood: Mood =
@@ -434,12 +557,16 @@ export class CrewView {
         speed: v,
         mood: tool ? "focus" : mood,
         jet: e.jet,
+        steers: e.pack && this.holding !== id,
+        lands:
+          w.fall > 0.3 ? Math.min(1, Math.max(0, (4 - w.alt) / 3)) : undefined,
         climb: e.climb,
         up: e.down ? 1 - e.down / GET_UP : undefined,
         aim,
         speech: m.group.visible ? speechOf(id, dt) : undefined,
       });
       wearLimbs(id, m, dt);
+      this.jets(e, m, w.q, w.alt, dt, move === "fly");
       if (move === "walk" && m.steps !== (this.steps.get(id) ?? m.steps))
         this.onStep?.(e, m.steps % 2 ? 1 : -1, v);
       this.steps.set(id, m.steps);
@@ -475,6 +602,50 @@ export class CrewView {
         hangFrom(can, left, right);
       }
     }
+  }
+
+  // ---- Jetpacks -----------------------------------------------------------------------------------
+  /** Whoever has a hand on the ship: it isn't on the jetpack's controls. */
+  holding: string | null = null;
+  /** 0..1: how plainly gas let out shows here (GasHaze.light). */
+  hazeLight = 0;
+  private readonly packs = new Map<string, Pack>();
+  /** What somebody's jetpack is doing; null: it is off. */
+  pushOf(id: string): PackPush | null {
+    return this.packs.get(id)?.does ?? null;
+  }
+  /** Whether any of its jets fires. */
+  firing(id: string) {
+    return !!this.pushOf(id) && !!this.models.get(id)?.jets?.firing.length;
+  }
+  private jets(
+    e: EvaSnap,
+    m: CrewModel,
+    q: Quat,
+    alt: number,
+    dt: number,
+    flies: boolean,
+  ) {
+    let p = this.packs.get(e.id);
+    if (!p && !e.pack) return;
+    if (!p) {
+      this.packs.set(e.id, (p = new Pack()));
+      this.group.add(p.haze.mesh);
+    }
+    const air = pressureRatio(BODIES[e.body], alt);
+    p.turn(dt, new THREE.Quaternion(...q), e.pack && flies, e.jet, air);
+    m.fire(dt, p.does);
+    p.haze.mesh.position.copy(m.group.position);
+    p.haze.light = this.hazeLight;
+    p.gas(dt, m);
+    // (their flames shine on them, and on what is close)
+    if (m.jets?.firing.length && (m.group.visible || e.id === this.worn))
+      claimPoint(
+        m.jets.group.getWorldPosition(new THREE.Vector3()),
+        0x8fb0ff,
+        1.5,
+        4,
+      );
   }
 
   // ---- Flags --------------------------------------------------------------------------------------

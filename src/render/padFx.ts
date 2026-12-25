@@ -160,13 +160,14 @@ export class PadFx {
   }
 
   /**
-   * dt s; pad: the sim's pad state (null after liftoff); firing: engines running near the pad;
+   * dt s; pad: the sim's pad state (null after liftoff); firing: cloudSize (smoke.ts) of engines running near the
+   * pad, 0 when none are;
    * light 0..1; camera: to stretch the water streaks along their on-screen motion.
    */
   update(
     dt: number,
     pad: PadState | null,
-    firing: boolean,
+    firing: number,
     light: number,
     camera?: THREE.Camera,
   ) {
@@ -257,17 +258,18 @@ export class PadFx {
         for (let n = rate(3, 40); n > 0; n--) {
           const a = Math.random() * Math.PI * 2;
           const d = R + Math.random() * 5;
+          const lift = Math.sqrt(firing);
           this.spawn(
             2,
             [Math.cos(a) * d, 0.5, Math.sin(a) * d * 0.6],
             [
-              Math.cos(a) * 3 + rnd(2),
-              3 + Math.random() * 4,
-              Math.sin(a) * 2 + rnd(2),
+              (Math.cos(a) * 3 + rnd(2)) * lift,
+              (3 + Math.random() * 4) * lift,
+              (Math.sin(a) * 2 + rnd(2)) * lift,
             ],
-            2.5,
-            11,
-            0.55,
+            2.5 * firing,
+            11 * firing,
+            0.55 * (0.55 + 0.45 * firing),
             3 + Math.random() * 2.5,
           );
         }

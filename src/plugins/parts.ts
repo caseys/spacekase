@@ -21,6 +21,7 @@ import {
   type Rule,
 } from "../vessel/partChanges";
 import { partsShared } from "./choices";
+import { readItem } from "./items";
 import type { PartsPlugin } from "./api";
 import {
   broke,
@@ -182,12 +183,31 @@ export function partsWith(own: PartFile[], plain: PartDef[]): PartDef[] {
       note(r.mod, `${r.path}: it changes nothing in the parts it is for`);
   }
   const was = new Map(plain.map((d) => [d.id, d]));
-  return [...now].flatMap(([f, is]) => {
+  const parts = [...now].flatMap(([f, is]) => {
     if (f === is) return was.get(f.id) ?? readParts([f]);
     try {
       return [taken(is)];
     } catch {
       return readParts([onlySound(f, all)]);
+    }
+  });
+  return [...parts, ...items(sources)];
+}
+/** The things of /plugins/<id>/items/*.json: known like parts that can only be packed (items.ts). */
+function items(taken: ReadonlyMap<string, unknown>): PartDef[] {
+  return pluginFiles({
+    ...import.meta.glob<unknown>("/plugins/*/items/*.json", {
+      eager: true,
+      import: "default",
+    }),
+    ...hostedData("items"),
+  }).flatMap((f) => {
+    try {
+      if (taken.has(f.id)) throw new Error("a part has the same name");
+      return [readItem(f.value, f.id, f.plugin)];
+    } catch (e) {
+      notLoaded(f.path, (e as Error).message);
+      return [];
     }
   });
 }

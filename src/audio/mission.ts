@@ -30,9 +30,15 @@ export function costs() {
 }
 
 export type Trip = "land" | "orbit" | "small";
-/** Which trip a rocket with this much delta-v can make, from the pad or from orbit. */
-export function sizeUp(dv: number, legs: boolean, orbiting: boolean): Trip {
+/** Which trip a rocket with this much delta-v can make, from the pad or from orbit. back: and come home, as it has to with somebody aboard. */
+export function sizeUp(
+  dv: number,
+  legs: boolean,
+  orbiting: boolean,
+  back = true,
+): Trip {
   const c = costs();
+  if (!back) c.home = c.up = 0;
   const there = (orbiting ? 0 : c.ascent) + c.out + c.cap + c.home;
   return legs && dv >= there + c.down + c.up
     ? "land"
@@ -51,6 +57,9 @@ const FAR_DV = 10_000;
 export function opener(f: VoiceFrame) {
   if (!reaches(f)) return "welcome_hop";
   if (level === "hard") return false;
+  // (nobody aboard: a satellite, as far as anybody knows, unless Selene is what it aims at)
+  if (!f.crewed)
+    return f.target === SELENE.id ? "welcome_selene" : "welcome_orbit";
   const trip = sizeUp(f.dvLeft, f.legs, false);
   if (trip !== "small" && f.target === SELENE.id) return "welcome_moon";
   if (f.dvLeft >= FAR_DV) return "welcome_far";
@@ -203,8 +212,8 @@ export class Mission {
         }
       } else if (!f.thrusting && f.peAlt > low) {
         this.captured = true;
-        if (f.dvLeft < c.home) {
-          /* every line here says to go home, and it can't */
+        if (f.dvLeft < c.home || (!f.crewed && !f.legs)) {
+          /* every line here says to go home, and it can't, or has nobody to bring there */
         } else if (this.beenDown) say("moon_again");
         else if (this.trip !== "land") say("moon_around");
         else
@@ -267,17 +276,21 @@ export class Mission {
       f.peAlt > f.atmoTop &&
       Number.isFinite(f.apAlt);
     const gone = f.passSelene !== null || f.apAlt > far;
-    const sizing = (trip: Trip) =>
+    // (its lines tell of coming home: for a ship that can only go there, nothing is said)
+    const sizing = (trip: Trip) => {
+      if (trip !== "small" && sizeUp(f.dvLeft, f.legs, orbiting) !== trip)
+        return;
       say(trip === "small" ? "moon_small" : `moon_can_${trip}`, `size_${trip}`);
+    };
     if (f.padSeq !== null && f.padSeq < 0) {
-      this.trip = sizeUp(f.dvLeft, f.legs, false);
+      this.trip = sizeUp(f.dvLeft, f.legs, false, f.crewed);
       if (![...this.said.keys()].some((k) => k.startsWith("size_")))
         sizing(this.trip);
       return out;
     }
     const intercept = f.plan.some((m) => m.kind === "intercept");
     if (orbiting && !gone) {
-      const can = sizeUp(f.dvLeft, f.legs, true);
+      const can = sizeUp(f.dvLeft, f.legs, true, f.crewed);
       if (can === "small") {
         if (this.trip && this.trip !== "small") say("moon_spent");
         else sizing(can);
@@ -295,7 +308,8 @@ export class Mission {
       if (!intercept) say("moon_plan");
       else {
         if (!f.auto) say("moon_leave");
-        if (!f.plan.some((m) => m.kind === "return")) say("moon_more");
+        if (f.crewed && !f.plan.some((m) => m.kind === "return"))
+          say("moon_more");
       }
     }
     if (settled(gone && !f.thrusting && !f.landed && !intercept)) {

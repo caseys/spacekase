@@ -67,7 +67,7 @@ export class Pilot {
     await this.look();
     while (this.s.burns > 0) await this.order("delete_burn");
   }
-  /** Flies every burn planned, warping to each, and fires the next stage if one runs dry on the way. */
+  /** Flies every burn planned, warping to each (Auto burn stages by itself on the way). */
   async flyBurns() {
     await this.order("auto_burn", { on: true });
     this.auto = true;
@@ -87,16 +87,8 @@ export class Pilot {
         left !== null && left > 0 ? `Turning for ${name}` : `Flying ${name}`,
       );
       if (await this.wait(["burnDone"], 2)) continue;
-      // Burning, with nothing coming out: the stage is spent.
-      if (
-        this.s.to_burn === null &&
-        this.s.throttle > 0 &&
-        this.s.thrust_to_weight < 0.001
-      ) {
-        if (this.s.delta_v < 1 || this.s.stage >= this.s.stages)
-          throw new GaveUp("Out of fuel");
-        await this.order("stage");
-      }
+      if (this.s.burns > 0 && !this.s.auto_burn)
+        throw new GaveUp("Auto burn stopped");
     }
     await this.letGo();
   }

@@ -9,6 +9,7 @@ import type { Place, Seen } from "../progress/watch";
 import type { Snapshot } from "../sim/protocol";
 import type { Vec3 } from "../sim/vec";
 import type { Placed } from "../terrain/sites";
+import type { Craft } from "../vessel/craft";
 import type { Theirs } from "../world/solid";
 
 /** What it needs of main.ts. */
@@ -17,6 +18,8 @@ export interface StoryHost {
   site(): Placed | null;
   /** Says what has been done, now and not at the next look. */
   tellNews(): void;
+  /** Out of the flight, to the builder. */
+  toBuilder(): Promise<void>;
 }
 /** Something to put a name on, at a place in the world. ship: it is marked as a ship is, not as a site. */
 export interface Sight {
@@ -36,7 +39,26 @@ export interface StoryFrame {
   place: (o: THREE.Object3D, at: Vec3) => void;
 }
 
+/** Where flights end while the story is told, in place of the builder. */
+export interface Home {
+  /** They end there now. */
+  on(): boolean;
+  /** What is flown, or what is left of it, comes home with its crew, and the pilot is there. */
+  go(): Promise<void>;
+  /** The ship for the step one is on: the only one of the game's that the builder offers. */
+  forStep(): Craft;
+  /** On the way there, or about to be after a crash: nothing else asks what to do next. */
+  wakes(): boolean;
+  /** What can be done there, by what of it. */
+  choices(): {
+    label: string;
+    at: "radio" | "door" | "bench";
+    act: () => void;
+  }[];
+}
+
 export interface Story {
+  home: Home;
   /** Once, when there is a scene. */
   wire(h: StoryHost): void;
   /** A few times a second. */
@@ -49,6 +71,10 @@ export interface Story {
   first(d: DeedId): void;
   /** The step of the story one is on, on top of the Program panel: the last found, and what is odd about it. */
   odd(): { name: string; about: string } | null;
+  /** What there is to do now, in words: the one source for every place that says it. */
+  now(): { title: string; text?: string } | null;
+  /** The deed the story has one working towards now. */
+  aim(): DeedId | null;
   /** Logs of what has been found, for the Program panel. */
   logs(): { id: string; name: string; about: string }[];
   read(id: string): void;

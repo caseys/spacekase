@@ -36,13 +36,10 @@ import {
   sqrt,
   step,
   texture3D,
-  time,
   uniform,
   vec2,
   vec3,
   vec4,
-  atan,
-  asin,
   acos,
   cos,
   texture,
@@ -60,6 +57,11 @@ import { FX_LAYER, LIQUID_LAYER, liquid, sunWorld } from "./fx";
 import { liquidOver } from "./liquid";
 import { VIVID, lift, strong, toScreen, tone, wideCanvas } from "./vivid";
 import { quatOf } from "./turn";
+import type { Vec3 } from "../sim/vec";
+import { carried, cloudTime } from "../sim/weather";
+import { CloudCover, onGlobe } from "./cloudCover";
+import { FLASH, Lightning } from "./lightning";
+import { Nooks } from "./nooks";
 import { bandSeed, DARKEST, pictureOf, ringBands, ringPlane } from "./ringLook";
 
 type Node = any;
@@ -201,6 +203,10 @@ export interface AirNodes {
   coverage(p: Node): Node;
   /** How thick the rain clouds are there, 0..1. */
   stormy(p: Node): Node;
+  /** How far the billows have drifted, in tiles of the small ones. */
+  puffs: Node;
+  /** How brightly lightning lights the clouds there, 0..1. */
+  flash(p: Node): Node;
   uR: Node;
   uRb: Node;
   uThick: Node;
@@ -270,6 +276,7 @@ export class Sky {
   private cloudScale = 0.5;
   private readonly clouds = new CloudHistory();
   readonly rays = new GodRays();
+  readonly nooks = new Nooks();
   private readonly renderer: THREE.WebGPURenderer;
   // The scene camera's matrices: inside a post pass, the camera nodes refer to the pass's own quad camera.
   private readonly uProjInv = uniform(new THREE.Matrix4());
@@ -311,9 +318,7 @@ export class Sky {
   private readonly uStretch = uniform(1);
   private readonly uWeb = uniform(0);
   private readonly uWisp = uniform(0.35);
-  private readonly uChurn = uniform(1);
   private readonly uGlow = uniform(new THREE.Vector3());
-  private readonly uLightning = uniform(0);
   private readonly uReach = uniform(120_000); // how far through the layer a ray is followed, m
   private readonly uCloudSpin = uniform(new THREE.Vector2(1, 0)); // cos, sin of the planet's rotation and how far the wind has carried the layer round it
   private readonly uSheet = uniform(new THREE.Vector4(0, 0, 0, 1)); // radius, opacity (0: none), cover, feature size
@@ -337,11 +342,13 @@ export class Sky {
   );
   private ringed: Body | null = null;
   private readonly uRingsOn = uniform(0);
-  private wind = 0;
   private sheetWind = 0;
-  /** How thick the rain clouds round the camera are (sim/weather.ts), 0..1. */
-  readonly uFront = uniform(0);
+  /** How thick the rain clouds over the camera are (sim/weather.ts), 0..1: how much of the sun they keep back. */
+  front = 0;
   private carried = 0;
+  private last = 0;
+  private now!: CloudCover;
+  readonly lightning: Lightning;
   private sheetCarried = 0;
   private pattern: CloudPattern = "belts";
   private tellusId = 0;
@@ -366,6 +373,7 @@ export class Sky {
   private globeRow = 0;
   private globeReady = false;
   private globeT = -1e9;
+  private globeOf = -1;
   /** 0: clouds from the march; 1: from the globe (high above them). */
   private readonly uTexW = uniform(0);
   private readonly uPixAng = uniform(0.001); // a pixel's angle across, rad
@@ -504,6 +512,9 @@ export class Sky {
     cabin: THREE.Texture,
   ) {
     this.renderer = renderer;
+    this.now = new CloudCover(this.cover.texture, atlas);
+    this.lightning = new Lightning(this.now);
+    this.lightning.addTo(scene);
     this.bodyR = body.radius;
     // The atmosphere's numbers are uniforms, so one pass can be pointed at whichever body's air the camera
     // is in (setBody): radius, top of the air, the cloud shell (1.5-4.8 km up), scale heights, and the
@@ -537,6 +548,11 @@ export class Sky {
     fxPass.renderTarget.depthTexture = scenePass.renderTarget.depthTexture;
     fxPass.autoClearDepth = false;
     const fxCol = fxPass.getTextureNode("output");
+    this.nooks.build(scene, sceneDepth, sceneCol);
+    const drawFx = fxPass.updateBefore.bind(fxPass);
+    fxPass.updateBefore = (frame) => {
+      return this.nooks.during(() => drawFx(frame));
+    };
     // Liquids, the same way, but only while there are any (liquid.ts makes their surface in the last pass).
     const wetPass = pass(scene, camera, { samples });
     wetPass.setLayers(new THREE.Layers());
@@ -582,45 +598,16 @@ export class Sky {
     const lean: Node = this.uLean;
     const toPF = (p: Node) => turned(lean.mul(p), spin);
 
-    /** Other worlds: the longitude/latitude map drawn by bakeCover(), at a unit direction in the layer's frame. */
-    const coverMap = (dirPF: Node): Node =>
-      texture(
-        this.cover.texture,
-        vec2(
-          (atan as Node)(dirPF.z, dirPF.x)
-            .div(2 * Math.PI)
-            .add(0.5),
-          asin(clamp(dirPF.y, float(-1), float(1)))
-            .div(Math.PI)
-            .add(0.5),
-        ),
-      ).level(float(0));
-    /** Cloud density (extinction, 1/m) at an inertial point p relative to the planet centre. */
-    const coverPF = (dirPF: Node) => {
-      const cv = float(0).toVar();
-      If(useAtlas.greaterThan(0.5), () => {
-        cv.assign(
-          atlas
-            .sample(dirPF)
-            .w.mul(atlas.ready)
-            .add(float(1).sub(atlas.ready).mul(0.35)),
-        );
-      }).Else(() => {
-        cv.assign(coverMap(dirPF).r);
-      });
-      return cv;
-    };
-    /** 1 round the camera where a front is, thinning away over some tens of km. */
-    const stormy = (p: Node): Node => {
-      const far = p.sub(o).div(45_000);
-      return this.uFront.mul(exp(dot(far, far).negate()));
-    };
-    const coverage = (p: Node) =>
-      min(coverPF(toPF(p).div(length(p))).add(stormy(p).mul(0.6)), 1);
+    /** The clouds' map (cloudCover.ts) at an inertial point p relative to the planet centre. */
+    const weather = (p: Node): Node => this.now.at(toPF(p).div(length(p)));
+    const coverage = (p: Node): Node => weather(p).x;
+    const stormy = (p: Node): Node => weather(p).w;
     this.air = {
       toPF,
       coverage,
       stormy,
+      puffs: this.now.puffs,
+      flash: (p) => this.lightning.glow(toPF(p).div(length(p))),
       uR: this.uR,
       uRb: this.uRb,
       uThick: this.uThick,
@@ -635,7 +622,7 @@ export class Sky {
       uDens: this.uDens,
       uCloudSize: this.uCloudSize,
     };
-    const wind = vec3(time.mul(0.0008), 0, time.mul(0.0005)).mul(this.uChurn);
+    const wind: Node = this.now.puffs;
     // The three tiles of billows at a point pf of the layer's frame (stretched): 9 km, 41 km and 17 km (turned,
     // incommensurate, so no grid shows from orbit).
     const shapeS = (pf: Node): Node =>
@@ -758,7 +745,7 @@ export class Sky {
         .mul(midR)
         .mul(vec3(1, this.uStretch, 1))
         .toVar();
-      return vec4(coverPF(dirPF), shapeB(pf), shapeM(pf), 1);
+      return vec4(this.now.at(dirPF).x, shapeB(pf), shapeM(pf), 1);
     });
     {
       const mat = new THREE.NodeMaterial();
@@ -767,55 +754,20 @@ export class Sky {
       this.globe.texture.mipmapsAutoUpdate = false;
     }
     const globeAt = (dirPF: Node, lod: Node): Node =>
-      texture(
-        this.globe.texture,
-        vec2(
-          (atan as Node)(dirPF.z, dirPF.x)
-            .div(2 * Math.PI)
-            .add(0.5),
-          asin(clamp(dirPF.y, float(-1), float(1)))
-            .div(Math.PI)
-            .add(0.5),
-        ),
-      ).level(lod);
+      texture(this.globe.texture, onGlobe(dirPF)).level(lod);
 
-    /** The clouds' own light at p: a glow from their thick parts, and lightning that flickers in one cell of them or another. */
-    const shine = (p: Node, dens: Node, hfrac: Node): Node =>
+    /** The clouds' own light at p: a glow from their thick parts, and lightning (lightning.ts). */
+    const shine = (p: Node, dens: Node, hfrac: Node, high = false): Node =>
       Fn(() => {
         const out = vec3(0).toVar();
         const deep = clamp(dens.div(this.uDens.mul(0.045)), 0, 1);
         out.assign(this.uGlow.mul(deep.mul(deep)).mul(float(1.2).sub(hfrac)));
-        If(this.uLightning.greaterThan(0), () => {
-          const size = this.uCloudSize.mul(16_000);
-          const q = toPF(p).div(size);
-          const cell = q.floor();
-          const beat = time
-            .mul(1.7)
-            .add(
-              dot(cell, vec3(3.1, 7.7, 5.3))
-                .sin()
-                .mul(40),
-            )
-            .toVar();
-          const roll = fract(
-            sin(
-              dot(cell, vec3(127.1, 311.7, 74.7)).add(beat.floor().mul(13.7)),
-            ).mul(43758.5453),
-          );
-          const f = fract(beat);
-          const flick = exp(f.mul(-9)).add(
-            exp(abs(f.sub(0.28)).mul(-30)).mul(0.7),
-          );
-          const off = smoothstep(0.5, 0, length(fract(q).sub(0.5)));
-          out.addAssign(
-            vec3(0.75, 0.8, 1)
-              .mul(step(float(0.965), roll))
-              .mul(flick)
-              .mul(off.mul(off))
-              .mul(deep.mul(0.85).add(0.15))
-              .mul(this.uLightning.mul(1.8)),
-          );
-        });
+        out.addAssign(
+          vec3(0.7, 0.8, 1)
+            .mul(this.lightning.glow(toPF(p).div(length(p)), high ? 1.6 : 1))
+            .mul(deep.mul(0.85).add(0.15))
+            .mul(high ? 7 : 3),
+        );
         return out;
       })();
     /** The thin second layer where the ray d meets it, t along: light it adds, and how much it covers. air: Rayleigh path scale. */
@@ -825,7 +777,7 @@ export class Sky {
         const p = o.add(d.mul(t)).toVar();
         const up = normalize(p);
         const own = turned(lean.mul(p), this.uSheetSpin).toVar();
-        const cov = coverMap(normalize(own)).g.add(this.uSheet.z).toVar();
+        const cov = this.now.at(normalize(own)).y.add(this.uSheet.z).toVar();
         If(cov.greaterThan(0.05), () => {
           // (The tile is 4 features wide.)
           const tile = this.uSheet.w.mul(4);
@@ -1246,7 +1198,8 @@ export class Sky {
             const t = ta.add(len.mul(select(inFog, x.mul(x), x)));
             const seg = len.div(n).mul(select(inFog, x.mul(2), float(1)));
             const p = o.add(d.mul(t));
-            const cov = coverage(p).toVar();
+            const here = weather(p).toVar();
+            const cov = here.x;
             // Clear sky or outside the cloud layer: skip the 3D noise reads entirely.
             const hf0 = length(p).sub(Rb).div(Rt.sub(Rb));
             const dens = float(0).toVar();
@@ -1260,11 +1213,7 @@ export class Sky {
               },
             );
             If(dens.greaterThan(1e-5), () => {
-              const tone = select(
-                useAtlas.greaterThan(0.5),
-                float(0),
-                coverMap(toPF(p).div(length(p))).b,
-              );
+              const tone = here.z;
               // Light toward the sun through the cloud, a few growing steps.
               const odl = float(0).toVar();
               const reachL = this.uThick.mul(120 / 3_300);
@@ -1299,7 +1248,13 @@ export class Sky {
                 this.uUnder,
                 this.uTint,
                 clamp(smoothstep(0.05, 0.75, hfrac).sub(tone.mul(0.75)), 0, 1),
-              ).mul(stormy(p).mul(0.5).oneMinus());
+              ).mul(
+                // (Dark underneath; the tops stay bright.)
+                here.w
+                  .mul(smoothstep(0.9, 0.3, hfrac))
+                  .mul(0.5)
+                  .oneMinus(),
+              );
               const amb = this.uAmb
                 .mul(0.06)
                 .mul(smoothstep(-0.2, 0.15, sunMu))
@@ -1386,7 +1341,7 @@ export class Sky {
       cloudPoint,
       turned,
     );
-    const lit = this.rays.build(resolved, sceneDepth);
+    this.rays.build(resolved, sceneDepth);
     this.cloudTex = cloudTex;
 
     /** Where the ray d meets the layer's middle, or, for a ray that only grazes the layer, where it comes closest. */
@@ -1418,7 +1373,8 @@ export class Sky {
               .toVar();
             const far = smoothstep(40_000, 180_000, t).toVar();
             // Clear sky round here (the coverage, averaged a little wider): nothing more to read.
-            const near = globeAt(normalize(toPF(p)), lod.add(2)).r;
+            const wider = globeAt(normalize(toPF(p)), lod.add(2)).toVar();
+            const near = wider.r;
             If(near.greaterThan(0.01), () => {
               /** Density (0..1 of the full) at q, hf up the layer, as the march has it. */
               const slice = (q: Node, hf: number, tq: Node): Node => {
@@ -1444,14 +1400,15 @@ export class Sky {
                   tq,
                 ).div(this.uDens.mul(0.045));
               };
-              const tone = select(
-                useAtlas.greaterThan(0.5),
-                float(0),
-                coverMap(normalize(toPF(p))).b,
-              );
+              const tone = weather(p).z;
               // Three slices from the top down, each where the ray crosses it: thickness seen aslant, some
               // parallax, and each lit through the ones above it (bright tops, shaded flanks and gaps).
               const Tq = float(1).toVar();
+              // Cloudy blotches: how thin it is here, 0..1, whatever its shape (the two big tiles of billows against each
+              // other, out of the read above: nothing more is looked up for it).
+              const thin = smoothstep(0.14, -0.16, wider.b.sub(wider.g))
+                .mul(smoothstep(20_000, 90_000, t))
+                .toVar();
               const pTop = p.toVar(); // where the ray meets the cloud first
               const lit = float(0).toVar();
               const above = float(0).toVar();
@@ -1476,6 +1433,13 @@ export class Sky {
                   const dn = slice(q, hf, tq)
                     .mul(smoothstep(0, 40_000, sc.y.sub(sc.x)))
                     .toVar();
+                  // The rims of the heaps thin out a little from far off, or they look cut out with scissors; and where it is
+                  // thin the ground shows through, more so toward the rim.
+                  dn.mulAssign(
+                    mix(float(1), smoothstep(0, 0.3, dn), far.mul(0.75)).mul(
+                      exp(thin.mul(dn.mul(1.8).sub(3.6))),
+                    ),
+                  );
                   If(Tq.greaterThan(0.999).and(dn.greaterThan(1e-3)), () => {
                     pTop.assign(q);
                   });
@@ -1557,6 +1521,7 @@ export class Sky {
                       p,
                       above.div(3).mul(this.uDens.mul(0.045)),
                       hfrac,
+                      true,
                     ).mul(a),
                   );
                 out.assign(vec4(lum, a));
@@ -1568,7 +1533,12 @@ export class Sky {
       })();
 
     /** What the air and clouds do to a surface at depth z in this pixel: how much of its light gets through, and the light they add. */
-    const through = (uv: Node, z: Node, c: Node): { keep: Node; add: Node } => {
+    const through = (
+      uv: Node,
+      z: Node,
+      c: Node,
+      beam: Node,
+    ): { keep: Node; add: Node } => {
       const { bg, dist, d } = viewRay(uv, z);
       const tGround = min(dist, seaHit(d));
       const shade = float(1).toVar();
@@ -1674,10 +1644,12 @@ export class Sky {
         min(shellEntry(d).ta, min(ahead.x, ahead.y)).mul(0.999),
       );
       const Tc = select(visible, c.a, float(1)).toVar();
-      // (Before what stands nearer there are only the sun's rays in it, and less of them the nearer.)
-      const front = c.rgb
-        .mul(select(visible, float(1), smoothstep(200, 9_000, dist).mul(0.8)))
-        .toVar();
+      // (Before what stands nearer there are only the sun's rays, and less of them the nearer: the clouds are behind it.)
+      const front = select(
+        visible,
+        c.rgb,
+        beam.mul(smoothstep(200, 9_000, dist).mul(0.8)),
+      ).toVar();
       If(this.uTexW.greaterThan(0), () => {
         const g = globeCloud(d, dist).toVar();
         const Lg = g.rgb.toVar();
@@ -1712,7 +1684,8 @@ export class Sky {
       // Aerial perspective: the air's optical depth to the ground is scaled by k (light and extinction
       // together, so colours stay consistent). Toward the horizon it is exaggerated close to the ground
       // (a 1/5-scale planet's horizon is near, too little air for real haze), and only on short,
-      // low paths: from higher up, long boosted paths saturate to white. Looking down it is thinned
+      // low paths: from higher up, long boosted paths saturate to white, the sea paler halfway out than
+      // at the horizon. Looking down it is thinned
       // instead, or the same air lies over the whole view as a pale film and washes out the sea.
       const camAlt = length(o).sub(R);
       const down = dot(d, normalize(o.add(d.mul(tGround)))).negate(); // 1 straight down, 0 along the ground
@@ -1721,7 +1694,7 @@ export class Sky {
       const near = float(1).add(
         this.uHaze
           .mul(3)
-          .mul(smoothstep(14_000, 2_000, camAlt))
+          .mul(smoothstep(3_000, 300, camAlt))
           .mul(kPath),
       );
       const k = select(bg, float(1), mix(this.uThin, near, graze));
@@ -1733,7 +1706,13 @@ export class Sky {
       );
       return {
         keep: TaK.mul(shade).mul(Tc),
-        add: strong(LaK.mul(SUN), VIVID.sky).mul(Tc).add(front),
+        add: strong(LaK.mul(SUN), VIVID.sky)
+          .mul(Tc)
+          .add(front)
+          // (Lightning near by: the clouds overhead and the wet air light up.)
+          .add(
+            FLASH.mul(Tc.oneMinus().mul(0.025).add(TaK.y.oneMinus().mul(0.05))),
+          ),
       };
     };
     const out = Fn(() => {
@@ -1742,8 +1721,10 @@ export class Sky {
       // The cloud picture built up over frames (CloudHistory): one read, no blur.
       // (Not read once the globe has taken over: then neither it nor the march is drawn.)
       const c = vec4(0, 0, 0, 1).toVar();
+      const beam = vec3(0).toVar(); // the light of the sun's rays in it
       If(this.uTexW.lessThan(1), () => {
-        c.assign(lit.sample(uv));
+        c.assign(resolved.sample(uv));
+        beam.assign(this.rays.lay(c, uv));
       });
       const keep = vec3(1).toVar();
       const add = vec3(0).toVar();
@@ -1774,7 +1755,12 @@ export class Sky {
           { start: int(0), end: int(2), name: "e" } as Node,
           (({ e }: { e: Node }) => {
             const near = e.equal(0);
-            const t = through(uv, select(near, select(edge, zn, zs[0]), zf), c);
+            const t = through(
+              uv,
+              select(near, select(edge, zn, zs[0]), zf),
+              c,
+              beam,
+            );
             If(edge.not(), () => {
               keep.assign(t.keep);
               add.assign(t.add);
@@ -1793,7 +1779,7 @@ export class Sky {
           }) as Node,
         );
       } else {
-        const t = through(uv, sceneDepth.sample(uv).x, c);
+        const t = through(uv, sceneDepth.sample(uv).x, c, beam);
         keep.assign(t.keep);
         add.assign(t.add);
       }
@@ -1859,6 +1845,7 @@ export class Sky {
         }
         cloudTex._quadMesh.material.needsUpdate = true; // it reads the depth, whose type has changed
         this.rays.remake();
+        this.nooks.remake();
       }
       // The filters work on the finished picture, as it will be shown: edges are judged as the eye sees them.
       // Alpha carries how far above white to show it, so that is smoothed along edges too.
@@ -1928,11 +1915,8 @@ export class Sky {
     this.uStretch.value = c.stretch ?? 1;
     this.uWeb.value = c.web ?? 0;
     this.uWisp.value = c.wisp ?? 0.35;
-    this.uChurn.value = c.churn ?? 1;
     this.uGlow.value.set(...(c.glow ?? [0, 0, 0]));
-    this.uLightning.value = c.lightning ?? 0;
     this.pattern = c.pattern ?? "belts";
-    this.wind = (c.wind ?? 0) / body.radius;
     this.sheetWind = (sh?.wind ?? 0) / body.radius;
     this.uSheet.value.set(
       body.radius + (sh?.height ?? 0),
@@ -1983,8 +1967,14 @@ export class Sky {
     );
     // (Tellus has its own cover, but its sheet's is drawn here as any other's.)
     this.coverStale = body.id !== this.tellusId || !!sh;
+    this.now.setBody(body, body.id === this.tellusId);
+    this.lightning.setBody(body);
     this.globeRow = 0;
     this.globeReady = false;
+  }
+  /** Clouds gather over a place, for a mod's rain (cloudCover.ts). */
+  gather(d: Vec3 | null, much: number) {
+    this.now.gather(d, much);
   }
 
   /**
@@ -1995,7 +1985,15 @@ export class Sky {
     const quad = this.globeQuad;
     if (!quad) return;
     if (this.globeRow === 0) {
-      if (this.globeReady && now - this.globeT < G_EVERY) return;
+      // (In time warp the clouds change faster: as soon as their map has.)
+      const { version } = this.now;
+      if (
+        this.globeReady &&
+        now - this.globeT < G_EVERY &&
+        version === this.globeOf
+      )
+        return;
+      this.globeOf = version;
       this.globeT = now;
     }
     const y = this.globeRow;
@@ -2022,6 +2020,7 @@ export class Sky {
     spinAngle: number,
     t: number,
     map = false,
+    warp = 1,
   ) {
     if (this.coverStale) this.bakeCover();
     this.ringed?.rings?.forEach((r, j) => {
@@ -2034,8 +2033,10 @@ export class Sky {
     // The wind carries each layer round the planet.
     const now = performance.now() / 1000;
     // (By the world's clock: the same for every player.)
-    this.carried = (this.wind * t) % (2 * Math.PI);
-    this.sheetCarried = (this.sheetWind * t) % (2 * Math.PI);
+    this.carried = carried(t, this.ringed!);
+    this.sheetCarried = (this.sheetWind * cloudTime(t)) % (2 * Math.PI);
+    this.now.update(this.renderer, t, now - this.last, warp);
+    this.last = now;
     // (East is toward −z from +x: rotation about +Y, the way the planet turns.)
     this.uCloudSpin.value.set(
       Math.cos(spinAngle + this.carried),
@@ -2050,6 +2051,7 @@ export class Sky {
     this.uNear.value = this.camera.near;
     this.uFar.value = this.camera.far;
     this.applyQuality(map);
+    this.nooks.update(this.camera, !map);
     this.updateLut(camRel, sunDir);
     const alt = camRel.length() - this.bodyR;
     this.handOver(alt, now);
@@ -2080,7 +2082,6 @@ export class Sky {
       : 0;
     this.uTexW.value = w;
     this.clouds.setOn(w < 1);
-    this.rays.follow(this.cloudScale, w < 1);
   }
   /** Where the march hands over to the globe: from this far above the cloud tops, to this far, m. */
   readonly handoff = new THREE.Vector2(15_000, 55_000);
@@ -2151,6 +2152,9 @@ export class Sky {
   ask() {
     this.bakeCover();
     this.coverStale = true;
+    this.now.setBody(this.ringed!, this.uUseAtlas.value === 1);
+    this.now.update(this.renderer, 0, 0, 1);
+    this.now.setBody(this.ringed!, this.uUseAtlas.value === 1);
     if (!this.cheap) this.bakeGlobe(0);
     this.globeRow = 0;
     this.globeReady = false;

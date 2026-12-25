@@ -37,6 +37,12 @@ const air = new Map<number, AirValues>();
 const factors = new Map<string, number>();
 const numbers = new Map<string, number>();
 const locks = new Map<string, string>();
+/** The fastest time warp a mod allows, and what is said when it holds. */
+export interface WarpMost {
+  most: number;
+  why: string;
+}
+let warpLimit: WarpMost | null = null;
 let wanted: Wanted | null = null;
 let aims: Aims | null = null;
 
@@ -119,6 +125,9 @@ export const setLock = (name: string, reason: string | null) =>
 /** The reason a lock holds, or null when it is open. */
 export const lockedBy = (name: string) => locks.get(name) ?? null;
 
+export const setWarpMost = (w: WarpMost | null) => void (warpLimit = w);
+export const warpMost = () => warpLimit;
+
 /** The controls a mod wants, like the pilot's own; null gives them back. */
 export const setWanted = (c: Wanted | null) => void (wanted = c);
 export const wantedControls = () => wanted;
@@ -126,12 +135,63 @@ export const wantedControls = () => wanted;
 export const setAims = (a: Aims | null) => void (aims = a);
 export const aimsInForce = () => aims;
 
+export type Parts = readonly { def: string }[];
+
+const marks = new WeakMap<Parts, string>();
+/** A short name for a ship's list of parts: what is said of a part by its place holds only while the list is the same. */
+export function shipMark(parts: Parts) {
+  let m = marks.get(parts);
+  if (m === undefined) {
+    let h = 0;
+    for (const p of parts)
+      for (let i = 0; i <= p.def.length; i++)
+        h = (Math.imul(h, 31) + (p.def.charCodeAt(i) || 0)) | 0;
+    marks.set(parts, (m = (h >>> 0).toString(36)));
+  }
+  return m;
+}
+/** What a save keeps is as the game has it: no mod's rates or faults in it. */
+let plain = false;
+export function unmodded<T>(f: () => T): T {
+  plain = true;
+  try {
+    return f();
+  } finally {
+    plain = false;
+  }
+}
+
+/** What a mod said of a rate under this key (power.ts, partRate), or undefined. */
+export const rateSaid = (key: string) =>
+  plain || !factors.size ? undefined : factors.get(`partRate:${key}`);
+
+export type FaultKind =
+  | "engine"
+  | "chute"
+  | "panel"
+  | "generator"
+  | "battery"
+  | "wheel"
+  | "gyro"
+  | "rcs";
+/** A mod's `faults`: what doesn't work of the ship with this mark, by part. */
+export interface Faults {
+  mark: string;
+  parts: Record<number, FaultKind>;
+}
+let faults: Faults | null = null;
+export const setFaults = (f: Faults | null) => void (faults = f);
+export const faulted = (parts: Parts, i: number, kind: FaultKind) =>
+  !plain && faults?.parts[i] === kind && faults.mark === shipMark(parts);
+
 /** Back to the game's own numbers everywhere. */
 export function clearValues() {
   air.clear();
   factors.clear();
   numbers.clear();
   locks.clear();
+  warpLimit = null;
+  faults = null;
   wanted = null;
   aims = null;
 }

@@ -18,6 +18,7 @@ import {
   type Vec3,
 } from "../sim/vec";
 import { groundHeight } from "../terrain/height";
+import { driversView } from "./controls";
 import type { spaceNow } from "./spaceCommands";
 import type { Compiled, Phase } from "../vessel/craft";
 import { atBody } from "../sim/axis";
@@ -89,6 +90,10 @@ function situationOf(s: Snapshot): FlightState["situation"] {
 /** The stage burning: the first with something in it. */
 const burning = (ph: Phase[]) => ph.find((p) => p.mdot > 0 || p.fed);
 
+/** Where its nose points. (A rover's is the way its driver sees it.) */
+export const noseOf = (s: Snapshot) =>
+  angles(qRotate(s.drive ? driversView(s.q) : s.q, [0, 1, 0]), s.r);
+
 export function flightState(f: Flown): FlightState {
   const { s, craft } = f;
   const B = BODIES[s.body];
@@ -99,9 +104,10 @@ export function flightState(f: Flown): FlightState {
   const up = situation === "flying" || situation === "coasting";
   const el = up ? elements(s.r, s.v, B.mu) : null;
   const when = up ? timeToPeAp(s.r, s.v, B.mu) : null;
-  const nose = angles(qRotate(s.q, [0, 1, 0]), s.r);
+  const nose = noseOf(s);
   const path = speed > 1 ? angles(norm(air), s.r) : null;
-  const ground = groundHeight(B.id, norm(atBody(B, s.t, s.r)), B.radius);
+  const over = norm(atBody(B, s.t, s.r));
+  const ground = groundHeight(B.id, over, B.radius);
   const now = burning(f.phases);
   const counting = s.pad?.held && s.pad.seq >= 0;
   return {
@@ -111,6 +117,8 @@ export function flightState(f: Flown): FlightState {
     paused: f.paused,
     time: f.met,
     countdown: counting ? Math.max(0, 6 - s.pad!.seq) : null,
+    latitude: Math.asin(clamp1(over[1])) * DEG,
+    longitude: Math.atan2(-over[2], over[0]) * DEG,
     altitude: rm - B.radius,
     ground: s.ground
       ? 0

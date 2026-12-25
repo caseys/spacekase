@@ -194,6 +194,7 @@ export class KspZip {
       data: {},
     };
     let json = 0;
+    let globes = 0;
     const made = new Map<
       string,
       { title: string; files: string[]; notes: string[] }
@@ -234,7 +235,7 @@ export class KspZip {
             out.flames = Object.keys(m.files).length;
           }
           if (m.is === "world") {
-            step(keys.length + 1, keys.length + worlds.length, m.title);
+            step(keys.length + ++globes, keys.length + worlds.length, m.title);
             if (!m.file)
               return void out.failed.push({ title: m.title, why: m.notes[0] });
             mod.data[`worlds/${m.key}.json`] = m.file;
@@ -270,7 +271,11 @@ export class KspZip {
           }
           const file = `${m.part.building ? "buildings" : "parts"}/${key}.json`;
           mod.data[file] = data;
-          mod.files.push(file, ...(data.model ? [`models/${key}.glb`] : []));
+          const glb = `models/${key}.glb`; // (a part too big to fly is a building too, of the same model)
+          mod.files.push(
+            file,
+            ...(data.model && !mod.files.includes(glb) ? [glb] : []),
+          );
           if (data.inside) mod.files.push(`models/${key}.in.glb`);
           m.part.needs.forEach((n) => needs.add(n));
           out.kept.push({

@@ -1,0 +1,9 @@
+{
+  "id": "iron",
+  "name": "Iron flight",
+  "version": "1.0.0",
+  "api": 5,
+  "enabled": false,
+  "description": "No take-backs. Everything costs more.",
+  "can": ["fly", "build"]
+}

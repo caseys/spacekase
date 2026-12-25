@@ -1,7 +1,7 @@
 /**
  * The world, once open: its sites told to the sim, one thing at a time (alone), saving, checkpoints. main.ts hands in what it takes (wireOpenWorld).
  */
-import { type FlightSave } from "../sim/protocol";
+import { type FlightSave, type Snapshot } from "../sim/protocol";
 import {
   snap,
   appMode,
@@ -40,10 +40,12 @@ import {
   LEVEL,
   setSites,
 } from "../terrain/sites";
-import { BODIES, stepsInto } from "../sim/bodies";
+import { BODIES, stepsInto, surfaceVelocity } from "../sim/bodies";
+import { APPROACH, DESCENT, highAbove, isRetry, runwayNow } from "./landed";
 import { onSimEvent } from "../sim/events";
+import { whyDestroyed } from "../gate/look";
 import { uiHooks } from "../plugins/ui";
-import { len, sub } from "../sim/vec";
+import { dot, len, norm, sub } from "../sim/vec";
 import { askPredictor } from "./targeting";
 import { worksOf } from "../progress/ledger";
 import { voice } from "../audio/voice";
@@ -208,6 +210,51 @@ function addMark(label: string, save: FlightSave) {
   delete r.orbit;
   showMsg(`Checkpoint saved: ${label}`);
 }
+/** Is it where a try at coming down starts: a plane in line with a runway, anything else part of the way down? */
+function comingDown(s: Snapshot, peak: number) {
+  if (s.ground || s.mode !== "flight") return false;
+  const high = highAbove(s);
+  if (s.plane) {
+    const r = runwayNow();
+    return (
+      !!r &&
+      r.vDown > 0.5 &&
+      r.off < 0.35 &&
+      r.short > 150 &&
+      r.short < 1500 &&
+      Math.abs(r.right) < 120 + 0.15 * r.short &&
+      high > 25 &&
+      high < 350
+    );
+  }
+  const up = norm(s.r);
+  const vDown = -dot(sub(s.v, surfaceVelocity(BODIES[s.body], s.r)), up);
+  // Low enough, or so fast that the ground is under a minute off: whichever comes first.
+  const from = Math.max(BODIES[s.body].atmosphere ? 3000 : 5000, 50 * vDown);
+  return vDown > 10 && high < from && peak > 1.2 * from;
+}
+/** Down, or flown away from the runway: the next way in is a new try. */
+function leftApproach(s: Snapshot) {
+  if (s.mode === "landed" || highAbove(s) > 400) return true;
+  const r = runwayNow();
+  return !r || r.off > 1 || r.short > 1700;
+}
+/**
+ * Off the ground for real: its engines (or the winch) pushing it up, well clear. A bounce, however long, a tumble
+ * down a slope and a plane that balloons with its engine idle are not that.
+ */
+function tookOff(s: Snapshot) {
+  if (!(s.thrust > 0 || (s.cable && s.cable !== "ready"))) return false;
+  const over = sub(s.v, surfaceVelocity(BODIES[s.body], s.r));
+  return dot(over, norm(s.r)) > 1 && highAbove(s) > 15;
+}
+function forgetTries() {
+  const r = live.world.revert;
+  if (r?.vessel !== live.active?.id || !r?.marks?.some((m) => isRetry(m.label)))
+    return;
+  r.marks = r.marks.filter((m) => !isRetry(m.label));
+  live.keep();
+}
 function watchMarks(dt: number) {
   const s = snap;
   const w = markWatch;
@@ -229,6 +276,9 @@ function watchMarks(dt: number) {
       still: 0,
       body: s.body,
       near: new Set<string>(),
+      armed: !comingDown(s, 0), // (just gone back to one: it isn't marked again)
+      peak: 0,
+      down: false,
     });
   let label = "";
   if (s.mode !== "landed") {
@@ -260,6 +310,25 @@ function watchMarks(dt: number) {
       ? `Arrival at ${BODIES[s.body].name}`
       : `Departure from ${BODIES[w.body].name}`;
     w.body = s.body;
+  }
+  // Off again after a landing, on its wheels or its engines: the tries at that one are over.
+  if (s.ground || s.mode === "landed") w.down = true;
+  else if (w.down && tookOff(s)) {
+    forgetTries();
+    w.down = false;
+  }
+  const again = comingDown(s, w.peak);
+  if (s.plane) {
+    if (again && w.armed) {
+      label = APPROACH;
+      w.armed = false;
+    } else if (!again && leftApproach(s)) w.armed = true;
+  } else {
+    w.peak = s.mode === "landed" ? 0 : Math.max(w.peak, highAbove(s));
+    if (again) {
+      label = DESCENT;
+      w.peak = 0;
+    }
   }
   if (label) safeSoon(noteFlight);
   if (!label || live.world.revert?.vessel !== v.id) return;
@@ -302,7 +371,12 @@ export function startOpenWorld() {
     if (e.type === "limit") void look();
     else if (e.type === "liftoff" && v) v.flown = true;
     else if (e.type === "destroyed" && v) {
-      uiHooks.emit("flight_ended", { ship: v.name, how: "destroyed" });
+      const why = whyDestroyed(e.reason);
+      uiHooks.emit("flight_ended", {
+        ship: v.name,
+        how: "destroyed",
+        ...(why && { why }),
+      });
       live.drop(v.id, { t: worldTime(), why: e.reason });
       fell(v);
       if (snap) {

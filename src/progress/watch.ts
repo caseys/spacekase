@@ -30,9 +30,9 @@ import { samplesOfPart } from "../science/samples";
 import { carried, sampleOf } from "../vessel/kit";
 import type { Item } from "../vessel/items";
 import type { ModuleStates } from "../modules/types";
-import { offers, type Entry } from "./ledger";
+import { offers, type Entry, type Standing, pays } from "./ledger";
 import type { Program } from "./program";
-import { FIRSTS, type DeedId } from "./steps";
+import { FIRSTS, STEPS, type DeedId, type StepId } from "./steps";
 import { answers, fromLab, joinSamples, kept, used, type Trip } from "./trip";
 import { atBody } from "../sim/axis";
 
@@ -503,6 +503,46 @@ export const worth = (m: number, s: number) =>
     .filter(Boolean)
     .join(" and ");
 
+/** A goal as it is shown: what reaching it pays, what has to be learned first, and what counts. */
+export interface Goal {
+  id: DeedId;
+  name: string;
+  pays: string;
+  counts: string;
+}
+export const goalOf = (x: Standing, d: DeedId): Goal => {
+  const lacks = (FIRSTS[d].takes ?? []).filter(
+    (s) => !x.steps.has(s as StepId),
+  ) as StepId[];
+  const needs = lacks.length
+    ? `Needs ${lacks.map((s) => STEPS[s].name).join(" and ")}`
+    : "";
+  return {
+    id: d,
+    name: FIRSTS[d].todo ?? FIRSTS[d].name,
+    pays: [worth(FIRSTS[d].money, FIRSTS[d].science), needs]
+      .filter(Boolean)
+      .join(" · "),
+    counts: countsFor(d),
+  };
+};
+/** The goals next in line: those that can be done now, then those the fewest steps away. */
+export function upNext(x: Standing, n = 3): Goal[] {
+  const lacks = (d: DeedId) =>
+    (FIRSTS[d].takes ?? []).filter((s) => !x.steps.has(s as StepId)).length;
+  return (Object.keys(FIRSTS) as DeedId[])
+    .filter(
+      (d) =>
+        !x.done.has(d) &&
+        (!FIRSTS[d].after || x.done.has(FIRSTS[d].after as DeedId)),
+    )
+    .sort(
+      (a, b) => lacks(a) - lacks(b) || +!!FIRSTS[b].after - +!!FIRSTS[a].after, // what one is on the track of comes first
+    )
+    .slice(0, n)
+    .map((d) => goalOf(x, d));
+}
+
 export class DeedWatch {
   private readonly was = new Map<string, Place>();
   private gen = -1;
@@ -668,7 +708,7 @@ export class DeedWatch {
     };
     for (const d of did)
       add(
-        { t, m: FIRSTS[d].money, s: FIRSTS[d].science, did: d },
+        { t, ...pays(this.h.program.now, d), did: d },
         FIRSTS[d].told ?? FIRSTS[d].name,
       );
     for (const d of did) if (this.h.program.now.done.has(d)) this.h.first?.(d);

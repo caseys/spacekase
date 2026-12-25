@@ -29,10 +29,13 @@ import type { Item } from "../vessel/items";
 import type { Sample } from "../progress/jobs";
 import {
   REPAIR,
+  changedList,
+  grant,
   hand,
   pocket,
   shift,
   soundKit,
+  spendHeld,
   track,
   useKit,
   wears,
@@ -300,6 +303,32 @@ export class KitCrew extends Crew {
       s.emit({ type: "putDown", ...base, where: "ship" });
     return true;
   }
+  /** A mod gives or takes a thing (ctx.ship.giveItem and takeItem), wherever the person or the locker is. */
+  grant(m: Extract<ToSim, { type: "grant" }>) {
+    const why = this.granted(m);
+    this.home.emit({
+      type: "moved",
+      token: m.token,
+      ok: !why,
+      ...(why && { why }),
+    });
+  }
+  private granted(m: Extract<ToSim, { type: "grant" }>): string | null {
+    if (m.id !== undefined) {
+      const b = this.who(m.id);
+      return b ? grant(b, m.item, m.n) : "They are not here";
+    }
+    const s = this.home;
+    const part = m.part ?? -1;
+    const lock = lockerOf(s.def.parts[part]?.def ?? "");
+    const items = lock && s.locker(part);
+    if (!lock || !items) return "That part has no locker";
+    if (!s.fitted(part)) return "That part is gone";
+    const r = changedList(lock, items, m.item, m.n);
+    if (typeof r === "string") return r;
+    s.setLocker(part, r);
+    return null;
+  }
   /** A thing of theirs, in a free place or a locker they reach, is used up (it went on to a ship as a part). Only if it is the thing that was said. */
   spend(m: Extract<ToSim, { type: "spend" }>) {
     this.ack(m.token, this.spent(m));
@@ -307,6 +336,7 @@ export class KitCrew extends Crew {
   private spent(m: Extract<ToSim, { type: "spend" }>): boolean {
     const b = this.who(m.id);
     const s = this.home;
+    if (b && m.used && m.from.at === "hands") return spendHeld(b, m.thing);
     if (!b || (m.from.at !== "pocket" && m.from.at !== "part")) return false;
     let side: Side | null = null;
     if (m.from.at === "part") {
@@ -324,6 +354,7 @@ export class KitCrew extends Crew {
     const r = shift(b, side, { ...m.from, i }, { at: "ground" }, 1, PACK_DV, 0);
     if (!r.ok) return this.no(r.why);
     if (side) s.setLocker(m.part!, r.part);
+    if (m.used) return true;
     s.emit({
       type: "putDown",
       who: m.id,

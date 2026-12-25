@@ -1,5 +1,4 @@
 import * as THREE from "three/webgpu";
-import { VR } from "./vrLog";
 import { WRAP } from "./groundNoise";
 import { add, type Vec3 } from "../sim/vec";
 import { chunkIndex } from "../terrain/cube";
@@ -79,10 +78,13 @@ function join(tiles: Tile[], material: THREE.Material): Joined {
   return { of, center, mesh };
 }
 
+/** Joined at most in a frame, so that flying low and fast isn't held up: until its turn comes, a tile is drawn by itself. */
+const A_FRAME = 3;
+
 /**
- * The ground's tiles that are neighbours, drawn as one, in a headset's browser: there each thing drawn costs the
- * processor much, and the tiles are over a hundred. The same points and the same material, so it looks the same. A tile's
- * own mesh stays where it is, on no layer: what grows on it hangs from it.
+ * The ground's tiles that are neighbours, drawn as one: each thing drawn costs the processor, and the tiles are hundreds
+ * (773 on Ochre took 3.3 ms, joined 2.2). The same points and the same material, so it looks the same. A tile's own mesh
+ * stays where it is, on no layer: what grows on it hangs from it.
  */
 export class GroundJoin {
   readonly group = new THREE.Group();
@@ -92,6 +94,7 @@ export class GroundJoin {
 
   /** The meshes of the tiles last gathered: the same ones again need no looking over. */
   private last: THREE.Mesh[] = [];
+  private waiting = new Map<string, Tile[]>();
 
   /** drawn: placed already, each by itself. */
   show(drawn: Tile[], bodyRel: Vec3, body: Body, spinAngle: number) {
@@ -100,6 +103,7 @@ export class GroundJoin {
       drawn.some((t, i) => t.mesh !== this.last[i])
     )
       this.gather(drawn);
+    this.joinSome();
     this.group.visible = true;
     for (const j of this.made.values()) {
       const p = add(bodyRel, fixedToWorld(body, j.center, spinAngle));
@@ -110,6 +114,7 @@ export class GroundJoin {
 
   /** Which of them go together has changed. */
   private gather(drawn: Tile[]) {
+    this.waiting.clear();
     for (const m of this.last) m.layers.set(0);
     this.last = drawn.map((t) => t.mesh!);
     const near = new Map<string, Tile[]>();
@@ -123,11 +128,20 @@ export class GroundJoin {
       if (!same(j, near.get(key))) this.drop(key, j);
     for (const [key, tiles] of near) {
       if (tiles.length < 2) continue;
-      let j = this.made.get(key);
-      if (!j) {
-        this.made.set(key, (j = join(tiles, this.material)));
-        this.group.add(j.mesh);
-      }
+      const j = this.made.get(key);
+      if (j) for (const m of j.of) m.layers.disableAll();
+      else this.waiting.set(key, tiles);
+    }
+  }
+
+  private joinSome() {
+    let left = A_FRAME;
+    for (const [key, tiles] of this.waiting) {
+      if (!left--) return;
+      this.waiting.delete(key);
+      const j = join(tiles, this.material);
+      this.made.set(key, j);
+      this.group.add(j.mesh);
       for (const m of j.of) m.layers.disableAll();
     }
   }
@@ -144,7 +158,3 @@ export class GroundJoin {
 }
 const same = (j: Joined, tiles: Tile[] | undefined) =>
   tiles?.length === j.of.length && tiles.every((t, i) => t.mesh === j.of[i]);
-
-/** Where it is wanted. */
-export const groundJoin = (material: THREE.Material) =>
-  VR ? new GroundJoin(material) : null;

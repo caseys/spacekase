@@ -9,27 +9,32 @@ import { assetUrl } from "../assetUrl";
  */
 import { audio } from "./engine";
 import { onSimEvent } from "../sim/events";
+import { happened } from "../plugins/commands";
 import { caption } from "../ui/messages";
 import { clearHints, showHints } from "../ui/voiceHints";
 import {
-  CUT_SHARE,
   GAP_S,
   QMAX,
   SWITCH_S,
   burnSoonS,
-  burnNowS,
+  lessonLine,
   rule,
   said,
+  UNRECORDED,
 } from "./lines";
 import { Ascent, type ClimbStage } from "./ascent";
 import { Landing } from "./landing";
 import { Mission, type TripNote } from "./mission";
-import { Pilot } from "./pilot";
+import { Pilot, repeats, type WingView } from "./pilot";
 import { burnTimes, type ManeuverView } from "../sim/queue";
 import type { Body } from "../sim/bodies";
 import type { Elements } from "../sim/kepler";
 import { dot, len, norm, scale, sub, type Vec3 } from "../sim/vec";
 import type { Phase } from "../vessel/craft";
+import type { StripView } from "../terrain/sites";
+
+/** What is read where it is spelled for the ear. */
+const SHOWN: Record<string, string> = { meco: "MECO! Main engine cut off." };
 
 export interface VoiceFrame {
   loading: boolean; // the loading screen is up
@@ -52,6 +57,7 @@ export interface VoiceFrame {
   dt: number;
   tilt: number; // nose angle from vertical, rad (0 = straight up)
   east: number; // how far the nose points east: 1 all the way, -1 west
+  vEast: number; // m/s, how fast it goes that way over the ground
   climb: ClimbStage[]; // what the stages left can do, the burning one first
   turn: number; // nose turn rate, rad/s
   sasPrograde: boolean;
@@ -74,6 +80,7 @@ export interface VoiceFrame {
   body: number; // whose pull we're in
   target: number | null; // the body aimed at
   legs: boolean; // the craft has landing legs, on any stage
+  crewed: boolean; // somebody is aboard
   dvLeft: number; // m/s aboard, all stages
   plan: ManeuverView[]; // the burns queued, next first
   enough: boolean; // and the fuel for all of them
@@ -86,9 +93,13 @@ export interface VoiceFrame {
   base: boolean; // there is a base or a launch site on this body
   control: boolean; // the ship takes orders
   power: boolean; // and has the electricity to
-  wings: "glider" | "plane" | null; // it starts on its wheels and flies on its wings; a glider has no engine
+  wings: WingView | null; // it starts on its wheels and flies on its wings
   new: boolean; // it hasn't left yet
   stall: number; // as near to stalling as 1
+  /** Against the nearest runway; null: none. */ runway: StripView | null;
+  /** What this landing has broken (off: parts have come off); null: nothing. */ hurt?: {
+    off: boolean;
+  } | null;
 }
 
 /** What the calls on the way to orbit go by. */
@@ -111,6 +122,12 @@ export function orbitCall(
     circBurn: burnTimes(stages, [lacks])[0],
   };
 }
+
+/** Off the runway, though near enough that it was meant for it. past, over: m past its ends and sides that still count as on. */
+const beside = (r: StripView | null | undefined, past = 0, over = 0) =>
+  !!r &&
+  (Math.abs(r.right) > r.wide + over || Math.abs(r.along) > r.half + past) &&
+  Math.hypot(r.right, r.along) < 3000;
 
 /** A clip's length from its size: the radio takes are 96 kbps MP3. */
 const BYTES_PER_S = 12_000;
@@ -147,6 +164,7 @@ class Voice {
   private torn = false;
   private burnT = 0;
   private down: string | null = null; // what to say of the landing, once it stands
+  private touched: StripView | null = null; // and where it first touched
   private lit = false; // the engine has been burning in flight and hasn't been called off yet
   private ascending = false; // this flight has been seen on its way up under thrust
   private upper = false; // a later engine stage has lit: the next cutoff is SECO
@@ -154,7 +172,6 @@ class Voice {
   private offT = 0;
   private onT = 0;
   private timers: ReturnType<typeof setTimeout>[] = [];
-  private coastT = 0;
   private orbitT = -1;
   private gapUntil = 0;
   private explainOrbit = false;
@@ -214,6 +231,7 @@ class Voice {
           break;
         case "touchdown":
           if (this.landing.airT > 5) {
+            this.touched = this.f?.runway ?? null;
             this.down = this.f?.pod
               ? "pod_down"
               : e.speed >= (e.water ? 10 : 8)
@@ -261,7 +279,9 @@ class Voice {
           : f.atmoTop === 0
             ? "crash_vacuum"
             : !chutes.length
-              ? "crash_nochute"
+              ? f.crewed === false
+                ? "crash" // (it was one way)
+                : "crash_nochute"
               : chutes.every((c) => c < 0)
                 ? "crash_chutelost"
                 : chutes.every((c) => c === 0)
@@ -332,7 +352,6 @@ class Voice {
     this.qPeak = 0;
     this.liftT = Infinity;
     this.pitchSaid = -99;
-    this.coastT = 0;
     this.orbitT = -1;
     this.idleT = 0;
     this.explainOrbit = false;
@@ -419,8 +438,8 @@ class Voice {
 
   /** Returns true if the line was played or queued (so `once` can mark it done); false if dropped. */
   say(id: string): boolean {
-    if (!audio.ready || !said(id, audio.settings.voice) || !this.index[id])
-      return true; // nothing to say: don't retry
+    if (!audio.ready || !said(id, audio.settings.voice)) return true; // nothing to say: don't retry
+    if (!this.index[id] && !UNRECORDED[id]) return true;
     if (this.dead && !id.startsWith("crash")) return true;
     if (!this.relevant(id) || this.ascent.hushes(id)) return true;
     if (id.startsWith("pitch") && this.t - this.pitchSaid < 10) return false; // space the coaching out; retried later
@@ -451,6 +470,36 @@ class Voice {
     return true;
   }
 
+  /**
+   * A lesson's line (app/lessons.ts): at once, over whatever is being said, never queued, and after a crash too (the
+   * rooms it is heard in are no flight). Gives back how long it takes, s (0: there is nothing to hear).
+   */
+  teach(id: string): number {
+    if (!audio.ready || !said(id, audio.settings.voice) || !this.index[id])
+      return 0;
+    this.stop();
+    this.start(id);
+    return this.length(id);
+  }
+  /** What is being said just now is a lesson's. */
+  get teaching() {
+    const { cur } = this;
+    return !!cur && cur.end > audio.ctx!.currentTime && lessonLine(cur.id);
+  }
+  /** The room is left: a lesson's line stops. */
+  hush() {
+    if (this.cur && lessonLine(this.cur.id)) this.stop();
+  }
+  private stop() {
+    try {
+      this.cur?.src?.stop();
+    } catch {
+      /* stopped */
+    }
+    this.cur = null;
+    this.gapUntil = 0;
+  }
+
   /** Somebody else has the word: a song, or the narrator. */
   private others() {
     return audio.singing || audio.ctx!.currentTime < (this.gives?.until ?? 0);
@@ -467,10 +516,20 @@ class Voice {
       this.gives = null;
     }
     this.ascent.heard(base);
+    this.done.add(base);
     const { line, id } = this.take(base);
     const touch = document.body.classList.contains("touch");
     if (/^(pitch|turn)/.test(base)) this.pitchSaid = this.t;
     if (base === "coast") this.explainOrbit = true;
+    if (!this.index[id]) {
+      // Words only: they hold the channel as long as they are up, as a take would.
+      const end = audio.ctx!.currentTime + 5;
+      this.cur = { src: null, end, id: base };
+      this.gapUntil = end;
+      clearHints();
+      caption(UNRECORDED[base], "Mission Control", 5);
+      return;
+    }
     const files = this.index[id].files.filter((f) => this.clips.has(f));
     if (!files.length) return;
     const clip = this.clips.get(
@@ -492,7 +551,9 @@ class Voice {
       .then((buf) => {
         if (this.cur !== cur) return;
         this.play(cur, buf);
-        caption(this.index[id].text, "Mission Control", buf.duration + 1);
+        const says = SHOWN[id] ?? this.index[id].text;
+        caption(says, "Mission Control", buf.duration + 1);
+        happened("message", `Mission Control: ${says}`); // (an agent reads it)
         if (hint)
           showHints(
             () => (this.f ? hint(this.f, touch) : []),
@@ -546,7 +607,21 @@ class Voice {
     this.t += f.dt;
     this.f = f;
     if (this.down && f.rest) {
-      this.say(this.down);
+      // Down somewhere near a runway but not on it is nothing to call smooth.
+      // (15 m and 2 m: where it touched is from a moment before)
+      const missed =
+        !!f.wings && (beside(this.touched, 15, 2) || beside(f.runway));
+      // And nothing that broke something was smooth. With parts off there is no line that is true.
+      const smooth =
+        this.down === "touchdown_ok" || this.down === "touchdown_away";
+      if (!(f.hurt?.off && (smooth || this.down === "touchdown_hard")))
+        this.say(
+          smooth && f.hurt
+            ? "touchdown_hard"
+            : missed && this.down === "touchdown_ok"
+              ? "touchdown_off"
+              : this.down,
+        );
       this.down = null;
     } else if (!f.landed) this.down = null;
     const now = audio.ctx!.currentTime;
@@ -574,7 +649,13 @@ class Voice {
       );
       if (i >= 0) this.start(this.queue.splice(i, 1)[0].id);
     }
-    if (f.wings) return this.pilot.update(f).forEach((id) => this.once(id));
+    if (f.wings) {
+      for (const id of this.pilot.update(f)) {
+        if (repeats(id)) this.say(id);
+        else this.once(id);
+      }
+      if (!this.pilot.toOrbit) return;
+    }
     const came = !this.waiting;
     this.waiting = f.padSeq !== null && f.padSeq < 0;
     if (this.waiting) {
@@ -594,7 +675,8 @@ class Voice {
       return;
     }
     this.coach(f);
-    for (const id of this.ascent.update(f)) this.say(id);
+    if (!this.mission.homebound)
+      for (const id of this.ascent.update(f)) this.say(id);
     // Still in the map: call them back so the line ends a few seconds before the engine lights. Once a burn.
     if (f.plan[0] && f.plan[0].id !== this.burnId) {
       this.burnId = f.plan[0].id;
@@ -613,10 +695,15 @@ class Voice {
     const up = f.vDown < 0;
     const air = !f.landed && f.altitude < f.atmoTop;
     if (f.thrusting && up && air) this.ascending = true;
-    const slow = f.sideways < CUT_SHARE * f.orbitSpeed; // to cut the engine yet
     // How the nose is handled. Once told to lay it down, nothing that would raise it again. (The turn itself: ascent.ts.)
     const orbit = !this.ascent.noOrbit;
-    if (orbit && f.padSeq === null && !f.landed && f.altitude > 150) {
+    if (
+      orbit &&
+      !f.wings &&
+      f.padSeq === null &&
+      !f.landed &&
+      f.altitude > 150
+    ) {
       const deg = (f.tilt * 180) / Math.PI;
       const held = !this.done.has("not_yet");
       // Ahead of the way it flies, in thick air: the nose is pulled, not following.
@@ -629,15 +716,15 @@ class Voice {
         this.once("pitch_too_much");
       if (f.altitude < 15000 && f.q > 3000 && (f.turn * 180) / Math.PI > 5)
         this.once("pitch_fast");
-      if (held && f.altitude > 8000 && deg > 10 && !f.sasPrograde)
-        this.once("pitch_follow");
-      if (held && deg > 45) this.once("pitch_45");
+      if (held && deg > 45 && !this.ascent.flattened) this.once("pitch_45");
       if (f.altitude > 60000 && deg > 75) this.once("pitch_horizon");
     }
     if (f.padSeq === null && !f.landed && up) {
-      if (f.altitude > 120) this.once("tower");
-      if (orbit && f.altitude > 3000) this.once("speed_fact");
-      if (f.altitude > 20000) this.once("alt_20");
+      if (!f.wings) {
+        if (f.altitude > 120) this.once("tower");
+        if (orbit && f.altitude > 3000) this.once("speed_fact");
+        if (f.altitude > 20000) this.once("alt_20");
+      }
       if (f.altitude > 40000) this.once("alt_40");
       if (f.altitude > f.atmoTop) this.once("alt_70");
     }
@@ -660,44 +747,18 @@ class Voice {
     }
     // Max-Q: warn on the way up, call the peak once pressure is falling.
     this.qPeak = Math.max(this.qPeak, f.q);
-    if (air && f.q > 0.6 * QMAX && f.q >= this.qPeak * 0.98)
+    if (air && !f.wings && f.q > 0.6 * QMAX && f.q >= this.qPeak * 0.98)
       this.once("maxq_approach");
-    if (air && this.qPeak > 8000 && f.q < this.qPeak * 0.9) this.once("maxq");
+    if (air && !f.wings && this.qPeak > 8000 && f.q < this.qPeak * 0.9)
+      this.once("maxq");
     if (f.thrusting && f.fuelFrac < 0.12 && f.altitude > 500)
       this.once("fuel_low");
-    // Orbit insertion: apoapsis above the air, coast, circularize.
+    // In orbit. (The way there, up to the last burn: ascent.ts.)
     if (orbit && !f.landed && f.altitude > 1000 && !this.mission.homebound) {
-      // High enough isn't enough: cut with little sideways speed and no burn at the top can make it up.
-      if (
-        f.thrusting &&
-        this.ascending &&
-        f.apAlt > f.atmoTop + 10000 &&
-        f.peAlt < f.atmoTop
-      ) {
-        if (!slow) this.once("ap_ok");
-        else if (
-          f.altitude > f.atmoTop * 0.3 &&
-          f.tilt < (70 * Math.PI) / 180 &&
-          !this.done.has("ap_ok")
-        )
-          this.once("not_yet");
-      }
-      if (
-        !f.thrusting &&
-        f.apAlt > f.atmoTop &&
-        f.peAlt < f.atmoTop &&
-        f.altitude > 40000
-      ) {
-        this.coastT += f.dt;
-        if (this.coastT > 5) this.once("coast");
-        if (f.toAp < burnSoonS(f) && f.toAp > 0) this.once("burn_soon");
-      }
-      if (f.toAp < burnNowS(f) && f.toAp > 0 && this.done.has("burn_soon"))
-        this.once("burn_now");
       if (
         f.peAlt > f.atmoTop &&
         f.apAlt < 5e7 &&
-        this.done.has("ap_ok") &&
+        this.ascending &&
         !this.done.has("pe_ok") &&
         !this.done.has("pe_ok_auto")
       ) {
@@ -741,8 +802,9 @@ class Voice {
     this.burnT =
       !f.landed && f.chutes.some((c) => c < 0) ? this.burnT + f.dt : 0;
     if (this.burnT > 0.5 && !this.torn) this.once("chute_burned");
-    // Running dry, and coming down with nothing to slow us.
+    // Running dry, and coming down with nothing to slow us. (On wings it glides.)
     if (
+      !f.wings &&
       !f.landed &&
       f.fuelFrac <= 0.001 &&
       f.altitude > 500 &&

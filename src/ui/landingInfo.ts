@@ -22,7 +22,7 @@ export function landingAbout(
       `Heat: ${n(Math.round(m.heat.peak / 10) * 10)} K of ${n(m.heat.limit)} K.`,
     );
   out.push(
-    `Touchdown: ${Math.ceil(m.touchdown.speed) || "under 1"} m/s, safe to ${m.touchdown.safe}.`,
+    `Touchdown: ${Math.ceil(m.touchdown.speed) || "under 1"} m/s, safe to ${m.touchdown.safe}.${m.touchdown.cost ? ` That ${m.touchdown.cost}.` : ""}`,
   );
   if (m.slope && m.slope.most < 90)
     out.push(

@@ -300,7 +300,10 @@ export function decorate(g: THREE.Object3D, d: PartDef) {
     if (!at) continue;
     const hold = new THREE.Group(); // (the model may have a placing of its own)
     // On a door that swings (hatchSwing.ts) it swings along.
-    const door = h.at === "hatch" ? g.getObjectByName("hatch") : undefined;
+    const door =
+      h.at === "hatch"
+        ? (g.getObjectByName("hatch") ?? g.getObjectByName("roof"))
+        : undefined;
     const from = new THREE.Matrix4();
     for (let o = door; o && o !== g; o = o.parent ?? undefined) {
       o.updateMatrix();

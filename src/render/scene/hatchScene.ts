@@ -3,6 +3,7 @@ import type { Mood, Move } from "../crewModel";
 import { openness, poseHatch } from "../hatchSwing";
 import type { Pose } from "./sceneCamera";
 import type { Step } from "./timeline";
+import type { Vec3 } from "../../sim/vec";
 
 /** Somewhere on the way through a hatch: when (s), where their soles are, how they are turned, and what they do. */
 interface Key extends Pose {
@@ -15,9 +16,9 @@ const SILL = 0.34;
 /** Where the simulation has them is out of this hatch, and no further off than this, m. */
 const REACH = 4;
 
-/** A hatch, in the ship's axes: its middle, and which way is out of it. */
+/** A hatch, in the ship's axes: its middle, and which way is out of it. No door: an open seat, or a cabin without one that swings. */
 export interface Way {
-  door: THREE.Object3D;
+  door?: THREE.Object3D;
   at: THREE.Vector3;
   out: THREE.Vector3;
   /** Along the hull: away from the hinge, and up the door. */
@@ -39,6 +40,20 @@ export function wayBy(door: THREE.Object3D, ship: THREE.Object3D): Way {
     out: axis(0, 0, 1),
     clear: axis(-1, 0, 0),
     along: axis(0, 1, 0),
+  };
+}
+/** The same where no door swings: from the place they jump from (sim/evaPose.ts exitOf), `base` m up the ship its axes begin. */
+export function wayFrom(
+  { at, out, along }: { at: Vec3; out: Vec3; along: Vec3 },
+  base: number,
+): Way {
+  const o = new THREE.Vector3(...out);
+  const a = new THREE.Vector3(...along);
+  return {
+    at: new THREE.Vector3(at[0], at[1] - base, at[2]),
+    out: o,
+    clear: o.clone().cross(a),
+    along: a,
   };
 }
 /** (Close to a hull that leans they stand beside the hatch rather than before it.) Whether somebody standing there has just come out of it, or could be about to go in. */
@@ -144,7 +159,7 @@ export function through(
       at,
       for: long,
       run: (k) => {
-        from ??= openness(w.door);
+        from ??= w.door ? openness(w.door) : 1;
         hold(w, from + (to - from) * k);
       },
     };
@@ -164,14 +179,64 @@ export function through(
     ? [door(0, 1, 0.4), walk, door(start + long, 0, 0.5)]
     : [door(0, 1, 0.6), walk];
 }
+/** s the roof over a seat takes to be out of the way (hatchSwing.ts opens it for whoever is by it), and all of a climb. */
+const ROOF = 0.8;
+const CLIMB = 1.7;
+/** m from that edge down to the soles' line of whoever sits there. */
+const SITS = 0.74;
+/** Out from under the roof of a cockpit and down beside it, or in: up onto their feet, over the side, a jump. w: from the middle of the edge the roof lies on. */
+export function overSide(
+  w: Way,
+  inward: boolean,
+  end: () => Pose,
+  move: Move,
+  go: (at: Walker) => void,
+): Step[] {
+  const keys = (): Key[] => {
+    const to = end();
+    const sit: Key = {
+      at: 0,
+      p: w.at
+        .clone()
+        .addScaledVector(w.out, -SITS)
+        .addScaledVector(w.along, -0.15),
+      q: turned(w.out, w.along),
+      move: "sit",
+    };
+    if (move !== "stand") return [sit, { at: CLIMB, ...to, move }];
+    const side = to.p.clone().sub(w.at).projectOnPlane(w.out);
+    side.addScaledVector(w.along, -side.dot(w.along)).normalize();
+    const q = turned(w.out, side.lengthSq() ? side : w.along);
+    const on = (over: number, up: number) =>
+      w.at.clone().addScaledVector(side, over).addScaledVector(w.out, up);
+    return [
+      sit,
+      { at: 0.5, p: on(0, -0.55), q, move: "stand" },
+      { at: 0.95, p: on(0.45, 0.05), q, move: "air" },
+      { at: 1.25, p: on(0.85, 0.1), q, move: "air" },
+      { at: CLIMB, ...to, move },
+    ];
+  };
+  return [
+    {
+      at: 0,
+      for: ROOF + CLIMB,
+      run: (_, t) => {
+        const gone = Math.max(0, t - ROOF);
+        go(between(keys(), inward ? CLIMB - gone : gone));
+      },
+    },
+  ];
+}
 /** That door is so far open, as if by a hand: else it goes by who is near. */
 export function hold(w: Way, open: number) {
+  if (!w.door) return;
   poseHatch(w.door, open);
   w.door.userData.hand = open;
   w.door.userData.minded = performance.now();
 }
 /** Nobody works that door any more: it goes by who is near again. */
-export const letGo = (w: Way) => void delete w.door.userData.hand;
+export const letGo = (w: Way) => void delete w.door?.userData.hand;
 
 /** Up from an open seat or down into it: from one place to the other, there is no door. */
 export function step(

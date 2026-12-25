@@ -27,7 +27,7 @@ npm run lint:fix       # ESLint and Prettier put right what they can
 ```
 
 - `npm test` bundles the files `test/*.test.ts` with Vite and runs them in node.
-- `npm run lint` keeps its tools in `lint/`, with a `package.json` of their own. The first run installs them there, and so does the first after their list changes. It also runs before every commit: `npm install` turns that hook on.
+- `npm run lint` keeps its tools in `lint/`, with a `package.json` of their own. The first run installs them there, and so does the first after their list changes. It also runs before every commit, on the files in it, and puts right what it can: `npm install` turns that hook on.
 - `node test/fly/run.mjs <name>` runs one of the flight scripts in `test/fly/` without a browser, for example `far`. They print numbers to compare. They assert nothing.
 
 What each check proves is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), under "How the checks prove things".

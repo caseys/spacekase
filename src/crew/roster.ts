@@ -284,6 +284,9 @@ export const visitors = new Map<string, CrewMember>();
 /** Which job somebody is a guest of ("ferry:3"), or null. */
 export const guestOfJob = (id: string) =>
   isGuest(id) ? id.split(":").slice(1, 3).join(":") : null;
+/** Settlers are guests of a standing job of their own, "settler:0", so their ids, names and looks come out as any guest's. */
+export const SETTLERS = "settler:0";
+export const isSettler = (id: string) => guestOfJob(id) === SETTLERS;
 const GUEST_NAMES = [
   "Abri",
   "Bonk",
@@ -325,6 +328,11 @@ const GUEST_BIO: Record<string, string[]> = {
     "Packed sandwiches for the whole orbit.",
     "Booked the window seat a year ago.",
     "Says the view is for the grandchildren.",
+  ],
+  settler: [
+    "Has a box of seeds and no garden yet.",
+    "Wants a window that looks at something new.",
+    "Packed for good, and packed too much.",
   ],
 };
 /**

@@ -35,15 +35,7 @@ function hash(a: number, b: number, c: number): number {
   h ^= h >>> 13;
   return (h >>> 0) / 4294967296;
 }
-const SYSTEMS: System[] = [
-  "power",
-  "comms",
-  "heat",
-  "fuel",
-  "cabin",
-  "oxygen",
-  "hull",
-];
+const SYSTEMS: System[] = ["power", "comms", "heat", "fuel", "cabin", "hull"];
 
 /**
  * The look of one meter of a system at a level at time t (s). slot: which meter it is, so that two on one system

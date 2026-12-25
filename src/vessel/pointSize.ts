@@ -7,9 +7,18 @@ export const oddField = (f: string, v: unknown) =>
   !["at", "dir", "size"].includes(f) && !(f === "sized" && v === false);
 /** What is wrong with a part file's "ports", said in bad: they must be the names of points it has. */
 export function portsBad(
-  raw: { ports?: unknown; top?: unknown; bottom?: unknown; nodes?: unknown },
+  raw: {
+    ports?: unknown;
+    portSize?: unknown;
+    top?: unknown;
+    bottom?: unknown;
+    nodes?: unknown;
+  },
   bad: string[],
 ) {
+  const s = raw.portSize;
+  if (s !== undefined && !(typeof s === "number" && s > 0 && s <= 60))
+    bad.push('"portSize" must be more than 0, at most 60');
   const has = (n: unknown) =>
     n === "top"
       ? raw.top === true
@@ -60,6 +69,7 @@ export function facesOf(
   d: {
     kind?: string;
     ports?: string[];
+    portSize?: number;
     top?: boolean;
     bottom?: boolean;
     rTop: number;
@@ -90,7 +100,14 @@ export function facesOf(
           ? of(n)
           : end(n === "top");
     return x
-      ? [{ end: n, at: turn(x.at), axis: turn(x.dir), size: x.size }]
+      ? [
+          {
+            end: n,
+            at: turn(x.at),
+            axis: turn(x.dir),
+            size: d.portSize ?? x.size,
+          },
+        ]
       : [];
   });
 }

@@ -139,7 +139,7 @@ export function vnoise(
 }
 
 /** Foam as a net: solid where cover is high, tearing into strands, then islands, as it thins; an even tint far off. */
-export function foamLace(p: Node, cover: Node, fw: Node): Node {
+function lace(p: Node, cover: Node, fw: Node): Node {
   const c = clamp(cover, 0, 1);
   const bend = vnoise(p, 0.31, fw, vec2(time.mul(0.05), time.mul(0.03)))
     .xy.sub(0.5)
@@ -179,6 +179,17 @@ export function foamLace(p: Node, cover: Node, fw: Node): Node {
     smoothstep(0.3, 1.2, fw),
   );
 }
+
+/** The net, looked up only where there is foam. */
+export const foamLace = (p: Node, cover: Node, fw: Node): Node =>
+  Fn(() => {
+    const o = float(0).toVar();
+    const c = cover.toVar();
+    If(c.greaterThan(0.001), () => {
+      o.assign(lace(p, c, fw));
+    });
+    return o;
+  })();
 
 // ---- Waves -------------------------------------------------------------------------------------
 /** Speed of a wave u metres out, and the time it takes from there to the sand. */
@@ -451,6 +462,18 @@ export const overSand = (water: Node, u: Node): Node =>
     water,
     exp(u.mul(BED * -1.3)).oneMinus(),
   );
-/** Sea depth for the colour bands: deepens from the beach instead of starting 30 m down; by ~1 km out it is the real depth. s: as in shoreAt. */
-export const shelfDepth = (h: Node, s: Node): Node =>
-  max(h, s.mul(0.2).sub(s.mul(s).mul(4e-4))).min(0);
+/**
+ * Sea depth for the colour bands: a shelf of sand that deepens slowly from the beach, instead of starting 30 m down, and
+ * slopes away into the real depth some hundreds of metres out; here wide, there next to nothing (d1: the 900 m noise). s: as in shoreAt
+ * (so by 1 km out it is the real depth whatever the noise).
+ */
+export const shelfDepth = (h: Node, s: Node, d1: Node): Node => {
+  const pinch = smoothstep(0.08, 0.42, d1).mul(5); // in spots the deep comes almost up to the sand
+  const out = s.negate().mul(d1.mul(0.7).add(1).max(0.4).add(pinch)).toVar();
+  const sand = out.mul(-0.05).sub(out.mul(out).mul(5e-5));
+  return mix(
+    max(h, sand),
+    h,
+    max(smoothstep(250, 1_100, out), smoothstep(550, 950, s.negate())),
+  ).min(0);
+};

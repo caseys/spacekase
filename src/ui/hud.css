@@ -266,6 +266,89 @@ body.safari-fs #stages {
   margin-left: auto;
   color: var(--cyan);
 }
+/* The Mission tab: what to do now, and the goals next in line. */
+/* (five tabs and Auto have to fit) */
+#environment.missions .env-tabs {
+  gap: 0;
+  justify-content: space-between;
+}
+#environment.missions :is(.env-tab, .env-auto) {
+  padding-inline: 2px;
+  font-size: 11px;
+}
+.env-tab.ticked::after {
+  content: "✓";
+  position: absolute;
+  top: 0;
+  right: -1px;
+  font: 800 10px/1 var(--font-family);
+  color: #6fe0a2;
+}
+.env-mission h4 {
+  margin: 8px 0 3px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+.env-mission h4:first-child {
+  margin-top: 0;
+}
+.env-goal {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.env-goal > i {
+  flex: none;
+  width: 11px;
+  font-style: normal;
+  color: var(--ink-dim);
+}
+.env-goal.now > i {
+  color: var(--cyan);
+}
+.env-goal.done > :is(i, div) {
+  color: #6fe0a2;
+}
+.env-goal > div {
+  min-width: 0;
+}
+.env-goal b {
+  display: block;
+}
+.env-goal span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+/* A narrow window: what to do now, and what has just been reached; the rest at a tap. */
+@media (max-width: 600px) {
+  .env-mission {
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .env-mission h4.next::after {
+    content: " ▾";
+  }
+  .env-mission:not(.all):has(.now) h4.next::after {
+    content: " ▸";
+  }
+  .env-mission:not(.all):has(.now) .env-goal:not(.now, .done) {
+    display: none;
+  }
+}
+/* On foot the ship's instruments are put away (eva.css); the mission stays. */
+body.eva #environment.missions .env-body {
+  display: block !important;
+}
+body.eva
+  #environment.missions
+  :is(.env-tab:not([data-tab="mission"]), .env-auto) {
+  display: none;
+}
 :is(.env-tab, .env-auto, .env-page, .env-page .row)[hidden],
 .env-none[hidden],
 .env-body[hidden] {
@@ -384,36 +467,6 @@ body.safari-fs #stages {
 }
 .env-rad.hot .num::after {
   content: " !";
-}
-.traj-btn {
-  all: unset;
-  box-sizing: border-box;
-  pointer-events: auto;
-  cursor: pointer;
-  width: 28px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  color: var(--ink-dim);
-  border: 1px solid transparent;
-  transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
-}
-.traj-btn svg {
-  width: 18px;
-  height: 11px;
-}
-.traj-btn:hover {
-  background: rgba(120, 160, 210, 0.16);
-  color: var(--ink);
-}
-.traj-btn.on {
-  color: var(--cyan);
-  background: rgba(89, 210, 255, 0.14);
-  border-color: rgba(89, 210, 255, 0.45);
 }
 #environment .apsis {
   margin: 2px 0;
@@ -558,36 +611,103 @@ body:not(.compact) #stages.collapsed .stg-fold svg,
 body.compact #stages:not(.m-exp) .stg-fold svg {
   transform: rotate(-90deg);
 }
-.stg-hd-dv {
-  color: var(--ink-dim);
-  font-size: 11px;
-  font-weight: 500;
-  display: none;
-}
-body:not(.compact) #stages.collapsed .stg-hd-dv,
-body.compact #stages:not(.m-exp) .stg-hd-dv {
-  display: inline;
-}
-.stage-btn {
-  margin-left: auto;
-  width: 20px;
-  height: 20px;
-  padding: 0;
+/* The next step (nextStep.ts): what a press does now, in a picture and a word. */
+.step-btn {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 3px;
+  width: 64px;
+  height: 40px;
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgba(120, 160, 210, 0.14);
+  color: var(--ink);
+  font: 700 9.5px/1 var(--font-family);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-align: center;
   cursor: pointer;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.step-btn:focus-visible {
+  outline: 2px solid var(--ink);
+}
+.step-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.step-btn.go {
+  color: #1a1206;
+  background: linear-gradient(#ffc658, #e0941c);
+  border-color: #ffdc94;
+}
+/* (it can't be undone: red, over a caution strip) */
+.step-btn.fire {
+  padding-bottom: 5px;
+  gap: 2px;
   color: #fff;
-  background: radial-gradient(circle at 40% 35%, #ff6a5c, #c62a22);
-  border: 1px solid rgba(255, 120, 100, 0.7);
-  border-radius: 50%;
-  box-shadow: 0 0 6px rgba(255, 70, 50, 0.45);
+  background: linear-gradient(#f2584a, #b8241d);
+  border-color: rgba(255, 130, 110, 0.75);
 }
-.stage-btn svg {
-  width: 11px;
-  height: 11px;
+.step-btn.fire::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: repeating-linear-gradient(-45deg, #ffc928 0 4px, #15161a 4px 8px);
 }
-.stage-btn:hover {
+.step-btn.on {
+  color: var(--green);
+  border-color: rgba(107, 227, 143, 0.55);
+  background: rgba(107, 227, 143, 0.12);
+}
+.step-btn.warn {
+  color: var(--warn);
+  border-color: rgba(255, 208, 74, 0.55);
+  background: rgba(255, 208, 74, 0.12);
+}
+.step-btn.out {
+  color: var(--cyan);
+}
+.step-btn:hover {
   filter: brightness(1.15);
+}
+.step-btn:active {
+  filter: brightness(0.85);
+}
+/* A plane's engine or a glider's cable, in place of the stages */
+.stg-power {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 179, 71, 0.35);
+  border-radius: 6px;
+  font-weight: 600;
+}
+.stg-power b {
+  color: var(--ink-dim);
+}
+.stg-power.on b {
+  color: var(--green);
+}
+#stages:not([data-by="engine"], [data-by="winch"]) .stg-power,
+#stages:is([data-by="engine"], [data-by="winch"]) :is(.stg-list, .of-stages),
+#stages:not([data-by="engine"]) .of-engine,
+#stages:not([data-by="winch"]) .of-winch {
+  display: none;
+}
+#stages[data-by="winch"] .stg-foot {
+  grid-template-columns: repeat(2, 1fr) auto;
 }
 .stg-list {
   overflow-y: auto;
@@ -595,9 +715,6 @@ body.compact #stages:not(.m-exp) .stg-hd-dv {
   gap: 3px;
   pointer-events: auto;
   align-content: start;
-}
-#stages.collapsed .stg-foot {
-  display: none;
 }
 .stg-empty {
   color: var(--ink-dim);
@@ -827,7 +944,7 @@ body.sl-grabbing * {
 body:not(.compact) #stages.collapsed .sl-card:not(.cur):not(.nx),
 body.compact #stages:not(.m-exp) .sl-card:not(.cur):not(.nx),
 body:not(.compact) #stages.collapsed :is(.sl-items, .sl-extra),
-body.compact #stages:not(.m-exp) :is(.sl-items, .sl-extra, .stg-foot) {
+body.compact #stages:not(.m-exp) :is(.sl-items, .sl-extra) {
   display: none;
 }
 .fuel {
@@ -859,8 +976,8 @@ body.compact #stages:not(.m-exp) :is(.sl-items, .sl-extra, .stg-foot) {
 }
 .stg-foot {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(3, 1fr) auto;
+  gap: 3px;
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px solid var(--panel-border);
@@ -875,11 +992,11 @@ body.compact #stages:not(.m-exp) :is(.sl-items, .sl-extra, .stg-foot) {
   background: rgba(120, 160, 210, 0.07);
 }
 .stg-foot .lbl {
-  font-size: 9px;
-  letter-spacing: 0.1em;
+  font-size: 8px;
+  letter-spacing: 0.04em;
 }
 .stg-foot .num {
-  font-size: 12px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .stg-bat {
@@ -929,6 +1046,101 @@ body.compact #stages:not(.m-exp) :is(.sl-items, .sl-extra, .stg-foot) {
 body:not(.compact) #stages.collapsed .stg-bat:not(.low),
 body.compact #stages:not(.m-exp) .stg-bat:not(.low) {
   display: none;
+}
+/* The palette's two tabs. Folded up it is the stages, and of the supplies only what is low. */
+.stg-tabs {
+  display: flex;
+  gap: 2px;
+}
+.stg-page {
+  display: contents;
+}
+.sup-page {
+  display: none;
+  flex: none; /* (the mods under it give way first) */
+  max-height: min(240px, 45vh);
+  gap: 3px;
+  overflow-y: auto;
+  align-content: start;
+  pointer-events: auto;
+}
+body:not(.compact) #stages.on-supplies:not(.collapsed) .stg-page,
+body.compact #stages.on-supplies.m-exp .stg-page,
+body:not(.compact) #stages.collapsed .env-tab:last-child:not(.danger),
+body.compact #stages:not(.m-exp) .env-tab:last-child:not(.danger) {
+  display: none;
+}
+body:not(.compact) #stages.on-supplies .sup-page,
+body.compact #stages.on-supplies .sup-page,
+body:not(.compact) #stages.collapsed .sup-page,
+body.compact #stages:not(.m-exp) .sup-page {
+  display: grid;
+}
+body:not(.compact) #stages.collapsed .sup:not(.low),
+body.compact #stages:not(.m-exp) .sup:not(.low) {
+  display: none;
+}
+.sup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 50px;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 2px 6px 4px;
+  line-height: 1.15;
+  border-radius: 6px;
+  background: rgba(120, 160, 210, 0.07);
+}
+.sup .lbl {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sup .tag {
+  box-sizing: border-box;
+  width: 62px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(120, 160, 210, 0.14);
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sup .num {
+  grid-column: 3;
+  font-size: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+.sup .bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(120, 160, 210, 0.2);
+  overflow: hidden;
+}
+.sup .bar[hidden] {
+  display: none;
+}
+.sup .bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent, #4fd0ff);
+}
+.sup.low :is(.num, .tag) {
+  color: var(--danger);
+}
+.sup.low .lbl::after {
+  content: " !!";
+  color: var(--danger);
+}
+.sup.low .bar i {
+  background: var(--danger);
+  mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
 }
 /* Units after a value: small and light, like a label. */
 .unit {
@@ -1271,6 +1483,13 @@ body.in-cabin:not(.eva) #msg {
 body.shot-bars #msg {
   bottom: calc(11vh + 14px);
   z-index: 61;
+}
+/* Dark while one is taken somewhere: only what is said shows. */
+body.blackout #msg {
+  display: none;
+}
+body.blackout #caption {
+  z-index: 132;
 } /* over a cut scene's bottom bar (src/app/shots/bars.ts), not under it */
 #msg:empty {
   display: none;
@@ -1467,6 +1686,46 @@ body.shot-bars #caption {
 .set-note:empty {
   display: none;
 }
+/* The Friends pane: a word on the left, what to do about it on the right. */
+.fr-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 12.5px;
+}
+.fr-acts {
+  display: flex;
+  gap: 6px;
+}
+.fr-code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+}
+.fr-name::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+#menu button.fr-end {
+  justify-self: start;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--ink-dim);
+  font-size: 12px;
+  text-decoration: underline;
+}
+#menu .fr-seg button {
+  flex: 1;
+  text-align: center;
+}
 .set-head {
   color: var(--ink);
   font-size: 13px;
@@ -1549,30 +1808,15 @@ body.shot-bars #caption {
   gap: 12px;
   align-content: start;
 }
-:has(> .mod-count) {
-  position: relative;
-}
 .mod-count {
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  min-width: 18px;
-  height: 18px;
-  box-sizing: border-box;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: #59d2ff;
-  color: #06121f;
-  font: 700 11px/18px var(--font-family);
+  margin-left: 8px;
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 190, 100, 0.5);
+  border-radius: 7px;
+  color: #ffc98a;
+  font: 600 11px/1 var(--font-family);
   letter-spacing: 0;
-  text-align: center;
-  pointer-events: none;
-}
-.mod-count.late {
-  box-shadow: 0 0 0 2px #ffb347;
-}
-.mod-late {
-  color: #ffb347;
+  white-space: nowrap;
 }
 .mod-count:empty {
   display: none;
@@ -1719,33 +1963,6 @@ body.shot-bars #caption {
 .mod-new {
   display: grid;
   gap: 8px;
-}
-/* While a mod is fetched, looked through or added, the catalog makes way. */
-/* While a mod is fetched, looked through or added, the catalog makes way. */
-.mod-new.at-it ~ .mod-shelf {
-  display: none;
-}
-.mod-shelf {
-  margin-top: 8px;
-}
-:is(#menu, .sp-mods) .mod-shelf .tog {
-  flex: none;
-  width: auto;
-  min-width: 56px;
-  white-space: nowrap;
-}
-/* The search stays in view as the list scrolls. */
-.mod-find {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: grid;
-  padding: 8px 0;
-  margin: -8px 0;
-  background: #0b1424;
-}
-#menu .mod-find {
-  background: #070d17;
 }
 .mod-last {
   display: flex;
@@ -1940,7 +2157,8 @@ body.mobile :is(#menu, .sp-mods) .dock .dk-folder {
     overscroll-behavior: contain;
   }
 }
-#menu.show-settings .menu-settings {
+#menu.show-settings .menu-settings:not(.menu-friends),
+#menu.show-friends .menu-friends {
   display: grid;
 }
 .menu-goto {
@@ -1964,6 +2182,7 @@ body.mobile :is(#menu, .sp-mods) .dock .dk-folder {
   gap: 8px;
 }
 #menu.show-ships .menu-ships,
+#menu.show-log .menu-log,
 #menu.show-worlds .menu-worlds {
   display: grid;
 }
@@ -1974,7 +2193,7 @@ body.mobile :is(#menu, .sp-mods) .dock .dk-folder {
   background: none;
   border: 0;
 }
-#menu .menu-list :is(.sp-foot, .sp-row-acts) button {
+#menu .menu-list .sp-foot button {
   border: 1px solid var(--panel-border);
 }
 .menu-list .menu-empty {
@@ -2019,6 +2238,9 @@ body.mobile :is(#menu, .sp-mods) .dock .dk-folder {
 .ct-row > span {
   flex: 1;
   min-width: 0;
+}
+.menu-log .ct-row > span + span {
+  flex: none;
 }
 .ct-row.changed {
   border-left-color: var(--accent);
@@ -2258,6 +2480,9 @@ body.editing #menu:not(.open) {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   backdrop-filter: var(--panel-blur);
   -webkit-backdrop-filter: var(--panel-blur);
+}
+#partMenu {
+  z-index: 95; /* over the ship chooser (90) */
 }
 .part-menu.open {
   display: grid;

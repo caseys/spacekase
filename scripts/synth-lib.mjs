@@ -18,8 +18,13 @@ export function rng(seed) {
   };
 }
 
-/** Scale to `peak` (0..1), then write public/sfx/<name>.mp3 (mono, 96 kbit/s). */
-export function writeMp3(name, data, peak = 0.8) {
+/** Scale to `peak` (0..1), then write <dir>/<name>.mp3 (mono, 96 kbit/s); dir is public/sfx unless given. */
+export function writeMp3(
+  name,
+  data,
+  peak = 0.8,
+  dir = path.join(root, "public/sfx"),
+) {
   const n = data.length;
   let top = 0;
   for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(data[i]));
@@ -43,7 +48,8 @@ export function writeMp3(name, data, peak = 0.8) {
     "s.wav",
   );
   fs.writeFileSync(tmp, wav);
-  const dest = path.join(root, "public/sfx", `${name}.mp3`);
+  fs.mkdirSync(dir, { recursive: true });
+  const dest = path.join(dir, `${name}.mp3`);
   execFileSync("ffmpeg", [
     "-v",
     "error",

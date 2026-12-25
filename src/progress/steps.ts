@@ -108,113 +108,175 @@ export const secret = (id: StepId, done: ReadonlySet<string>) =>
 /** Worth something the first time. takes: the steps it can't be done without, beyond those everybody is given. */
 export interface DeedIs {
   name: string;
+  /** As a thing still to do, in the list of goals (none: its name). */
+  todo?: string;
   money: number;
   science: number;
   takes?: readonly string[];
   /** Not a word of it before this is done: one that waits for itself is never told of. */ after?: string;
   /** What counts, for the "i", and what is said when it is done (none: its name), for what is added. */ counts?: string;
   told?: string;
+  /** Part of the story: found again if it is told again, and not paid for twice. */ retold?: true;
 }
 const DONE = {
-  launch: { name: "First launch", money: 1000, science: 2 },
-  height: { name: "Above 10 km", money: 1500, science: 4 },
-  glide: { name: "A glider down on its wheels", money: 1500, science: 6 },
+  launch: {
+    name: "First launch",
+    todo: "Launch your first ship",
+    money: 1000,
+    science: 2,
+  },
+  glide: {
+    name: "A glider down on its wheels",
+    todo: "Land a glider on its wheels",
+    money: 1500,
+    science: 6,
+  },
+  height: {
+    name: "Above 10 km",
+    todo: "Climb above 10 km",
+    money: 1500,
+    science: 4,
+  },
   hop: {
     name: "Landed a plane 50 km from where it took off",
+    todo: "Land a plane 50 km from where it took off",
     money: 6000,
     science: 18,
   },
-  space: { name: "Into space", money: 2500, science: 10 },
-  back: { name: "Back from space in one piece", money: 3000, science: 10 },
-  orbit: { name: "Into orbit", money: 5000, science: 24, takes: ["kerosene"] },
+  space: {
+    name: "Into space",
+    todo: "Get into space",
+    money: 2500,
+    science: 10,
+  },
+  back: {
+    name: "Back from space in one piece",
+    todo: "Get back from space in one piece",
+    money: 3000,
+    science: 10,
+  },
+  orbit: {
+    name: "Into orbit",
+    todo: "Get into orbit",
+    money: 5000,
+    science: 24,
+    takes: ["kerosene"],
+  },
   return: {
     name: "Home from orbit",
+    todo: "Get home from orbit",
     money: 8000,
     science: 16,
     takes: ["kerosene", "heat"],
   },
   belts: {
     name: "A radiation belt measured",
+    todo: "Measure a radiation belt",
     money: 6000,
     science: 16,
     takes: ["kerosene", "counter"],
   },
   person: {
     name: "Somebody in space",
+    todo: "Put somebody in space",
     money: 15_000,
     science: 12,
     takes: ["capsule"],
   },
   circle: {
     name: "Somebody home from orbit",
+    todo: "Bring somebody home from orbit",
     money: 30_000,
     science: 20,
     takes: ["capsule"],
   },
-  selene: { name: "Past Selene", money: 15_000, science: 14, takes: ["w12"] },
+  selene: {
+    name: "Past Selene",
+    todo: "Fly past Selene",
+    money: 15_000,
+    science: 14,
+    takes: ["w12"],
+  },
   selenic: {
     name: "Into orbit round Selene",
+    todo: "Get into orbit round Selene",
     money: 25_000,
     science: 20,
     takes: ["w12"],
   },
-  touch: { name: "Down on Selene", money: 25_000, science: 34, takes: ["w12"] },
+  touch: {
+    name: "Down on Selene",
+    todo: "Land on Selene",
+    money: 25_000,
+    science: 34,
+    takes: ["w12"],
+  },
   step: {
     name: "Somebody on Selene",
+    todo: "Put somebody on Selene",
     money: 40_000,
     science: 24,
     takes: ["capsule"],
   },
   there: {
     name: "Somebody home from Selene",
+    todo: "Bring somebody home from Selene",
     money: 50_000,
     science: 24,
     takes: ["capsule"],
   },
   dock: {
     name: "Two ships docked",
+    todo: "Dock two ships",
     money: 15_000,
     science: 24,
     takes: ["docking"],
   },
   drive: {
     name: "A drive of 1 km on Selene",
+    todo: "Drive 1 km on Selene",
     money: 15_000,
     science: 14,
     takes: ["w12", "rovers"],
   },
   listen: {
     name: "Listened to the ground of another world",
+    todo: "Listen to the ground of another world",
     money: 15_000,
     science: 16,
     takes: ["w12", "rovers"],
   },
   study: {
     name: "A sample from another world worked on in a lab",
+    todo: "Work on a sample from another world in a lab",
     money: 25_000,
     science: 20,
     takes: ["w24", "cabins"],
   },
   climate: {
     name: "The air of another world measured",
+    todo: "Measure the air of another world",
     money: 30_000,
     science: 24,
     takes: ["w24", "antenna"],
   },
   five: {
     name: "Five people in one orbit",
+    todo: "Get five people into one orbit",
     money: 60_000,
     science: 30,
     takes: ["capsule", "cabins", "w24"],
   },
   ten: {
     name: "Ten people in one orbit",
+    todo: "Get ten people into one orbit",
     money: 150_000,
     science: 50,
     takes: ["capsule", "cabins", "w24"],
   },
   founded: {
     name: "A base on another world",
+    todo: "Found a base on another world",
     money: 40_000,
     science: 24,
     takes: ["capsule"],

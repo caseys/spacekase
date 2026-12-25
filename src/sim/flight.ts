@@ -8,6 +8,7 @@ import { Chutes } from "./chutes";
 import { Wear } from "./wear";
 import { Docked, GROUND_STEP } from "./docked";
 import { Winch, CABLE_MOST } from "./winch";
+import { Standing } from "./standing";
 import { Breathing } from "./breathing";
 import { Rcs } from "./rcs";
 import { ShipModules } from "./shipModules";
@@ -27,8 +28,7 @@ import { Unwell } from "./unwell";
 import { jetsOf } from "./jets";
 import { Bending } from "./bending";
 import { ShipButtons } from "./buttonRuns";
-import { landingLimits } from "./landingLimits";
-import { takes } from "./difficulty";
+import { lands, takes } from "./difficulty";
 import { mend } from "./verlet";
 import { misalignTorque } from "./misalign";
 import { orbiting } from "./orbiting";
@@ -49,7 +49,7 @@ import { covered, inAir } from "../vessel/plane";
 import { feels, turnedBy } from "./gusts";
 import { toward } from "../vessel/engineAir";
 import { carryOn, mended, trackOf } from "./idle";
-import { G0, PHYSICS_WARP_MAX, warpFor } from "../config";
+import { G0, PHYSICS_WARP_MAX, warpFor, WARP_LEVELS } from "../config";
 import {
   Compiled,
   attachedAt,
@@ -66,12 +66,12 @@ import { PartyCrew } from "./partyCrew";
 import { restageInto } from "../vessel/staging";
 import {
   BODIES,
-  fateAt,
   Body,
   SELENE,
   TELLUS,
   bodyPos,
   mayChangeSoi,
+  nearestChild,
   nextSoi,
   reframe,
   soiGuard,
@@ -81,18 +81,7 @@ import { elements, propagate } from "./kepler";
 import { MassProps, massProps, thrustLoads } from "./massprops";
 import { MAX_HEIGHT, groundHeight, groundUnder } from "../terrain/height";
 import { AtSea } from "./atSea";
-import {
-  PAD,
-  besidePad,
-  siteById,
-  named,
-  placeName,
-  standAt,
-  startAt,
-  startsAt,
-  type Placed,
-  type Spot,
-} from "../terrain/sites";
+import { siteById, standAt, type Spot } from "../terrain/sites";
 import {
   Aimed,
   ControlInput,
@@ -106,9 +95,7 @@ import { fromOrbit, orbitPoint } from "../vessel/moor";
 import { partDef } from "../vessel/catalog";
 import { powerOf } from "../vessel/power";
 import {
-  DENTS,
   SAFE_SPEED,
-  SAFE_SPEED_LEGS,
   SAFE_SPEED_TOUGH,
   SAFE_SPLASH,
   STRESS_LIMIT,
@@ -123,7 +110,7 @@ import {
   type Brake,
   type Surface,
 } from "./aero";
-import { Contact, outline, type Rigid } from "./contact";
+import { Contact, outline, type Met, type Rigid } from "./contact";
 import { GetUp, type Faller } from "./getUp";
 import { massItems } from "./massItems";
 import {
@@ -143,26 +130,28 @@ import {
 } from "./turning";
 import { Crowd, radiusOf } from "./crowd";
 import type { Hull } from "./hull";
-import { BREAKS, comesOff, stillOn } from "./knock";
+import { stillOn } from "./knock";
 import { letOut, showJets, valvesOpen } from "./valves";
 import { LEAK_PUSH, aboard, leakRate } from "./boom";
 import { Driving } from "./driving";
 import { HOLDS } from "./weather";
-import { batteryLevel } from "./power";
-import {
-  launchModules,
-  moduleStates,
-  runAction,
-  hasWork,
-  tickModules,
-} from "../modules";
+import { batteryLevel, shared } from "./power";
+import { launchModules, moduleStates, hasWork, tickModules } from "../modules";
 import { strengthOf, tiresOf } from "../modules/tuning";
 import { scorch, stepNear } from "./nearHole";
 import { eatParts, Gone } from "./soak";
 import { heatSkin } from "./skin";
 import { Env, ModuleStates } from "../modules/types";
-import { canBreak } from "../vessel/breaking";
-import { factor, lockedBy, numberOr, wantedControls } from "./values";
+import { canBreak, isGear } from "../vessel/breaking";
+import {
+  factor,
+  lockedBy,
+  numberOr,
+  wantedControls,
+  faulted,
+  unmodded,
+  warpMost,
+} from "./values";
 import { takeValues } from "./valueMsg";
 import { steer } from "./steering";
 import {
@@ -184,20 +173,21 @@ import {
 import { VERSION } from "../world/migrate";
 import { atBody, atWorld, qAtBody, qAtWorld, spinVec, turnedFor } from "./axis";
 const SUBSTEP = 0.02; // s, max integration step
+const CARRY_STEP = 0.02; // and in one step no further than this part of the way to the nearest body round its own: none is stepped over
+const CARRY_NEAR = 0.05; // 1/s: a warp field carries a ship no faster than this times its height over where orbits hold
 /** Hanging under open parachutes, high enough: as much faster as this, in the same steps. */
-const CHUTE_WARP = 10;
+const CHUTE_WARP = 50;
 const CHUTE_WARP_ABOVE = 300; // m over the ground
 const CHUTE_WARP_BELOW = 40; // m/s: faster than this it isn't yet a quiet fall
 const STEADY = 12; // 1/s: how hard SAS and the legs' dampers stop a ship from rocking, in the moment after a foot comes down
 const STEADY_S = 1.5;
 const SWING = 0.6; // rad/s: how fast a nozzle swivels
 const TURN_RATE = 0.5; // rad/s, max commanded rotation rate
-/** What can be broken: what breaks by itself, and in a collision an engine or a tank too. */
+/** What can be broken: what breaks by itself, and by a blow an engine, a tank, a wheel or a leg too. */
 const breaks = (id: string) => {
   const d = partDef(id);
-  return canBreak(d) || d.kind === "engine" || d.prop > 0;
+  return canBreak(d) || isGear(d) || d.kind === "engine" || d.prop > 0;
 };
-const SAFE_TIRE = 8; // a wheel comes down on the ground
 const BOUNCES = 8;
 const MOST_BOUNCE = 6; // m/s: a survival pod bounces off what it hits faster than this, and no faster than that
 
@@ -214,7 +204,7 @@ const FLOOR_CHUNK = 5; // s, rails step when the orbit dips below the rails floo
  * `r`/`v` are relative to `body`, inertial doubles; `r` is the bottom of the stack.
  *
  * What it carries has files of its own, each a piece made here with the fields it alone keeps: electric, pumps, shipModules,
- * rcs, breathing, winch, docked, wear, chutes, engines, launchPad, airflow, meeting, command, undercarriage.
+ * rcs, breathing, winch, standing, docked, wear, chutes, engines, launchPad, airflow, meeting, command, undercarriage.
  * Here are the state they share, the modes, the step, the forces and the save.
  *
  * The order of the methods in step() and advanceBy() is the physics, and the fields are what a save is made of:
@@ -403,7 +393,7 @@ export class Flight {
   /** Propellant and stores: pumped between tanks, filled from a depot or the water, loaded and thrown out (pumps.ts). */
   readonly pumps: Pumps = new Pumps(this);
   /** Go to stage event n: what was on the parts let go (stores, monopropellant) went with them. */
-  private stageTo(n: number) {
+  stageTo(n: number) {
     const [bins, cap] = [this.pumps.bins(), this.rcs.rcsCap()];
     this.stageIdx = n;
     this.tanks.touch();
@@ -432,7 +422,12 @@ export class Flight {
   }
   // ---- On the ground: touching it, on wheels, afloat (contact.ts, driving.ts) --------------------------------------
 
-  private bent = -Infinity; // when the ground last dented it
+  /** What is felt aboard, m/s²: the ground's push, or the engines' and the air's. 0 coasting. */
+  get felt() {
+    if (this.mode === "landed") return this.body.mu / dot(this.r, this.r);
+    return this.mode === "flight" ? this.lastFelt : 0;
+  }
+  private lastFelt = 0;
   get grounded() {
     return (
       this.mode === "landed" ||
@@ -562,8 +557,8 @@ export class Flight {
   // ---- A new flight: reset() --------------------------------------------------------------------------------------
   // A fresh ship of this craft: on the pad or beside it, on its wheels, or in orbit. restore() calls it first and then
   // puts back what was saved, so a field that neither sets goes on from the flight before.
-  /** site: the launch site's id (the first there is if it isn't there). spot: where there (spotsOf; absent: what suits the ship). */
-  reset(start: StartAt, t = 0, site?: string, spot?: Spot) {
+  /** (start on the ground: site and spot don't count.) site: the launch site's id (the first there is if it isn't there). spot: where there (spotsOf; absent: what suits the ship). */
+  reset(start: StartAt, t = 0, site?: string, spot?: Spot, fill = 1) {
     this.wentUp = false;
     this.splitAt = -Infinity;
     this.saved = false;
@@ -587,7 +582,12 @@ export class Flight {
     this.warpTarget = null;
     const at = siteById(site);
     this.body = BODIES[at.body];
-    this.prop = this.def.pools.map((s) => s.cap);
+    // (a solid motor is cast full)
+    this.prop = this.def.pools.map((s, i) =>
+      this.engines.engs.some((e) => e.pool === i && !e.throttleable)
+        ? s.cap
+        : s.cap * fill,
+    );
     this.tanks.reset();
     this.chutes.chuteT = this.def.chutes.map(() => NaN);
     this.tTop = this.tBot = T_AMBIENT;
@@ -606,6 +606,7 @@ export class Flight {
     this.crew = new PartyCrew(this.command.crewShip());
     this.wheels.driving = new Driving(this.def.parts);
     this.wheels.driving.tuned = (i) => tiresOf(this.mods.get(i));
+    this.wheels.driving.stuck = (i) => faulted(this.def.parts, i, "wheel");
     this.input.throttle = this.pilot.throttle = 0;
     this.todo = [];
     this.mods.clear();
@@ -658,6 +659,7 @@ export class Flight {
     this.rcs.rcsK = rcsKinds(this.def);
     this.rcs.rcsW = new Float64Array(this.rcs.rcsK.fuels.length);
     this.pumps.filling = this.pumps.depotNear = false;
+    this.pumps.draining = false;
     this.stores = this.pumps.binParts.length ? carriedOf(this.def) : {};
     this.pumps.packed = {};
     this.mpStage = -1; // the middle of mass is worked out again
@@ -672,9 +674,12 @@ export class Flight {
     this.meeting.quiet = false;
     this.meeting.steady = 0;
     this.meeting.legsIn = {};
-    this.bent = -Infinity;
     this.meeting.shaped = "";
     this.contact.leave();
+    if (typeof start === "object" && "ground" in start) {
+      this.body = BODIES[start.body];
+      return this.standing.putDown(start.ground);
+    }
     const sb = BODIES[at.body];
     // (the site's own directions turn with its world: the pad's, as seen from space at this time)
     const up = atWorld(sb, t, at.up);
@@ -706,7 +711,7 @@ export class Flight {
       this.q = qFromBasis(cross(ahead, down), ahead, down); // nose prograde, screen-up = radial out
       this.mode = "rails";
       this.pad = null;
-      if (typeof start === "object") this.openWings();
+      if (typeof start === "object") this.standing.openWings();
       this.power.charge = this.power.powerCap();
       this.setEpoch();
       this.say(`${this.def.name} in orbit around ${this.body.name}`);
@@ -714,8 +719,10 @@ export class Flight {
     }
     this.stageIdx = 0;
     this.power.charge = this.power.powerCap();
-    this.stand(...standAt(site, spot));
+    this.standing.stand(...standAt(site, spot));
   }
+  /** How it is stood where it starts (standing.ts). */
+  private readonly standing: Standing = new Standing(this);
   /** A ship that hasn't left yet, to another place at the site, as it is otherwise. */
   moveTo(site: string, spot: Spot) {
     if (this.mode === "destroyed" || this.wentUp || (this.pad?.seq ?? -1) >= 0)
@@ -724,109 +731,7 @@ export class Flight {
     this.meeting.touched = null;
     this.w = [0, 0, 0];
     this.contact.leave();
-    this.stand(...standAt(site, spot));
-  }
-  /** On the pad, on its wheels at the start of a runway, or beside the pad. */
-  private stand(at: Placed, spot?: Spot) {
-    const { up, north } = at;
-    const strip = startsAt(at, spot);
-    this.mode = "landed";
-    this.sea.rest();
-    const drives =
-      !this.engines.engs.length && !!this.wheels.driving.wheels?.motor;
-    if (this.wheels.lies && (strip || (!drives && spot !== PAD)))
-      return this.standOnWheels(at, strip ?? at.strips[0]);
-    if (drives || strip) {
-      // Nothing to launch with: it stands on the level ground beside the pad, ready to drive. Or it is wanted on a runway.
-      const { d, ahead: n } = startAt(at, strip, this.body.radius, [
-        0,
-        besidePad(at.pad),
-      ]);
-      this.pad = null;
-      this.pf = scale(
-        d,
-        this.body.radius + groundHeight(this.body.id, d, this.body.radius),
-      );
-      this.qpf = qFromBasis(cross(d, n), d, n);
-      this.syncLanded();
-      // With its wheels folded away it is put down on whatever is lowest instead.
-      if (
-        this.wheels.driving.wheels?.list.some((w) => !this.wheels.open(w.part))
-      )
-        this.doubt = 1;
-      this.say(
-        `${this.def.name} ${placeName(strip)}${named(at)}${drives ? ": throttle up to drive, B to brake" : ". Space starts its engines."}`,
-      );
-      return;
-    }
-    this.pad = {
-      seq: -1,
-      held: true,
-      deluge: false,
-      vent: true,
-      armsAway: false,
-      heat: 0,
-    };
-    this.launch.holdT = 0;
-    this.pf = scale(up, this.body.radius + at.deck);
-    // Nose up, belly (+Z) north, +X west: pitch (W) tips the nose north and yaw (D) east, so seen
-    // from the default camera (south of the pad, looking north) D starts the pitch-over to the east.
-    this.qpf = qFromBasis(cross(up, north), up, north);
-    this.syncLanded();
-    this.say(
-      `${this.def.name} on the pad${named(at)}. Space to start the launch sequence.`,
-    );
-  }
-
-  /** Its solar panels already open: it was placed up there, and has been there a while. */
-  private openWings() {
-    for (const [i, s] of this.mods) {
-      const d = partDef(this.def.parts[i].def);
-      if (d.power?.source === "sun" && !d.modules!.deploy?.grounded && s.deploy)
-        s.deploy = { ...s.deploy, open: true, at: 1 };
-    }
-  }
-
-  /** On its wheels with its nose ahead: at the end of a runway, or with none, on the level ground beside the pad. */
-  private standOnWheels(at: Placed, strip: ReturnType<typeof startsAt>) {
-    const B = this.body;
-    const W = this.wheels.driving.wheels!;
-    const { d, ahead: fwd } = startAt(at, strip, B.radius, [
-      -100,
-      besidePad(at.pad),
-    ]);
-    if (this.gearParts.length && !this.gear)
-      runAction(this.modules.acting(this.gearParts), "deploy", "toggle", true);
-    for (const i of this.gearParts) {
-      const g = this.mods.get(i)!.deploy;
-      if (g.open) g.at = 1;
-    }
-    // Its wheels' up and forward onto the ground's.
-    const own = qFromBasis(cross(W.fwd, W.up), W.fwd, W.up);
-    const q = qmul(qFromBasis(cross(fwd, d), fwd, d), conj(own));
-    const low = Math.min(
-      ...W.list.map((w) => dot(sub(w.hub, scale(w.up, w.tire.radius)), W.up)),
-    );
-    const mid = scale(
-      W.list.reduce<Vec3>((s, w) => add(s, w.hub), [0, 0, 0]),
-      1 / W.list.length,
-    );
-    const foot = add(sub(mid, scale(W.up, dot(mid, W.up))), scale(W.up, low));
-    const R = B.radius + groundHeight(B.id, d, B.radius) + 0.02;
-    this.pad = null;
-    this.pf = sub(
-      scale(d, R),
-      qRotate(q, [foot[0], foot[1] - this.bottomAt(this.stageIdx), foot[2]]),
-    );
-    this.qpf = q;
-    this.syncLanded();
-    this.mode = "flight";
-    this.leaveRest();
-    this.meeting.quiet = true; // it settles on its wheels
-    const where = placeName(strip);
-    this.say(
-      `${this.def.name} ${where}${named(at)}. ${this.winch.glider && this.winch.winchNear() ? "Space: the winch pulls you up." : this.engines.engs.length ? "Space starts its engines, B brakes." : "It has no engine, and there is no winch here to pull it up."}`,
-    );
+    this.standing.stand(...standAt(site, spot));
   }
   // ---- The club's winch (terrain/winch.ts): a cable from under its belly to a drum at the far end ----
 
@@ -1086,6 +991,24 @@ export class Flight {
     this.warp = warpFor(t - this.t);
   }
 
+  /** The winch's cable for the page: pulling, or lying hooked on a glider that could be pulled up now. */
+  private cableSeen(): Pick<Snapshot, "cable" | "line"> {
+    const { cable } = this.winch;
+    const drum =
+      !cable && this.winch.glider && !this.engines.engineLit
+        ? this.winch.winchNear()
+        : null;
+    if (!cable && !drum) return {};
+    const hook: Vec3 = [
+      0,
+      this.massProps().com[1] - this.bottomAt(this.stageIdx),
+      Math.sqrt(this.def.area[this.stageIdx] / Math.PI) * 0.9,
+    ];
+    return cable
+      ? { cable: { at: cable.at, pull: cable.pull / this.weight, hook } }
+      : { cable: "ready", line: { at: drum!, hook } };
+  }
+
   // ---- Staging, and the pad's controls -----------------------------------------------------------------------------
   stageNext() {
     if (this.mode === "destroyed") return;
@@ -1100,7 +1023,7 @@ export class Flight {
       return this.say("On the cable: here it comes");
     if (this.winch.cable)
       return this.winch.letGo(
-        "Off the cable. A and D turn: stay near the runway",
+        "Off the cable. Turn with {turn}: stay near the runway",
       );
     const winch =
       this.winch.glider && !this.engines.engineLit
@@ -1132,7 +1055,14 @@ export class Flight {
     const k = this.stageIdx;
     if (this.docked.dock)
       return this.say("Docked with another agency's ship: undock first");
-    if (k >= this.def.nStages) return this.say("No stages left");
+    if (k >= this.def.nStages)
+      return this.say(
+        this.winch.glider
+          ? "No winch here to pull it up"
+          : this.winged && this.engines.engineLit
+            ? "The engine is running"
+            : "No stages left",
+      );
     if (this.wheels.rover) this.input.throttle = this.pilot.throttle = 0; // that was the gas
     const joint = this.def.joints.find(
       (j) => this.attached(j.seg) && this.def.segments[j.seg].detach === k,
@@ -1185,7 +1115,9 @@ export class Flight {
         tangled += +onPad;
       }
     });
-    this.say(`Stage ${k + 1}: ${this.def.labels[k]}`);
+    // (a plane that drops nothing has no stages to count)
+    const counts = !this.winged || this.def.detaches.some(Boolean);
+    this.say(`${counts ? `Stage ${k + 1}: ` : ""}${this.def.labels[k]}`);
     if (tangled) this.say(chuteNote(tangled, k + 1));
     this.emit({
       type: "stage",
@@ -1261,6 +1193,15 @@ export class Flight {
     this.heldBy = why;
   }
 
+  /** A mod's `warpLimit`: warp that is faster comes down. A ship left to itself goes on at its own pace. */
+  private keepWarpLimit() {
+    const cap = this.modules.watched ? warpMost() : null;
+    if (!cap || this.warp <= cap.most) return;
+    this.warp = Math.max(...WARP_LEVELS.filter((w) => w <= cap.most));
+    if (this.warp <= 1) this.warpTarget = null;
+    this.say(cap.why);
+  }
+
   tick(realDt: number) {
     this.step(realDt);
     if (this.stopped) {
@@ -1280,6 +1221,7 @@ export class Flight {
     }
     for (const act of this.todo.splice(0)) act();
     this.tellHeld(); // (again: staged, or told to do something, it may have changed)
+    this.keepWarpLimit();
     let dt = realDt * this.effWarp;
     let arrived = false;
     if (this.warpTarget !== null && this.t + dt >= this.warpTarget) {
@@ -1483,13 +1425,16 @@ export class Flight {
         : {
             power: {
               charge: this.power.charge,
-              cap: this.power.powerCap(),
+              cap: unmodded(() => this.power.ownCap()),
+              ...(this.power.grid && { grid: this.power.grid }),
               dead: this.power.dead,
-              load: this.power.powerLoad(
-                true,
-                this.power.dead
-                  ? []
-                  : this.power.workNow().list.map((x) => x.work),
+              load: unmodded(() =>
+                this.power.powerLoad(
+                  true,
+                  this.power.dead
+                    ? []
+                    : this.power.workNow().list.map((x) => x.work),
+                ),
               ),
             },
           }),
@@ -1611,6 +1556,7 @@ export class Flight {
     this.pumps.packed = heldFrom(s.inv, this.def);
     this.mpStage = -1;
     this.power.unpowered = !s.power && !s.pad?.held;
+    this.power.grid = s.power?.grid;
     this.power.charge = s.power?.charge ?? this.power.powerCap();
     this.power.dead = !!s.power?.dead;
     this.power.powerLevel = batteryLevel(1, 0, this.power.dead); // the next step works out the rest
@@ -1648,15 +1594,16 @@ export class Flight {
   mayHang() {
     if (this.mode === "landed") this.doubt = 300;
   }
-  private doubt = 0;
+  doubt = 0;
   /** The points it can touch the ground with, as its gear and folding wheels are now. */
-  private outline() {
+  outline() {
     return outline(
       this.def,
       this.stageIdx,
       this.gear,
-      (i) => this.fitted(i),
+      (i) => this.wheels.holds(i),
       this.wheels.open,
+      this.wheels.driving.flat,
     );
   }
   private setDown() {
@@ -1671,12 +1618,19 @@ export class Flight {
     );
     const gap = this.contact.clear;
     const com = this.rigid(mp).com;
-    const held = !!this.crowd.solidAt(
-      com,
-      this.contact.reach + 0.5,
-      this.body.id,
-      this.t,
-    ); // another ship or a relic, which it may stand on
+    // Another ship, a relic or a roof, which it may stand on.
+    const held =
+      !!this.crowd.solidAt(
+        com,
+        this.contact.reach + 0.5,
+        this.body.id,
+        this.t,
+      ) ||
+      this.crowd.statics.holds(
+        this.body,
+        this.t,
+        this.meeting.me(mp, this.rigid(mp), false),
+      );
     this.contact.leave();
     if (!(gap > 0.15 && gap < Infinity) || held) return;
     this.pf = scale(this.pf, 1 - (gap - 0.05) / len(this.pf));
@@ -1700,7 +1654,7 @@ export class Flight {
     if (this.warp > PHYSICS_WARP_MAX || this.warpTarget !== null) {
       this.warp = 1;
       this.warpTarget = null;
-      this.stopped = "Another ship is close: time warp stopped";
+      this.stopped = "Something is close: time warp stopped";
     }
     this.advanceBy(Math.min(dt - Math.max(0, free), PHYSICS_WARP_MAX / 10));
   }
@@ -1817,6 +1771,8 @@ export class Flight {
       if (this.crowd.domes.list.length) this.domed(h);
       this.integrate(h, near);
       if ((near || this.meeting.engaged) && this.mode !== "flight") return;
+      const carry = !near && this.modules.pushes()?.carry;
+      if (carry) this.carried(carry, h);
       this.heat(h);
       this.t += h;
       const nb = nextSoi(this.body, this.t, this.r);
@@ -1824,7 +1780,7 @@ export class Flight {
       if (near) this.settle(h);
       else this.checkWater();
       if (!this.meeting.engaged) {
-        this.crowd.touching = false;
+        this.crowd.touching = this.crowd.bears = false;
         this.crowd.holds = [];
       }
     }
@@ -1832,6 +1788,18 @@ export class Flight {
       this.mode = "rails";
       this.setEpoch();
     }
+  }
+
+  /** A warp field carries the ship for h s (c: m/s, its own axes): where it is changes, how fast it goes does not. Slower the nearer its body, so it comes up to one and never into it, and not at all below where orbits hold. */
+  private carried(c: Vec3, h: number) {
+    const want = len(c);
+    const most = (this.altitude - this.body.railsFloor) * CARRY_NEAR;
+    if (!(want > 0) || !(most > 0)) return;
+    const d = Math.min(
+      Math.min(want, most) * h,
+      CARRY_STEP * nearestChild(this.body, this.t, this.r),
+    );
+    this.r = add(this.r, scale(qRotate(this.q, c), d / want));
   }
 
   /** Held off by the shield over another agency's base. */
@@ -2149,6 +2117,13 @@ export class Flight {
       this.v = add(v, scale(sum(k1v, k2v, k3v, k4v), h / 6));
     }
     this.thrustDv = add(this.thrustDv, scale(felt, h / (mass - (dm * h) / 2)));
+    // (by how the flight really went: thrust, air, wings and ground all at once)
+    this.lastFelt = len(
+      add(
+        scale(sub(this.v, v0), 1 / h),
+        scale(r0, this.body.mu / len(r0) ** 3),
+      ),
+    );
     this.wear.underG(h, v0, r0, !near && !this.meeting.engaged);
 
     // Parachutes tear if the load (dynamic pressure × open fraction) passes their limit.
@@ -2310,7 +2285,7 @@ export class Flight {
 
   /** Off a rest, with the ground still under it. */
   leaveRest() {
-    this.meeting.touched = { t: this.t, calm: 0 };
+    this.meeting.touched = { t: this.t, calm: 0, told: true }; // (it was down already)
     this.meeting.off = 0;
     this.meeting.quiet = false;
     this.sea.leave();
@@ -2331,7 +2306,7 @@ export class Flight {
     const folding = (this.wheels.driving.wheels?.list ?? []).map((w) =>
       w.tire.fold ? Math.round(this.wheels.open(w.part) * 20) : "",
     );
-    const key = `${this.stageIdx} ${this.lost.size} ${this.gear} ${folding.join()}`;
+    const key = `${this.stageIdx} ${this.lost.size} ${this.broken.size} ${this.gear} ${folding.join()}`;
     const mp = this.massProps();
     if (key !== this.meeting.shaped) {
       this.meeting.shaped = key;
@@ -2377,16 +2352,7 @@ export class Flight {
     b.m = mass;
     const a0 = this.accel(this.r, this.v, mass, force);
     b.v = add(this.v, scale(a0, h));
-    const down = this.wheels.legsOk && this.gear;
-    const tough = this.def.tough[this.stageIdx];
-    const pod = this.survival;
-    const limitsOf = (legs: boolean) =>
-      landingLimits(B.id, legs, tough, pod ? pod.speed : null);
-    const limits = new Map<boolean, ReturnType<typeof limitsOf>>();
-    let hit = 0;
-    const off: number[] = [];
-    const bare = takes(SAFE_SPEED);
-    const tire = takes(SAFE_TIRE);
+    this.wear.landing(b, mp.com);
     const ride = this.wheels.driving;
     const rl = len(b.com);
     if (!near) this.contact.leave();
@@ -2403,7 +2369,7 @@ export class Flight {
           HOLDS[this.airflow.weather],
         )
       : null;
-    const met: Parameters<Contact["begin"]>[7] = (point, into, along, n) => {
+    const met: Met = (point, into, along, n, falls) => {
       // Its legs' dampers, or the canopy it still hangs from, which only then comes down.
       if (
         into > 0.1 &&
@@ -2411,96 +2377,7 @@ export class Flight {
           (!this.meeting.touched && this.chutes.chuteArea() > 0))
       )
         this.meeting.steady = STEADY_S;
-      if (into < 0.5 && along < 2) {
-        hit = Math.max(hit, into);
-        return null;
-      }
-      if (point.wheel) {
-        // rolls, whatever the speed over the ground: only a drop hurts it
-        if (off.includes(point.part)) return 0;
-        hit = Math.max(hit, into);
-        if (into <= tire) return null;
-        if (into > tire * 2) {
-          off.push(point.part);
-          return tire;
-        }
-        if (!ride.flat.has(point.part)) {
-          ride.flat.add(point.part);
-          this.say(
-            `Came down on a wheel at ${into.toFixed(1)} m/s (safe: ${tire}): it is flat. Someone outside can mend it`,
-          );
-        }
-        return null;
-      }
-      if (off.includes(point.part)) return 0; // another corner of what has just come off
-      const legs = down || point.leg;
-      if (!limits.has(legs)) limits.set(legs, limitsOf(legs));
-      const limit = limits.get(legs)!;
-      // What it stands on takes more than its side does: that far over, it counts as bare.
-      const tilt =
-        (Math.acos(Math.max(-1, Math.min(1, dot(this.nose, n)))) * 180) /
-        Math.PI;
-      const safe =
-        tilt <= limit.tilt ? limit.speed : Math.min(limit.speed, bare);
-      // Sliding along the ground is easier on it than running into it.
-      // A plane on its belly over level ground most of all.
-      const speed = Math.hypot(
-        into,
-        along /
-          (tilt > 55 && into < bare && dot(n, norm(b.com)) > 0.95 ? 10 : 2),
-      );
-      const wing =
-        point.part >= 0 && !!partDef(this.def.parts[point.part].def).fin;
-      hit = Math.max(hit, speed);
-      if (speed <= safe) return null;
-      // Too fast: what hit comes off if it can, and takes some of the speed with it; a hull dents; much too fast, and that's it.
-      const over = speed / safe;
-      if (
-        (over <= BREAKS || wing) &&
-        point.part >= 0 &&
-        (point.leg || over > DENTS || wing) &&
-        comesOff(this.def, point.part, (i) => this.fitted(i))
-      ) {
-        off.push(point.part);
-        return safe * 0.6;
-      }
-      if (over <= DENTS && !pod) {
-        // (a pod's skin doesn't dent: past what it takes, it bursts)
-        if (this.t - this.bent > 0.5) {
-          this.realTime();
-          this.bent = this.t;
-          this.strength = Math.max(0.4, this.strength - 0.15);
-          this.alarm("damage", "damage:hull", "Hull dented");
-          this.leaks.hurt(
-            damageOf({ kind: "impact", speed, safe }).level,
-            point.part,
-          );
-          const what = this.wear.jar((over - 1) / (DENTS - 1), point.part);
-          this.say(
-            `Hit the ground at ${speed.toFixed(1)} m/s: hull dented (airframe at ${Math.round(this.strength * 100)}%)${what ? `, ${what} broken` : ""}`,
-          );
-        }
-        return null;
-      }
-      const why = fateAt(
-        B,
-        !this.meeting.touched
-          ? `impact at ${speed.toFixed(1)} m/s`
-          : tilt > limit.tilt
-            ? `fell over and hit at ${speed.toFixed(1)} m/s`
-            : `hit the ground at ${speed.toFixed(1)} m/s`,
-        safe,
-        legs || pod
-          ? ""
-          : this.wheels.hasLegs
-            ? `, ${takes(SAFE_SPEED_LEGS)} with legs deployed: G`
-            : `, ${takes(SAFE_SPEED_LEGS)} with landing legs`,
-      );
-      this.mode = "destroyed";
-      this.realTime();
-      this.say(`Vessel destroyed: ${why}. Backspace to reset.`);
-      this.emit({ type: "destroyed", reason: why });
-      return Infinity;
+      return this.wear.met(point, into, along, n, falls);
     };
     const turning = (2 * Math.PI) / B.rotationPeriod;
     if (this.meeting.engaged) {
@@ -2524,9 +2401,10 @@ export class Flight {
     )
       return false;
     this.meeting.legsIn = this.contact.pressed();
+    const hit = this.wear.hardest;
     if (near) ride.after(h, b, mp.com, this.contact);
     // A pod's skin takes the blow up, spin and all, and gives a little of it back as a bounce.
-    if (pod && hit > BOUNCES) {
+    if (this.survival && hit > BOUNCES) {
       b.v = add(
         surfaceVelocity(B, b.com),
         scale(norm(b.com), Math.min(MOST_BOUNCE, hit * 0.03)),
@@ -2534,11 +2412,14 @@ export class Flight {
       b.w = spinVec(B);
     }
     if (near && (this.contact.touching || this.crowd.touching)) {
-      if (!this.meeting.touched) {
-        this.meeting.touched = { t: this.t, calm: 0 };
+      const on = (this.meeting.touched ??= { t: this.t, calm: 0 });
+      // A wall run into is no landing: the ground, or something that bears it up.
+      if (!on.told && (this.contact.touching || this.crowd.bears)) {
+        on.told = true;
         if (!this.meeting.quiet) {
           this.realTime();
-          this.say(`Touchdown on ${B.name} at ${hit.toFixed(1)} m/s`);
+          if (!this.wear.said && !this.wear.leading)
+            this.say(`Touchdown on ${B.name} at ${hit.toFixed(1)} m/s`);
           this.emit({ type: "touchdown", speed: hit, water: false });
         }
       }
@@ -2569,16 +2450,10 @@ export class Flight {
       this.contact,
       this.crowd,
     ]);
-    if (off.length) {
-      this.realTime();
-      if (!this.meeting.touched) {
-        this.meeting.touched = { t: this.t, calm: 0 };
-        this.emit({ type: "touchdown", speed: hit, water: false });
-      }
-      this.emit({ type: "tornOff", parts: off });
-      this.say(
-        `Hit the ground at ${hit.toFixed(1)} m/s: ${[...new Set(this.wear.breakOff(off))].join(", ")} torn off`,
-      );
+    this.wear.landed();
+    if (near && this.contact.touching) {
+      this.wear.rolls(Math.abs(ride.speed), b, mp.com, this.contact);
+      this.wear.scrape(b.com, this.contact);
     }
     return true;
   }
@@ -2626,7 +2501,10 @@ export class Flight {
     if (on.calm < 1) return;
     this.pf = this.breathing.fixedOf();
     this.qpf = qmul(qAtBody(B, this.t), this.q);
-    this.getUp.rests(this, this.faller(), (news) => this.say(news));
+    // (a pod or probe without feet, down under its parachute, has landed as it was meant to)
+    const feet = this.wheels.driving.wheels ?? this.def.legs[this.stageIdx];
+    if (feet || !this.chutes.chuteT.some((t) => t > -Infinity))
+      this.getUp.rests(this, this.faller(), (news) => this.say(news));
     this.mode = "landed";
     this.meeting.touched = null;
     this.contact.leave();
@@ -2650,20 +2528,14 @@ export class Flight {
     const speed = this.wheels.driving.wheels
       ? Math.max(Math.abs(dot(fall, norm(this.r))), len(fall) / 2)
       : len(fall); // driven in, it isn't a fall
-    const safe = numberOr(
-      "landingSpeed",
-      takes(
-        this.survival?.speed ?? (tough ? SAFE_SPEED_TOUGH + 1 : SAFE_SPLASH),
-      ),
-      "water",
-    );
-    if (speed > safe) {
-      this.mode = "destroyed";
-      const why = `impact at ${speed.toFixed(1)} m/s (safe: ${safe} m/s)`;
-      this.say(`Vessel destroyed: ${why}. Backspace to reset.`);
-      this.emit({ type: "destroyed", reason: why });
-      return;
-    }
+    const real =
+      this.survival?.speed ?? (tough ? SAFE_SPEED_TOUGH + 1 : SAFE_SPLASH);
+    const safe = numberOr("landingSpeed", lands(real), "water");
+    // (past that, water is as hard as rock)
+    const rock =
+      this.survival?.speed ?? (tough ? SAFE_SPEED_TOUGH : SAFE_SPEED);
+    const own = numberOr("landingSpeed", takes(rock), "water");
+    if (speed > safe && !this.wear.splash(speed, safe, own)) return;
     // It goes on from here as it came: how it ends up is for the water to say (float.ts).
     this.pf = this.breathing.fixedOf();
     this.qpf = qmul(qAtBody(B, this.t), this.q);
@@ -2673,7 +2545,7 @@ export class Flight {
       d,
     );
     this.mode = "landed";
-    this.say(`Splashdown at ${speed.toFixed(1)} m/s`);
+    if (speed <= safe) this.say(`Splashdown at ${speed.toFixed(1)} m/s`);
     this.emit({ type: "touchdown", speed, water: true });
     this.syncLanded();
   }
@@ -3075,7 +2947,7 @@ export class Flight {
   // ---- What the page is told ---------------------------------------------------------------------------------------
 
   snapshot(): Omit<Snapshot, "gen"> {
-    const load = this.power.powerLoad();
+    const load = shared(this.power.powerLoad(), this.power.grid);
     const cap = this.power.powerCap();
     return {
       power:
@@ -3094,11 +2966,19 @@ export class Flight {
               sun: this.power.light,
               dead: this.power.dead,
               level: this.power.powerLevel,
+              ...(this.power.grid && {
+                grid: {
+                  name: this.power.grid.name,
+                  ships: this.power.grid.ships,
+                  all: this.power.grid.all,
+                },
+              }),
             },
       stores: this.pumps.binParts.length
         ? { kg: { ...this.stores }, room: this.pumps.bins() }
         : null,
       works: this.power.workers.length ? this.power.working : undefined,
+      depotHas: this.pumps.depot(),
       depot: this.pumps.byDepot
         ? this.pumps.filling
           ? "filling"
@@ -3110,7 +2990,7 @@ export class Flight {
         ? this.pumps.flows.map((f) => ({ ...f }))
         : undefined,
       mods: this.modules.plainMods(),
-      ...(this.grounded ? { press: { ...this.meeting.legsIn } } : {}),
+      press: this.wheels.press(),
       ...this.wheels.wheelSnap(),
       broken: [...this.broken].filter((i) => this.fitted(i)),
       ...this.leakView(),
@@ -3192,21 +3072,8 @@ export class Flight {
         ? this.gimbalNow.map((g) => [g[0], g[1]] as [number, number])
         : undefined,
       aim: this.aim,
-      ...(this.winch.cable
-        ? {
-            cable: {
-              at: this.winch.cable.at,
-              pull: this.winch.cable.pull / this.weight,
-              hook: [
-                0,
-                this.massProps().com[1] - this.bottomAt(this.stageIdx),
-                Math.sqrt(this.def.area[this.stageIdx] / Math.PI) * 0.9,
-              ] as Vec3,
-            },
-          }
-        : this.winch.glider && !this.engines.engineLit && this.winch.winchNear()
-          ? { cable: "ready" as const }
-          : {}),
+      ...this.cableSeen(),
+      ...(this.strength < 1 && { strength: this.strength }),
       ...(this.winged
         ? {
             plane: {

@@ -8,6 +8,7 @@ import { indoors } from "./sharedLights";
 import { VrBody } from "./vrBody";
 import type { Trailing } from "./vrTrail";
 import type { Curl } from "./handRig";
+import type { PackPush } from "./packArms";
 import { reach, record } from "./limbs";
 import type { VrView } from "./vr";
 
@@ -39,8 +40,8 @@ export interface Worn {
   lamp: number;
   /** How fast they walk, m/s. */
   speed: number;
-  /** Outside with the jetpack on. */
-  jet?: boolean;
+  /** Outside with the jetpack on: what it does. */
+  jet?: PackPush | null;
   /** Afloat: the body comes after the head, so. */
   trail?: Trailing;
   /** Sitting: their legs, where there is little room (seatLegs.ts). */
@@ -143,6 +144,7 @@ export class Avatar {
     if (w.trail) {
       this.trail(group, b, w.trail);
       this.arms(dt, b, w);
+      m.fire(dt, w.jet ?? null);
       return b;
     }
     const size =
@@ -161,6 +163,7 @@ export class Avatar {
       .premultiply(w.place)
       .decompose(group.position, group.quaternion, group.scale);
     this.arms(dt, b, w);
+    m.fire(dt, w.jet ?? null);
     if (w.face) this.head.update(dt, m, w.face);
     return b;
   }
@@ -237,7 +240,7 @@ export class Wearer {
     how: "stand" | "hang",
     speed = 0,
     trail?: Trailing,
-    jet = false,
+    jet: PackPush | null = null,
     /** the last word on it */ also?: (w: Worn) => void,
   ) {
     this.avatar ??= new Avatar(this.scene);

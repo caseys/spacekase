@@ -2,11 +2,12 @@
 // The near ocean's waves for the WebGL fallback (nearOcean.ts), where there are no compute passes: per cascade the
 // spectrum at time t and four complex 128 × 128 inverse FFTs (what Sim does on the GPU), posted as half-float RGBA.
 // disp = (Dx, h, Dz, jxz), deriv = (sx, sz, jxx, jzz), same as the WebGPU storage textures.
+import { inStorm } from "../sim/float";
 import { LOGN, N, SEA } from "./oceanSpectrum";
 
 export type FftRequest =
   | { type: "init"; C: number; h0: Float32Array; kb: Float32Array }
-  | { type: "frame"; id: number; t: number };
+  | { type: "frame"; id: number; t: number; rough: number };
 /** disp then deriv per cascade, each N × N × 4 half floats, in one buffer. */
 export interface FftResult {
   id: number;
@@ -102,7 +103,9 @@ function half(x: number) {
   return sign | ((e << 10) + ((m + 0x1000) >> 13));
 }
 
-function frame(id: number, t: number) {
+let more: Float32Array = new Float32Array(0);
+
+function frame(id: number, t: number, rough: number) {
   const t0 = performance.now();
   const chop = SEA.choppy;
   const out = new Uint16Array(C * 2 * NN * 4);
@@ -112,8 +115,9 @@ function frame(id: number, t: number) {
     for (let n = 0; n < NN; n++) {
       const i = (c * NN + n) * 4;
       const ph = kb[i + 2] * t;
-      const er = Math.cos(ph);
-      const ei = Math.sin(ph);
+      const high = 1 + rough * more[c * NN + n];
+      const er = Math.cos(ph) * high;
+      const ei = Math.sin(ph) * high;
       // h0.xy · conj(e) + h0.zw · e
       const hr = h0[i] * er + h0[i + 1] * ei + h0[i + 2] * er - h0[i + 3] * ei;
       const hi = h0[i + 1] * er - h0[i] * ei + h0[i + 2] * ei + h0[i + 3] * er;
@@ -175,7 +179,10 @@ self.onmessage = (ev: MessageEvent<FftRequest>) => {
     C = m.C;
     h0 = m.h0;
     kb = m.kb;
+    more = Float32Array.from({ length: kb.length / 4 }, (_, i) =>
+      inStorm(Math.hypot(kb[i * 4], kb[i * 4 + 1]) || 1),
+    );
   } else if (C) {
-    frame(m.id, m.t); // the page asks only when the last answer is in
+    frame(m.id, m.t, m.rough); // the page asks only when the last answer is in
   }
 };

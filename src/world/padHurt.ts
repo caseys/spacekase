@@ -11,6 +11,8 @@ export interface Hurt {
   t: number;
 }
 export const WORST = 3;
+/** By the tower's level of damage: the share of its height that still stands, drawn and solid. */
+export const STUMP = [Infinity, 0.86, 0.52, 0.2];
 /** Credits and kg of material for all of it new, by the kind of pad. */
 const PRICE = [300, 900, 3000, 12_000, 12_000];
 const WEIGHT = [300, 1000, 4000, 12_000, 12_000];

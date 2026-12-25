@@ -28,10 +28,12 @@ import {
   vec2,
   vec3,
 } from "three/tsl";
+import { FLASH } from "./lightning";
 import type { Vec3 } from "../sim/vec";
 import { settings } from "../quality";
 import { skyParts } from "./skyColor";
 import { UP } from "./windPush";
+import { crewInWater } from "./crewMirror";
 
 /**
  * Rain on the ground near the camera: it darkens, and puddles fill in its hollows while one stays there. A look only, on
@@ -49,6 +51,7 @@ const FILLS = 100; // s of heavy rain
 const DRIES = 240; // s
 const AWAY = 1500; // m: another place
 let at: Vec3 | null = null;
+let then = 0; // the time it was, s
 
 /** dt: game seconds; cam: planet-fixed. */
 export function rainOn(
@@ -56,9 +59,15 @@ export function rainOn(
   dt: number,
   cam: Vec3,
   sun: THREE.Vector3,
+  t: number,
 ) {
+  // (The clock was set, or a scene is at another time: other weather than there was.)
+  const jumped = Math.abs(t - then) > 600 + 5 * dt;
+  then = t;
   const far =
-    !at || Math.hypot(cam[0] - at[0], cam[1] - at[1], cam[2] - at[2]) > AWAY;
+    jumped ||
+    !at ||
+    Math.hypot(cam[0] - at[0], cam[1] - at[1], cam[2] - at[2]) > AWAY;
   if (far) at = cam;
   // (Set here and not built in: the level can change while one plays.)
   RAIN.value = settings.preset === "low" ? 0 : rain;
@@ -123,18 +132,18 @@ const puddleSky = (c: Node, much: Node): Node =>
         .mul(RAIN);
       const look: Node = normalize(positionWorld.sub(cameraPosition));
       const nv = max(dot(look, UP).negate(), 0);
-      const p: Node = skyParts(
-        normalize(reflect(look, UP)),
-        UP as Node,
-        SUN as Node,
-      );
+      const back: Node = normalize(reflect(look, UP)).toVar();
+      const p: Node = skyParts(back, UP as Node, SUN as Node);
       const day = smoothstep(-0.08, 0.3, p.sunUp);
       // Under rain clouds it is their grey.
       const sky = mix(p.day.add(p.round), vec3(0.3, 0.35, 0.42), RAIN.min(1))
         .mul(day)
-        .add(p.dusk.mul(smoothstep(-0.25, -0.02, p.sunUp)));
+        .add(p.dusk.mul(smoothstep(-0.25, -0.02, p.sunUp)))
+        .add(FLASH.mul(0.3));
+      // (The rings bend whoever stands by it.)
+      const seen = crewInWater(sky, normalize(back.add(ring.mul(0.08))), 0.02);
       o.assign(
-        sky
+        seen
           .mul(pow(nv.oneMinus(), 4).mul(0.8).add(0.1).mul(ring.add(1)))
           .mul(much),
       );

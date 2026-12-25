@@ -118,9 +118,9 @@ export function buildWorld(p: Planet, ctx: Ctx, got?: Got): Made {
     ? !no(ocean, "enabled")
     : !!table?.sea && !yes(block(p.node, "Template"), "removeOcean");
   const ground =
-    table && (table.like !== "gas" || !own)
+    table && (table.like === "gas" ? !own : !p.gas)
       ? table
-      : own
+      : own && !p.gas
         ? bareOf(!!air, wet, km)
         : GAS;
   const gas = ground.like === "gas";

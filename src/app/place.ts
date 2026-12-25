@@ -1,6 +1,6 @@
 /**
- * A ship put straight into orbit, in a world of one's own: the settings' Development, and the ship chooser for what
- * can't be launched. The dialog and the orbits are in src/ui/place.ts; main.ts hands in how a flight begins.
+ * A ship put straight where it is wanted, in a world of one's own: the ship chooser, a spot on the map, and the
+ * settings' Development. The dialog and the orbits are in src/ui/place.ts; main.ts hands in how a flight begins.
  */
 import { live, snap } from "./ctx";
 import {
@@ -8,8 +8,11 @@ import {
   askPlace,
   heights,
   nextTo,
+  orbitOf,
+  placeOf,
   roundWorld,
-  worlds,
+  wheres,
+  type Choices,
   type Placed,
 } from "../ui/place";
 import { BODIES } from "../sim/bodies";
@@ -18,6 +21,10 @@ import { missingParts, type Craft } from "../vessel/craft";
 import { stockFor } from "../vessel/stock";
 import { earns } from "../progress/program";
 import type { StartAt } from "../sim/protocol";
+import { atBody } from "../sim/axis";
+import { norm, type Vec3 } from "../sim/vec";
+import { groundSpot } from "../world/sites";
+import { ownSites } from "./worldNow";
 
 /** What this needs of main.ts. */
 export interface PlaceHooks {
@@ -29,50 +36,83 @@ export interface PlaceHooks {
   begin(c: Craft, start: StartAt, site: string): Promise<unknown>;
   saved(): Record<string, Craft>;
   showMsg(text: string): void;
+  /** Launch it from that site, as the chooser does from the chosen one. */
+  launchAt(c: Craft, site: string): unknown;
+  /** Away from the map, if that is where it was asked from. */
+  leaveMap(): void;
 }
 
 /** Everywhere for now, the online world too, for trying things out there. Paid for like a launch. */
 export const canPlace = () => true;
 
-/** Asks which ship and where, and puts it there. first: the ship to begin with. */
 const ships = (h: PlaceHooks) =>
   [
     ...Object.values(h.saved()),
     ...stockFor(earns(live.world)).map((s) => s.craft),
   ].filter((c) => !missingParts(c).length);
-/** Those in orbit now, to go next to. */
-const near = () =>
-  live.all.filter(
+/** Those in orbit now, to go next to; with the player's bases, and the spot chosen on the map. */
+const choices = (here?: Choices["here"]): Choices => ({
+  near: live.all.filter(
     (v) => (v === live.active && snap ? snap : v.state).mode === "rails",
-  );
-export async function placeShip(h: PlaceHooks, first?: string) {
-  const got = await askPlace(ships(h), first, near());
+  ),
+  bases: ownSites(),
+  here,
+});
+/** Where the ships on a world's ground are, planet-fixed, unit. */
+export const groundTaken = (body: number): Vec3[] =>
+  live.all.flatMap((v) => {
+    const now = v === live.active ? snap : null;
+    const s = now ?? v.state;
+    if (s.mode !== "landed" || s.body !== body) return [];
+    const pf = now ? atBody(BODIES[body], now.t, now.r) : v.state.pf;
+    return pf ? [norm(pf)] : [];
+  });
+/** Asks which ship and where, and puts it there. first: the ship to begin with; here: the spot on the map. */
+export async function placeShip(
+  h: PlaceHooks,
+  first?: string,
+  here?: Choices["here"],
+) {
+  // In a world of one's own, a ship of the game's opens on the world it is best placed round.
+  const at = earns(live.world)
+    ? undefined
+    : stockFor(false).find((s) => s.craft.name === first)?.placeAt;
+  const got = await askPlace(ships(h), first, choices(here), at);
   if (got) await putIt(h, got);
 }
-async function putIt(h: PlaceHooks, got: Placed) {
+async function putIt(h: PlaceHooks, { place, craft }: Placed) {
+  // At a base it is a launch from there, with all that goes with one.
+  if ("site" in place) {
+    h.leaveMap();
+    return void h.launchAt(craft, place.site);
+  }
   await h.alone(async () => {
+    const t = live.world.t;
+    // Looked for first: with nowhere to put it, the flight goes on as it was.
+    const d =
+      "ground" in place
+        ? (place.at ?? groundSpot(place.ground, t, groundTaken(place.ground)))
+        : null;
+    if ("ground" in place && !d)
+      return h.showMsg(`No flat ground found on ${BODIES[place.ground].name}`);
+    h.leaveMap();
     if (!(await h.letGo())) return;
     h.noFlight();
     await h.look();
-    const { place, craft } = got;
-    const t = live.world.t;
-    if (!("beside" in place)) {
-      await h.begin(
-        craft,
-        roundWorld(place.body, place.km, t),
-        live.world.site,
-      );
-      return;
-    }
+    const begin = (start: StartAt) => h.begin(craft, start, live.world.site);
+    if ("ground" in place)
+      return void (await begin({ body: place.ground, ground: d! }));
+    if (!("beside" in place))
+      return void (await begin(roundWorld(place.body, place.km, live.world.t)));
     const other = live.idle.get(place.beside);
     if (!other) return h.showMsg("That ship is gone");
-    await h.begin(craft, nextTo(live.pose(other, t)), live.world.site);
+    await begin(nextTo(live.pose(other, live.world.t)));
   });
 }
 
 /**
  * The same, as the settings' Development tab: on the page and in a headset alike. shut: closes the menu.
- * Where is a world's number, or "@" and a ship's id.
+ * Where is a choice of wheres().
  */
 export function placeSettings(h: PlaceHooks, shut: () => void) {
   const G = "Development";
@@ -80,16 +120,15 @@ export function placeSettings(h: PlaceHooks, shut: () => void) {
   const shipsNow = () => ships(h);
   const shipNow = () =>
     shipsNow().find((c) => c.name === pick.ship) ?? shipsNow()[0];
-  const wheres = (): [string, string][] => [
-    ...worlds().map((b): [string, string] => [`${b.id}`, `Round ${b.name}`]),
-    ...near().map((v): [string, string] => [`@${v.id}`, `Next to ${v.name}`]),
-  ];
-  const whereNow = () =>
-    wheres().some(([w]) => w === pick.where) ? pick.where : wheres()[0][0];
-  const body = () => {
-    const w = whereNow();
-    return w.startsWith("@") ? null : BODIES[+w];
+  const wheresNow = () => {
+    const c = shipNow();
+    return c ? wheres(c, choices()).flatMap(([, of]) => of) : [];
   };
+  const whereNow = () =>
+    wheresNow().some(([w]) => w === pick.where)
+      ? pick.where
+      : (wheresNow()[0]?.[0] ?? "");
+  const body = () => orbitOf(whereNow());
   const kmNow = () => {
     const b = body();
     if (!b) return 0;
@@ -115,11 +154,14 @@ export function placeSettings(h: PlaceHooks, shut: () => void) {
         long: true as const,
       },
       {
-        ...choice("dev-where", G, "Where", wheres, whereNow, (w) => {
+        ...choice("dev-where", G, "Where", wheresNow, whereNow, (w) => {
           pick.where = w;
         }),
         long: true as const,
-        note: () => (b ? "" : `${APART} m ahead of it, in the same orbit`),
+        note: () =>
+          whereNow().startsWith("@")
+            ? `${APART} m ahead of it, in the same orbit`
+            : "",
       },
       ...(range
         ? [
@@ -150,15 +192,11 @@ export function placeSettings(h: PlaceHooks, shut: () => void) {
         value: () => "",
         step: () => {
           const craft = shipNow();
-          if (!craft) return;
           const w = whereNow();
+          if (!craft || !w) return;
+          const place = placeOf(w, kmNow());
           shut();
-          void putIt(h, {
-            craft,
-            place: w.startsWith("@")
-              ? { beside: w.slice(1) }
-              : { body: +w, km: kmNow() },
-          });
+          void putIt(h, { craft, place });
         },
       },
     ];

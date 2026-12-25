@@ -5,6 +5,7 @@ import {
   dryShare,
   fitFor,
   grown,
+  crated,
   realSolid,
   retold,
 } from "./fit.ts";
@@ -68,7 +69,7 @@ import { modesOf, plainer } from "./dialects.ts";
 import { rotorsOf } from "./rotors.ts";
 import { finishesOf, metalOf } from "./finish.ts";
 import { actuators, actuatorsOf, tiltsOf } from "./swivels.ts";
-import { QUIET } from "./worth.ts";
+import { QUIET, converts } from "./worth.ts";
 import { pointsOf, portsFor, settle, wheelRadius } from "./points.ts";
 import { bringInside } from "./interior.ts";
 import { readable, sayIn } from "./words.ts";
@@ -466,8 +467,11 @@ async function make(
     for (const t of (val(w, "transforms") ?? "").split(",").slice(1))
       never.add(t.trim());
   }
+  const claw = named("ModuleGrappleNode")[0];
   // Wheels and KSP's newer legs are one system; older legs only have an animation on the landing gear key.
   const wheel = named("ModuleWheelBase")[0];
+  /** A wheel that hangs from a belly, not beside a hull. */
+  let hangs = false;
   const rolls = !!wheel && !/LEG/i.test(val(wheel, "wheelType") ?? "");
   const folding = named("ModuleWheelDeployment")[0];
   const isLeg = wheel
@@ -659,10 +663,9 @@ async function make(
     name: string,
     back = false,
   ): { end: number; shared: boolean } {
-    const end = Math.max(
-      0,
-      ...clip.curves.flatMap((c) => c.keys.map((k) => k.t)),
-    );
+    let end = 0;
+    for (const c of clip.curves)
+      for (const k of c.keys) end = Math.max(end, k.t);
     let shared = false;
     const byPath = new Map<string, MuClip["curves"]>();
     for (const c of clip.curves)
@@ -922,7 +925,17 @@ async function make(
     if (m) point(m[1], nums(v));
   }
   // One given by a piece of the model looks along that piece's own Z.
+  // Of a mount with sets of points to pick from, only the picked set's are there.
+  const sets = switches.flatMap((x, k) =>
+    x.options.flatMap((o, i) =>
+      o.mounts ? [{ at: o.mounts, on: i === picks[k] }] : [],
+    ),
+  );
+  const unpicked = (k: string) =>
+    sets.some((x) => !x.on && k.startsWith(x.at)) &&
+    !sets.some((x) => x.on && k.startsWith(x.at));
   for (const n of kids(part, "NODE")) {
+    if (unpicked(val(n, "name") ?? "")) continue;
     every((o) => {
       if (o.o.name === val(n, "transform") && !o.hidden) {
         const k = val(n, "name") ?? "";
@@ -1044,7 +1057,19 @@ async function make(
       );
       if (Math.hypot(u.y, u.z) > 0.3)
         turn.premultiply(new Matrix4().makeRotationX(-Math.atan2(u.z, u.y)));
-      else note("It stands the wrong way up");
+      else if (rolls && u.x < -0.7) {
+        // it hangs from a belly: out from the face is down, and it rolls along Z all the same
+        hangs = true;
+        const f = new Vector3(0, 0, 1).transformDirection(
+          turn.clone().multiply(open.get(stands)!),
+        );
+        turn.premultiply(
+          new Matrix4().makeRotationX(Math.PI / 2 - Math.atan2(f.z, f.y)),
+        );
+      } else {
+        note("It stands the wrong way up");
+        if (rolls) lost.push(val(wheel, "was") ?? "ModuleWheelBase"); // it can't drive so
+      }
     }
     const way = (o: Obj | undefined, v: Vector3) =>
       o && v.transformDirection(turn.clone().multiply(o.world));
@@ -1194,6 +1219,12 @@ async function make(
           [id]: round(Math.min(p.holds[id], (p.carries?.[id] ?? 0) + full * u)),
         };
     }
+  }
+  // Crates of building material leave full, as ours do: KSP's are filled by hand in its editor.
+  const crate = p.holds?.material;
+  if (crate > p.mass / 2 && !crew && !modules.some(converts)) {
+    p.carries = { ...p.carries, material: crate };
+    p.category ??= "Cargo";
   }
   if (filled.prop) {
     p.prop = round(filled.prop, 1);
@@ -1427,10 +1458,17 @@ async function make(
           });
         }
         if (breathes && turning.open) nozzles.length = 0;
-        const burns = kindOf(names)?.fuel;
+        const heavy = ([n, ratio]: (typeof props)[number]) =>
+          ratio * (unitKg(n, src.densities) ?? 0);
+        const burns = kindOf(
+          [...props]
+            .sort((a, b) => heavy(b) - heavy(a))
+            .map(([n]) => n)
+            .filter((n) => !made.has(n)),
+        )?.fuel;
         if (burns && !ofStage(burns) && !["mono", "xenon"].includes(burns))
           note(
-            `It burns ${names.filter((n) => !AIR.test(n) && n !== "ElectricCharge").join(" and ")}: a propellant of this pack, kept as a store of the whole ship`,
+            `It burns ${burns.replace(/-/g, " ")}: a propellant of this pack, kept as a store of the whole ship`,
           );
         const atm = isp.length > 2 ? curveOf(curve) : undefined;
         const fire = flamesOf(
@@ -1571,8 +1609,13 @@ async function make(
         continue;
       }
       p.rcs = { F: round(num(m, "thrusterPower", 0.1) * 1000, 1), ...jets };
+      // (heaviest first, as an engine's: the two then burn the same store)
+      const weight = (x: Node) =>
+        num(x, "ratio", 1) * (unitKg(val(x, "name") ?? "", src.densities) ?? 0);
       const burns = kindOf(
-        kids(m, "PROPELLANT").map((x) => val(x, "name") ?? ""),
+        kids(m, "PROPELLANT")
+          .sort((a, b) => weight(b) - weight(a))
+          .map((x) => val(x, "name") ?? ""),
       )?.fuel;
       if (burns && burns !== "mono" && !ofStage(burns)) p.rcs.fuel = burns; // (the ship's own: xenon and what a pack brings)
       const vac = vals(kids(m, "atmosphereCurve")[0], "key")
@@ -1585,7 +1628,9 @@ async function make(
       if (own) delete p.prop;
       if (own || !p.kind || p.kind === "mono") p.kind = "rcs";
     } else if (kind === "ModuleDockingNode") be("dock");
-    else if (kind === "ModuleProceduralFairing" && top) {
+    else if (m === claw && find(val(m, "nodeTransformName"))) {
+      /* it grabs, as it opens: below */
+    } else if (kind === "ModuleProceduralFairing" && top) {
       be("fairing");
       Object.assign(p, fairingOf(m, p.rTop, fit));
     } else if (kind === "ModuleParachute") {
@@ -1682,7 +1727,7 @@ async function make(
       !isLightClip(m)
     ) {
       note(`${kind} does nothing here`);
-      lost.push(kind);
+      lost.push(val(m, "was") ?? kind);
     }
   }
   const does = worksOf(modules, {
@@ -1755,16 +1800,21 @@ async function make(
       };
       take(roll);
       const at = placeOf(roll);
-      const [w0, w1] = under.length ? span(standing(under), "x") : [0, 0.2];
+      const [w0, w1] = under.length
+        ? span(standing(under), hangs ? "y" : "x")
+        : [0, 0.2];
       // (Firespitter's wheels don't say: it is the collider's, and the mesh is as tall as it is round.)
       const radius = Math.max(
         0.05,
         wheelRadius(nums(set(wheel, "radius"))[0], rescale, standing(under)),
       );
       asRole(caliper, "wheelTurn");
+      // What goes up and down has to have the wheel on it: some springs are pieces beside it.
+      const bears = (o: Obj | undefined) =>
+        o && (o === roll || roll.path.startsWith(`${o.path}/`)) ? o : undefined;
       asRole(
-        find(springs && val(springs, "suspensionTransformName")) ??
-          caliper ??
+        bears(find(springs && val(springs, "suspensionTransformName"))) ??
+          bears(caliper) ??
           roll,
         "wheelRise",
       );
@@ -1797,7 +1847,10 @@ async function make(
             )
           : 1,
         steer: caliper ? round(turns, 1) : 0,
-        hub: [round(at.x), round(at.y - sink), round(at.z)],
+        hub: hangs
+          ? [round(at.x + sink), round(at.y), round(at.z)]
+          : [round(at.x), round(at.y - sink), round(at.z)],
+        ...(hangs ? { up: [-1, 0, 0] } : {}),
         ...(caliper ? { align: true } : {}),
       };
       const pull = motor && shareOf(curveOf(kids(motor, "torqueCurve")[0]));
@@ -1845,6 +1898,7 @@ async function make(
     seconds > 0,
   );
   science.notes.forEach(note);
+  lost.push(...science.lost);
   if (Object.keys(science.modules).length) {
     p.modules = { ...p.modules, ...science.modules };
     p.category ??= "Science";
@@ -1864,6 +1918,25 @@ async function make(
           Math.max(0.5, seconds / Math.abs(num(opener, "animSpeed", 1) || 1)),
           1,
         ),
+      },
+    };
+  }
+  const palm = find(val(claw, "nodeTransformName"));
+  if (palm) {
+    const list = (v: Vector3) => v.toArray().map((x) => round(x));
+    p.modules = {
+      ...p.modules,
+      deploy: {
+        ...(p.modules?.deploy ?? { clip: "", seconds: 0.5 }),
+        label: "Claw",
+        closedAtLaunch: true,
+        sturdy: true,
+        grabs: true,
+        palm: {
+          at: list(placeOf(palm)),
+          dir: list(new Vector3(0, 0, 1).transformDirection(stood(palm))),
+          r: Math.min(0.5, round(p.rTop) || 0.5),
+        },
       },
     };
   }
@@ -1919,6 +1992,7 @@ async function make(
     };
   } // for its ships
   grown(p, fit, dry);
+  crated(p);
   const lamps = lampsOf<Obj>({ modules, opener, every, watts: WATTS, note });
   halos
     .filter((o) => lamps.claim(o, o.o.materials![0]))
@@ -2246,6 +2320,7 @@ async function make(
         const m = stood(o);
         const spot = new Vector3().setFromMatrixPosition(m);
         const to = new Matrix4().makeTranslation(spot.x, spot.y, spot.z);
+        if (hangs) to.multiply(new Matrix4().makeRotationZ(Math.PI / 2)); // its Y is the wheel's up
         const add = (x: any) => g.json.nodes.push(x) - 1;
         const inner: any = {
           name: "in",

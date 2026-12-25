@@ -1,12 +1,12 @@
 /**
- * Flight help: Mission Control coaching you to orbit. The player's choice, kept in this browser and the same in every world.
- * Until they have made one, easy worlds have it, hard ones and online play don't, and a standard world asks: once.
+ * Flight help: Mission Control teaching you to fly what you fly, and to orbit. The player's choice, kept in this browser and the same in every world.
+ * Until they have made one, easy worlds and online play have it, hard worlds don't, and a standard world asks: once.
  * `audio.settings.voice` is the live flag, set from here. The story's narration doesn't depend on it.
  */
 import { audio } from "../audio/engine";
 import { voice } from "../audio/voice";
 import { hasCard, hideCard, showCard } from "../ui/cards";
-import { live } from "./ctx";
+import { evaId, live, menu } from "./ctx";
 import { online } from "./online";
 
 const KEY = "spacecase.help";
@@ -33,7 +33,7 @@ const decided = () =>
 export function flightHelp(): boolean {
   const made = choice();
   if (made !== undefined) return made;
-  if (onlineNow()) return false;
+  if (onlineNow()) return true;
   const w = live?.world;
   return w ? w.level === "easy" : audio.settings.voice;
 }
@@ -56,12 +56,14 @@ function answer(on: boolean) {
 
 /** Each frame in flight: the flag follows the choice, and the player is asked once. */
 export function flightHelpTick(loading: boolean) {
-  if (loading) return;
+  if (loading || evaId) return; // (nobody flies on foot)
   const on = flightHelp();
   if (audio.settings.voice !== on) audio.setVoice(on);
+  // Left unanswered with the menu open, however it was opened: yes, and the question is gone.
+  if (hasCard(CARD) && menu?.open) setFlightHelp(true);
   if (decided() || hasCard(CARD)) return;
   showCard(CARD, {
-    title: "Want Mission Control to talk you through getting to orbit?",
+    title: "Want Mission Control to talk you through your flights?",
     extra: hint(),
     buttons: [
       { label: "Yes, help me", act: () => answer(true) },
@@ -69,7 +71,7 @@ export function flightHelpTick(loading: boolean) {
     ],
   });
   voice.say("help_ask");
-  // Not answered, and something else clicked (or the menu opened): the default, and the question is gone.
+  // Not answered, and something else clicked: yes, the button that is lit, and the question is gone.
   const away = (e: Event) => {
     if (!hasCard(CARD)) return stop();
     if (
@@ -79,7 +81,7 @@ export function flightHelpTick(loading: boolean) {
     )
       return;
     stop();
-    setFlightHelp(flightHelp());
+    setFlightHelp(true);
   };
   const stop = () => {
     document.removeEventListener("pointerdown", away, true);

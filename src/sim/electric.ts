@@ -10,6 +10,9 @@ import {
   type BatteryLevel,
   type PowerLoad,
   type PowerPath,
+  partRate,
+  type Grid,
+  shared,
   runPower,
   type Stopped,
   sunlight,
@@ -29,6 +32,7 @@ import { qmul } from "./vec";
 import { elements, propagate } from "./kepler";
 import { REVIVES } from "./limits";
 import { PHYSICS_WARP_MAX } from "../config";
+import { faulted } from "./values";
 import type { Flight } from "./flight";
 
 const COOLED = 1.5;
@@ -91,6 +95,8 @@ export class Electric {
   constructor(private readonly ship: Ship) {}
   electric: { i: number; p: PartPower }[] = [];
   charge = 0; // Wh
+  /** Its share of a base's power, while it stands there. */
+  grid: Grid | undefined;
   behind = 0; // s, its clock against home's
   dead = false; // the battery went flat; things come back once it has a little in it
   /** How far down the battery is (power.ts batteryLevel): 0 fine, 1 saving, 2 critical, 3 flat. Other pieces (the pad) read this. */
@@ -117,6 +123,7 @@ export class Electric {
       return { list, idle };
     const ship = this.ship.modules.shipEnv();
     const wet = this.ship.pumps.byWater;
+    const parts = this.ship.def.parts;
     for (const i of this.workers) {
       if (!this.ship.fitted(i)) continue;
       if (this.ship.wear.idleBroken(i)) {
@@ -131,13 +138,33 @@ export class Electric {
         s,
         this.ship.modules.partEnv(ship, i),
       )) {
-        const w =
+        let w =
           typeof dry !== "string" &&
           wet &&
           !(dry.heat! < 0) &&
           !d.modules![name].always
             ? cooled(dry)
             : dry;
+        if (typeof w !== "string") {
+          // a mod's `partRate`: what it turns out and takes in, in step; its draw from the battery by "drain" too
+          const gen = w.power < 0;
+          const k = partRate(gen ? "power" : "make", parts, i);
+          const draw = gen
+            ? k
+            : partRate("drain", parts, i) * partRate("make", parts, i, true);
+          if (k !== 1 || draw !== 1)
+            w =
+              !k && !draw
+                ? "Stopped"
+                : {
+                    ...w,
+                    power: w.power * draw,
+                    rates: Object.fromEntries(
+                      Object.entries(w.rates).map(([id, r]) => [id, r * k]),
+                    ),
+                    ...(w.heat ? { heat: w.heat * k } : {}),
+                  };
+        }
         if (typeof w === "string") idle.push({ i, name, why: w });
         else if (shut)
           idle.push({
@@ -151,8 +178,20 @@ export class Electric {
     return { list, idle };
   }
   powerCap() {
+    return Math.max(0, this.ownCap() + (this.grid?.cap ?? 0));
+  }
+  /** A base's power is dealt out, or it is on its own again. part: how full the battery is then. */
+  join(grid: Grid | undefined, part = this.charge / (this.powerCap() || 1)) {
+    this.grid = grid;
+    this.charge = part * this.powerCap();
+  }
+  ownCap() {
     return this.electric.reduce(
-      (e, { i, p }) => e + (this.ship.fitted(i) ? (p.store ?? 0) : 0),
+      (e, { i, p }) =>
+        e +
+        (this.ship.fitted(i) && !faulted(this.ship.def.parts, i, "battery")
+          ? (p.store ?? 0)
+          : 0),
       0,
     );
   }
@@ -185,22 +224,25 @@ export class Electric {
       const d = partDef(part.def);
       const m = this.ship.mods.get(i)?.deploy;
       const open = m ? (m.at as number) : 1;
-      if (p.make && p.source === "sun" && open > 0) {
+      const parts = this.ship.def.parts;
+      const make = faulted(parts, i, p.source === "sun" ? "panel" : "generator")
+        ? 0
+        : (p.make ?? 0) * partRate("power", parts, i);
+      const use = (p.use ?? 0) * partRate("drain", parts, i);
+      if (make && p.source === "sun" && open > 0) {
         if (p.face)
-          addPanel((out.panels ??= []), d, p.make * open, (v) =>
-            orient(part, v),
-          );
-        else out.sun += p.make * open;
+          addPanel((out.panels ??= []), d, make * open, (v) => orient(part, v));
+        else out.sun += make * open;
       }
-      if (p.make && p.source === "nuclear") out.steady += p.make * open;
+      if (make && p.source === "nuclear") out.steady += make * open;
       if (
-        p.make &&
+        make &&
         p.source === "fuel" &&
         !this.ship.engines.engs.some(
           (e) => e.seg === part.seg && !e.throttleable,
         )
       ) {
-        out.cells.push({ seg: part.pool, make: p.make * open });
+        out.cells.push({ seg: part.pool, make: make * open });
       }
       if (d.light) {
         if (
@@ -209,26 +251,29 @@ export class Electric {
           this.powerLevel < 1 &&
           (d.light.type !== "landing" || this.ship.gear)
         )
-          out.use += p.use ?? 0;
+          out.use += use;
       } else if (!d.crew || this.ship.crew.aboard.some((c) => c.part === i))
-        out.use += (p.use ?? 0) * (open > 0 ? 1 : 0); // an empty capsule sleeps
+        out.use += use * (open > 0 ? 1 : 0); // an empty capsule sleeps
     }
     if (resting) return out;
-    for (const s of this.ship.mods.values())
+    for (const [i, s] of this.ship.mods)
       if (s.deploy && s.deploy.at !== (s.deploy.open ? 1 : 0))
-        out.use += MOTOR_W;
+        out.use += MOTOR_W * partRate("drain", this.ship.def.parts, i);
     for (const e of this.ship.engines.engs) {
       if (!this.ship.engines.burning(e) || this.ship.engines.throttleOf(e) <= 0)
         continue;
       const pull =
         this.ship.engines.throttleOf(e) * this.ship.breathing.share(e);
-      if (e.watts) out.use += e.watts * pull;
-      out.steady += madeBy(e, pull);
+      const parts = this.ship.def.parts;
+      if (e.watts) out.use += e.watts * pull * partRate("drain", parts, e.part);
+      out.steady += madeBy(e, pull) * partRate("power", parts, e.part);
     }
-    out.use += this.ship.wheels.driving.watts;
+    // what is the whole ship's takes only what is said of all parts (reaction wheels by part: reactionWheels.ts)
+    const all = partRate("drain");
+    out.use += this.ship.wheels.driving.watts * all;
     out.use +=
-      (WHEEL_W + this.wheelWatts) * this.wheelWork +
-      (this.ship.rcs.rcsFire.some((f) => Math.abs(f) > 0.01) ? RCS_W : 0);
+      (WHEEL_W * all + this.wheelWatts) * this.wheelWork +
+      (this.ship.rcs.rcsFire.some((f) => Math.abs(f) > 0.01) ? RCS_W * all : 0);
     if (this.dead) out.use = 0;
     return out;
   }
@@ -243,11 +288,15 @@ export class Electric {
       return;
     } // the tower feeds it, until its umbilicals go or the engines are lit
     const B = this.ship.body;
+    if (this.grid && this.ship.mode !== "landed") this.join(undefined);
     const t1 = this.ship.t;
     const { list, idle } = this.workNow();
-    const load = this.powerLoad(
-      false,
-      list.map((x) => x.work),
+    const load = shared(
+      this.powerLoad(
+        false,
+        list.map((x) => x.work),
+      ),
+      this.grid,
     );
     let cycle = Infinity;
     let at: PowerPath["at"] = () => ({

@@ -4,7 +4,13 @@
  * (src/editor/autoRules.ts): a part can only be given what its menu offers.
  */
 import type { Command } from "../plugins/api";
-import { canDo, firstTo, sameValue, type Can } from "../modules/acts";
+import {
+  canDo,
+  firstTo,
+  missingSteps,
+  sameValue,
+  type Can,
+} from "../modules/acts";
 import { BUTTONS, MOST_WAIT, actsOf, cleanLabel } from "../modules/buttons";
 import { moduleStates } from "../modules";
 import type { ActValue } from "../sim/buttonRuns";
@@ -40,7 +46,8 @@ const SHIP = {
 
 const canOf = (p: CraftPart): Can[] => {
   const d = partDef(p.part);
-  return canDo(d, moduleStates(d, p.mod), p.mode);
+  const has = canDo(d, moduleStates(d, p.mod), p.mode);
+  return [...has, ...missingSteps(actsOf(p), has)];
 };
 /** A design by name, or the builder's. */
 function designOf(h: AutoHooks, name: unknown): Craft {
@@ -144,7 +151,9 @@ function build(c: Craft, buttons: unknown) {
           }`,
         );
       let to: [ActValue, ActValue] | undefined;
-      if (row.to !== undefined) {
+      // A step whose mod isn't here stays as it was.
+      if (one.missing) to = actsOf(p).find((a) => a.k === one.k)?.to;
+      else if (row.to !== undefined) {
         if (one.kind === "once")
           throw new Error(
             `Button ${n}: "${one.label}" has no two states: leave out "to"`,
@@ -171,6 +180,7 @@ function build(c: Craft, buttons: unknown) {
         b: n,
         k: one.k,
         ...(to && !sameValue(to[0], to[1]) && { to }),
+        ...(one.step && { label: one.step }),
         ...(typeof row.wait === "number" && row.wait > 0 && { wait: row.wait }),
       });
       acts.set(p, list);

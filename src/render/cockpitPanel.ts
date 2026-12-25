@@ -20,6 +20,7 @@ import {
   type Act,
   type Key,
   type PageId,
+  type Quick,
   type Readings,
   type Sheet,
   type Switch,
@@ -198,12 +199,16 @@ class Screen {
   private readonly g: CanvasRenderingContext2D;
   private readonly tex: THREE.CanvasTexture;
   private key = "";
+  /** Drawn since somebody last asked: it is in view. */
+  seen = true;
+  /** Where one canvas unit is this long, m. */
+  private readonly unit: number;
   constructor(
     w: number,
     h: number,
     private readonly W: number,
     private readonly H: number,
-    sharp = 1,
+    private readonly sharp = 1,
     behind?: THREE.Texture,
   ) {
     const c = document.createElement("canvas");
@@ -233,6 +238,37 @@ class Screen {
       new THREE.PlaneGeometry(w, h).rotateY(Math.PI),
       mat,
     );
+    this.unit = w / W;
+    this.mesh.onBeforeRender = () => {
+      this.seen = true;
+    };
+  }
+  private readonly patches = new Map<string, Screen>();
+  /** Small canvases just over this one, for what changes more often than the rest: only they are sent to the card again. None: taken away. */
+  patch(quick: Quick[] = [], bg = BACK) {
+    for (const p of this.patches.values()) p.mesh.visible = false;
+    for (const q of quick) {
+      const at = `${q.x} ${q.y}`;
+      let p = this.patches.get(at);
+      if (!p) {
+        const k = this.unit;
+        p = new Screen(q.w * k, q.h * k, q.w, q.h, this.sharp);
+        p.mesh.position.set(
+          (this.W / 2 - q.x - q.w / 2) * k,
+          (this.H / 2 - q.y - q.h / 2) * k,
+          -0.0002,
+        );
+        this.mesh.add(p.mesh);
+        this.patches.set(at, p);
+      }
+      p.mesh.visible = true;
+      p.draw(q.key, bg, (g) => {
+        g.save();
+        g.translate(-q.x, -q.y);
+        q.paint(g);
+        g.restore();
+      });
+    }
   }
   /** bg: null leaves it clear. */
   draw(
@@ -272,6 +308,8 @@ class PageScreen {
   private tiles: PageId[] = [];
   /** No electricity: nothing on it, and its keys do nothing. */
   private dark = false;
+  /** The page's flying numbers are on canvases of their own just now. */
+  private apart = false;
   private t: number;
   private readonly down = new Array<number>(KEYS).fill(0);
   constructor(
@@ -323,6 +361,8 @@ class PageScreen {
     this.keys = [];
     this.touch = undefined;
     this.tiles = [];
+    this.apart = false;
+    this.screen.patch();
     this.t = 0;
   }
   /** A press on the glass. False: nothing there to press. */
@@ -368,6 +408,8 @@ class PageScreen {
     // (the alarm lights have a cell of their own: they say the rest is out)
     if (this.dark && this.page !== "ALARMS") {
       this.seeing = null;
+      this.apart = false;
+      this.screen.patch();
       this.screen.draw("dark", "#020304", () => {});
       return true;
     }
@@ -388,10 +430,14 @@ class PageScreen {
       performance.now() / 1000,
       this.side,
     );
+    // (a screen that flickers is painted whole, so that all of it does)
+    const { quick } = sheet;
+    this.apart = !!quick && this.mine && !weak.dx && !weak.dim && !weak.out;
     this.screen.draw(
       [
         now,
         sheet.key,
+        this.apart ? "" : quick?.map((q) => q.key).join(),
         ...this.keys.map((k) => k.label + (k.on ? "*" : "")),
         lookKey(weak),
       ].join("|"),
@@ -400,6 +446,7 @@ class PageScreen {
         g.save();
         g.translate(weak.dx * 14, 0);
         sheet.paint(g);
+        if (!this.apart) quick?.forEach((q) => q.paint(g));
         foot(g, this.keys, this.listing);
         g.restore();
         if (weak.dim || weak.out) {
@@ -408,9 +455,24 @@ class PageScreen {
         }
       },
     );
+    this.screen.patch(this.apart ? quick : []);
     return true;
   }
+  /** Between those: the numbers flown by, if the screen is in view. */
+  flies(s: Readings) {
+    if (!this.apart || !this.screen.seen || s.dead) return;
+    this.screen.seen = false;
+    this.screen.patch(sheetOf(this.page, s, this.turn).quick);
+  }
 }
+
+type Put = (
+  o: THREE.Mesh,
+  x: number,
+  y: number,
+  z: number,
+  to?: THREE.Object3D,
+) => THREE.Mesh;
 
 export class CockpitPanel {
   readonly group = new THREE.Group();
@@ -425,6 +487,14 @@ export class CockpitPanel {
   /** The throttle and its plate: hidden when there is nothing for it to move. */
   readonly lever = new THREE.Group();
   private readonly cover = new THREE.Group();
+  /** The button for the next stage: covered on what drops them, a starter on a plane, the cable's handle on a glider. */
+  private readonly kinds = {
+    stages: new THREE.Group(),
+    engine: new THREE.Group(),
+    winch: new THREE.Group(),
+  };
+  private by: keyof typeof this.kinds = "stages";
+  private ring!: THREE.MeshStandardMaterial;
   private coverT = 0;
   private liftedFor = 0;
   private readonly ball: THREE.Mesh;
@@ -630,7 +700,7 @@ export class CockpitPanel {
         0,
         0,
         -0.003,
-        at,
+        id === "stage" ? this.kinds.stages : at,
       );
       const lever = new THREE.Group();
       if (id === "stage") {
@@ -660,7 +730,7 @@ export class CockpitPanel {
           lever,
         );
       }
-      at.add(lever);
+      (id === "stage" ? this.kinds.stages : at).add(lever);
       this.levers.set(id, lever);
       this.posts.set(id, at);
       const hit = new THREE.Mesh(
@@ -696,14 +766,89 @@ export class CockpitPanel {
           0,
           0.02,
           -0.003,
-          at,
+          this.kinds.stages,
         );
         this.cover.position.set(0, 0.02, -0.001);
         this.cover.add(shell);
-        at.add(this.cover);
+        this.kinds.stages.add(this.cover);
+        this.starter(put, dark, metal);
+        this.handles(put, metal);
+        at.add(this.kinds.stages, this.kinds.engine, this.kinds.winch);
       }
       this.group.add(at);
     });
+  }
+
+  /** A plane's: a push button in a ring that is lit, amber to be pressed and green once the engine runs. */
+  private starter(put: Put, dark: THREE.Material, metal: THREE.Material) {
+    const to = this.kinds.engine;
+    const disc = (r: number, h: number, z: number, m: THREE.Material) =>
+      put(
+        new THREE.Mesh(
+          new THREE.CylinderGeometry(r, r, h, 32).rotateX(Math.PI / 2),
+          m,
+        ),
+        0,
+        0,
+        z,
+        to,
+      );
+    this.ring = new THREE.MeshStandardMaterial({ roughness: 0.4 });
+    disc(0.0185, 0.006, -0.003, metal);
+    disc(0.0158, 0.0072, -0.0036, this.ring);
+    disc(0.0132, 0.013, -0.0062, dark);
+    put(
+      new THREE.Mesh(
+        new THREE.TorusGeometry(0.0056, 0.0011, 6, 28, Math.PI * 1.5).rotateZ(
+          Math.PI * 0.75,
+        ),
+        this.ring,
+      ),
+      0,
+      0,
+      -0.013,
+      to,
+    );
+    put(
+      new THREE.Mesh(new THREE.BoxGeometry(0.0022, 0.0075, 0.001), this.ring),
+      0,
+      0.0028,
+      -0.0132,
+      to,
+    );
+  }
+
+  /** A glider's: the yellow handle that hooks the cable on and lets it go. */
+  private handles(put: Put, metal: THREE.Material) {
+    const to = this.kinds.winch;
+    for (const [r, h, z] of [
+      [0.0125, 0.006, -0.003],
+      [0.0035, 0.034, -0.018],
+    ])
+      put(
+        new THREE.Mesh(
+          new THREE.CylinderGeometry(r, r, h, 16).rotateX(Math.PI / 2),
+          metal,
+        ),
+        0,
+        0,
+        z,
+        to,
+      );
+    put(
+      new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.0072, 0.026, 6, 16).rotateZ(Math.PI / 2),
+        new THREE.MeshStandardMaterial({
+          color: 0xffc400,
+          emissive: 0x5a3d00,
+          roughness: 0.45,
+        }),
+      ),
+      0,
+      0,
+      -0.036,
+      to,
+    );
   }
 
   /** A screen with its keys, its middle at (x, y) on a panel. */
@@ -845,6 +990,10 @@ export class CockpitPanel {
       this.warpKeys[p.i].down = 0.14;
       return p.i ? "faster" : "slower";
     }
+    if (p.on === "switch" && p.id === "stage" && this.by !== "stages") {
+      this.pushT = 0.18; // (nothing that has to be guarded)
+      return "stage";
+    }
     if (p.on === "switch" && p.id === "stage") {
       if (!this.coverT) {
         this.coverT = COVER.up;
@@ -915,7 +1064,8 @@ export class CockpitPanel {
     return { at: at.clone(), on, w: SW + 0.02, h: SH + 0.0565 };
   }
 
-  update(dt: number, s: Readings) {
+  /** fly: a frame for the flying numbers. */
+  update(dt: number, s: Readings, fly: boolean) {
     this.alarms(s.alarms);
     // Ball to world, then world to panel: ahead comes toward the pilot, the ship's right (−X) to the right.
     const up = norm(s.r);
@@ -958,6 +1108,19 @@ export class CockpitPanel {
         l.position.z += ((this.pushT ? 0.006 : 0) - l.position.z) * k;
       else l.rotation.x += ((s.on[id] ? 0.5 : -0.5) - l.rotation.x) * k;
     }
+    this.by = s.next.by;
+    for (const [by, kind] of Object.entries(this.kinds)) {
+      kind.visible = by === s.next.by;
+      // (a button goes in, the handle comes out)
+      if (by !== "stages")
+        kind.position.z +=
+          ((this.pushT ? (by === "winch" ? -0.012 : 0.003) : 0) -
+            kind.position.z) *
+          k;
+    }
+    const glow = s.dead ? "#30343a" : s.next.ready ? AMBER : GREEN;
+    this.ring.color.set(glow);
+    this.ring.emissive.set(s.dead ? "#000" : glow);
     this.coverT = Math.max(0, this.coverT - dt);
     this.liftedFor += dt;
     this.cover.rotation.x +=
@@ -996,17 +1159,30 @@ export class CockpitPanel {
     });
     const st = s.stages();
     const now = st.list[0];
-    const left = now
+    const pw = st.power;
+    const left = pw
       ? [
-          `STAGE ${now.n}`,
-          `${Math.round(now.dv)} m/s`,
-          now.fuel === null ? "" : `${Math.round(now.fuel * 100)}%`,
+          pw.title.toUpperCase(),
+          pw.state.toUpperCase(),
+          pw.fuel !== null && this.alone ? `${Math.round(pw.fuel * 100)}%` : "",
         ]
-      : ["NO STAGES", "", ""];
-    const low = now?.fuel != null && now.fuel < 0.1;
+      : now
+        ? [
+            `STAGE ${now.n}`,
+            `${Math.round(now.dv)} m/s`,
+            now.fuel === null ? "" : `${Math.round(now.fuel * 100)}%`,
+          ]
+        : ["NO STAGES", "", ""];
+    const fuel = pw ? pw.fuel : (now?.fuel ?? null);
+    const low = fuel !== null && fuel < 0.1;
+    const all = pw
+      ? pw.title === "Winch"
+        ? ["PULL", pw.pull === null ? "--" : `${pw.pull.toFixed(1)} g`]
+        : ["FUEL", fuel === null ? "--" : `${Math.round(fuel * 100)}%`]
+      : ["ALL STAGES", `${Math.round(st.dv)} m/s`];
     if (!s.dead) {
       this.staging.draw(
-        [...left, Math.round(st.dv), now?.lit].join("|"),
+        [...left, ...all, fuel?.toFixed(2), now?.lit].join("|"),
         "#0a1017",
         (g, w, h) => {
           const line = (
@@ -1035,19 +1211,11 @@ export class CockpitPanel {
           g.fillRect(
             12,
             54,
-            (w - 24) * Math.max(0, Math.min(1, now?.fuel ?? 0)),
+            (w - 24) * Math.max(0, Math.min(1, fuel ?? 0)),
             12,
           );
-          line("ALL STAGES", 12, 88, 24, "#8794a6", "left", 200);
-          line(
-            `${Math.round(st.dv)} m/s`,
-            w - 12,
-            88,
-            28,
-            "#c3ccd8",
-            "right",
-            200,
-          );
+          line(all[0], 12, 88, 24, "#8794a6", "left", 200);
+          line(all[1], w - 12, 88, 28, "#c3ccd8", "right", 200);
         },
       );
     } else this.staging.draw("", "#020304", () => {});
@@ -1065,12 +1233,21 @@ export class CockpitPanel {
         this.next = i + 1;
       }
     }
+    if (fly) for (const p of this.screens) p.flies(s);
     // Only the switches that do something on this ship, in the middle.
     const row = ROW.filter(
       ([id]) =>
         s.on[id] !== null && (this.alone || (id !== "pro" && id !== "retro")),
     );
     const span = row.length - 1 + (row.at(-1)?.[2] ?? 0) * 0.45;
+    /** Red is for what can't be undone. */
+    const due = !s.next.ready
+      ? s.next.by === "engine"
+        ? GREEN
+        : "#8794a6"
+      : s.next.by === "stages"
+        ? RED
+        : AMBER;
     /** Pitches from the middle, to the right. */
     const place = (i: number) => i + row[i][2] * 0.45 - span / 2;
     for (const [id, at] of this.posts) {
@@ -1079,7 +1256,9 @@ export class CockpitPanel {
       if (i >= 0) at.position.x = -place(i) * 0.062;
     }
     this.labels.draw(
-      ROW.map(([id]) => `${s.on[id]}${beckons(SAME[id] ?? id)}`).join(),
+      ROW.map(([id]) => `${s.on[id]}${beckons(SAME[id] ?? id)}`).join() +
+        s.next.word +
+        s.next.ready,
       "#23272d",
       (g, W, H) => {
         g.textAlign = "center";
@@ -1097,16 +1276,20 @@ export class CockpitPanel {
           g.fillStyle = told
             ? "#1b1600"
             : id === "stage"
-              ? RED
+              ? due
               : s.on[id]
                 ? GREEN
                 : "#c3ccd8";
-          g.fillText(name, W / 2 + place(i) * 186, H / 2 - 5);
+          g.fillText(
+            id === "stage" ? s.next.word : name,
+            W / 2 + place(i) * 186,
+            H / 2 - 5,
+          );
         });
         for (const n of [0, 1, 2]) {
           const of = row.flatMap(([, , k], i) => (k === n ? [place(i)] : []));
           if (of.length) {
-            g.fillStyle = TINT[n];
+            g.fillStyle = n === 2 ? due : TINT[n];
             g.beginPath();
             g.roundRect(
               W / 2 + of[0] * 186 - 76,

@@ -100,6 +100,7 @@ import { type LeakSpray } from "../render/leakSpray";
 import { type PadBooth } from "../render/vrBooth";
 import { type VrField } from "../render/vrField";
 import { type Wearer, type Worn } from "../render/vrAvatar";
+import { type PackPush } from "../render/packArms";
 import { type CrewMember } from "../crew/roster";
 import { type Trailing } from "../render/vrTrail";
 import { type Backdrop } from "../render/backdrop";
@@ -256,11 +257,12 @@ export const setStands = (v: typeof stands) => (stands = v);
  */
 export let autoExec = false;
 export const setAutoExec = (v: typeof autoExec) => (autoExec = v);
-/** dryT: since when (s) it has been burning with nothing to burn; told: the player knows. */
+/** dryT: since when (s) it has been burning with nothing to burn; staged: when (s) it last fired a stage, which was number `from`, and how long it holds its push for what it dropped to drift off; told: the player knows that its engine gives nothing. */
 export let autoBurn: {
   minDv: number;
   lit: boolean;
   dryT: number | null;
+  staged: { t: number; from: number; hold: number } | null;
   told: boolean;
 } | null = null;
 export const setAutoBurn = (v: typeof autoBurn) => (autoBurn = v);
@@ -363,6 +365,11 @@ export const markWatch = {
   still: 0,
   near: new Set<string>(),
   body: -1,
+  /** A try at coming down may be marked, and the highest since the last. */
+  armed: false,
+  peak: 0,
+  /** It has been on the ground since it last took off. */
+  down: false,
 };
 export let deeds!: DeedWatch;
 export const setDeeds = (v: typeof deeds) => (deeds = v);
@@ -501,6 +508,7 @@ export const setEvaShown = (v: typeof evaShown) => (evaShown = v);
 export let baseHost!: {
   built: () => Built[];
   build: (list: Built[]) => void;
+  mayBuild: (kind: Built["kind"]) => Promise<string | null> | null;
   cantLevel: (b: Built, list: Built[]) => string | null;
   material: () => Means | null;
   base: () => {
@@ -713,7 +721,7 @@ export let wear!: (
   how: "stand" | "hang",
   speed?: number,
   trail?: Trailing,
-  jet?: boolean,
+  jet?: PackPush | null,
   also?: (w: Worn) => void,
 ) => void;
 export const setWear = (v: typeof wear) => (wear = v);

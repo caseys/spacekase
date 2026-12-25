@@ -1262,5 +1262,13 @@
    "nat_call_thunder_2.mp3",
    "nat_call_thunder_3.mp3"
   ]
+ },
+ "nat_call_crack": {
+  "hash": "6e0f3479a1",
+  "files": [
+   "nat_call_crack_1.mp3",
+   "nat_call_crack_2.mp3",
+   "nat_call_crack_3.mp3"
+  ]
  }
 }

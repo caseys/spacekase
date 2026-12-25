@@ -1,6 +1,6 @@
 /** building.ts: what has to be there before something can be put up at a base. */
 import type { Works } from "../progress/steps";
-import type { BuildingKind } from "../terrain/base";
+import { buildingOf, type BuildingKind } from "../terrain/base";
 import { fmtKg } from "../vessel/resources";
 import { lacks } from "./sites";
 import { weighs } from "./stock";
@@ -18,6 +18,9 @@ export function tooEarly(
 ): string | null {
   const why = have && lacks(kind, have);
   if (why) return why;
+  const b = buildingOf(kind);
+  if (have && (b.power || b.works || b.homes))
+    return "Only in worlds of your own for now";
   if (m && !m.engineer) return "Needs an engineer there";
   if (m && m.left < weighs(kind)) return `Takes ${fmtKg(weighs(kind))}`;
   return null;

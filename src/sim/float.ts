@@ -32,7 +32,13 @@ export interface Waves {
   ez: Vec3;
   /** s to add to the game's time to have the sea's. */ at: number;
   list: readonly (readonly number[])[];
+  /** How bad the weather is over it, 0..1: its waves are higher (inStorm). */ rough: number;
 }
+/** What the worst weather adds to waves of this wave number, as a share of their height: long ones grow most, ripples little. */
+export const inStorm = (k: number) => {
+  const x = Math.max(0, Math.min(1, ((2 * Math.PI) / k - 12) / 38));
+  return 0.3 + 0.9 * x * x * (3 - 2 * x);
+};
 /** How it moves on the water, kept in the save. */
 export interface Floating {
   /** m/s of its middle, and rad/s. */ v: Vec3;
@@ -193,7 +199,7 @@ function feltBy(of: Waves["list"], size: number) {
   const list = of.flatMap(([kx, kz, w, a, phase]) => {
     const n = Math.hypot(kx, kz);
     const amp = a * Math.exp(-((n * size * 0.45) ** 2));
-    return amp < 1e-3 ? [] : [[kx, kz, w, amp, phase, w / n]];
+    return amp < 1e-3 ? [] : [[kx, kz, w, amp, phase, w / n, inStorm(n)]];
   });
   felt = [{ of, size, list }, ...felt].slice(0, 6);
   return list;
@@ -210,7 +216,8 @@ function waterAt(
   const [x, z] = [dot(foot, s.ex), dot(foot, s.ez)];
   const t = f.t + s.at;
   let [h, sx, sz, rise, fx, fz] = [0, 0, 0, 0, 0, 0];
-  for (const [kx, kz, w, amp, phase, c] of feltBy(s.list, f.bits.size)) {
+  for (const [kx, kz, w, a, phase, c, more] of feltBy(s.list, f.bits.size)) {
+    const amp = a * (1 + s.rough * more);
     const th = kx * x + kz * z - w * t + phase;
     const sin = Math.sin(th) * amp;
     const cos = Math.cos(th) * amp;
@@ -247,9 +254,11 @@ export function swayAt(s: Waves, at: Vec3, R: number, t: number, size: number) {
   const foot = sub(scale(norm(at), R), scale(s.O, R));
   const [x, z] = [dot(foot, s.ex), dot(foot, s.ez)];
   let [dx, dz] = [0, 0];
-  for (const [kx, kz, w, amp, phase] of feltBy(s.list, size)) {
+  for (const [kx, kz, w, amp, phase, , more] of feltBy(s.list, size)) {
     const by =
-      (-Math.sin(kx * x + kz * z - w * (t + s.at) + phase) * amp) /
+      (-Math.sin(kx * x + kz * z - w * (t + s.at) + phase) *
+        amp *
+        (1 + s.rough * more)) /
       Math.hypot(kx, kz);
     dx += kx * by;
     dz += kz * by;

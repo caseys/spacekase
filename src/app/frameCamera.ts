@@ -33,7 +33,6 @@ import {
   menu,
   changing,
   craft,
-  earning,
   padSite,
   live,
   flown,
@@ -67,8 +66,9 @@ import {
   setJolt,
   jolt,
   shots,
+  mobileUI,
 } from "./ctx";
-import { shack } from "./evaControls";
+import { hullGrab, shack } from "./evaControls";
 import { send, releaseMsg, onFlight } from "./simLink";
 import {
   inside,
@@ -90,13 +90,12 @@ import {
 } from "./viewState";
 import { type Frame } from "./framePose";
 import { PadBooth } from "../render/vrBooth";
-import { savedCrafts } from "../editor/designs";
-import { ships as shipChoice } from "../ui/shipPicker";
 import { cockpitAct } from "../audio/cockpit";
-import { chooseSite } from "./ownShips";
+import { chooseSite, shipsOffered } from "./ownShips";
 import { toBooth, flyHint } from "./vrSeat";
 import { rollOut } from "./switching";
 import { ask } from "../ui/worlds";
+import { isMobile } from "../ui/mobile";
 import {
   BODIES,
   bodyPos,
@@ -134,16 +133,7 @@ export function showDesk(on: boolean, dt: number) {
   if (desk == null)
     setDesk(
       new PadBooth({
-        ships: () => {
-          const all = savedCrafts();
-          return shipChoice(
-            Object.keys(all)
-              .sort()
-              .map((n) => all[n]),
-            (c) => (earning.on ? earning.needs(c) : null),
-            earning.on,
-          );
-        },
+        ships: shipsOffered,
         standing: () =>
           snap &&
           padSite.id === live.world.site &&
@@ -277,6 +267,46 @@ function chaseTurn(up: Vec3, going: Vec3, first: boolean, dt: number) {
   return chaseQ.slerp(to, 1 - Math.exp(-dt * 3)).clone();
 }
 
+/** Where the picture's middle is put, eased: see makeRoom. */
+const roomNow = { up: 0, left: 0, less: 1 };
+/**
+ * On a phone the controls and an open page have part of the screen: what the camera looks at goes to the middle of the
+ * rest, smaller if there is little of it.
+ */
+function makeRoom(dt: number) {
+  const on =
+    isMobile() && !vr?.on && !inside() && !float.id && !infraOn && !browsing;
+  const to =
+    on && !document.body.classList.contains("eva")
+      ? mobileUI.dock.room
+      : { up: 0, left: 0, less: 1 };
+  const k = on ? 1 - Math.exp(-dt * 7) : 1;
+  roomNow.up += (to.up - roomNow.up) * k;
+  roomNow.left += (to.left - roomNow.left) * k;
+  roomNow.less += (to.less - roomNow.less) * k;
+  const { up, left, less } = roomNow;
+  const still = Math.abs(up) < 0.3 && Math.abs(left) < 0.3 && less < 1.003;
+  if (still) {
+    if (camera.view?.enabled) camera.clearViewOffset();
+    return;
+  }
+  const W = innerWidth;
+  const H = innerHeight;
+  const x = ((1 - less) * W) / 2 + left * less;
+  const y = ((1 - less) * H) / 2 + up * less;
+  const was = camera.view;
+  if (
+    was?.enabled &&
+    was.fullWidth === W &&
+    was.fullHeight === H &&
+    Math.abs(was.offsetX - x) < 0.05 &&
+    Math.abs(was.offsetY - y) < 0.05 &&
+    Math.abs(was.width - W * less) < 0.05
+  )
+    return;
+  camera.setViewOffset(W, H, x, y, W * less, H * less);
+}
+
 /**
  * A phase of the frame. The camera from outside: the map, the launch site, or the chase view with its
  * frames (surface, orbit, chase, locked, inertial), the driving view, shake, and kept out of the ground.
@@ -287,6 +317,7 @@ export function frameCamera(f: Frame) {
   const { vesselRoot } = f;
   boot.step(Math.min(0.1, (now - camLast) / 1000), intro ?? infraOn, snap); // (whatever view is up)
   chase.flipAz = mapMode;
+  makeRoom(Math.min(0.1, (now - camLast) / 1000));
   chase.holdGround(browsing, BODIES[mapFocus].radius, camera.fov);
   if (!float.id) chase.steer(keys, Math.min(0.1, (now - camLast) / 1000));
   if (mapMode) {
@@ -509,8 +540,14 @@ export function frameCamera(f: Frame) {
     }
     const of = evaS ? evaO!.id : `${simGen} ${snap.stageIdx} ${snap.gear}`;
     const slid = pictureHeld() ? 0 : dtFrame;
-    camGlide.step(of, craft, focus, t, slid, vesselRoot);
+    const low = (snap.gear ? craft.bottom : craft.bottomStowed)[snap.stageIdx];
+    const mid = (craft.top[snap.stageIdx] + low) / 2;
+    const stack = { gen: simGen, nose, mid, low };
+    camGlide.step(of, craft, focus, t, slid, vesselRoot, evaS ? null : stack);
+    if (evaS && !vr?.on) hullGrab.aim(rocket.group, chase, camQ);
     camGlide.apply(chase, camera, camQ);
+    if (evaS && !vr?.on && !camGlide.sliding)
+      hullGrab.clear(rocket.group, camera.position, camera.up, dtFrame);
     if (evaS) shack.indoors(evaO!, t, evaS.r, camera.position);
     if (inside() || float.id) camGlide.cut();
     {

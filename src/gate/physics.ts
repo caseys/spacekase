@@ -9,7 +9,13 @@
  * Each of density, sound and turbulence is a factor, or a table of [altitude m, value] rising; wind is a table of [altitude, [east, north, up] m/s].
  */
 import { sendValue, valuesFrom } from "../app/simLink";
+import { showMsg } from "../app/simLink";
+import { craft } from "../app/ctx";
 import { WORLDS } from "../sim/bodies";
+import { shipMark, type FaultKind, type Faults } from "../sim/values";
+import { hasPart, partDef, PARTS, type PartDef } from "../vessel/catalog";
+import { powerOf } from "../vessel/power";
+import { installed } from "../plugins/manifests";
 import { airFiles } from "../plugins/files";
 import { note } from "../plugins/manifests";
 import { add, set, type Caller } from "./door";
@@ -43,9 +49,16 @@ const SIM: Record<string, string> = {
   landing_speed: "landingSpeed",
   landing_tilt: "landingTilt",
   stage_lock: "stage",
+  warp_limit: "warpMost",
 };
 const simName = (name: string) => SIM[name] ?? name;
-/** The newest caller's value for a key is the one in force. */
+/** The newest caller's value for a key is the one in force; of warp limits, the lowest. */
+const inForce = (name: string, by: Map<string, unknown>) =>
+  name === "warp_limit"
+    ? [...(by.values() as Iterable<{ most: number }>)].sort(
+        (a, b) => a.most - b.most,
+      )[0]
+    : [...by.values()].at(-1);
 function tell(
   name: string,
   key: string | undefined,
@@ -58,7 +71,7 @@ function tell(
   if (is !== null) h.by.set(id, is);
   if (h.by.size) held.set(at, h);
   else held.delete(at);
-  const now = [...h.by.values()].at(-1) ?? null;
+  const now = inForce(name, h.by) ?? null;
   sendValue({ type: "value", name: simName(name), key, is: now });
 }
 /** Every value in force: for a new flight. */
@@ -68,7 +81,7 @@ valuesFrom(function* () {
       type: "value",
       name: simName(h.name),
       key: h.key,
-      is: [...h.by.values()].at(-1),
+      is: inForce(h.name, h.by),
     };
 });
 
@@ -77,10 +90,11 @@ function entry<const N extends string, const S extends Shape>(
   name: N,
   about: string,
   input: S,
-  read: (a: any) => Read,
+  read: (a: any, id: string) => Read,
+  group: "physics" | "fly" = "physics",
 ) {
   add(
-    { name, kind: "value", group: "physics", rate: "change", in: input, about },
+    { name, kind: "value", group, rate: "change", in: input, about },
     (a: unknown, c: Caller) => {
       if (a === null) {
         // taken back (or the mod is gone): everything this caller set under the name
@@ -88,7 +102,7 @@ function entry<const N extends string, const S extends Shape>(
           if (h.name === name && h.by.has(c.id)) tell(name, h.key, null, c.id);
         return;
       }
-      const r = read(a);
+      const r = read(a, c.id);
       tell(name, r.key, r.is, c.id);
     },
   );
@@ -107,6 +121,69 @@ const KEY = {
   optional: true,
 } as const;
 const BODY = num("The body's number", 0, 999);
+
+/** The ship flown, for what is said of its parts by their places. */
+function flown() {
+  if (!craft) throw new Error("No ship is flown");
+  return craft.parts;
+}
+/** Which parts each fault is for. */
+const FAULTS: Record<FaultKind, (d: PartDef) => boolean> = {
+  engine: (d) => !!d.engine,
+  chute: (d) => d.kind === "chute",
+  panel: (d) => powerOf(d)?.source === "sun",
+  generator: (d) => ["nuclear", "fuel"].includes(powerOf(d)?.source ?? ""),
+  battery: (d) => !!powerOf(d)?.store,
+  wheel: (d) => !!d.tire,
+  gyro: (d) => !!d.wheel,
+  rcs: (d) => !!d.rcs,
+};
+/** The faults a kind of part can have. */
+export const faultsOf = (d: PartDef) =>
+  (Object.keys(FAULTS) as FaultKind[]).filter((k) => FAULTS[k](d));
+type Held = Faults & { why: string };
+/** The faults in force: the newest mod's. */
+const faultsNow = () =>
+  [...(held.get("faults\n")?.by.values() ?? [])].at(-1) as Held | undefined;
+/** The row in a part's menu that says why it doesn't work. */
+export function faultRows(parts: readonly { def: string }[], i: number) {
+  const f = faultsNow();
+  return f?.parts[i] && f.mark === shipMark(parts)
+    ? [{ kind: "info" as const, text: `Not working: ${f.why}` }]
+    : [];
+}
+function readFaults(a: any, id: string): Read {
+  const parts = flown();
+  const said = Object.entries(a.parts ?? {});
+  if (said.length > 64) throw new Error("64 parts at most");
+  if (a.why !== undefined && a.why.length > 60)
+    throw new Error('"why" is 60 letters at most');
+  if (!said.length) return { is: null };
+  for (const [i, kind] of said) {
+    const p = parts[Number(i)];
+    if (!p || String(Number(i)) !== i)
+      throw new Error(`The ship has no part ${i.slice(0, 8)}`);
+    if (!Object.hasOwn(FAULTS, kind as string))
+      throw new Error(`A fault is one of: ${Object.keys(FAULTS).join(", ")}`);
+    if (!FAULTS[kind as FaultKind](partDef(p.def)))
+      throw new Error(`Part ${i} can't have the fault "${String(kind)}"`);
+  }
+  const mark = shipMark(parts);
+  const why: string = a.why || (installed.get(id)?.name ?? id);
+  const was = held.get("faults\n")?.by.get(id) as Held | undefined;
+  const fresh = said.filter(
+    ([i, kind]) => was?.mark !== mark || was.parts[Number(i)] !== kind,
+  );
+  if (fresh.length) {
+    const names = [
+      ...new Set(fresh.map(([i]) => partDef(parts[Number(i)].def).short)),
+    ];
+    showMsg(
+      `${names.slice(0, 3).join(", ")}${names.length > 3 ? " and more" : ""}: not working (${why})`,
+    );
+  }
+  return { is: { mark, parts: { ...a.parts }, why } };
+}
 
 /** A table of [altitude m, value], rising, in bounds. */
 function table(t: unknown, lo: number, hi: number, triple = false) {
@@ -254,6 +331,71 @@ export const physicsValues = [
         return { key: a.on, is: a.number ?? null };
       },
     ),
+  ),
+  entry(
+    "partRate",
+    'A factor on what parts make or use. what: "power", what solar panels, fuel cells and generators (engines\' too) make; "drain", what parts draw from the battery; "make", what drills, converters and other modules turn out, and take in with it (power too); left out, all three. part: a part\'s place in the ship flown (its number), a part id or a kind of part; left out: all. The narrowest said counts. A place holds only while the ship has the same list of parts (not after docking or splitting). What the whole ship draws (RCS valves, driving, turning) takes only what is said of all parts. Holds for the ship flown, not for ships left to themselves. No factor takes it back.',
+    {
+      factor: num("Times the game's own", 0, 10, true),
+      part: {
+        type: "string",
+        or: "number",
+        description: "A part's number, a part id or a kind of part",
+        optional: true,
+      },
+      what: {
+        type: "string",
+        description: '"power", "drain" or "make"; left out: all',
+        enum: ["power", "drain", "make"],
+        optional: true,
+      },
+    },
+    (a) => {
+      let who = "";
+      if (typeof a.part === "number") {
+        const parts = flown();
+        if (!parts[a.part]) throw new Error(`The ship has no part ${a.part}`);
+        who = `#${a.part}/${shipMark(parts)}`;
+      } else if (a.part !== undefined) {
+        if (
+          typeof a.part !== "string" ||
+          !(PARTS.some((p) => p.kind === a.part) || hasPart(a.part))
+        )
+          throw new Error('"part" is a part\'s number, id or kind');
+        who = a.part;
+      }
+      return { key: `${a.what ?? ""}|${who}`, is: a.factor ?? null };
+    },
+  ),
+  entry(
+    "faults",
+    'Parts of the ship flown that don\'t work while this holds: { parts: { 3: "engine" } } by the part\'s number. "engine" (goes out, won\'t light), "chute" (won\'t open; an open one stays), "panel" and "generator" (make nothing), "battery" (holds nothing: what no longer fits is lost), "wheel" (held fast), "gyro" (a reaction wheel gives no turn), "rcs". why: what the pilot is told, 60 letters at most; left out: the mod\'s name. Falls away when the ship docks or splits. No parts takes it back.',
+    {
+      parts: maybe(
+        typed<Record<number, FaultKind>>('{ [part number]: "engine" | … }'),
+      ),
+      why: { type: "string", optional: true },
+    },
+    readFaults,
+  ),
+  entry(
+    "warp_limit",
+    "Time warp goes no faster than `most` while this holds, and faster warp comes down; the player is told which mod and why. With several mods the lowest counts. Nothing takes it back.",
+    {
+      most: num("The fastest warp, 1 or more", 1, 1e9),
+      reason: {
+        type: "string",
+        description: "Said to the player: one line, up to 120 letters",
+        optional: true,
+      },
+    },
+    (a, id) => {
+      if (a.reason !== undefined && !/^.{0,120}$/.test(a.reason))
+        throw new Error("reason must be one line of up to 120 letters");
+      const why = `${id}: ${a.reason || `Time warp held at ${a.most}×`}`;
+      return { is: { most: a.most, why } };
+    },
+    "fly",
   ),
   entry(
     "stage_lock",

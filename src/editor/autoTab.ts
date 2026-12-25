@@ -1,3 +1,4 @@
+import { onSteps } from "../gate/auto";
 import { firstTo, sameValue } from "../modules/acts";
 import { MOST_WAIT, actsOf } from "../modules/buttons";
 import { inB } from "../modules/press";
@@ -101,6 +102,7 @@ export class AutoTab {
     this.root.addEventListener("focusout", () => this.again());
     addEventListener("pointerup", over);
     addEventListener("pointercancel", over);
+    onSteps(() => this.draw());
   }
   private again() {
     setTimeout(() => {
@@ -316,17 +318,18 @@ export class AutoTab {
               k,
               ...(to && { to }),
               ...(a.wait && { wait: a.wait }),
+              ...(c.step && { label: c.step }),
             }));
           },
         ),
       );
-      if (free.length > 1)
+      if (free.some((c) => c.k !== l.act.k && !c.missing))
         head.append(
           button("au-x", "+", `Something else ${d.short} does`, () =>
             this.rules.put(
               l.parts[0],
               l.act.b,
-              free.find((c) => c.k !== l.act.k)!,
+              free.find((c) => c.k !== l.act.k && !c.missing)!,
             ),
           ),
         );
@@ -354,7 +357,15 @@ export class AutoTab {
     const waits = el("label", "au-wait", "wait");
     waits.append(wait, "s");
     const to = l.act.to ?? firstTo(l.can);
-    if (l.can.kind === "once" || !to)
+    if (l.can.missing)
+      line.append(
+        el(
+          "span",
+          "au-once",
+          l.all.length > 1 ? "Missing" : `${l.can.label}, missing`,
+        ),
+      );
+    else if (l.can.kind === "once" || !to)
       line.append(
         el(
           "span",

@@ -882,6 +882,133 @@ function plainTarmac(
   return g;
 }
 
+// ---- Its edge ------------------------------------------------------------------------------------------------
+/**
+ * How far the verge of each reaches out from its surface, m, and how much that wanders; over how far it frays away; how
+ * far it comes in over the surface (strips of grass and gravel only, ragged there too). In the order of lane's z in soil.
+ */
+const VERGE: Record<
+  RunwayKind,
+  [of: number, reach: number, wander: number, fray: number, over: number]
+> = {
+  grass: [0, 4.2, 0.6, 2.6, 1.5],
+  gravel: [1, 4.8, 1, 3.2, 1.6],
+  airstrip: [2, 8.4, 1.4, 2.6, 0],
+  runway: [3, 9.2, 0.6, 1.5, 0],
+};
+const verges = new Map<string, THREE.BufferGeometry>();
+/**
+ * The ground round a runway's surface, settling it into the land: one ring, all but flat on the level plot, with
+ * rounded corners. It never leaves the plot, so past a tarmac's ends, where that stops short, it is narrow.
+ */
+function vergeOf(kind: RunwayKind, R: number) {
+  const key = `${kind} ${R}`;
+  const had = verges.get(key);
+  if (had) return had;
+  const {
+    plot: [PX, PZ],
+    tar: [L, W],
+    plain,
+  } = RUNWAYS[kind];
+  const [of, reach, wander, fray, over] = VERGE[kind];
+  // Where its edge is and which way out that faces, all the way round.
+  const round: [x: number, z: number, nx: number, nz: number][] = [];
+  const corners = [
+    [L, W],
+    [-L, W],
+    [-L, -W],
+    [L, -W],
+  ];
+  corners.forEach(([x, z], q) => {
+    const [bx, bz] = corners[(q + 3) % 4];
+    const a = (q * Math.PI) / 2;
+    const n = Math.ceil(Math.hypot(x - bx, z - bz) / 5);
+    for (let i = 0; i < n; i++)
+      round.push([
+        bx + ((x - bx) * i) / n,
+        bz + ((z - bz) * i) / n,
+        Math.round(Math.cos(a)),
+        Math.round(Math.sin(a)),
+      ]);
+    for (let i = 0; i <= 8; i++) {
+      const t = a + (i / 8) * (Math.PI / 2);
+      round.push([x, z, Math.cos(t), Math.sin(t)]);
+    }
+  });
+  round.push(round[0]);
+  // m out from the edge, and how high (null: the outer edge). Against tarmac it banks up to just under the roads that
+  // come on (and so the taxiways go over it).
+  const top = plain ? plain.thick + 0.012 : 0.1;
+  const rows: [number | null, number][] = plain
+    ? [
+        [-over, top],
+        [0, top],
+        [1.6, 0.028],
+        [null, 0.028],
+      ]
+    : [
+        [-0.1, top],
+        [0.7, top],
+        [1.3, 0.03],
+        [null, 0.03],
+      ];
+  const pos: number[] = [];
+  const lane: number[] = [];
+  const idx: number[] = [];
+  let s = 0;
+  round.forEach(([x, z, nx, nz], i) => {
+    if (i) s += Math.hypot(x - round[i - 1][0], z - round[i - 1][1]) || 1;
+    // (Two waves along it, so its outer edge is nowhere a ruled line.)
+    const wave = 0.65 * Math.sin(s / 9.3) + 0.35 * Math.sin(s / 3.7 + 1.3);
+    const wide = Math.min(reach + wander * wave, PZ - W - 0.2);
+    const far = wide * nz * nz + Math.min(wide, PX - L - 0.05) * nx * nx;
+    for (const [d, y] of rows) {
+      const out = d ?? far;
+      if (out < 0) {
+        // In over the surface, in square corners, and further at the ends, where a strip frays further in.
+        const ex = L + 3 * out;
+        const ez = W + out;
+        pos.push(
+          Math.max(-ex, Math.min(ex, x)),
+          y,
+          Math.max(-ez, Math.min(ez, z)),
+        );
+      } else pos.push(x + nx * out, y, z + nz * out);
+      lane.push(
+        // (In over the surface it breaks up faster, so no ground shows between the two.)
+        Math.min(
+          (far - out) / fray,
+          over ? (2 * (out + over)) / over : Infinity,
+        ),
+        out,
+        of,
+      );
+    }
+    if (!i) return;
+    const n = rows.length;
+    for (let r = 0; r < n - 1; r++) {
+      const a = (i - 1) * n + r;
+      const b = i * n + r;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("lane", new THREE.Float32BufferAttribute(lane, 3));
+  const count = pos.length / 3;
+  g.setAttribute(
+    "normal",
+    new THREE.Float32BufferAttribute(
+      Array.from({ length: count * 3 }, (_, i) => (i % 3 === 1 ? 1 : 0)),
+      3,
+    ),
+  );
+  g.setAttribute("glow", new THREE.BufferAttribute(new Float32Array(count), 1));
+  g.setIndex(idx);
+  verges.set(key, bend(g, R));
+  return g;
+}
+
 const decks = new Map<string, THREE.BufferGeometry>();
 function deckOf(kind: RunwayKind, R: number, turn: number, plain: boolean) {
   const key = `${kind} ${R} ${turn} ${plain}`;
@@ -927,7 +1054,7 @@ export function runwayPlace(
     new THREE.Vector3(1, 1, 1),
   );
 }
-/** The tarmac alone. plain: to be seen from far off. */
+/** The tarmac, with its verge unless it is a ghost. plain: to be seen from far off. */
 export function runwayDeck(
   kind: RunwayKind,
   R: number,
@@ -941,6 +1068,11 @@ export function runwayDeck(
     ghost ? ghostMat : RUNWAYS[kind].plain ? soil(green) : surface(kind),
   );
   m.receiveShadow = !ghost;
+  if (!ghost) {
+    const verge = new THREE.Mesh(vergeOf(kind, R), soil(green, true));
+    verge.receiveShadow = true;
+    m.add(verge);
+  }
   return m;
 }
 /** All of it, drawn together and wider than it is, for its picture: the short one is as much shorter there as it is. */

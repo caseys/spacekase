@@ -16,6 +16,7 @@
   "srf": false,
   "srfTarget": false,
   "srfR": 0.9,
+  "maxTemp": 1700,
   "shape": "inlet",
   "intake": { "area": 0.7 },
   "sources": ["Nose intakes of early jet fighters."]

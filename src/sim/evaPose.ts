@@ -40,6 +40,25 @@ export function sitting(
     up,
   };
 }
+/** Where they jump from a cabin or a seat, which way is out, and which way along the hull (craft space). */
+export function exitOf(c: CPart): { at: Vec3; out: Vec3; along: Vec3 } | null {
+  const { crew, airlock, ladder } = partDef(c.def);
+  const hatch = crew?.hatch ?? airlock?.hatch;
+  if (!hatch) return null;
+  const sit = sitting(c);
+  // (no ladder says it: away from the middle of the cabin, whose axis is Y)
+  const flank: Vec3 = [hatch[0], 0, hatch[2]];
+  const out =
+    crew?.sit?.up ??
+    ladder?.out ??
+    (len(flank) > 0.1 ? norm(flank) : ([0, 1, 0] as Vec3));
+  const ahead: Vec3 = Math.abs(out[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0];
+  return {
+    at: sit?.p ?? add(c.pos, orient(c, hatch)),
+    out: orient(c, out),
+    along: orient(c, norm(sub(ahead, scale(out, dot(ahead, out))))),
+  };
+}
 /** Whoever holds on to this ladder, their feet s m up it: the same. */
 export function hanging(c: CPart, s: number): { p: Vec3; q: Quat } | null {
   const l = partDef(c.def).ladder;
@@ -56,3 +75,5 @@ export function hanging(c: CPart, s: number): { p: Vec3; q: Quat } | null {
   };
 }
 export const SEAT = 0.2; // m from the soles' line to the seat of a suit, sitting
+/** What a jetpack at full push gives its wearer, m/s²: lifts off Selene, not Tellus. */
+export const PACK_ACC = 3.2;

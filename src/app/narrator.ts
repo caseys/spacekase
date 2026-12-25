@@ -25,6 +25,11 @@ import { happened } from "../plugins/commands";
 export interface Line {
   say: string;
   voice?: string;
+  /** Who says it, if it isn't the usual voice (the caption names them), and how loud beside that one (1: the same). */
+  who?: string;
+  loud?: number;
+  /** What is answered to it, right after. */
+  then?: Line;
 }
 /** Something to wonder about, or to do. over: it needs no more said. */
 export interface Moment {
@@ -110,8 +115,14 @@ function write(id: string, t: Tally | null) {
 }
 
 /** Something that goes unsaid is no loss: nothing here may stop the game. */
-function play(url: string, say: string) {
-  if (!audio.ready) return caption(say, "", 0, true);
+function play(line: Line, url: string) {
+  const { say, who = "", loud = 1 } = line;
+  const shown = () => {
+    caption(say, who, 0, true);
+    answer(line, READ);
+  };
+  if (!audio.ready) return shown();
+  talkingUntil = performance.now() + LOADS; // (nobody else begins while it loads)
   void fetch(url)
     .then((r) => r.arrayBuffer())
     .then((b) => audio.ctx!.decodeAudioData(b))
@@ -119,21 +130,39 @@ function play(url: string, say: string) {
       const src = audio.ctx!.createBufferSource();
       const g = audio.ctx!.createGain();
       src.buffer = buf;
-      g.gain.value = 2.2;
+      g.gain.value = 2.2 * loud;
       src.connect(g).connect(audio.voiceBus);
       src.start();
       voice.gives = { until: audio.ctx!.currentTime + buf.duration + 1.5, src };
       audio.duckSong(buf.duration);
       talkingUntil = performance.now() + buf.duration * 1000 + 1500;
-      caption(say, "", buf.duration + 1.5);
+      caption(say, who, buf.duration + 1.5);
+      answer(line, buf.duration * 1000 + PAUSE);
     })
-    .catch(() => caption(say, "", 0, true));
+    .catch(() => {
+      talkingUntil = 0;
+      shown();
+    });
+}
+/** ms: a recording has to load; between a line and its answer; to read a line nobody says aloud. */
+const LOADS = 3000;
+const PAUSE = 500;
+const READ = 4000;
+/** The answer belongs to the line: it comes whatever has begun meanwhile, but not into another world or screen. */
+function answer({ then }: Line, ms: number) {
+  if (!then) return;
+  const of = live.world.id;
+  talkingUntil = Math.max(talkingUntil, performance.now() + ms + PAUSE);
+  setTimeout(() => {
+    if (live.world.id === of && appMode === "flight" && !browsing) tell(then);
+  }, ms);
 }
 
 function tell(line: Line) {
   happened("message", line.say);
-  if (line.voice) play(line.voice, line.say);
-  else caption(line.say, "", 0, true);
+  if (line.voice) return play(line, line.voice);
+  caption(line.say, line.who, 0, true);
+  answer(line, READ);
 }
 
 /** Somebody is talking already: nothing is said over it. */
@@ -202,7 +231,7 @@ export const narrator = {
   },
   /** Said at once, whatever goes on: it can't wait. Shown only, if somebody is talking. */
   now(line: Line) {
-    tell(talking() ? { say: line.say } : line);
+    tell(talking() ? { ...line, voice: undefined } : line);
   },
   /** A moment is done with, and what was said of it is forgotten: it can begin afresh. */
   end(id: string) {
@@ -210,6 +239,21 @@ export const narrator = {
     sameWorld();
     if (!active.delete(id) && !tallyOf(id)) return;
     write(id, null);
+  },
+  /** All that was said under these names, so that it can be said again. */
+  forget(prefix: string) {
+    if (!live?.world) return;
+    sameWorld();
+    const ids = new Set([
+      ...active.keys(),
+      ...heard.keys(),
+      ...Object.keys(kept()),
+    ]);
+    for (const id of ids)
+      if (id.startsWith(prefix)) {
+        active.delete(id);
+        write(id, null);
+      }
   },
   /** A few times a second. */
   look() {

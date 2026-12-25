@@ -124,6 +124,14 @@ export class EvaUI {
   private readonly strip = el("div");
   private readonly panel = el("div", "pal");
   private readonly pad = el("div");
+  /** By a seat: how to get in, where it can't be missed. Aboard and standing still: how to get out. */
+  private readonly seat = el("button") as HTMLButtonElement;
+  private readonly seatKey = keycap("B");
+  private readonly seatText = el("span");
+  private seatAct = () => {};
+  /** An edge being faced: up onto it, above the seat's prompt where there is both. */
+  private readonly edge = el("button") as HTMLButtonElement;
+  private edgeAct = () => {};
   private stripKey = "";
   private readonly faces = new Map<string, Face>();
   private readonly ones = new Map<string, HTMLElement>();
@@ -199,7 +207,28 @@ export class EvaUI {
     this.panel.hidden = true;
     this.pad.hidden = true;
     this.pad.append(...touchStick(this.stick));
-    document.body.append(this.strip, this.panel, this.pad);
+    this.seat.id = "evaSeat";
+    this.seat.hidden = true;
+    this.edge.id = "evaEdge";
+    this.edge.hidden = true;
+    this.seat.className = this.edge.className = "eva-say";
+    this.edge.append(keycap("F"), "Climb up");
+    this.edge.onclick = () => {
+      this.edge.blur();
+      this.edgeAct();
+    };
+    this.seat.append(this.seatKey, this.seatText);
+    this.seat.onclick = () => {
+      this.seat.blur();
+      this.seatAct();
+    };
+    document.body.append(
+      this.strip,
+      this.panel,
+      this.pad,
+      this.seat,
+      this.edge,
+    );
     new ResizeObserver(() => {
       for (const [k, n] of [
         ["h", this.strip.offsetHeight],
@@ -371,6 +400,11 @@ export class EvaUI {
         ? `Running out of oxygen: ${d.o2Left} left`
         : (one.dataset.t ?? "");
     }
+    const climb = d?.buttons.find((x) => x.key === "B");
+    this.prompt(climb && { ...climb, keyed: true });
+    const up = d?.buttons.find((x) => x.label === "Climb up");
+    this.edge.hidden = !up;
+    this.edgeAct = up?.act ?? this.edgeAct;
     if (!d) return;
     const nojet = !!d.kit && !wears(d, "jet");
     const f = this.gauges.get("fuel")!;
@@ -401,6 +435,15 @@ export class EvaUI {
       `${d.who.name}, ${ROLES[d.who.role].name.toLowerCase()}, level ${crewLevel(d.who.id)}`,
     );
     this.buttons(d, nojet);
+  }
+
+  /** The one thing to do about a seat now, or nothing. keyed: B does it. */
+  prompt(x?: { label: string; act: () => void; keyed?: boolean }) {
+    this.seat.hidden = !x;
+    if (!x) return;
+    put(this.seatText, x.label);
+    this.seatKey.hidden = !x.keyed;
+    this.seatAct = x.act;
   }
 
   /** The buttons: steady tools keep their places (dim when not to be had); lit ones with words come up above. */
@@ -460,14 +503,13 @@ export class EvaUI {
   }
 }
 
-/** A ladder in reach, on one, or flying the jetpack: ▲ ▼ by the stick. */
+/** A ladder in reach, on one, holding a hull, or the jetpack on: ▲ ▼ by the stick. */
 export const climbs = (o: {
   mode: string;
   grab?: unknown;
   pack: boolean;
   hull?: unknown;
-}) =>
-  o.mode === "ladder" || !!o.grab || (o.mode === "free" && o.pack && !o.hull);
+}) => o.mode === "ladder" || !!o.grab || !!o.hull || o.pack;
 
 /** Not in the palette: from the person's menu (or the key). */
 const MENU_ONLY = new Set(["B", "F"]);

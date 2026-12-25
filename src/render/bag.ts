@@ -1,6 +1,7 @@
 /** What the insides of station modules are made with: a color each, gathered into few meshes, and shapes on a wall. */
 import * as THREE from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { counted } from "./merge";
 
 export const TAU = Math.PI * 2;
 export type V = [number, number, number];
@@ -26,8 +27,8 @@ export class Bag {
   private readonly list: Geo[] = [];
   add(color: number, ...geos: Geo[]) {
     const c = new THREE.Color(color);
-    for (let g of geos) {
-      if (g.index) g = g.toNonIndexed();
+    for (const from of geos) {
+      const g = from.index ? from.clone() : counted(from);
       const n = g.getAttribute("position").count;
       const a = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
@@ -36,10 +37,13 @@ export class Bag {
       this.list.push(g);
     }
   }
-  mesh(mat: THREE.Material) {
+  shape(): Geo {
     const g = mergeGeometries(this.list);
     for (const x of this.list) x.dispose();
-    return new THREE.Mesh(g, mat);
+    return g;
+  }
+  mesh(mat: THREE.Material) {
+    return new THREE.Mesh(this.shape(), mat);
   }
 }
 

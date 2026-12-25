@@ -1,24 +1,29 @@
-//! A window for the game: the online one, or one on this computer. It knows nothing of the game but its addresses (app.json),
-//! and the game nothing of it: no page can call anything here, they can only ask to be sent somewhere (orders).
+//! A window for the game: the one inside the app (inside.rs), where a player's own worlds are and which needs no connection, the
+//! online one, or one at another address. It knows nothing of the game but its addresses (app.json), and no page can call anything
+//! here: they can only ask to be sent somewhere (orders), and the game inside for a few things of the account (account.rs) and for a
+//! door to let friends in by (door.rs).
+mod account;
+mod door;
+mod inside;
 mod local;
+mod updates;
 
-use std::collections::HashSet;
 use std::net::{TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
-use local::Found;
 use serde::{Deserialize, Serialize};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::webview::{Color, NewWindowResponse, PageLoadEvent};
-use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 #[derive(Deserialize)]
 struct Settings {
     name: String,
     home: Url,
+    own: String,
     hosts: Vec<String>,
     embeds: Vec<String>,
     ports: Vec<u16>,
@@ -29,8 +34,9 @@ struct Settings {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Place {
+    /// The game inside the app.
+    Own,
     Online,
-    Local(u16),
     Address(Url),
 }
 
@@ -38,26 +44,27 @@ struct Shell {
     settings: Settings,
     /// None: the page of this app, to choose on.
     place: Mutex<Option<Place>>,
-    found: Mutex<Vec<Found>>,
-    /// Those already offered: once each is enough.
-    offered: Mutex<HashSet<u16>>,
     /// Counts the pages that came, so that one that doesn't is noticed.
     came: AtomicU32,
     /// Someone is logging in in the browser: at which address, and since when.
     login: Mutex<Option<(Url, Instant)>>,
-    local: MenuItem<tauri::DynRuntime>,
+    closing: AtomicBool,
+    /// It starts again after that.
+    again: AtomicBool,
 }
 
 const WINDOW: &str = "game";
 const ORDERS: &str = "spacekase-go";
 /// The app's own page.
 const OWN: &str = if cfg!(any(windows, target_os = "android")) {
-    "http://tauri.localhost/index.html"
+    "https://tauri.localhost/index.html"
 } else {
     "tauri://localhost/index.html"
 };
-/// How long a page may take to begin before it is asked whether there is a way there at all.
+/// How long a page may take to begin before it is asked whether there is a way there at all; three times that, if there is one.
 const PATIENCE: Duration = Duration::from_secs(10);
+/// How long the game gets to save when the app is closed: this at least, and at most while it is still sending.
+const LAST: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(5)];
 /// How long a login in the browser may take.
 const LOGIN: Duration = Duration::from_secs(15 * 60);
 
@@ -83,8 +90,8 @@ fn keep(app: &AppHandle, place: &Place) {
 
 fn address(settings: &Settings, place: &Place) -> Url {
     match place {
+        Place::Own => Url::parse(inside::AT).expect("an address"),
         Place::Online => settings.home.clone(),
-        Place::Local(port) => Url::parse(&format!("http://localhost:{port}/")).expect("an address"),
         Place::Address(url) => url.clone(),
     }
 }
@@ -92,43 +99,97 @@ fn address(settings: &Settings, place: &Place) -> Url {
 /// Goes there, and there again the next time.
 fn go(app: &AppHandle, place: Place) {
     let shell = shell(app);
-    keep(app, &place);
     let url = address(&shell.settings, &place);
-    *shell.place.lock().unwrap() = Some(place);
+    if place == Place::Own {
+        return go_inside(app, url);
+    }
+    now_at(app, Some(place));
     if let Some(w) = window(app) {
         let _ = w.navigate(url.clone());
     }
     watch(app, url);
 }
-
-/// The app's own page, with what there is to choose.
-fn choose(app: &AppHandle, unreached: bool) {
-    let shell = shell(app);
-    let mut url = Url::parse(OWN).expect("an address");
-    {
-        let mut q = url.query_pairs_mut();
-        if unreached {
-            q.append_pair("unreached", "");
+/// To a page of the game inside. From the online world settings and designs go along (src/online/carry.ts).
+fn go_inside(app: &AppHandle, mut to: Url) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let Some(w) = window(&app) else { return };
+        if w.url().is_ok_and(|at| at.origin() == shell(&app).settings.home.origin()) {
+            account::leave(&app);
+            if to.fragment().is_none() {
+                to.set_fragment(Some("from=online"));
+            }
         }
-        for f in shell.found.lock().unwrap().iter() {
-            q.append_pair("local", &format!("{} {}", f.port, f.name));
+        now_at(&app, Some(Place::Own));
+        let _ = w.navigate(to);
+    });
+}
+fn now_at(app: &AppHandle, place: Option<Place>) {
+    let mut at = shell(app).place.lock().unwrap();
+    if *at != place {
+        if let Some(place) = &place {
+            keep(app, place);
         }
+        *at = place;
     }
-    *shell.place.lock().unwrap() = None;
-    if let Some(w) = window(app) {
-        let _ = w.navigate(url);
+}
+/// The game's own links lead from one place to another too.
+fn came_to(app: &AppHandle, url: &Url) {
+    let shell = shell(app);
+    shell.came.fetch_add(1, Ordering::Relaxed);
+    door::page_left(app);
+    if inside::is(url) {
+        now_at(app, Some(Place::Own));
+    } else if url.origin() == shell.settings.home.origin() {
+        now_at(app, Some(Place::Online));
+        account::arrive(app);
     }
 }
 
-/// If no page comes and nobody answers there, the player gets to choose again. (Without a connection the game may still come: it keeps itself.)
+/// The app's own page, with what there is to choose: also games that run on this computer, for whoever works on one.
+fn choose(app: &AppHandle, unreached: bool) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let mut url = Url::parse(OWN).expect("an address");
+        {
+            let mut q = url.query_pairs_mut();
+            if unreached {
+                q.append_pair("unreached", "");
+            }
+            for f in local::look(&shell(&app).settings.ports) {
+                q.append_pair("local", &format!("{} {}", f.port, f.name));
+            }
+        }
+        now_at(&app, None);
+        if let Some(w) = window(&app) {
+            let _ = w.navigate(url);
+        }
+    });
+}
+
+/// If no page comes and nobody answers there, it is the game inside, which needs no connection; or to choose again, from an address that was typed.
 fn watch(app: &AppHandle, url: Url) {
+    if inside::is(&url) {
+        return;
+    }
     let app = app.clone();
     let before = shell(&app).came.load(Ordering::Relaxed);
     std::thread::spawn(move || {
-        std::thread::sleep(PATIENCE);
         let stuck = || shell(&app).came.load(Ordering::Relaxed) == before;
-        if stuck() && !answers(&url) && stuck() {
-            choose(&app, true);
+        std::thread::sleep(PATIENCE);
+        if stuck() && answers(&url) {
+            std::thread::sleep(2 * PATIENCE); // (somebody is there, and slow)
+        }
+        if stuck() {
+            if url.origin() == shell(&app).settings.home.origin() && inside::there(&app) {
+                let mut to = address(&shell(&app).settings, &Place::Own);
+                // Its title says so. (The query makes it another page than the one still shown, which waits for the online one.)
+                to.set_query(Some("away"));
+                to.set_fragment(Some("login=away"));
+                go_inside(&app, to);
+            } else {
+                choose(&app, true);
+            }
         }
     });
 }
@@ -141,21 +202,13 @@ fn answers(url: &Url) -> bool {
         .is_ok_and(|mut all| all.any(|a| TcpStream::connect_timeout(&a, Duration::from_secs(3)).is_ok()))
 }
 
-/// What a page or the menu asks for. A page can only name what the app has found itself; an address is taken from the app's own page alone.
+/// What a page asks for. An address is taken from the app's own page alone.
 fn order(app: &AppHandle, order: &Url) {
-    let shell = shell(app);
-    let said = |key: &str| order.query_pairs().find(|(k, _)| k == key).map(|(_, v)| v.into_owned());
     match order.host_str() {
-        Some("online") => go(app, Place::Online),
-        Some("local") => {
-            let port = said("port").and_then(|p| p.parse::<u16>().ok());
-            let there = shell.found.lock().unwrap().iter().any(|f| Some(f.port) == port);
-            if let (Some(port), true) = (port, there) {
-                go(app, Place::Local(port));
-            }
-        }
-        Some("address") if shell.place.lock().unwrap().is_none() => {
-            if let Some(url) = said("at").and_then(|at| typed(&at)) {
+        Some("own") => go(app, if inside::there(app) { Place::Own } else { Place::Online }),
+        Some("address") if shell(app).place.lock().unwrap().is_none() => {
+            let at = order.query_pairs().find(|(k, _)| k == "at").map(|(_, v)| v.into_owned());
+            if let Some(url) = at.and_then(|at| typed(&at)) {
                 go(app, Place::Address(url));
             }
         }
@@ -185,8 +238,10 @@ fn stays(shell: &Shell, url: &Url) -> bool {
     match url.scheme() {
         "about" | "blob" | "data" => true,
         "https" if under(&shell.settings.hosts) || under(&shell.settings.embeds) => true,
+        inside::SCHEME => inside::is(url),
         "http" | "https" => {
             url.as_str().starts_with(OWN)
+                || inside::is(url)
                 || match &*shell.place.lock().unwrap() {
                     Some(place) => address(&shell.settings, place).origin() == url.origin(),
                     None => false,
@@ -202,7 +257,7 @@ fn stays(shell: &Shell, url: &Url) -> bool {
 fn login(app: &AppHandle, url: &Url) -> bool {
     let shell = shell(app);
     let here = shell.place.lock().unwrap().as_ref().map(|p| address(&shell.settings, p).origin());
-    if here != Some(url.origin()) {
+    if url.origin() != shell.settings.home.origin() && here != Some(url.origin()) {
         return false;
     }
     match url.path() {
@@ -226,7 +281,17 @@ fn login(app: &AppHandle, url: &Url) -> bool {
 /// begun here, and the window still waiting for it, it is nothing.
 fn handed(app: &AppHandle, url: &Url) {
     let shell = shell(app);
-    if url.scheme() != shell.settings.link || url.host_str() != Some("login") {
+    if url.scheme() != shell.settings.link {
+        return;
+    }
+    // A friend's invite: the game asks before anything comes of it.
+    let invite = url.path().trim_matches('/');
+    if url.host_str() == Some("visit") && door::is_invite(invite) && inside::there(app) {
+        go_inside(app, Url::parse(inside::AT).and_then(|at| at.join(&format!("visit/{invite}"))).expect("an address"));
+        let _ = window(app).map(|w| w.set_focus());
+        return;
+    }
+    if url.host_str() != Some("login") {
         return;
     }
     let Some((_, code)) = url.query_pairs().find(|(k, _)| k == "code") else { return };
@@ -243,42 +308,33 @@ fn handed(app: &AppHandle, url: &Url) {
     let _ = w.set_focus();
 }
 
-/// Looks for games on this computer for as long as the app runs, and offers one to whoever plays elsewhere.
-fn look_out(app: AppHandle) {
-    std::thread::spawn(move || {
-        loop {
-            let shell = shell(&app);
-            let now = local::look(&shell.settings.ports);
-            let changed = {
-                let mut found = shell.found.lock().unwrap();
-                let changed = *found != now;
-                found.clone_from(&now);
-                changed
-            };
-            if changed {
-                let first = now.first().map_or("Local game".to_owned(), |f| format!("{} on This Computer", f.name));
-                let _ = shell.local.set_text(first);
-                let _ = shell.local.set_enabled(!now.is_empty());
-            }
-            offer(&app, &now);
-            std::thread::sleep(Duration::from_secs(4));
-        }
-    });
-}
-fn offer(app: &AppHandle, now: &[Found]) {
+/// The window goes at once. The game sees that it is out of sight, saves the flight, and sends the world to the account. Then an
+/// update goes in, if there is one. asked: for that, and the app starts again.
+fn close(app: &AppHandle, asked: bool) {
     let shell = shell(app);
-    if shell.came.load(Ordering::Relaxed) == 0 || *shell.place.lock().unwrap() != Some(Place::Online) {
+    shell.again.fetch_or(asked, Ordering::Relaxed);
+    if shell.closing.swap(true, Ordering::Relaxed) {
         return;
     }
-    let mut offered = shell.offered.lock().unwrap();
-    offered.retain(|port| now.iter().any(|f| f.port == *port)); // (one started again is news)
-    let Some(f) = now.iter().find(|f| !offered.contains(&f.port)) else { return };
-    let what = serde_json::json!({ "port": f.port, "name": f.name });
-    if let Some(w) = window(app)
-        && w.eval(format!("{}({what})", include_str!("offer.js").trim_end().trim_end_matches(';'))).is_ok()
-    {
-        offered.insert(f.port);
+    if let Some(w) = window(app) {
+        let _ = w.hide();
     }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let since = Instant::now();
+        let shut = {
+            let app = app.clone();
+            std::thread::spawn(move || door::shut(&app))
+        };
+        while since.elapsed() < LAST[0] || ((account::busy(&app) || !shut.is_finished()) && since.elapsed() < LAST[1]) {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        updates::put_in(&app, asked);
+        if self::shell(&app).again.load(Ordering::Relaxed) {
+            app.restart();
+        }
+        app.exit(0);
+    });
 }
 
 /// WebKit draws 60 frames a second also where the screen has 120, unless told not to. There is no public way to say so.
@@ -310,9 +366,11 @@ fn full_rate(w: &WebviewWindow) {
 fn open_window(app: &AppHandle, place: Place) -> tauri::Result<()> {
     let shell = shell(app);
     let url = address(&shell.settings, &place);
+    let at = if inside::is(&url) { WebviewUrl::CustomProtocol(url.clone()) } else { WebviewUrl::External(url.clone()) };
     *shell.place.lock().unwrap() = Some(place);
     let (nav, new) = (app.clone(), app.clone());
-    let w = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::External(url.clone()))
+    let w = WebviewWindowBuilder::new(app, WINDOW, at)
+        .use_https_scheme(true)
         .title(&shell.settings.name)
         .inner_size(1280.0, 800.0)
         .min_inner_size(640.0, 400.0)
@@ -324,7 +382,17 @@ fn open_window(app: &AppHandle, place: Place) -> tauri::Result<()> {
                 std::thread::spawn(move || order(&app, &url));
                 return false;
             }
+            // One's own worlds are inside the app, also where the online game sends to their address.
+            if url.host_str() == Some(self::shell(&nav).settings.own.as_str()) && inside::there(&nav) {
+                go_inside(&nav, inside::same(url));
+                return false;
+            }
             let stay = stays(self::shell(&nav), url);
+            // From the title into the online world: if nobody answers there, the title comes back and says so.
+            let shell = self::shell(&nav);
+            if url.origin() == shell.settings.home.origin() && *shell.place.lock().unwrap() == Some(Place::Own) {
+                watch(&nav, url.clone());
+            }
             if stay && login(&nav, url) {
                 return false;
             }
@@ -343,7 +411,7 @@ fn open_window(app: &AppHandle, place: Place) -> tauri::Result<()> {
         })
         .on_page_load(|w, load| {
             if load.event() == PageLoadEvent::Started {
-                self::shell(w.app_handle()).came.fetch_add(1, Ordering::Relaxed);
+                came_to(w.app_handle(), load.url());
             }
         })
         // (To Downloads, under a name nothing has yet. Without this there are none.)
@@ -351,7 +419,13 @@ fn open_window(app: &AppHandle, place: Place) -> tauri::Result<()> {
         .build()?;
     #[cfg(target_os = "macos")]
     full_rate(&w);
-    let _ = w;
+    let closing = app.clone();
+    w.on_window_event(move |e| {
+        if let WindowEvent::CloseRequested { api, .. } = e {
+            api.prevent_close();
+            close(&closing, false);
+        }
+    });
     watch(app, url);
     Ok(())
 }
@@ -360,19 +434,30 @@ pub fn run() {
     let settings: Settings = serde_json::from_str(include_str!("../../app.json")).expect("app.json");
     tauri::Builder::default()
         .runtime(tauri_runtime_wry::Wry::default())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .register_asynchronous_uri_scheme_protocol(inside::SCHEME, |context, asked, answer| {
+            let app = context.app_handle().clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                answer.respond(if asked.uri().path().starts_with(account::ASKED) {
+                    account::answer(&app, asked)
+                } else if asked.uri().path().starts_with(door::ASKED) {
+                    door::answer(&app, asked)
+                } else {
+                    inside::answer(&app, asked.uri().path())
+                });
+            });
+        })
         .setup(|app| {
             let app = app.handle();
+            app.manage(updates::Updates::default());
             let item = |id: &str, text: &str, key: &str, on: bool| {
                 MenuItem::with_id(app, id, text, on, (!key.is_empty()).then_some(key))
             };
-            let local = item("local", "Local game", "CmdOrCtrl+Shift+L", false)?;
             let play = Submenu::with_items(
                 app,
                 "Play",
                 true,
                 &[
-                    &item("online", &format!("{} Online", settings.name), "CmdOrCtrl+Shift+O", true)?,
-                    &local,
                     &item("other", "Another Address…", "", true)?,
                     &PredefinedMenuItem::separator(app)?,
                     &item("reload", "Reload", "CmdOrCtrl+Shift+R", true)?,
@@ -380,16 +465,26 @@ pub fn run() {
             )?;
             let menu = Menu::default(app)?;
             menu.insert(&play, usize::from(cfg!(target_os = "macos")))?;
+            // (A Mac's own way to quit gives nobody any time.)
+            #[cfg(target_os = "macos")]
+            if let Some(tauri::menu::MenuItemKind::Submenu(first)) = menu.items()?.first() {
+                if let Some(last) = first.items()?.len().checked_sub(1) {
+                    first.remove_at(last)?;
+                }
+                if updates::wanted(app) {
+                    first.insert(&updates::begin(app)?, 1)?; // (after About)
+                }
+                first.append(&item("quit", &format!("Quit {}", settings.name), "Cmd+Q", true)?)?;
+            }
+            #[cfg(not(target_os = "macos"))]
+            if updates::wanted(app) {
+                play.append_items(&[&PredefinedMenuItem::separator(app)?, &updates::begin(app)?])?;
+            }
             app.set_menu(menu)?;
             app.on_menu_event(|app, e| match e.id().as_ref() {
-                "online" => go(app, Place::Online),
-                "local" => {
-                    let first = shell(app).found.lock().unwrap().first().map(|f| f.port);
-                    if let Some(port) = first {
-                        go(app, Place::Local(port));
-                    }
-                }
                 "other" => choose(app, false),
+                "quit" => close(app, false),
+                "updates" => updates::asked(app),
                 "reload" => {
                     if let Some(w) = window(app) {
                         let _ = w.eval("location.reload()");
@@ -397,30 +492,36 @@ pub fn run() {
                 }
                 _ => {}
             });
+            app.manage(account::Account::default());
+            app.manage(door::Door::default());
             app.manage(Shell {
                 settings,
                 place: Mutex::new(None),
-                found: Mutex::default(),
-                offered: Mutex::default(),
                 came: AtomicU32::new(0),
                 login: Mutex::default(),
-                local,
+                closing: AtomicBool::default(),
+                again: AtomicBool::default(),
             });
-            // Where the player was the last time; a game on this computer only if it is running.
+            // The title screen, which has every world. Another address stays the one that was typed.
             let place = match last_place(app) {
-                Some(Place::Local(port)) if local::ask(port).is_none() => Place::Online,
-                Some(place) => place,
-                None => Place::Online,
+                Some(place @ Place::Address(_)) => place,
+                _ if inside::there(app) => Place::Own,
+                _ => Place::Online,
             };
             open_window(app, place)?;
-            look_out(app.clone());
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("the app could not start")
         .run(|app, event| {
-            if let RunEvent::Opened { urls } = event {
-                urls.iter().for_each(|url| handed(app, url));
+            match event {
+                RunEvent::Opened { urls } => urls.iter().for_each(|url| handed(app, url)),
+                // Opened anew while it is still closing.
+                #[cfg(target_os = "macos")]
+                RunEvent::Reopen { .. } if shell(app).closing.load(Ordering::Relaxed) => {
+                    shell(app).again.store(true, Ordering::Relaxed);
+                }
+                _ => {}
             }
         });
 }

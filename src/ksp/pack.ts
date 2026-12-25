@@ -14,7 +14,13 @@ import { ours, restyleAll } from "./restyle.ts";
 import { forModels } from "./stockParts.ts";
 import { stockFlames, type Given } from "./stockFlames.ts";
 import { readDensities } from "./works.ts";
-import { groupOf, worthOf, type Group, type Worth } from "./worth.ts";
+import {
+  groupOf,
+  standWorth,
+  worthOf,
+  type Group,
+  type Worth,
+} from "./worth.ts";
 import { Worlds, type FoundWorld } from "./worlds/make.ts";
 import { leftOut } from "./worlds/left.ts";
 
@@ -423,7 +429,7 @@ export class Scanner {
           ? Math.round(info.mass)
           : Math.round(num(n, "mass", 0) * 1000),
         ...(why ? { why } : {}),
-        ...(stand ? { worth: "partly" as const, group: groupOf(stand) } : {}),
+        ...(stand ? { ...standWorth(stand, n), group: groupOf(stand) } : {}),
       });
       const under = path.split("/");
       const g = under.findIndex((x) => x.toLowerCase() === "gamedata");
@@ -502,7 +508,8 @@ export class Scanner {
       given,
       lacks,
       left,
-      gone: lacks.length && !parts.length ? 1 : 0,
+      gone:
+        (lacks.length && !parts.length ? 1 : 0) + (await this.worlds.lacks()),
     };
   }
   /**

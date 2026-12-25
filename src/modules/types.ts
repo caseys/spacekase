@@ -84,6 +84,8 @@ export interface Push {
   torque?: [number, number, number];
   /** Drag against the air going past, at the same point: area m² and drag coefficient. */
   drag?: { area: number; cd: number };
+  /** m/s: the whole ship is carried this fast, as by a warp field: where it is changes, how fast it goes does not. Only in space, and slower the nearer its body (sim/flight.ts). */
+  carry?: [number, number, number];
 }
 /** What the player can do with a module, in the part's menu: a button, or a switch (give `on`), or a slider (`slider`), or a choice (`choice`). */
 export interface ModuleAction<D, S> {

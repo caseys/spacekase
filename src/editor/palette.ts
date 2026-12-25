@@ -10,9 +10,15 @@ import { partThumb } from "./thumbs";
 import { eraRow } from "./partSize";
 import { tilePictures } from "./tilePictures";
 import { safeText } from "../vessel/partFile";
-import { arrange, costOption, remember } from "./sortParts";
+import {
+  arrange,
+  costOption,
+  fits,
+  remember,
+  within,
+  wordsIn,
+} from "./sortParts";
 import { dropMenu } from "./dropMenu";
-import { inSource } from "./fromMods";
 import { priceOf, stepsOf } from "../progress/parts";
 import { STEPS, secret } from "../progress/steps";
 import type { Earning } from "../world/earning";
@@ -196,19 +202,10 @@ export class Palette {
     let order = "type";
     const none = this.q<HTMLElement>(".pt-none");
     const filter = () => {
-      arrange(order, tiles, grid, none, (id) => priceOf(partDef(id)));
-      const words = search.value.toLowerCase().split(/\s+/);
-      for (const t of tiles) {
-        t.hidden = !(
-          (cat === "All" || t.dataset.cat === cat) &&
-          inSource(src, t.dataset.mod!) &&
-          (!size ||
-            (t.dataset.size
-              ? t.dataset.size.split(" ").includes(size)
-              : size !== "side")) &&
-          words.every((w) => t.dataset.q!.includes(w))
-        );
-      }
+      arrange(order, tiles, grid, none, priceOf);
+      const words = wordsIn(search.value);
+      const want = { cat: cat === "All" ? "" : cat, size, src, words };
+      for (const t of tiles) t.hidden = !fits(partDef(t.dataset.part!), want);
       this.q<HTMLElement>(".pt-none").hidden = tiles.some((t) => !t.hidden);
       grid.scrollTo(0, 0);
     };
@@ -243,21 +240,17 @@ export class Palette {
     const sizes = this.q<HTMLDivElement>(".pt-sizes");
     const menus = [kinds, sizes];
     const faint = () => {
-      const here = tiles.filter((t) => inSource(src, t.dataset.mod!));
-      const cats = new Set(here.map((t) => t.dataset.cat));
-      const sz = (s: string) =>
-        here.some((t) =>
-          t.dataset.size ? t.dataset.size.split(" ").includes(s) : s !== "side",
-        );
+      const has = within(
+        tiles.map((t) => partDef(t.dataset.part!)),
+        src,
+      );
       for (const b of kinds.querySelectorAll<HTMLElement>("button"))
         b.classList.toggle(
           "none",
-          !!b.dataset.cat &&
-            b.dataset.cat !== "All" &&
-            !cats.has(b.dataset.cat),
+          b.dataset.cat !== "All" && !has.kind(b.dataset.cat ?? ""),
         );
       for (const b of sizes.querySelectorAll<HTMLElement>("button"))
-        b.classList.toggle("none", !!b.dataset.size && !sz(b.dataset.size));
+        b.classList.toggle("none", !has.size(b.dataset.size ?? ""));
     };
     const drop = (
       btn: HTMLButtonElement,

@@ -14,7 +14,10 @@
     "lint:fix": "sh lint/run.sh --fix",
     "sfx": "node scripts/gen-sfx.mjs",
     "docs": "node scripts/modDocs.mjs",
-    "ksp:survey": "vite build --config scripts/ksp/vite.config.mjs && node node_modules/.survey/survey.js"
+    "deploy:all": "npm run deploy && npm run online:deploy",
+    "ksp:survey": "vite build --config scripts/ksp/vite.config.mjs && node node_modules/.survey/survey.js",
+    "ksp:home": "vite build --config scripts/ksp/vite.config.mjs && TALLY=1 node node_modules/.survey/survey.js .ksp/bed && lint/node_modules/.bin/prettier --write home.html",
+    "ksp:bed": "vite build --config scripts/ksp/vite.config.mjs && node node_modules/.survey/bed.js"
   },
   "dependencies": {
     "@jsquash/webp": "^1.5.0",

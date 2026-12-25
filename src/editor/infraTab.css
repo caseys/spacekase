@@ -99,11 +99,20 @@
   min-height: 40px;
   padding: 6px 12px;
   border-radius: 8px;
-  background: #1f5a38;
-  border-color: #3f9a5c;
+  background: #16273a;
+  border-color: #2f4664;
   text-align: left;
 }
 #editor .in-raise:hover:not(:disabled) {
+  background: #1e3450;
+}
+/* Green: only what the goal takes, and outlined so while the credits are short. */
+#editor .in-raise.need {
+  background: #1f5a38;
+  border-color: #3f9a5c;
+  box-shadow: 0 0 0 1px #3f9a5c;
+}
+#editor .in-raise.need:hover:not(:disabled) {
   background: #28724a;
 }
 #editor .in-raise:disabled {
@@ -111,6 +120,9 @@
   border-color: #24344a;
   color: #8fa5c4;
   cursor: default;
+}
+#editor .in-raise.need:disabled {
+  border-color: #3f9a5c;
 }
 .in-why {
   flex: none;
@@ -121,6 +133,15 @@
 .in-pane .info-box {
   flex: none;
   margin: 0 2px 8px;
+}
+.in-bal:not(:empty) {
+  margin-bottom: 8px;
+}
+.in-bal .short span {
+  color: #e0b45a;
+}
+.in-work:not(:empty) {
+  margin-top: 6px;
 }
 .in-list {
   flex: none;

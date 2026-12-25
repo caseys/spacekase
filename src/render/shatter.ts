@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { onlyCasts } from "./merge";
 
 /** Triangles, at most: a part finer than this would take longer than a frame, and stays whole. */
 const MOST = 16_000;
@@ -21,7 +22,7 @@ export function shatter(
   const whole: THREE.Mesh[] = [];
   let triangles = 0;
   const walk = (o: THREE.Object3D) => {
-    if (!o.visible) return;
+    if (!o.visible || onlyCasts(o)) return;
     const g = o instanceof THREE.Mesh ? o.geometry : null;
     if (o instanceof THREE.Mesh && g?.getAttribute("position")) {
       if (
@@ -31,6 +32,7 @@ export function shatter(
         o.material.transparent
       ) {
         if (!o.children.length) whole.push(o);
+        if (Array.isArray(o.material)) o.castShadow = true;
       } else {
         meshes.push({ m: o, to: inv.clone().multiply(o.matrixWorld) });
         triangles += (g.index ?? g.getAttribute("position")).count / 3;
@@ -100,7 +102,7 @@ export function shatter(
     lists.forEach((list, i) => {
       if (!list.length) return;
       const x = new THREE.Mesh(cut(m.geometry, list, deep / size), m.material);
-      x.castShadow = m.castShadow;
+      x.castShadow = true;
       x.receiveShadow = m.receiveShadow;
       x.layers.mask = m.layers.mask;
       to.decompose(x.position, x.quaternion, x.scale);

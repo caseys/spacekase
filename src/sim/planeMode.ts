@@ -2,6 +2,7 @@ import type { Compiled } from "../vessel/craft";
 import { planeFacts, type PlaneFacts } from "../vessel/plane";
 import { carriers, type Surface } from "./aero";
 import type { ControlInput } from "./protocol";
+import { level as help } from "./bodies";
 import { conj } from "./turning";
 import { dot, len, qRotate, scale, type Quat, type Vec3 } from "./vec";
 
@@ -186,6 +187,12 @@ export function flyLevel(o: Plane, h: number): [Vec3, Level] {
               : on.climb,
           ),
         );
+  }
+  // On Easy it comes down gently whatever is asked: no faster than about 1 m/s as the wheels meet the ground.
+  // (no higher up: eased off early, a fast plane floats past the end of the runway)
+  if (help === "easy" && !line && o.clear > 0.3 && o.clear < 6) {
+    const sink = 1 + 0.6 * o.clear;
+    load = Math.max(load, toward(-Math.asin(Math.min(0.5, sink / s)), 1.2));
   }
   const per = Math.max(0.5, (q * o.wings * 4) / o.weight);
   const feels = o.carried; // g for each radian it meets the air at

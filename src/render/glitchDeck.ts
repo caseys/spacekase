@@ -12,11 +12,14 @@ const OF: Record<System, { num: string[]; lit: string[]; text: string[] }> = {
     lit: ["sun", "BATT"],
     text: ["battery", "power"],
   },
-  comms: { num: ["signal"], lit: ["heard", "home", "antennas"], text: [] },
+  comms: {
+    num: ["signal", "link"],
+    lit: ["heard", "home", "antennas"],
+    text: ["link"],
+  },
   heat: { num: ["heat"], lit: ["HEAT"], text: ["heat"] },
   fuel: { num: ["fuel", "rcs"], lit: ["FUEL"], text: ["fuel", "rcs"] },
   cabin: { num: ["cabin"], lit: [], text: ["cabin"] },
-  oxygen: { num: ["oxygen"], lit: [], text: ["oxygen"] },
   hull: { num: ["load"], lit: ["broken", "LOAD"], text: ["load"] },
 };
 /** How far a needle is thrown at most, of its whole sweep. */
@@ -47,5 +50,11 @@ export function glitchDeck(d: Deck, faults: Levels, t: number) {
       if (d.text[k] === undefined || d.text[k] === "NONE") return;
       if (glitch(system, level, t, 16 + i).out) d.text[k] = "--";
     });
+    if (system === "fuel")
+      d.tanks?.forEach((x, i) => {
+        const l = glitch(system, level, t, 24 + i);
+        x.level = l.out ? 0 : Math.max(0, Math.min(1, x.level + l.dx * THROW));
+        if (l.out) x.amount = "--";
+      });
   }
 }

@@ -205,7 +205,11 @@ export function readMu(data: Uint8Array): Mu {
       scale: floats(3),
       children: [],
     };
-    if (version < 3) at += 4; // always 1: it has no meaning in later ones
+    if (version < 3) {
+      // A number without a meaning in later ones. A few old files leave it out: what follows the object is there at once.
+      const next = d.getInt32(at, true);
+      if (next < 1 || next > 31) at += 4;
+    }
     while (at < data.length) {
       const e = int();
       if (e === 1) return o;

@@ -1,3 +1,4 @@
+import { partRate } from "./power";
 import { factor } from "./values";
 import { partDef } from "../vessel/catalog";
 import { strengthOf } from "../modules/tuning";
@@ -19,7 +20,7 @@ export function wheelsOf(
     const torque =
       w.torque * strengthOf(mods.get(i), "gyro") * factor("wheelTorque", p.def);
     for (let a = 0; a < 3; a++) wheel[a] += torque * (w.axes?.[a] ?? 1);
-    watts += w.power ?? 0;
+    watts += (w.power ?? 0) * partRate("drain", parts, i);
   });
   return { wheel, watts };
 }

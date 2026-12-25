@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { rocket } from "../app/ctx";
 import type { Vec3 } from "../sim/vec";
 import { comesLater } from "../render/ahead";
 
@@ -19,6 +20,10 @@ export interface Place {
   heading?: number; // which way its +Z faces: radians clockwise from north (default 0)
   pitch?: number;
   roll?: number; // then nose up, and over to its right, radians
+  /** With "ship": on this part of the ship flown, in the part's own axes (up its +Y, north its +Z), and gone with it. */
+  part?: number;
+  /** Not drawn further than this from the ship, m. */
+  reach?: number;
 }
 /** What the game moves for a thing, each frame, with no code of the mod's (the plan's 2.2): it turns, or it goes to a place. */
 export interface Motion {
@@ -35,6 +40,8 @@ export interface WorldObject {
   hidden?: boolean;
   /** Run by the game while it is in flight view. */
   motion?: Motion;
+  /** Its model's animations, run for so many s while it is in flight view. */
+  animate?: (s: number) => void;
   remove(): void;
 }
 /** Where `from` is this frame: render-space position and axes. null: not to be seen. */
@@ -66,6 +73,35 @@ class Worldly {
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
   private e = new THREE.Euler();
+  private v = new THREE.Vector3();
+  private s = new THREE.Vector3();
+
+  constructor() {
+    // What stands on a part is placed as the picture is drawn: by then the ship and its joints have been posed.
+    this.group.updateMatrixWorld = (force) => {
+      for (const { w } of this.all)
+        if (w.place.part !== undefined) this.ride(w, w.place.part);
+      THREE.Group.prototype.updateMatrixWorld.call(this.group, force);
+    };
+  }
+  private ride({ object: o, place: p, hidden }: WorldObject, i: number) {
+    const mesh = rocket?.partMesh(i);
+    let seen = !hidden && !!mesh && rocket.fitted(i);
+    for (let x = mesh ?? null; x && seen; x = x.parent) seen = x.visible;
+    o.visible = seen;
+    if (!seen) return;
+    mesh!.updateWorldMatrix(true, false);
+    mesh!.matrixWorld.decompose(o.position, this.q, this.s);
+    // (its own +X is west, as the thing's)
+    o.position.add(this.v.set(-p.east, p.up, p.north).applyQuaternion(this.q));
+    o.quaternion
+      .copy(this.q)
+      .multiply(
+        this.q.setFromEuler(
+          this.e.set(-(p.pitch ?? 0), -(p.heading ?? 0), p.roll ?? 0, "YXZ"),
+        ),
+      );
+  }
 
   add(plugin: string, object: THREE.Object3D, place: Place): WorldObject {
     const w: WorldObject = {
@@ -177,6 +213,7 @@ class Worldly {
     this.clock = at;
     for (const { w } of this.all) {
       const { motion: m, place: p } = w;
+      w.animate?.(s);
       if (!m) continue;
       if (m.turn) {
         p.heading = (p.heading ?? 0) + (m.turn.heading ?? 0) * s;
@@ -208,12 +245,18 @@ class Worldly {
     this.move();
     for (const { w } of this.all) {
       const { object: o, place: p } = w;
+      if (p.part !== undefined) continue;
       const l = this.loose.get(w);
       if (l && dt > 0) this.fly(w, l, Math.min(dt, 0.1));
       const f =
         p.from !== "spot" ? frames[p.from] : p.spot ? spot(p.spot) : null;
       o.visible =
         !w.hidden && !!f && [p.east, p.north, p.up].every(Number.isFinite);
+      if (p.reach && f && frames.ship) {
+        const [a, b] = [f.at, frames.ship.at];
+        if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > p.reach)
+          o.visible = false;
+      }
       if (!o.visible || !f) continue;
       const k = (i: 0 | 1 | 2) =>
         f.at[i] +

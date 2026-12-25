@@ -1,7 +1,7 @@
 {
   "name": "Refinery 3.7 m",
   "short": "Refinery",
-  "desc": "A whole refinery for a 3.7 m stack, with a drill to match: ten small processors' worth.",
+  "desc": "A whole refinery for a 3.7 m stack, with a drill to match: ten small processors' worth. With a crate aboard it makes building material too.",
   "mass": 1950,
   "h": 2.0,
   "rTop": 1.85,

@@ -38,7 +38,7 @@ export class MapLines {
     const list = lines.flatMap(pieces);
     if (this.obj) this.obj.visible = list.length > 0;
     if (!list.length) return;
-    if (!this.obj || list.length * 2 > this.obj.count) {
+    if (!this.obj || list.length * 2 > this.obj.points) {
       this.obj?.dispose();
       this.obj = new Ribbon(
         Math.max(32, list.length * 2) * 2,

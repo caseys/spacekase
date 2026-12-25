@@ -88,7 +88,8 @@ export function toggleInside() {
     leaveCockpit();
     return;
   }
-  if (snap.mode === "destroyed" || !rocket.cabin()) {
+  if (snap.mode === "destroyed") return;
+  if (!rocket.cabin()) {
     showMsg("Nowhere to sit and fly it from");
     return;
   }

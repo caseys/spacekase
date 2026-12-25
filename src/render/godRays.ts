@@ -42,12 +42,11 @@ export class GodRays {
   private readonly uMuch = uniform(0);
   private readonly uColor = uniform(new THREE.Color(1, 1, 1));
   private pass: Node = null;
-  private over: Node = null;
-  private scale = 0.5;
+  private soft: Node = null;
   private readonly v = new THREE.Vector3();
 
-  /** clouds: their picture (alpha: how much light gets through); depth: of the scene, 0 where there is only sky. Gives the clouds with the rays over them. */
-  build(clouds: Node, depth: Node): Node {
+  /** clouds: their picture (alpha: how much light gets through); depth: of the scene, 0 where there is only sky. */
+  build(clouds: Node, depth: Node) {
     const draw = Fn(() => {
       const uv = screenUV;
       const round = vec2(this.uAspect, 1);
@@ -97,50 +96,52 @@ export class GodRays {
       type: THREE.HalfFloatType,
     });
     this.pass.autoUpdate = false;
-    // Laid into the clouds' picture, and not read by the last pass as one more: that has all the textures it may have (16).
-    return (this.over = rtt(
-      Fn(() => {
-        const c = clouds.sample(screenUV).toVar();
-        If(this.uMuch.greaterThan(0), () => {
-          // (Eight looks round about, or the jitter shows as a hatching.)
-          const px = vec2(1).div(vec2(this.pass.size()));
-          const at = (x: number, y: number) =>
-            this.pass.sample(screenUV.add(px.mul(vec2(x, y)))).r;
-          const ray = at(-1.5, -0.5)
-            .add(at(0.5, -1.5))
-            .add(at(1.5, 0.5))
-            .add(at(-0.5, 1.5))
-            .add(at(-0.5, -0.5))
-            .add(at(0.5, 0.5))
-            .add(at(1.5, -1.5))
-            .add(at(-1.5, 1.5))
-            .mul(0.125)
-            .mul(this.uMuch)
-            .toVar();
-          const light = ray.max(0).mul(BRIGHT);
-          // (Evening out toward the top, or the middle of it burns white.)
-          c.rgb.addAssign(
-            vec3(this.uColor as Node).mul(light.div(light.mul(0.3).add(1))),
-          );
-          c.mulAssign(float(1).sub(ray.negate().max(0).mul(DARK)).max(0.5));
-        });
-        return c;
-      })(),
-      null,
-      null,
-      { resolutionScale: 0.5, depthBuffer: false, type: THREE.HalfFloatType },
-    ));
+    // (Eight looks round about, or the jitter shows as a hatching.)
+    const soften = Fn(() => {
+      const px = vec2(1).div(vec2(this.pass.size()));
+      const at = (x: number, y: number) =>
+        this.pass.sample(screenUV.add(px.mul(vec2(x, y)))).r;
+      const ray = at(-1.5, -0.5)
+        .add(at(0.5, -1.5))
+        .add(at(1.5, 0.5))
+        .add(at(-0.5, 1.5))
+        .add(at(-0.5, -0.5))
+        .add(at(0.5, 0.5))
+        .add(at(1.5, -1.5))
+        .add(at(-1.5, 1.5))
+        .mul(0.125);
+      return vec4(ray, 0, 0, 1);
+    });
+    this.soft = rtt(soften(), null, null, {
+      resolutionScale: 0.5,
+      depthBuffer: false,
+      type: THREE.HalfFloatType,
+    });
+    this.soft.autoUpdate = false;
   }
 
-  /** scale: the clouds' picture's, of the screen; on: whether it is drawn. */
-  follow(scale: number, on: boolean) {
-    this.over.autoUpdate = on;
-    if (scale !== this.scale)
-      this.over.setResolutionScale((this.scale = scale));
+  /**
+   * Lays the rays at uv into c, the clouds there (a variable), and gives their own light: that alone lies before what
+   * stands nearer than the clouds. (One more texture for the last pass, which then has the 16 it may have.)
+   */
+  lay(c: Node, uv: Node): Node {
+    const own = vec3(0).toVar();
+    If(this.uMuch.greaterThan(0), () => {
+      const ray = this.soft.sample(uv).r.mul(this.uMuch).toVar();
+      const light = ray.max(0).mul(BRIGHT);
+      // (Evening out toward the top, or the middle of it burns white.)
+      own.assign(
+        vec3(this.uColor as Node).mul(light.div(light.mul(0.3).add(1))),
+      );
+      c.rgb.addAssign(own);
+      c.mulAssign(float(1).sub(ray.negate().max(0).mul(DARK)).max(0.5));
+    });
+    return own;
   }
+
   dispose() {
     this.pass?.renderTarget.dispose();
-    this.over?.renderTarget.dispose();
+    this.soft?.renderTarget.dispose();
   }
 
   /** The scene's depth is of another kind now (anti-aliasing changed). */
@@ -166,7 +167,7 @@ export class GodRays {
       on = much * (1 - THREE.MathUtils.smoothstep(Math.hypot(x, y), 1.1, 1.9));
     }
     this.uMuch.value = on > 0.01 ? on : 0;
-    this.pass.autoUpdate = this.uMuch.value > 0;
+    this.pass.autoUpdate = this.soft.autoUpdate = this.uMuch.value > 0;
     if (!on) return;
     this.uSteps.value = steps;
     this.uAspect.value = camera.aspect;

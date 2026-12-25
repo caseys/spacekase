@@ -2,7 +2,7 @@
 const go = (order) => (location.href = `spacekase-go://${order}`);
 const said = new URLSearchParams(location.search);
 document.getElementById("why").hidden = !said.has("unreached");
-document.getElementById("online").onclick = () => go("online");
+document.getElementById("own").onclick = () => go("own");
 for (const one of said.getAll("local")) {
   const [port, name] = [
     one.slice(0, one.indexOf(" ")),
@@ -10,7 +10,7 @@ for (const one of said.getAll("local")) {
   ];
   const b = document.createElement("button");
   b.textContent = `${name} on this computer (port ${port})`;
-  b.onclick = () => go(`local?port=${port}`);
+  b.onclick = () => go(`address?at=localhost:${port}`);
   document.getElementById("local").append(b);
 }
 document.getElementById("other").onsubmit = (e) => {

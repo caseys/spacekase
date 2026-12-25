@@ -1,4 +1,4 @@
-import { inTip, whenBound } from "./bindings";
+import { inTip, type ActionId } from "./bindings";
 import type { System } from "../sim/faults";
 import { padHeatNote } from "../sim/padMistakes";
 import { modsPanel } from "./mods";
@@ -16,8 +16,7 @@ import { settingsPage } from "./settingRows";
 import { setScreenHz } from "./graphicsSettings";
 import { pausesHidden, setPausesHidden } from "./background";
 import type { Compiled, Phase } from "../vessel/craft";
-import type { PadState, Snapshot } from "../sim/protocol";
-import { fmtLast, fmtW } from "../vessel/power";
+import type { PadState } from "../sim/protocol";
 import { audio } from "../audio/engine";
 import type { StageItem } from "../vessel/staging";
 import { online } from "../app/online";
@@ -27,6 +26,14 @@ import {
   type StageCard,
   type StageDragHooks,
 } from "./stageList";
+import {
+  StepButton,
+  type Act,
+  type Power,
+  type Step,
+  type StepActs,
+} from "./nextStep";
+import { Supplies } from "./supplies";
 
 // Flight palettes outside the navball cluster: staging and the Escape menu (the Environment card: environment.ts). Everything sits on a panel; DOM is only touched when text changes.
 
@@ -144,23 +151,40 @@ export class ActionBar {
 /**
  * Staging: one card per remaining stage (stageList.ts), fuel and Δv on it. Drag to reorder or
  * group, right-click / long-press for "Execute this stage now". Two sizes: the full list, or
- * collapsed to the stage burning now and the next one.
+ * collapsed to the stage burning now and the next one. On its other tab, the ship's supplies (supplies.ts).
  */
+type StgTab = "staging" | "supplies";
+/** ms a tab stays that came up by itself. */
+const SHOWN = 8000;
+/** s of burning left in a stage: the next is about to go. */
+const SOON = 8;
+/** The keys that do what the button does. */
+const KEYS: Partial<Record<Act, ActionId>> = {
+  stage: "stage",
+  gear: "gear",
+  brake: "brake",
+  rcs: "rcs",
+};
 export class StagingPanel {
   readonly root = el("div", "pal");
   private list = el("div", "stg-list");
   private dvTot = el("span", "num");
-  private dvHd = el("span", "num stg-hd-dv");
   private twr = el("span", "num");
   private mass = el("span", "num");
   private cards: (StageCard & { label: string })[] = [];
   private key = "";
   private first = 0;
+  /** A plane's engine, or a glider's cable: in place of stages. */
+  private carries = el("div", "stg-power");
+  private fuel = el("span", "num");
+  private lasts = el("span", "num");
+  private pull = el("span", "num");
+  private next: StepButton;
   private collapsed =
     localStorage.getItem("spacerace.stagingCollapsed") === "1";
   private drag: StageDrag;
 
-  constructor(stageNext: () => void, hooks: StageDragHooks) {
+  constructor(acts: StepActs, hooks: StageDragHooks) {
     this.root.id = "stages";
     const hd = el("div", "pal-hd");
     const fold = el(
@@ -170,75 +194,111 @@ export class StagingPanel {
     );
     fold.title = "Collapse / expand";
     fold.onclick = () => this.setCollapsed(!this.collapsed);
-    const title = el("div", "pal-title", "Staging");
-    title.onclick = () => this.setCollapsed(!this.collapsed);
-    const go = el(
-      "button",
-      "stage-btn",
-      '<svg viewBox="0 0 12 12"><path d="M6 2.2l3.6 4H7.3v3.6H4.7V6.2H2.4z" fill="currentColor"/></svg>',
-    );
-    whenBound(() => (go.title = `Stage${inTip("stage")}`));
-    go.onclick = stageNext;
-    hd.append(fold, title, this.dvHd, go);
+    const tabs = el("div", "stg-tabs");
+    tabs.setAttribute("role", "tablist");
+    for (const [id, b] of Object.entries(this.tabs) as [
+      StgTab,
+      HTMLElement,
+    ][]) {
+      b.setAttribute("role", "tab");
+      b.onclick = () => {
+        if (this.collapsed) this.setCollapsed(false);
+        this.mine = id;
+        this.stagingUntil = this.lowUntil = 0;
+        localStorage.setItem("spacerace.stagingTab", id);
+        this.pick();
+      };
+      tabs.append(b);
+    }
+    this.next = new StepButton(acts);
+    hd.append(fold, tabs);
     const ft = el("div", "stg-foot");
-    const cell = (l: string, v: HTMLElement) => {
-      const c = el("div");
+    const cell = (l: string, v: HTMLElement, of = "") => {
+      const c = el("div", of);
       c.append(el("span", "lbl", l), v);
       return c;
     };
     ft.append(
-      cell("Δv", this.dvTot),
-      cell("TWR", this.twr),
-      cell("MASS", this.mass),
+      cell("Δv m/s", this.dvTot, "of-stages"),
+      cell("TWR", this.twr, "of-stages"),
+      cell("FUEL", this.fuel, "of-engine"),
+      cell("TIME", this.lasts, "of-engine"),
+      cell("PULL", this.pull, "of-winch"),
+      cell("MASS t", this.mass),
+      this.next.root,
     );
-    this.bat.append(
-      el("span", "lbl", "BATTERY"),
-      this.batPct,
-      this.batBar,
-      this.batNote,
-    );
-    this.batBar.append(this.batFill);
-    this.root.append(hd, this.list, ft, this.bat, this.extra);
+    const page = el("div", "stg-page");
+    this.carries.append(el("span", "sl-name"), el("b", "num"));
+    page.append(this.carries, this.list, ft, this.extra);
+    this.root.append(hd, page, this.sup.root);
     this.setCollapsed(this.collapsed);
     this.drag = new StageDrag(this.list, hooks);
+    this.pick();
   }
 
-  private bat = el("div", "stg-bat");
-  private batPct = el("span", "num");
-  private batBar = el("span", "bar");
-  private batFill = el("i");
-  private batNote = el("span", "note");
-  /** The battery: how full, and how long it lasts as things are now. */
-  power(p: Snapshot["power"]) {
-    this.bat.style.display = p ? "" : "none";
-    if (!p) return;
-    const part = p.charge / p.cap;
-    const net = p.make - p.use;
-    put(this.batPct, `${Math.round(part * 100)}%`);
-    const w = `${(part * 100).toFixed(1)}%`;
-    if (this.batFill.style.width !== w) this.batFill.style.width = w;
-    this.bat.classList.toggle("low", (p.level ?? 0) >= 2 || part < 0.1);
-    put(
-      this.batNote,
-      p.dead
-        ? "flat"
-        : p.level === 2
-          ? "critical"
-          : p.level === 1
-            ? "saving power"
-            : net < -0.5
-              ? `${fmtLast(p.charge / -net)} left`
-              : net > 0.5 && part < 0.999
-                ? `+${fmtW(net)}`
-                : "steady",
-    );
-    const tip = `Makes ${fmtW(p.make)}, uses ${fmtW(p.use)}`;
-    if (this.bat.title !== tip) this.bat.title = tip;
+  // ---- Its two tabs. The player's choice holds; a stage about to go or just gone, and a supply running low, show their own for a while ----
+  private tabs = {
+    staging: el("button", "env-tab", "Staging"),
+    supplies: el("button", "env-tab", "Supplies"),
+  };
+  private sup = new Supplies();
+  private mine: StgTab =
+    localStorage.getItem("spacerace.stagingTab") === "supplies"
+      ? "supplies"
+      : "staging";
+  private stagingUntil = 0;
+  private lowUntil = 0;
+  private wasSoon = false;
+  private wasStage = -1;
+  private alone: StgTab | null = null;
+  /** The one tab there is to show, whatever happens (the phone's sheet, dock.ts); null: as above. */
+  set only(tab: StgTab | null) {
+    this.alone = tab;
+    this.pick();
+  }
+  private pick() {
+    if (this.drag.active) return;
+    const now = performance.now();
+    const tab =
+      this.alone ??
+      (now < this.stagingUntil
+        ? "staging"
+        : now < this.lowUntil
+          ? "supplies"
+          : this.mine);
+    this.root.classList.toggle("on-supplies", tab === "supplies");
+    for (const [id, b] of Object.entries(this.tabs)) {
+      b.classList.toggle("on", id === tab);
+      b.setAttribute("aria-selected", String(id === tab));
+    }
+    this.tabs.supplies.classList.toggle("danger", this.sup.low);
+  }
+  /** What the ship lives on. flight: another number, another flight. */
+  supplies(rows: Readout[], flight: number) {
+    if (flight !== this.flight) {
+      this.flight = flight;
+      this.sup.forget();
+      this.wasStage = -1;
+      this.stagingUntil = this.lowUntil = 0;
+    }
+    const now = performance.now();
+    if (this.sup.update(rows))
+      this.lowUntil = Math.max(now, this.stagingUntil) + SHOWN;
+    this.pick();
+  }
+  private flight = -1;
+  /** k stages fired; soon: the next is about to be. */
+  private staging(k: number, soon: boolean) {
+    const fired = this.wasStage >= 0 && k !== this.wasStage;
+    if (fired || (soon && !this.wasSoon))
+      this.stagingUntil = performance.now() + SHOWN;
+    this.wasStage = k;
+    this.wasSoon = soon;
   }
 
   private extra = el("div");
   private extraKey = "";
-  /** Plugins' rows. */
+  /** Rows under the stages: what is broken, what a jet gets of the air. */
   readouts(rows: Readout[]) {
     const key = JSON.stringify(rows);
     if (key === this.extraKey) return;
@@ -270,6 +330,27 @@ export class StagingPanel {
     localStorage.setItem("spacerace.stagingCollapsed", c ? "1" : "0");
   }
 
+  /** What the button is for, and what carries it if that isn't stages. */
+  goesBy(step: Step | null, power: Power | null) {
+    this.next.show(step);
+    const key = step && KEYS[step.act];
+    const tip = step ? `${step.word}${key ? inTip(key) : ""}` : "";
+    if (this.next.root.title !== tip) this.next.root.title = tip;
+    this.root.dataset.by = power?.title.toLowerCase() ?? "stages";
+    put(this.tabs.staging, power?.title ?? "Staging");
+    if (!power) return;
+    const [what, state] = [...this.carries.children] as HTMLElement[];
+    put(what, power.what);
+    put(state, power.state);
+    this.carries.classList.toggle("on", power.on);
+    put(
+      this.fuel,
+      power.fuel === null ? "—" : `${Math.round(power.fuel * 100)}%`,
+    );
+    put(this.lasts, power.time);
+    put(this.pull, power.pull === null ? "—" : `${power.pull.toFixed(1)} g`);
+  }
+
   private infraState = el("span", "sl-infra-st");
   /** items: per stage (staging.ts stageItems of the craft being flown); k: stages fired.
    *  pad: on the launch pad, shown as stage 0 (the launch infrastructure: tower arms and clamps). */
@@ -284,6 +365,12 @@ export class StagingPanel {
     pad: PadState | null = null,
   ) {
     const first = Math.max(0, k - 1);
+    const burning = ph.find((p) => p.k === k);
+    this.staging(
+      k,
+      (pad?.seq ?? -1) >= 0 ||
+        (lit && k < c.nStages && !!burning && burning.burn < SOON),
+    );
     const key = `${!!pad}|${c.name}|${k}|${items.map((l) => l.map((it) => it.ids.join(",")).join(";")).join("/")}`;
     if (key !== this.key && !this.drag.active) {
       this.key = key;
@@ -356,10 +443,9 @@ export class StagingPanel {
     });
     // Phases past the last event (the final stage burning out) still count toward Δv.
     for (const p of ph) if (p.k > c.nStages) total += p.dv;
-    putU(this.dvTot, `${total.toFixed(0)} m/s`);
-    put(this.dvHd, `Δv ${total.toFixed(0)}`);
+    put(this.dvTot, total.toFixed(0));
     put(this.twr, twr.toFixed(2));
-    putU(this.mass, `${(mass / 1000).toFixed(2)} t`);
+    put(this.mass, (mass / 1000).toFixed(mass < 1e5 ? 2 : 1));
   }
 }
 
@@ -391,6 +477,9 @@ export interface MenuActions {
   back(): void;
   trajectory(): boolean;
   setTrajectory(on: boolean): void;
+  /** Has any of the story been found, and the asking to find it again. */
+  storyFound(): boolean;
+  retellStory(): void;
   /** Mods the rocket in the builder has parts from. */
   modsInUse(): Set<string>;
   about(): void;
@@ -433,10 +522,33 @@ function gameSettings(a: MenuActions): () => Setting[] {
         `Your own worlds wait while the game is in another tab or the screen is off.${online ? " The online world always goes on." : ""}`,
       ],
     },
+    {
+      id: "retell",
+      group: "Game",
+      name: "Reset the story",
+      value: () => "Reset…",
+      step: () => a.retellStory(),
+      button: true,
+      page: true,
+      shown: () => a.storyFound(),
+    },
   ];
   return () => list;
 }
-type Pane = "goto" | "settings" | "controls" | "mods" | "ships" | "worlds";
+type Pane =
+  | "goto"
+  | "settings"
+  | "controls"
+  | "mods"
+  | "ships"
+  | "worlds"
+  | "friends"
+  | "log";
+/** The story's log: where one is, and what has been done, the newest first. */
+export interface StoryLog {
+  now: { name: string; about: string } | null;
+  done: { name: string; ago: string }[];
+}
 export class Menu {
   readonly root = el("div", "");
   private box = el("div", "menu-box");
@@ -449,6 +561,8 @@ export class Menu {
     ships: el("div", "menu-list menu-ships sp-worlds"),
     worlds: el("div", "menu-list menu-worlds sp-worlds"),
   };
+  private log = el("div", "menu-list menu-log");
+  private logB!: HTMLButtonElement;
   private mods = modsPanel(
     () => this.a.modsInUse(),
     () => this.a.reload(),
@@ -466,6 +580,8 @@ export class Menu {
       "show-mods",
       "show-ships",
       "show-worlds",
+      "show-log",
+      "show-friends",
     );
     if (which === "mods") this.mods.show(this.inFlight);
     this.controls.quiet();
@@ -479,6 +595,32 @@ export class Menu {
   showMods(zip?: { url: URL; name: string }) {
     if (!this.root.classList.contains("show-mods")) this.pane("mods");
     if (zip) this.mods.take(zip);
+  }
+  /** null: there is no story here, and no tab. */
+  setLog(log: StoryLog | null) {
+    this.logB.style.display = log ? "" : "none";
+    if (!log) {
+      if (this.root.classList.contains("show-log")) this.pane("goto", false);
+      return;
+    }
+    const text = (tag: "b" | "div" | "span", cls: string, words: string) => {
+      const e = el(tag, cls);
+      e.textContent = words;
+      return e;
+    };
+    const all: HTMLElement[] = [];
+    if (log.now)
+      all.push(
+        text("b", "", log.now.name),
+        text("div", "menu-empty", log.now.about),
+      );
+    for (const d of log.done) {
+      const row = el("div", "ct-row");
+      row.append(text("span", "", d.name), text("span", "menu-empty", d.ago));
+      all.push(row);
+    }
+    if (!all.length) all.push(text("div", "menu-empty", "Nothing yet"));
+    this.log.replaceChildren(...all);
   }
   private info = el("div", "menu-info");
   private account = el("div", "set-row");
@@ -568,6 +710,8 @@ export class Menu {
     this.ownOnly.push(shipsB, worldsB);
     const closeB = btn("Close", () => a.resume(), "primary");
     this.gotoB = tabB("goto", "Go to");
+    this.logB = tabB("log", "Log");
+    this.logB.style.display = "none";
     this.notTitle.push(this.gotoB, shipsB, worldsB); // the title screen lists the worlds itself
     this.recall.hidden = true;
     this.titleOnly.push(closeB);
@@ -580,20 +724,32 @@ export class Menu {
       this.mods.mark(tabB("mods", "Mods")),
       shipsB,
       worldsB,
+      this.logB,
     );
+    // Friends: who is here with you, and who may call. Its own line: a visitor has no Worlds to keep it under.
+    const friends = el("div", "menu-settings menu-friends");
+    if (online) {
+      const world = el("div", "set-row");
+      const page = el("div", "set-page");
+      this.pageSyncs.push(
+        () => {
+          if (this.open) online!.friendsTab(world);
+        },
+        settingsPage("Friends", page, () => this.sync()),
+      );
+      friends.append(world, page, online.callSettings());
+      main.append(tabB("friends", "Friends"));
+    }
     const set = el("div", "menu-settings");
     this.account.hidden = true;
     // A tab for each kind of thing, with the headset's names: both draw one list (ui/quickSettings.ts).
     const tabs = el("div", "seg set-tabs");
     const pages = el("div", "set-pages");
-    const calls = online?.callSettings();
-    calls?.querySelector(":scope > .lbl")?.remove(); // the tab says it
-    const more = online ? ["Character", "Friends", "Calls"] : [];
+    const more = online ? ["Character"] : [];
     for (const name of [...GROUPS, ...more]) {
       if (name === "VR comfort" && !VR) continue;
       const page = el("div", "set-page");
-      if (name === "Calls") page.append(calls!);
-      else if (name === "Character")
+      if (name === "Character")
         this.pageSyncs.push(() => {
           if (this.open) online!.characterTab(page);
         });
@@ -604,10 +760,6 @@ export class Menu {
       });
       tab.classList.toggle("on", !tabs.childElementCount);
       page.classList.toggle("off", !!pages.childElementCount);
-      if (name === "Friends")
-        this.pageSyncs.push(() => {
-          tab.style.display = page.childElementCount ? "" : "none";
-        });
       tabs.append(tab);
       pages.append(page);
     }
@@ -632,6 +784,8 @@ export class Menu {
       this.mods.root,
       this.lists.ships,
       this.lists.worlds,
+      this.log,
+      friends,
     );
     this.root.appendChild(this.box);
     this.pane(this.first, false);
@@ -650,7 +804,7 @@ export class Menu {
     for (const f of this.pageSyncs) f();
   }
   /** Flight (paused) or hangar: which buttons, settings and controls it shows.
-   *  ships: from the ship picker. title: opened from the splash's gear, just settings and controls (nothing to resume or leave). */
+   *  ships: from the ship picker. title: opened from the splash's menu button, just settings and controls (nothing to resume or leave). */
   setContext(c: "flight" | "hangar" | "title" | "ships") {
     this.inFlight = c === "flight";
     // The title has nowhere to go: its menu opens on the settings.

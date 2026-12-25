@@ -3,6 +3,7 @@ import type { Sick } from "../sim/unwell";
 /** The color and the word of each way of being unwell. */
 export const SICK = {
   hot: { hex: 0xff3a22, word: "Hot" },
+  cold: { hex: 0x00e5ff, word: "Cold" },
   nuked: { hex: 0x4dff6a, word: "Nuked" },
   ill: { hex: 0x9d4dff, word: "Ill" },
 } as const;

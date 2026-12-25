@@ -79,6 +79,7 @@ const line = <
 const sim = [
   "airIn",
   "airOut",
+  "autoStep",
   "batteryBack",
   "batteryEmpty",
   "broken",
@@ -136,7 +137,7 @@ export const surface = [
     "ship",
     "before",
     "before_launch",
-    'ctx.ship.before("launch", (a) => a.crew.length ? { refuse: "No parachute" } : undefined) (preflight)',
+    'ctx.ship.before("launch", (a) => a.crew.length > 1 ? { refuse: "Solo flights only" } : undefined) (code-starter)',
     "launch",
   ),
   line(
@@ -147,7 +148,60 @@ export const surface = [
     "recover",
   ),
   line("ship", "read", "figures", "ctx.ship.figures?.altitude (autopilot)"),
+  line(
+    "ship",
+    "before",
+    "before_dock",
+    'ctx.ship.before("dock", (a) => a.grabbed ? { refuse: "Ports only" } : undefined)',
+    "dock",
+  ),
+  line(
+    "ship",
+    "before",
+    "before_eva",
+    'ctx.ship.before("eva", (a) => a.role === "rookie" ? { refuse: "Not yet" } : undefined)',
+    "eva",
+  ),
   line("ship", "read", "stores", "ctx.ship.stores (isru)"),
+  line("ship", "read", "carried", "ctx.ship.carried?.lockers"),
+  line(
+    "ship",
+    "hear",
+    "itemUsed",
+    'ctx.ship.on("itemUsed", (e) => ctx.screen.message({ text: `${e.who} used ${e.id}` }))',
+  ),
+  line(
+    "ship",
+    "ask",
+    "give_item",
+    'await ctx.ship.giveItem({ item: "mymod.flare", to: "Ada", count: 2 })',
+  ),
+  line(
+    "ship",
+    "ask",
+    "take_item",
+    'await ctx.ship.takeItem({ item: "mymod.flare", from: "Ada" })',
+  ),
+  line("ship", "read", "docked", "ctx.ship.docked.length"),
+  line("ship", "read", "power", "ctx.ship.power?.charge"),
+  line(
+    "ship",
+    "read",
+    "parts",
+    'ctx.ship.parts.filter((p) => p.faults.includes("panel")) (gremlins)',
+  ),
+  line(
+    "ship",
+    "read",
+    "joints",
+    "ctx.ship.joints.filter((j) => j.moving).length",
+  ),
+  line(
+    "ship",
+    "read",
+    "buttons",
+    "ctx.ship.buttons.find((b) => b.n === 1)?.on",
+  ),
   line(
     "ship",
     "hear",
@@ -178,7 +232,7 @@ export const surface = [
     "ship",
     "hear",
     "flight_ended",
-    'ctx.ship.on("flightEnded", (e) => say(`${e.ship}: ${e.how}`))',
+    'ctx.ship.on("flightEnded", (e) => say(`${e.ship}: ${e.why ?? e.how}`))',
   ),
   line("ship", "hear", "inside", 'ctx.ship.on("inside", () => hide())'),
   line(
@@ -235,6 +289,13 @@ export const surface = [
   line(
     "ship",
     "ask",
+    "go_outside",
+    'await ctx.ship.goOutside({ name: "Bibb" })',
+  ),
+  line("ship", "ask", "climb_in", 'await ctx.ship.climbIn({ name: "Bibb" })'),
+  line(
+    "ship",
+    "ask",
     "press_button",
     "await ctx.ship.pressButton({ button: 1 }) (agent)",
   ),
@@ -273,6 +334,7 @@ export const surface = [
     "plan_to_target",
     'await ctx.ship.planToTarget({ what: "Selene" }) (autopilot)',
   ),
+  line("ship", "ask", "dock_with_target", "await ctx.ship.dockWithTarget()"),
   line("ship", "ask", "plan_return", "await ctx.ship.planReturn() (autopilot)"),
   line(
     "ship",
@@ -319,14 +381,57 @@ export const surface = [
   line(
     "ship",
     "hold",
+    "dock_lock",
+    'ctx.ship.set("dockLock", { reason: "Quarantine" })',
+  ),
+  line(
+    "ship",
+    "hold",
+    "no_revert",
+    'ctx.ship.set("noRevert", { reason: "This flight counts" })',
+  ),
+  line(
+    "clock",
+    "hold",
+    "warp_limit",
+    'ctx.clock.set("warpLimit", { most: 4, reason: "Watch the ascent" })',
+  ),
+  line(
+    "hangar",
+    "hold",
+    "prices",
+    'ctx.hangar.set("prices", { parts: { tank: 0.5 } })',
+  ),
+  line(
+    "hangar",
+    "hear",
+    "saved",
+    'ctx.hangar.on("saved", (e) => log(e.name, e.replaced))',
+  ),
+  line("screen", "hear", "said", 'ctx.screen.on("said", (e) => log(e.text))'),
+  line(
+    "ship",
+    "hold",
     "crew_actions",
-    'ctx.ship.set("crewActions", { actions }) (comms)',
+    'ctx.ship.set("crewActions", { actions }) (isru)',
   ),
   line(
     "ship",
     "hold",
     "part_menu",
-    'ctx.ship.set("partMenu", { rows }) (liveries)',
+    'ctx.ship.set("partMenu", { rows: { [index]: [{ kind: "button", id: "boost", label: "Boost" }] } })',
+  ),
+  line(
+    "ship",
+    "hold",
+    "auto_steps",
+    'ctx.ship.set("autoSteps", { steps: [{ id: "ping", label: "Ping" }] })',
+  ),
+  line(
+    "ship",
+    "hear",
+    "autoStepRun",
+    'ctx.ship.on("autoStepRun", (e) => e.id === "ping" && ctx.screen.message({ text: "Ping" }))',
   ),
 
   // ---- world: what is out there
@@ -345,6 +450,26 @@ export const surface = [
   ),
   line("world", "read", "sites", "ctx.world.sites (reach)"),
   line("world", "read", "season", "ctx.world.season?.name (holidays)"),
+  line(
+    "world",
+    "read",
+    "crew",
+    'ctx.world.crew.filter((c) => c.state === "free").length',
+  ),
+  line(
+    "world",
+    "before",
+    "before_hire_crew",
+    'ctx.world.before("hireCrew", (a) => a.crew >= 8 ? { refuse: "The bunks are full" } : undefined)',
+    "hireCrew",
+  ),
+  line(
+    "world",
+    "before",
+    "before_build",
+    'ctx.world.before("build", (a) => a.kinds.includes("tower") ? { refuse: "No towers" } : undefined)',
+    "build",
+  ),
   line(
     "world",
     "ask",
@@ -390,12 +515,7 @@ export const surface = [
   line("world", "ask", "save_base", "await ctx.world.saveBase({ base })"),
   line("world", "ask", "list_crew", "await ctx.world.listCrew() (agent)"),
   line("world", "ask", "hire_crew", "await ctx.world.hireCrew() (agent)"),
-  line(
-    "world",
-    "hold",
-    "weather",
-    'ctx.world.set("weather", { snow: 1, ground: 1 }) (holidays)',
-  ),
+  line("world", "hold", "weather", 'ctx.world.set("weather", { rain: 0.6 })'),
   line(
     "world",
     "hold",
@@ -518,6 +638,18 @@ export const surface = [
   ),
 
   // ---- physics: the values of the plan's 3.1
+  line(
+    "physics",
+    "hold",
+    "partRate",
+    'ctx.physics.set("partRate", { factor: 0.5, what: "power" })',
+  ),
+  line(
+    "physics",
+    "hold",
+    "faults",
+    'ctx.physics.set("faults", { parts: { 3: "engine" }, why: "Gremlins" })',
+  ),
   line(
     "physics",
     "hold",
@@ -790,7 +922,7 @@ export const surface = [
     "screen",
     "hold",
     "scene",
-    'ctx.screen.set("scene", { things }) (holidays)',
+    'ctx.screen.set("scene", { things: [{ id: "fan", model: "fan.glb", on: { part: 0 }, plays: { clip: "spin" } }] })',
   ),
   line(
     "screen",
@@ -827,13 +959,13 @@ export const surface = [
     "screen",
     "hold",
     "navball_face",
-    'ctx.screen.set("navballFace", { image }) (wardrobe)',
+    'ctx.screen.set("navballFace", { picture: "ball" })',
   ),
   line(
     "screen",
     "hold",
     "part_models",
-    'ctx.screen.set("partModels", { models }) (liveries)',
+    'ctx.screen.set("partModels", { models })',
   ),
 
   // ---- mod: itself. (`id`, `can` and `command` are in the worker and on the page; `begin` is the game's word.)
@@ -951,7 +1083,7 @@ type Mine<P extends Part> = P extends "world"
       ? {
           readonly id: string;
           readonly can: readonly string[];
-          /** A command of the mod's own, as "<id>.<name>": for other mods and the agent, which sees it in its tool list. fn gives words or data. */
+          /** A command of the mod's own, as "<id>.<name>": for an AI agent, which sees it in its tool list. fn gives words or data. */
           command(
             name: string,
             fn: (args: Record<string, unknown>) => unknown,
@@ -1020,21 +1152,23 @@ export function unlisted(entries: Entry[], all: readonly Line[] = plain) {
 
 // ---- mod.d.ts ----------------------------------------------------------------------------------------------
 const tsType = (f: Field): string =>
-  f.enum
-    ? f.enum.map((e) => JSON.stringify(e)).join(" | ")
-    : f.type === "array"
-      ? f.items?.type === "number"
-        ? "number[]"
-        : f.items?.shape
-          ? `${tsShape(f.items.shape)}[]`
-          : f.items?.type === "object"
-            ? "unknown[]"
-            : "string[]"
-      : f.type === "object"
-        ? f.shape
-          ? tsShape(f.shape)
-          : "unknown"
-        : f.type;
+  f.or
+    ? "string | number"
+    : f.enum
+      ? f.enum.map((e) => JSON.stringify(e)).join(" | ")
+      : f.type === "array"
+        ? f.items?.type === "number"
+          ? "number[]"
+          : f.items?.shape
+            ? `${tsShape(f.items.shape)}[]`
+            : f.items?.type === "object"
+              ? "unknown[]"
+              : "string[]"
+        : f.type === "object"
+          ? f.shape
+            ? tsShape(f.shape)
+            : "unknown"
+          : f.type;
 const tsShape = (s: Entry["in"]): string =>
   s
     ? `{ ${Object.entries(s)

@@ -273,7 +273,7 @@ ol.steps h3 {
   padding: 12px 14px;
   border-top: 3px solid var(--c);
 }
-.sp h4 {
+.sp h3 {
   margin: 0;
   font-size: 12px;
   letter-spacing: 0.25em;
@@ -501,6 +501,16 @@ table.ref th {
   width: 100%;
   border-collapse: collapse;
   font-size: 13.5px;
+}
+.files th {
+  text-align: left;
+  padding: 5px 10px 5px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--faint);
+  font-weight: 600;
+}
+.files td code {
+  overflow-wrap: normal;
 }
 .files td {
   padding: 5px 10px 5px 0;

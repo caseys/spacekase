@@ -40,8 +40,8 @@ export interface Option {
   on?: boolean;
   season?: [string, string];
 }
-/** Raised when the API gains something a mod may come to need, or loses something it may have used: 2 brought the functions that undo hooks, and typed storage; 3 the message interface: p.set instead of override, and `<id>.<name>` for readings; 4 the wall and the parts of ctx (ctx.ship, ctx.world ...) in place of the flat fields of ctx, which are gone; 5 things that stand at a spot on a planet or moon. */
-export const PLUGIN_API = 5;
+/** Raised when the API gains something a mod may come to need, or loses something it may have used: 2 brought the functions that undo hooks, and typed storage; 3 the message interface: p.set instead of override, and `<id>.<name>` for readings; 4 the wall and the parts of ctx (ctx.ship, ctx.world ...) in place of the flat fields of ctx, which are gone; 5 things that stand at a spot on a planet or moon; 6 rain, and each part of the weather by itself. */
+export const PLUGIN_API = 6;
 export const SEASON_DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** Whether a switch is on before the player has touched it. */
 export function optionDefault(o: Option): boolean {
@@ -205,6 +205,10 @@ export function takeIn(id: string, h: HostedMod) {
   active.set(id, h.manifest);
   if (!order.includes(id)) order.push(id);
 }
+
+/** What a mod's plugin.json says it may do; undefined: it is no mod (the game's own commands). */
+export const canOf = (id: string) =>
+  installed.has(id) ? (installed.get(id)!.can ?? []) : undefined;
 
 /** Files in one folder of the mods from web addresses, named like a glob's. */
 export const hostedFiles = <T>(

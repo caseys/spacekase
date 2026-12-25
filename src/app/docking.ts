@@ -1,4 +1,6 @@
 /** Docking (vessel/dock.ts), as the page has it. */
+import { stopped } from "../gate/asks";
+import { lockedWhy } from "../gate/page";
 import {
   type Quat,
   type Vec3,
@@ -6,6 +8,7 @@ import {
   len,
   dot,
   qAxisAngle,
+  qNorm,
   scale,
   qmul,
   norm,
@@ -104,7 +107,7 @@ export const setLetBeNow = (v: typeof letBe) => (letBe = v);
 function mateOf(id: string): Mate | null {
   const i = live.idle.get(id);
   if (i) {
-    return i.craft && i.v.state.mode !== "landed"
+    return i.craft
       ? {
           craft: i.craft,
           state: i.v.state,
@@ -226,6 +229,10 @@ const keptOn = (key: string) => {
 
 /** The port the label is on. */
 export let portShown: { id: string; part: number } | null = null;
+let portLie = { t: -Infinity, gap: 0, rate: 0, aside: 0, tilt: 0 };
+/** How the flown ship lies to the port it is coming in on: m to it, m/s (less than 0: closing), m off its line, rad. Null: none near. */
+export const portNow = (t: number) =>
+  Math.abs(t - portLie.t) < 0.5 ? portLie : null;
 
 /** Near another ship the thrusters push softly. */
 export const GENTLE = { within: 60, push: 0.3 };
@@ -472,6 +479,11 @@ function grab(
   off: number | null,
 ) {
   return alone(async () => {
+    const mate = live.idle.get(id)?.v.name ?? "";
+    const args = { ship: live.active?.name ?? "", with: mate, grabbed: true };
+    const held = lockedWhy("dock_lock");
+    if (held) return showMsg(held); // (and likewise)
+    if (await stopped("before_dock", args)) return; // (left alone until it has been let go of: spurned)
     await pauseWorld();
     const v = live.active;
     const i = live.idle.get(id);
@@ -564,11 +576,18 @@ export function approach(t: number, dt: number) {
     .filter((x) => x.m > 0.1)
     .sort((a, b) => b.m - a.m);
   portShown = { id, part: p.theirs.part };
+  portLie = { t, gap: p.gap, rate: p.rate, aside, tilt };
   if (!mapMode) {
+    // (a phone has these figures in its dock)
+    const lie = isMobile()
+      ? along < 0
+        ? "<br>Behind it"
+        : ""
+      : ` ${p.gap.toFixed(1)} m · ${p.rate <= 0 ? "closing" : "opening"} ${Math.abs(p.rate).toFixed(2)} m/s<br>${along < 0 ? "behind it" : `${aside.toFixed(1)} m off line${autoDock || !keys.length ? "" : ` (${keys.map((x) => x.key).join(" ")})`}`} · ${Math.round((tilt * 180) / Math.PI)}° off`;
     marker(
       "dockport",
       "ship near tgt",
-      `<i></i><span>Port ${p.gap.toFixed(1)} m · ${p.rate <= 0 ? "closing" : "opening"} ${Math.abs(p.rate).toFixed(2)} m/s<br>${along < 0 ? "behind it" : `${aside.toFixed(1)} m off line${isMobile() || autoDock || !keys.length ? "" : ` (${keys.map((x) => x.key).join(" ")})`}`} · ${Math.round((tilt * 180) / Math.PI)}° off${held ? "<br>Magnets pulling" : gently && snap.rcs?.on && !autoDock ? "<br>Gentle thrusters" : ""}${may ? "" : online?.dock.expects(id) ? "<br>It is coming in: hold still" : online?.dock.waiting(id) ? "<br>Asked to dock" : "<br>Ask to dock first"}</span>`,
+      `<i></i><span>Port${lie}${held ? "<br>Magnets pulling" : gently && snap.rcs?.on && !autoDock ? "<br>Gentle thrusters" : ""}${may ? "" : online?.dock.expects(id) ? "<br>It is coming in: hold still" : online?.dock.waiting(id) ? "<br>Asked to dock" : "<br>Ask to dock first"}</span>`,
       relW(portAt(id, p.theirs, t)),
       true,
     );
@@ -637,6 +656,12 @@ export function startDocking(id: string) {
   showMsg(`Docking with ${shipName(id)}. Any control stops it`);
 }
 
+/** Dock with the port ahead, or stop that. */
+export function dockAhead() {
+  if (autoDock) stopDocking("Docking stopped");
+  else if (portShown) startDocking(portShown.id);
+}
+
 /** Onto the port's line first, some way out, then straight in: never faster than the thrusters can stop. */
 function flyIn() {
   const p = portPair(autoDock!);
@@ -677,8 +702,32 @@ export const flownSide = (v: Vessel): Side => ({
   c: craft,
   s: v.state,
 });
+/** Moves a, as it is, so that its port lies on b's and looks into it: turned the shortest way, so it stays as upright as it was. */
+function seat(a: Side, pa: CPort, b: Side, pb: CPort) {
+  const at = (x: Side, p: CPort, q = x.s.q) =>
+    qRotate(q, [p.at[0], p.at[1] - baseOf(x.c, x.s), p.at[2]]);
+  const from = qRotate(a.s.q, pa.axis);
+  const to = scale(qRotate(b.s.q, pb.axis), -1);
+  const axis = cross(from, to);
+  const sin = len(axis);
+  const turn =
+    sin > 1e-6
+      ? qAxisAngle(scale(axis, 1 / sin), Math.atan2(sin, dot(from, to)))
+      : null;
+  if (turn) a.s.q = qNorm(qmul(turn, a.s.q));
+  a.s.r = sub(add(b.s.r, at(b, pb)), at(a, pa));
+  a.s.v = surfaceVelocity(BODIES[a.s.body], a.s.r);
+}
+
 function dock(id: string) {
   return alone(async () => {
+    const mate = live.idle.get(id)?.v.name ?? "";
+    const args = { ship: live.active?.name ?? "", with: mate, grabbed: false };
+    const held = lockedWhy("dock_lock");
+    if (held || (await stopped("before_dock", args))) {
+      letBe = id;
+      return stopDocking(held ?? undefined);
+    }
     await pauseWorld();
     const v = live.active;
     const i = live.idle.get(id);
@@ -712,8 +761,18 @@ function dock(id: string) {
       );
     if (!p || !pa || a.s.body !== b.s.body)
       return stay("Lost hold of the port");
+    // One that stands on the ground stays as it stands: the one that came is set against its port, and the two are down together.
+    if (b.s.mode === "landed" && !snap?.ground)
+      return stay(`Set down first: ${b.name} stands on the ground`);
+    const down = b.s.mode === "landed";
+    if (down) seat(a, pa, b, p.theirs);
+    const both = join(a, pa, b, p.theirs);
+    if (down) {
+      both.s.mode = "landed";
+      grounded(both.s);
+    }
     deeds.docked(v, i.v);
-    live.join(id, join(a, pa, b, p.theirs));
+    live.join(id, both);
     resume(v, `Docked with ${b.name}`, "dock", {
       with: { id: i.v.id, name: b.name },
       port: { mine: p.mine.part, theirs: p.theirs.part },
@@ -728,9 +787,11 @@ export function undock(at: number) {
   // A grabber lets go anywhere: in the air, coasting, or standing on its wheels.
   const joint = craft.joints.find((j) => j.part === at);
   const claw = joint?.claw;
-  if (claw === undefined && snap?.mode !== "rails")
+  const stands =
+    snap?.mode === "landed" || (snap?.mode === "flight" && !!snap.ground);
+  if (claw === undefined && snap?.mode !== "rails" && !stands)
     return showMsg(
-      "Undock while coasting above the air, engines and thrusters quiet",
+      "Undock while coasting above the air, engines and thrusters quiet, or standing on the ground",
     );
   return alone(async () => {
     await pauseWorld();
@@ -742,17 +803,26 @@ export function undock(at: number) {
       return setWarp(0);
     }
     // On the ground both stay where they stand: rolling, they would be left in the middle of it.
-    const down = claw !== undefined && x.s.mode === "flight" && !!snap?.ground;
+    const down =
+      x.s.mode === "landed" || (x.s.mode === "flight" && !!snap?.ground);
     if (down && len(sub(x.s.v, surfaceVelocity(BODIES[x.s.body], x.s.r))) > 1) {
       showMsg("Stop before letting go");
       return setWarp(0);
     }
     const { rest, other } = partShip(x, at, oreGoes);
     if (down) {
-      other.s.mode = "landed";
-      grounded(other.s);
-      rest.s.mode = "landed";
-      grounded(rest.s);
+      for (const half of [other, rest]) {
+        half.s.mode = "landed";
+        grounded(half.s);
+        // One that stood on the other, not on the ground, comes down by itself.
+        const up = len(half.s.pf!) - BODIES[half.s.body].radius - half.s.gh!;
+        if (up > 1) {
+          half.s.mode = "flight";
+          delete half.s.pf;
+          delete half.s.qpf;
+          delete half.s.gh;
+        }
+      }
     }
     const [mine, gone] =
       !flyable(rest) && flyable(other) ? [other, rest] : [rest, other];

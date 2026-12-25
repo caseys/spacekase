@@ -61,6 +61,8 @@ const base = (id: string) => unscaled(id).split("@", 1)[0];
 export function billWith(
   rule: (id: string) => PartRule | undefined,
   parts: readonly { part: string; inv?: unknown }[],
+  /** What one costs to buy, where that differs from what it is worth. */
+  cost: (id: string, price: number) => number = (_, price) => price,
 ): Bill {
   const steps = new Set<StepId>();
   const b = { price: 0, wide: 0, mass: 0, odd: 0 };
@@ -71,7 +73,7 @@ export function billWith(
       continue;
     }
     const r = sizeRule(sizedRule(usual, p.part), p.part);
-    b.price += r.price;
+    b.price += cost(base(p.part), r.price);
     b.mass += r.mass;
     b.wide = Math.max(b.wide, r.wide);
     for (const s of r.steps) steps.add(s);
@@ -80,7 +82,7 @@ export function billWith(
       const q = rule(base(id));
       if (!q) b.odd++;
       else {
-        b.price += q.price * n;
+        b.price += cost(base(id), q.price) * n;
         b.mass += q.mass * n;
         for (const s of q.steps) steps.add(s);
       }

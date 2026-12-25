@@ -263,16 +263,27 @@ export function gaugesPage(s: Readings): Sheet {
   const v = len(a.vel);
   const { heading, rate, slip } = motion(s.q, s.r, a);
   return {
-    key: [
-      Math.round(v * 2),
-      Math.round(s.alt),
-      Math.round(heading * 2),
-      rate.toFixed(1),
-      slip.toFixed(2),
-    ].join(),
+    key: [Math.round(heading * 2), rate.toFixed(1), slip.toFixed(2)].join(),
+    // The two that are flown by have a canvas each (Quick, cockpitPages.ts).
+    quick: [
+      {
+        x: 0,
+        y: 8,
+        w: 200,
+        h: 200,
+        key: `${Math.round(v * 2)} ${a.stall}`,
+        paint: (g) => airSpeed(g, 101, 108, v, a.stall),
+      },
+      {
+        x: 200,
+        y: 8,
+        w: 200,
+        h: 200,
+        key: `${Math.round(s.alt)}`,
+        paint: (g) => altitude(g, 299, 108, s.alt),
+      },
+    ],
     paint: (g) => {
-      airSpeed(g, 101, 108, v, a.stall);
-      altitude(g, 299, 108, s.alt);
       turning(g, 101, 324, rate, slip);
       compass(g, 299, 324, heading);
     },

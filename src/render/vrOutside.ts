@@ -253,10 +253,15 @@ export class OutsideStance {
     o: EvaSnap,
     hull: THREE.Object3D,
     vr: VrView,
-    act: (a: "grab") => void,
+    act: (a: "grab" | "ledge") => void,
     climb: (up: number) => void,
   ): Hold | null {
     if (o.mode !== "ladder") {
+      // With weight a plain hull can't be held: a hand up at an edge pulls them up onto it.
+      if (!o.grab && !o.weightless) {
+        if (o.ledge) act("ledge");
+        return null;
+      }
       if (!o.grab) return this.grab(hand, hull, vr);
       act("grab");
     }

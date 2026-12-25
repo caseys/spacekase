@@ -1,17 +1,14 @@
 import { partDef } from "../vessel/catalog";
 import { attachedAt, type Compiled } from "../vessel/craft";
+import { difficulty } from "./difficulty";
+import { FUMES } from "./limits";
 
 /**
  * What goes up: a tank struck hard with propellant in it bursts, an empty one only
  * crumples; a ship that goes up takes all it has aboard with it, and the blast reaches what is near.
  */
 
-/** Times the safe speed at which a tank with something in it bursts: under what would wreck the hull by itself. */
-const BURSTS = 1.2;
-/** kg: less than this in a tank is fumes. */
-const FUMES = 50;
-
-/** It bursts: the part struck holds propellant and is hit that hard. */
+/** It bursts: the part struck holds propellant and is hit harder than what sheds its parts (difficulty.ts, Steps). */
 export function bursts(
   def: Compiled,
   prop: readonly number[],
@@ -19,11 +16,11 @@ export function bursts(
   speed: number,
   safe: number,
 ) {
-  if (part < 0 || speed <= safe * BURSTS) return false;
+  if (part < 0 || speed <= safe * difficulty().steps.sheds) return false;
   const p = def.parts[part];
   return partDef(p.def).prop > 0 && (prop[p.pool] ?? 0) > FUMES;
 }
-/** Cracked, not burst: a tank with something in it, hit nearly that hard. It vents until somebody mends it. */
+/** Cracked, not burst: a tank with something in it, hit harder than what only dents it. It vents until somebody mends it. */
 export function cracks(
   def: Compiled,
   prop: readonly number[],
@@ -31,7 +28,7 @@ export function cracks(
   speed: number,
   safe: number,
 ) {
-  if (part < 0 || speed <= safe * 0.75) return false;
+  if (part < 0 || speed <= safe * difficulty().steps.bends) return false;
   const p = def.parts[part];
   return (
     partDef(p.def).prop > 0 &&

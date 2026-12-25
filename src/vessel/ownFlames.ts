@@ -334,22 +334,25 @@ const THRUSTER: Look = {
   near: [0.75, 0.84, 1],
   far: [0.45, 0.6, 1],
   edge: [0.6, 0.72, 1],
-  bright: 1.1,
-  long: 30,
+  bright: 1.5,
+  long: 36,
   rough: 0.3,
   shocks: 0,
-  wide: 5,
+  wide: 9,
   space: 0.9,
 };
 const SMALL: Opening = {
   sea: [0.5, 1.1],
   space: [1, 1.7],
-  reach: 1,
+  reach: 1.8,
   fade: [1.5, 2.2],
 };
 /** Those of one thruster, for a nozzle as big as ours has: these, given for one of 1 m, or our own. */
 export const thrusterFlames = (given = jet(THRUSTER, SMALL)) =>
   given.map((f) => sized(f, (x) => x * 0.034));
+/** Those of a jetpack's nozzle: a thruster's, made small. */
+export const packFlames = () =>
+  jet(THRUSTER, SMALL).map((f) => sized(f, (x) => x * 0.013));
 /** nozzles: how many it has side by side, whose jets run into one: each is fainter, or together they would be plain white. undefined: it has the ordinary plume of what it burns. */
 export function ownFlames(id: string, nozzles = 1): GivenFlames | undefined {
   if (!Object.hasOwn(OWN, id)) return undefined;

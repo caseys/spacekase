@@ -1,12 +1,16 @@
 import * as THREE from "three/webgpu";
 import {
   Fn,
+  acos,
   dot,
   float,
   length,
   lights,
+  luminance,
   max,
   mix,
+  normalView,
+  positionViewDirection,
   positionWorld,
   select,
   smoothstep,
@@ -125,6 +129,61 @@ export function groundLit<M extends THREE.NodeMaterial>(m: M): M {
   return m;
 }
 
+/**
+ * How light comes back off the fine dust of a world with no air (Selene), in place of a matte ball's. It is bright to the
+ * very edge at full (Lommel-Seeliger, weighed against Lambert by the angle between sun and eye as McEwen fitted it for the
+ * Moon), brighter still with the sun straight behind the eye (the shadows of the grains hide under the grains: Hapke's
+ * surge), and darker looking toward the sun.
+ */
+function dustFactor(lightDirection: any) {
+  const N: any = normalView;
+  const V: any = positionViewDirection;
+  const mu0 = dot(N, lightDirection).max(0);
+  const mu = dot(N, V).max(0.06);
+  const cg = dot(lightDirection, V).clamp(-0.999, 1);
+  const g = acos(cg)
+    .mul(180 / Math.PI)
+    .min(130);
+  const L = float(1)
+    .add(g.mul(g.mul(g.mul(-1.46e-6).add(2.42e-4)).add(-0.019)))
+    .clamp(0, 1);
+  const half = float(1).sub(cg).div(float(1).add(cg)).sqrt(); // tan(g / 2)
+  const surge = float(0.3).div(half.div(0.07).add(1)).add(1);
+  const back = float(1).sub(smoothstep(0.35, -0.85, cg).mul(0.25));
+  // (lifted off the fit where the sun is well to one side: a half-lit world stays readable)
+  const lift = float(1).add(smoothstep(0.8, 0, cg).mul(0.35));
+  return L.mul(2)
+    .div(mu0.add(mu))
+    .add(float(1).sub(L))
+    .mul(lift)
+    .mul(surge)
+    .mul(back);
+}
+/** The night's own light (the glow, and the ground's share of the fill): 0 in a Hard world, whose night sides are pitch black. */
+export const NIGHT_FILL = uniform(1);
+/** How much of the night's purple Selene's grey ground keeps. */
+export const NIGHT_HUE = 0.15;
+/** (The class is in the build but not in three's types.) */
+const Physical = (THREE as any).PhysicalLightingModel;
+class DustLight extends Physical {
+  direct(input: any, builder: any) {
+    const factor = dustFactor(input.lightDirection);
+    super.direct(
+      { ...input, lightColor: vec3(input.lightColor).mul(factor) },
+      builder,
+    );
+  }
+  indirect(builder: any) {
+    super.indirect(builder);
+    // Grey ground stays grey in its own shade: all but NIGHT_HUE of the fill's colour is taken out.
+    const lit = builder.context.reflectedLight.indirectDiffuse;
+    lit.assign(mix(vec3(luminance(lit)), lit, NIGHT_HUE));
+  }
+}
+export function dusty(m: THREE.NodeMaterial) {
+  (m as any).setupLightingModel = () => new DustLight();
+}
+
 export function addSharedLights(scene: THREE.Scene) {
   scene.add(sharedPoint);
   addLampLights(scene);
@@ -148,8 +207,34 @@ export function claimPoint(
   pointCol.set(color);
 }
 
+let flashI = 0;
+const flashPos = new THREE.Vector3();
+const flashCol = new THREE.Color();
+/** A flash of lightning, `off` m away: how brightly it lights the camera's surroundings. The light is its for as long as nothing near by shines more. */
+export function claimFlash(
+  pos: THREE.Vector3,
+  color: THREE.Color,
+  lit: number,
+  off: number,
+) {
+  flashI = lit * off * off;
+  flashPos.copy(pos);
+  flashCol.copy(color);
+  flashLit = lit;
+}
+let flashLit = 0;
+const NEAR = 20; // m that what else has the light is taken to be from what it lights
+
 export function applySharedLights() {
   applyLampLights();
+  if (flashLit > pointI / NEAR ** 2) {
+    pointI = flashI;
+    pointD = 0;
+    pointTail = null;
+    pointPos.copy(flashPos);
+    pointCol.copy(flashCol);
+  }
+  flashLit = 0;
   sharedPoint.intensity = pointI;
   if (pointI) {
     sharedPoint.position.copy(pointPos);

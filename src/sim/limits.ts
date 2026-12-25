@@ -3,7 +3,9 @@ export const SAFE_SPEED = 5; // m/s, safe touchdown without legs
 export const SAFE_SPEED_LEGS = 10; // with landing legs
 export const SAFE_SPLASH = 8; // on water
 export const SAFE_SPEED_TOUGH = 9; // capsule (+ chute) alone
-export const DENTS = 1.5; // times the safe speed: up to here the hull only dents
+export const SAFE_TIRE = 8; // a rover's wheel comes down on the ground (an aeroplane's: difficulty.ts, wheels)
+export const FUMES = 50; // kg in a tank: with less than this it only crumples, with more it bursts
+export const ONE_BLOW = 0.5; // s: what breaks within this of the last thing that did is still the same blow
 export const REVIVES = 0.02; // of its battery: a ship that went flat works again from here
 export const MAX_TILT = 15; // deg from the ground normal, without legs
 export const MAX_TILT_LEGS = 32;
@@ -33,8 +35,9 @@ const SKIN_C = 16_000; // J/(m²·K): a few mm of aluminium plus insulation
 const EMISSIVITY = 0.8;
 const SIGMA = 5.67e-8;
 export const T_AMBIENT = 260; // K
-/** W/(m² K) that each K of hot air over a cold day brings into a skin. */
+/** W/(m² K) that each K of air over or under a mild day brings into or out of a skin, past MILD K of it. */
 const CONVECTS = 0.0375;
+const MILD = 20;
 
 /** W/m² on an end of nose radius rn. */
 export const airHeat = (speed: number, rho: number, rn: number) =>
@@ -50,11 +53,11 @@ export function skinAfter(
   q: number,
   mach: number,
   dt: number,
-  hot = 0,
+  around = T_AMBIENT,
 ): number {
-  // In air that is hot (hazard.ts): it is what the skin cools towards, and thick air brings its heat in.
-  const air = T_AMBIENT + hot;
-  const conv = hot * CONVECTS;
+  // What surrounds it (temperature.ts) is what it cools or warms toward. Far from a mild day, the air brings that in.
+  const air = around;
+  const conv = Math.max(0, Math.abs(air - T_AMBIENT) - MILD) * CONVECTS;
   // That flux is made for coming back from orbit. Slower than Mach 3 the skin gets no hotter than air brought to rest against it.
   const past = Math.max(0, Math.min(1, mach - 3));
   const most = air * (1 + 0.2 * mach * mach);
@@ -68,5 +71,5 @@ export function skinAfter(
           conv * (air - T))) /
       SKIN_C;
   }
-  return Math.max(T_AMBIENT * 0.5, T);
+  return Math.max(Math.min(T_AMBIENT * 0.5, air), T);
 }

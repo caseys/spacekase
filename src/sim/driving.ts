@@ -1,4 +1,5 @@
 import { along } from "../vessel/curve";
+import { difficulty } from "./difficulty";
 import type { Contact, Drive, Rigid } from "./contact";
 import { Vec3, add, cross, dot, len, norm, qRotate, scale, sub } from "./vec";
 import { steered, tightest, wheelsOf, type Wheel, type Wheels } from "./wheels";
@@ -20,6 +21,8 @@ const STILL = 0.25; // m/s
 const WAIT = 0.35; // s of standing on the brake before it backs up
 const MOTOR_USE = 1 / 0.85; // W taken for each W at the rim
 const FLAT_GRIP = 0.6;
+const ROUGH = 0.7; // how uneven its weight on the wheels is (0 steady, 1 off the ground) at which it eases off all it does
+const EASED = 0.65; // of the speed asked for, taken off then
 
 /**
  * Driving: how the wheels are steered, pushed and braked, so that the ship doesn't tip over by itself, whatever the gravity. The
@@ -28,6 +31,8 @@ const FLAT_GRIP = 0.6;
 export class Driving {
   wheels: Wheels | null;
   readonly flat = new Set<number>();
+  /** A mod holds this wheel fast. */
+  stuck: (part: number) => boolean = () => false;
   /** The bend it is steered to, 1/m to the right. */
   bend = 0;
   parked = true;
@@ -38,6 +43,9 @@ export class Driving {
   speed = 0;
   tip = 0;
   watts = 0;
+  /** How rough the ride is, 0..1: up at once, and slowly down again. */
+  rough = 0;
+  private down = 0;
   private held = 0;
   private stopping = false;
   private pushed = false;
@@ -59,14 +67,18 @@ export class Driving {
   rest() {
     this.parked = true;
     this.reverse = this.stopping = false;
-    this.speed = this.tip = this.watts = this.held = 0;
+    this.speed = this.tip = this.watts = this.held = this.rough = 0;
     this.felt = [0, 0, 0];
   }
   works(fitted: (part: number) => boolean) {
     return (
       !!this.wheels?.motor &&
       this.wheels.list.some(
-        (w) => w.tire.motor > 0 && fitted(w.part) && !this.flat.has(w.part),
+        (w) =>
+          w.tire.motor > 0 &&
+          fitted(w.part) &&
+          !this.flat.has(w.part) &&
+          !this.stuck(w.part),
       )
     );
   }
@@ -103,7 +115,7 @@ export class Driving {
       return null;
     const own = (x: Vec3) => qRotate([-b.q[0], -b.q[1], -b.q[2], b.q[3]], x);
     const gl = own(g);
-    const down = Math.max(1e-3, -dot(gl, W.up));
+    const down = (this.down = Math.max(1e-3, -dot(gl, W.up)));
     const s = (this.speed = dot(own(v), W.fwd));
     const feet = this.on.map((w) =>
       sub(sub(w.hub, scale(w.up, w.tire.radius)), com),
@@ -176,21 +188,27 @@ export class Driving {
       const t = w.tire;
       const flat = this.flat.has(w.part);
       const own = this.tuned(w.part);
-      const motor = flat ? 0 : t.motor * own.pull;
+      const stuck = this.stuck(w.part); // it doesn't turn: braked, no drive, no steering
+      const motor = flat || stuck ? 0 : t.motor * own.pull;
       const d: Drive = {
-        turn: own.steer ? steered(w, this.bend, s) : 0,
+        turn: own.steer && !stuck ? steered(w, this.bend, s) : 0,
         v: 0,
         most: 0.01 * down * (b.m / this.on.length),
         grip: holds * (flat ? FLAT_GRIP : 1),
       };
       if (flat) d.most *= 12;
-      if (brake)
+      const hold = t.brake * (stuck ? 1 : own.brake);
+      if (brake || stuck)
         d.most =
           this.parked && Math.abs(s) < STILL
-            ? t.brake * 2 * own.brake
-            : Math.min(t.brake * own.brake, s > 0 ? front : rear);
+            ? hold * 2
+            : Math.min(hold, s > 0 ? front : rear);
       else if (this.pushed && motor) {
-        d.v = this.reverse ? -REVERSE * t.top : t.top * gas;
+        d.v = this.reverse
+          ? -REVERSE * t.top
+          : t.top *
+            gas *
+            (1 - difficulty().ease * EASED * Math.min(1, this.rough / ROUGH));
         const on = this.reverse ? s > d.v : s < d.v;
         d.most = on
           ? Math.min(
@@ -226,6 +244,10 @@ export class Driving {
     }
     const f = qRotate([-b.q[0], -b.q[1], -b.q[2], b.q[3]], this.felt);
     const N = dot(f, W.up);
+    const shake = this.down > 0 ? Math.min(1, Math.abs(N / this.down - 1)) : 0;
+    this.rough +=
+      (shake - this.rough) *
+      (1 - Math.exp(-h / (shake > this.rough ? 0.15 : 3)));
     let tip = 0;
     if (bears && N > 1e-3) {
       const at = this.on.map((w) =>

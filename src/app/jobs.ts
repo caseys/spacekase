@@ -30,7 +30,11 @@ import {
 import { TELLUS, BODIES, bodyPos } from "../sim/bodies";
 import { onSimEvent } from "../sim/events";
 import { CAPSULES } from "../render/capsuleSpec";
-import { atBase } from "./othersView";
+import { atBase, baseBy, balanceAt, settleAt } from "./othersView";
+import { noteFlight } from "./openWorld";
+import { flyAgain } from "./routes";
+import { attachedAt } from "../vessel/craft";
+import { packedUp, partDef } from "../vessel/catalog";
 import { type MenuRow } from "../ui/partMenu";
 import { HOME } from "../terrain/sites";
 import { MATERIAL } from "../world/stock";
@@ -46,6 +50,9 @@ import {
   apart as errandApart,
   goodsRows,
   boardRows,
+  settlerRows,
+  type Boarder,
+  type Seat,
 } from "../world/errands";
 import { play as jobSound } from "../audio/jobs";
 import { GOODS } from "../vessel/resources";
@@ -55,6 +62,8 @@ import { isBehind } from "../render/bodyOrbits";
 import { fmtDist } from "../ui/hud";
 import { relW } from "./nodePanel";
 import { marker } from "./frameHud";
+import { stuckNow } from "./wrecks";
+import { hurtNow } from "./landed";
 import { worldTime, ownSites } from "./worldNow";
 
 /** What it takes of main.ts. */
@@ -184,7 +193,11 @@ export function goodsMenu(free: number, material: number, have: number) {
 export function boardMenu(i: number, d: PartDef): MenuRow[] {
   const here = snap!.crew.aboard.filter((c) => c.part === i);
   const seats = d.crew!.seats;
-  return boardRows({
+  const elsewhere = (id: string) =>
+    live.all.some(
+      (v) => v !== live.active && v.state.crew?.aboard.some((c) => c.id === id),
+    );
+  const jobRows = boardRows({
     jobs: jobsOn(),
     place: errandOf,
     atPad: atOwnPad(),
@@ -194,13 +207,78 @@ export function boardMenu(i: number, d: PartDef): MenuRow[] {
     first: CAPSULES[craft.parts[i].def] ? 1 : 0,
     aboard: snap!.crew.aboard,
     part: i,
-    elsewhere: (id) =>
-      live.all.some(
-        (v) =>
-          v !== live.active && v.state.crew?.aboard.some((c) => c.id === id),
-      ),
+    elsewhere,
     board: (people) => send({ type: "board", part: i, people }),
     putOff: (ids) => send({ type: "unboard", ids }),
+  });
+  return [...jobRows, ...settlerMenu(elsewhere)];
+}
+/** Passenger seats nobody has, in the cabins of the ship as it is now that a passenger can be put into. */
+function freeSeats(): Seat[] {
+  const s = snap!;
+  return craft.parts.flatMap((p, part) => {
+    const d = partDef(p.def);
+    if (
+      !d.crew ||
+      d.crew.sit ||
+      !attachedAt(craft, p.seg, s.stageIdx) ||
+      packedUp(p.def, s.mods?.[part]?.deploy?.at ?? 0)
+    )
+      return [];
+    const first = CAPSULES[p.def] ? 1 : 0;
+    return Array.from({ length: d.crew.seats }, (_, seat) => ({ part, seat }))
+      .filter(
+        ({ seat }) =>
+          seat >= first &&
+          !s.crew.aboard.some((c) => c.part === part && c.seat === seat),
+      )
+      .reverse();
+  });
+}
+function settlerMenu(elsewhere: (id: string) => boolean): MenuRow[] {
+  const s = snap!;
+  const v = live.active;
+  if (!v || !flyAgain()) return [];
+  const base =
+    s.mode === "landed"
+      ? baseBy(s.body, norm(atBody(BODIES[s.body], s.t, s.r)))
+      : undefined;
+  // The menu is drawn again at once, before the simulation has answered: so it is told here too, or the same people would be counted twice.
+  const board = (people: Boarder[]) => {
+    for (const part of new Set(people.map((p) => p.part)))
+      send({
+        type: "board",
+        part,
+        people: people.filter((p) => p.part === part),
+      });
+    s.crew.aboard = [
+      ...s.crew.aboard,
+      ...people.map((p) => ({ ...p, level: 1 })),
+    ];
+  };
+  const putOff = (ids: string[]) => {
+    takeOff(v, ids);
+    s.crew.aboard = s.crew.aboard.filter((c) => !ids.includes(c.id));
+  };
+  return settlerRows({
+    atPad: atOwnPad(),
+    base: (base && balanceAt(base.id)) ?? undefined,
+    free: freeSeats(),
+    aboard: s.crew.aboard,
+    elsewhere,
+    board,
+    putOff,
+    moveIn: (ids) => {
+      const n = settleAt(base!.id, ids.length);
+      if (!n) return;
+      putOff(ids.slice(0, n));
+      showMsg(`${n} ${n === 1 ? "settler" : "settlers"} moved in`);
+    },
+    moveOut: (people) => {
+      const n = -settleAt(base!.id, -people.length);
+      board(people.slice(0, n));
+      void noteFlight(); // the base is saved without them at once: so is the ship with them
+    },
   });
 }
 const flownNow = (v: Vessel) =>
@@ -216,19 +294,22 @@ export function guestsOff(job: string): boolean {
     const ids = aboard.filter((c) => guestOfJob(c.id) === job).map((c) => c.id);
     if (!ids.length) continue;
     any = true;
-    if (flownNow(v)) send({ type: "unboard", ids });
-    if (v.state.crew) {
-      v.state = {
-        ...v.state,
-        crew: {
-          ...v.state.crew,
-          aboard: v.state.crew.aboard.filter((c) => !ids.includes(c.id)),
-        },
-      };
-      live.went(v, v.trip ?? { top: 0 });
-    }
+    takeOff(v, ids);
   }
   return any;
+}
+/** These passengers are off this ship: in the simulation if it is flown, and in what is saved of it. */
+function takeOff(v: Vessel, ids: string[]) {
+  if (flownNow(v)) send({ type: "unboard", ids });
+  if (!v.state.crew) return;
+  v.state = {
+    ...v.state,
+    crew: {
+      ...v.state.crew,
+      aboard: v.state.crew.aboard.filter((c) => !ids.includes(c.id)),
+    },
+  };
+  live.went(v, v.trip ?? { top: 0 });
 }
 
 /** A job was paid: its passengers get off and its goods are handed over where they were wanted. */
@@ -367,6 +448,8 @@ export function startJobs() {
       if (w.orbit === 3) taught(everyone(), "orbit", s.body);
     } else if (w.high && ++w.still === 3) {
       w.high = false;
+      // A wreck is no lesson: the next landing that leaves the ship usable is.
+      if (stuckNow() || hurtNow()?.bad) return;
       taught(
         s.crew.aboard.map((c) => c.id).filter((id) => !isGuest(id)),
         "land",

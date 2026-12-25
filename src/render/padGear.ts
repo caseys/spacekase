@@ -1,4 +1,5 @@
-import { STUMP, breakOff } from "./padWreck";
+import { STUMP } from "../world/padHurt";
+import { breakOff } from "./padWreck";
 import { glossy } from "./shine";
 import * as THREE from "three/webgpu";
 import { exp, float, length, smoothstep, uniform, uv } from "three/tsl";

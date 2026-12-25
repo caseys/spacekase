@@ -15,17 +15,21 @@ export interface MessageHost {
   line: HTMLElement;
   /** The headset's note (nothing outside it): the line, and what is being said above it. */
   tell(text: string, ms: number, said: string): void;
+  /** The narrator is at it: what can wait, waits. */
+  busy(): boolean;
 }
 
 const KEPT = 30;
 const WAIT = 3;
 const STALE = 10_000;
 const SHORTEST = 2000;
+/** How soon one held back for the narrator is looked at again. */
+const HELD = 500;
 /** This soon after a key or a click, a message is the answer to it. */
 const REPLY = 600;
 /** What can't wait, however it came. */
 const URGENT =
-  /^(Warning|Debris|Hit |Launch sequence|T−)|is lost|was lost|torn|of (oxygen|air) left|overheat/i;
+  /^(Warning|Debris|Hit |Came down on|Rolled over|Launch sequence|T−)|is lost|was lost|torn|of (oxygen|air) left|overheat/i;
 const STORE = "spacecase.captions";
 
 let host: MessageHost;
@@ -38,8 +42,12 @@ let back: number | null = null;
 let timer = 0;
 
 const long = (text: string) => Math.max(3500, text.length * 55);
+/** A blow that goes on is told again with more to it: the same up to its speed. */
+const blowOf = (text = "") => /^.* at [\d.]+ m\/s/.exec(text)?.[0];
 function remember(said: Said) {
-  if (history.at(-1)?.text === said.text) return;
+  const last = history.at(-1)?.text;
+  if (last === said.text) return;
+  if (last && blowOf(last) && blowOf(last) === blowOf(said.text)) history.pop();
   history.push(said);
   if (history.length > KEPT) history.shift();
 }
@@ -75,7 +83,10 @@ function put(said: Said) {
 function schedule() {
   if (back !== null) return;
   clearTimeout(timer);
-  if (!now) return;
+  if (!now) {
+    if (waiting.length) timer = window.setTimeout(next, HELD);
+    return;
+  }
   const stays = waiting.length ? SHORTEST : long(now.said.text);
   timer = window.setTimeout(
     next,
@@ -84,14 +95,27 @@ function schedule() {
 }
 function next() {
   const t = performance.now();
+  const held = waiting.length > 0 && host.busy();
+  // (held back, it gets no staler)
+  if (held) for (const s of waiting) s.at = t;
   waiting = waiting.filter((s) => t - s.at < STALE);
-  const said = waiting.shift();
+  const said = held ? undefined : waiting.shift();
   if (said) put(said);
   else {
     now = null;
     visible(false);
   }
   schedule();
+}
+
+let hushed = false;
+/** While a scene plays only a warning is shown, and what was there goes. It is all left to be looked back at. */
+export function hush(on: boolean) {
+  hushed = on;
+  if (!on || (now && URGENT.test(now.said.text))) return;
+  waiting = [];
+  now = null;
+  visible(false);
 }
 
 /** A message for the line. mod: a mod's, which is never urgent. */
@@ -107,8 +131,9 @@ export function sayLine(text: string, mod = false) {
   }
   const said: Said = { text, at: t, mod };
   remember(said);
+  if (hushed && (mod || !URGENT.test(text))) return;
   const urgent = !mod && (URGENT.test(text) || t - pressed < REPLY);
-  if (!now || urgent) {
+  if (urgent || (!now && !host.busy())) {
     // A mod's that was hardly seen comes again after.
     if (now?.said.mod && t - now.since < 1000)
       waiting.unshift({ ...now.said, at: t });

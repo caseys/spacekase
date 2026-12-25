@@ -8,7 +8,7 @@ import {
 } from "@zip.js/zip.js";
 import { CACHE, keyOf, modFile } from "../plugins/cache";
 import { SMALL_FIT } from "./fit";
-import { convertBuilding } from "./building";
+import { builtOf, convertBuilding } from "./building";
 import { convertPart, type Source } from "./convert";
 import { kids, val } from "./cfg";
 import { convertRestyled, ours } from "./restyle";
@@ -329,6 +329,13 @@ async function convert(
         },
         notes,
       });
+      const built = builtOf(part);
+      if (built)
+        tell({
+          ...about,
+          part: { id: key, data: built, size: 0, needs: [], building: true },
+          notes: ["It is too big to fly: it can be put up at a base as well"],
+        });
     } catch (e) {
       if ((e as Error).name === "QuotaExceededError") {
         throw new Error(

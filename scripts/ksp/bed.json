@@ -1,0 +1,5204 @@
+[
+  {
+    "id": "AmongUsKSP",
+    "name": "Among Us KSP",
+    "version": "3.01",
+    "count": 2398267,
+    "size": 1702312,
+    "sha256": "2cba6ab7795aab5e33f0548a5db1e7beb706cd2b061b098b8531d0b4c8de2a0f",
+    "url": ["https://spacedock.info/mod/2784/Among%20Us%20KSP/download/3.01"],
+    "needs": []
+  },
+  {
+    "id": "ReStock",
+    "name": "ReStock",
+    "version": "1.5.1",
+    "count": 1953044,
+    "size": 244556194,
+    "sha256": "f9059cce43348781d15074a16f31337adf371781b6be479c8947b3ecde6f4f51",
+    "url": [
+      "https://github.com/PorktoberRevolution/ReStocked/releases/download/1.5.1/ReStock_1_5_1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ReStockPlus",
+    "name": "ReStock+",
+    "version": "1.5.1",
+    "count": 1953044,
+    "size": 19120149,
+    "sha256": "e85236284c3986d884e6766e668b0a50815609b9124ed56e38b75443089647f4",
+    "url": [
+      "https://github.com/PorktoberRevolution/ReStocked/releases/download/1.5.1/ReStockPlus_1_5_1.zip"
+    ],
+    "needs": ["ReStock"]
+  },
+  {
+    "id": "Firespitter",
+    "name": "Firespitter",
+    "version": "v7.17",
+    "count": 1774974,
+    "size": 30071403,
+    "sha256": "ce19d8abc5ef3343752146644f4f8baa25daae4f38124541399590d4156e87fc",
+    "url": [
+      "https://github.com/snjo/Firespitter/releases/download/v7.17/Firespitter_7.17.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "NearFutureSolar",
+    "name": "Near Future Solar",
+    "version": "1.3.3",
+    "count": 1514446,
+    "size": 25618816,
+    "sha256": "4dab8ed0b69bad969a75e89668a95ddc912b7618c7de5f6e87fe570adba6c4df",
+    "url": [
+      "https://github.com/post-kerbin-mining-corporation/NearFutureSolar/releases/download/1.3.3/NearFutureSolar_1_3_3.zip",
+      "https://spacedock.info/mod/559/Near%20Future%20Solar/download/1.3.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "NearFuturePropulsion-XenonHETs",
+    "name": "Near Future Propulsion - Xenon Hall Effect Thrusters",
+    "version": "1.3.6",
+    "count": 1446174,
+    "size": 35979770,
+    "sha256": "fa2248d698032dbcebce31a00cdd23833950ba378485369b569bcebc033763f8",
+    "url": [
+      "https://spacedock.info/mod/557/Near%20Future%20Propulsion/download/1.3.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "NearFutureElectrical",
+    "name": "Near Future Electrical",
+    "version": "2.0.1",
+    "count": 1443870,
+    "size": 31239619,
+    "sha256": "f57098df49448d130b1500a8f0eeae4117cfc3510796b1d1a44e16a7466a5aa1",
+    "url": [
+      "https://spacedock.info/mod/558/Near%20Future%20Electrical/download/2.0.1"
+    ],
+    "needs": ["SystemHeat"]
+  },
+  {
+    "id": "NearFutureSpacecraft",
+    "name": "Near Future Spacecraft",
+    "version": "1.4.6",
+    "count": 1347118,
+    "size": 94037073,
+    "sha256": "d187b4cca119d7e6a1e8afa37e1644c4ea529d51c3672241e5b697a487afaa5c",
+    "url": [
+      "https://spacedock.info/mod/708/Near%20Future%20Spacecraft/download/1.4.6"
+    ],
+    "needs": ["NearFutureProps"]
+  },
+  {
+    "id": "InterstellarFuelSwitch",
+    "name": "Interstellar Fuel Switch",
+    "version": "3.30.0",
+    "count": 1343065,
+    "size": 22557518,
+    "sha256": "ba748967ae434415fd3cbaffd76a2768ee95bbc4e561a3eb3e8db40584deb356",
+    "url": [
+      "https://spacedock.info/mod/175/Interstellar%20Fuel%20Switch/download/3.30.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "NearFutureConstruction",
+    "name": "Near Future Construction",
+    "version": "1.3.3",
+    "count": 1218557,
+    "size": 34890085,
+    "sha256": "306bbfabe7aaa93bfc35b99c2a997bf9c45f6b268cacc8fdb862f7b224b789c2",
+    "url": [
+      "https://spacedock.info/mod/563/Near%20Future%20Construction/download/1.3.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "B9",
+    "name": "B9 Aerospace Parts Pack",
+    "version": "1:v6.6.0",
+    "count": 1191770,
+    "size": 79103001,
+    "sha256": "1383d7112f6599f6948dc74f70d282d3b9006dd5b6341b0781e5cc7b58aca936",
+    "url": [
+      "https://github.com/blowfishpro/B9-Aerospace/releases/download/v6.6.0/B9_Aerospace_v6.6.0.zip"
+    ],
+    "needs": ["RasterPropMonitor-Core"]
+  },
+  {
+    "id": "B9AerospaceHX",
+    "name": "B9 Aerospace - HX Parts Pack",
+    "version": "1:v6.6.0",
+    "count": 1191117,
+    "size": 3207642,
+    "sha256": "4105c9983b732a232b00e3e36530aa441298b10ec6a57f6d49cd035ae6ea49d0",
+    "url": [
+      "https://github.com/blowfishpro/B9-Aerospace/releases/download/v6.6.0/B9_Aerospace_HX_v6.6.0.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "B9AerospaceLegacy",
+    "name": "B9 Aerospace - Legacy Parts Pack",
+    "version": "1:v6.6.0",
+    "count": 1191087,
+    "size": 10829226,
+    "sha256": "81b02cbda62266d13b022d2d9878864dd1ec451ad19dc61305ebf031edf0a7fb",
+    "url": [
+      "https://github.com/blowfishpro/B9-Aerospace/releases/download/v6.6.0/B9_Aerospace_Legacy_v6.6.0.zip"
+    ],
+    "needs": ["B9", "RasterPropMonitor-Core"]
+  },
+  {
+    "id": "StationPartsExpansionRedux",
+    "name": "Stockalike Station Parts Expansion Redux",
+    "version": "2.0.11",
+    "count": 1010404,
+    "size": 444626585,
+    "sha256": "280645b70c3a93dd62ec8874608904e16fc5e2a3309452a096f1a88b103962c3",
+    "url": [
+      "https://spacedock.info/mod/1682/Stockalike%20Station%20Parts%20Expansion%20Redux/download/2.0.11"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StationPartsExpansionRedux-Metal",
+    "name": "Stockalike Station Parts Expansion Redux - Metal Surfaces",
+    "version": "1.4.0",
+    "count": 1010404,
+    "size": 306293596,
+    "sha256": "f52a83adda2a8b6a54820caeb4791a71e4ffc77ec46615ebd73dd1bae0cd14fd",
+    "url": [
+      "https://spacedock.info/mod/1682/Stockalike%20Station%20Parts%20Expansion%20Redux/download/1.4.0"
+    ],
+    "needs": ["StationPartsExpansionRedux"]
+  },
+  {
+    "id": "KSPInterstellarExtended",
+    "name": "KSP Interstellar Extended",
+    "version": "1.29.6",
+    "count": 1009907,
+    "size": 285301166,
+    "sha256": "bac61c848b9ea1b7e37a865e352c50157a204c329e12ab609b3ceccd3c09454a",
+    "url": [
+      "https://spacedock.info/mod/172/KSP%20Interstellar%20Extended/download/1.29.6"
+    ],
+    "needs": ["InterstellarFuelSwitch"]
+  },
+  {
+    "id": "RealChute",
+    "name": "RealChute Parachute Systems",
+    "version": "v1.4.10.1",
+    "count": 993764,
+    "size": 2685540,
+    "sha256": "8204d2f98e2e73a9f525b4b613f211be9e329cb4a89d0259557859f1f0292070",
+    "url": [
+      "https://github.com/ChrisViral/RealChute/releases/download/v1.4.10.1/RealChute_v1.4.10.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbalPlanetaryBaseSystems",
+    "name": "Kerbal Planetary Base Systems",
+    "version": "v1.6.16",
+    "count": 954404,
+    "size": 38004420,
+    "sha256": "0799a3c538a779abe7505359e577d7cfe94fd63f9f2be53de5e4a78ac70cd058",
+    "url": [
+      "https://github.com/Nils277/KerbalPlanetaryBaseSystems/releases/download/1.6.16/Kerbal_Planetary_Base_Systems-1.6.16.zip",
+      "https://spacedock.info/mod/173/Kerbal%20Planetary%20Base%20Systems/download/1.6.16"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbalAtomics",
+    "name": "Kerbal Atomics",
+    "version": "1:1.3.4",
+    "count": 941556,
+    "size": 81856509,
+    "sha256": "33fda9a71809fac42c99e7b621e27d929850bd9cf8c54e9bf801b91d84e29739",
+    "url": ["https://spacedock.info/mod/710/Kerbal%20Atomics/download/1.3.4"],
+    "needs": ["CryoTanks"]
+  },
+  {
+    "id": "NearFutureLaunchVehicles",
+    "name": "Near Future Launch Vehicles",
+    "version": "2.2.2",
+    "count": 879891,
+    "size": 131286124,
+    "sha256": "c1787124ba17e9aa04d0a33cd328f4bab893d29b30c2f2dff0ad7037cf481894",
+    "url": [
+      "https://spacedock.info/mod/1434/Near%20Future%20Launch%20Vehicles/download/2.2.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "TACLS",
+    "name": "TAC Life Support (TACLS)",
+    "version": "1:v0.18.0.0",
+    "count": 839204,
+    "size": 5269290,
+    "sha256": "1a69554df40972b26f1bd39abc882e11bece2198a7f47b80313a37dea741d56b",
+    "url": [
+      "https://github.com/KSP-RO/TacLifeSupport/releases/download/v0.18.0.0/TacLifeSupport_V0.18.0.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CryoEngines",
+    "name": "Cryogenic Engines",
+    "version": "1:2.0.8",
+    "count": 836351,
+    "size": 94750771,
+    "sha256": "36e8458c1252c00aa25354e419a6e02a4c1c0989b652693dba362258f9e7d07d",
+    "url": [
+      "https://spacedock.info/mod/709/Cryogenic%20Engines/download/2.0.8"
+    ],
+    "needs": ["CryoTanks"]
+  },
+  {
+    "id": "DMagicOrbitalScience",
+    "name": "DMagic Orbital Science",
+    "version": "1.4.3",
+    "count": 758482,
+    "size": 15976171,
+    "sha256": "a648deee718e84cab673f8b9b8db0a65f90aeceeaa9954f40de0da0eebbadbe9",
+    "url": [
+      "https://spacedock.info/mod/128/DMagic%20Orbital%20Science/download/1.4.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CryoTanks",
+    "name": "Cryo Tanks",
+    "version": "1.6.7",
+    "count": 717013,
+    "size": 60345527,
+    "sha256": "3b708e3512a9f5f2a6885d0008dfde650eeca83b01eccb6e6829d2cc0d097024",
+    "url": [
+      "https://github.com/post-kerbin-mining-corporation/CryoTanks/releases/download/1.6.7/CryoTanks_1_6_7.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SpaceXLegs",
+    "name": "Kerbal Reusability Expansion",
+    "version": "2.9.3",
+    "count": 690717,
+    "size": 49572913,
+    "sha256": "8a82dea6da0f1b4235cdf3e6acb10550f224b329389ade3e8557ff3c7956a0f0",
+    "url": [
+      "https://github.com/TundraMods/Kerbal-Reusability-Expansion/releases/download/2.9.3/KerbalReusabilityExpansion-2.9.3.zip",
+      "https://spacedock.info/mod/841/Kerbal%20Reusability%20Expansion/download/2.9.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "USI-Core",
+    "name": "USI Core",
+    "version": "v112.0.1",
+    "count": 679375,
+    "size": 48091136,
+    "sha256": "94c6ddba3959bc1849a020a636f5867a96dfcf4153dcf34be5068df389b01cde",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/USI_Core/releases/download/v112.0.1/USICore_112.0.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SystemHeat",
+    "name": "System Heat",
+    "version": "0.9.1",
+    "count": 670447,
+    "size": 1230915,
+    "sha256": "0f1698b53664dc77ec4d8f63e34c6aa9249432955a652e987d5031145a7a878d",
+    "url": [
+      "https://github.com/KSPModStewards/SystemHeat/releases/download/0.9.1/SystemHeat-0.9.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "HeatControl",
+    "name": "Heat Control",
+    "version": "0.6.2",
+    "count": 656332,
+    "size": 6358903,
+    "sha256": "dbe13f1492c825a9cc20c7c25c26ca30bfbe98f5ecf0098459281e4b5fce52b7",
+    "url": ["https://spacedock.info/mod/537/Heat%20Control/download/0.6.2"],
+    "needs": []
+  },
+  {
+    "id": "VenStockRevamp-Core",
+    "name": "Ven's Stock Part Revamp Core",
+    "version": "v1.16.0",
+    "count": 628065,
+    "size": 145971967,
+    "sha256": "bbf4fac6ab32b22a77b043310d2e8a87727085e386f41d2addc99417d3d26509",
+    "url": [
+      "https://github.com/Kerbas-ad-astra/Stock-Revamp/releases/download/v1.16.0/VenStockRevamp-v1.16.0.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "VenStockRevamp",
+    "name": "Ven's Stock Part Revamp",
+    "version": "v1.16.1",
+    "count": 627136,
+    "size": 145971992,
+    "sha256": "d6501ec31ba2e110415bf1e7648c0781d2ee8afdcc8eb409e35d0dd58644df03",
+    "url": [
+      "https://github.com/Kerbas-ad-astra/Stock-Revamp/releases/download/v1.16.1/VenStockRevamp-v1.16.1.zip"
+    ],
+    "needs": ["VenStockRevamp-Core"]
+  },
+  {
+    "id": "KAS",
+    "name": "Kerbal Attachment System",
+    "version": "1.12",
+    "count": 606921,
+    "size": 3223599,
+    "sha256": "364afce908d952be3db7e311e2f78ddcef98b06b4a4a4789fe344b64edd95eb6",
+    "url": [
+      "https://spacedock.info/mod/1987/Kerbal%20Attachment%20System%20(KAS)/download/1.12"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SterlingSystemsElectrics",
+    "name": "Sterling Electrics",
+    "version": "0.6.2",
+    "count": 586054,
+    "size": 36117282,
+    "sha256": "951e767b4a32c83bbc3934339342a3fd330849badfe2b68635c89d2733e1437f",
+    "url": [
+      "https://github.com/JadeOfMaar/SterlingSystems/releases/download/0.6.2/SterlingSystems_Electrics_0.6.2.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SterlingSystemsEnginesAntimatter",
+    "name": "Sterling Engines - Antimatter",
+    "version": "0.6.2",
+    "count": 586054,
+    "size": 43373817,
+    "sha256": "0defa82038ae060e289215154fd2e2d37bae3a5e57649e38fba3fbe5d0050f7e",
+    "url": [
+      "https://github.com/JadeOfMaar/SterlingSystems/releases/download/0.6.2/SterlingSystems_Engines_0.6.2.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SterlingSystemsStructural",
+    "name": "Sterling Structural",
+    "version": "0.6.2",
+    "count": 586054,
+    "size": 5660613,
+    "sha256": "d2685666230ada9b1d8e923fda4a08e011835d98ec7a9b848d5191cf6107f138",
+    "url": [
+      "https://github.com/JadeOfMaar/SterlingSystems/releases/download/0.6.2/SterlingSystems_Structural_0.6.2.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SterlingSystemsTankage",
+    "name": "Sterling Tankage",
+    "version": "0.6.2",
+    "count": 586054,
+    "size": 13132546,
+    "sha256": "c25955384a7f718f4cb70ea7dde80785bc3f250b7b91089ebbb47e4a5539fb02",
+    "url": [
+      "https://github.com/JadeOfMaar/SterlingSystems/releases/download/0.6.2/SterlingSystems_Tankage_0.6.2.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SterlingSystemsThermals",
+    "name": "Sterling Thermals",
+    "version": "0.6.2",
+    "count": 586054,
+    "size": 61508832,
+    "sha256": "1ca2a9010743160b74a5d3b618b15cdb9d9211a1fe527e249f29f703cf898c90",
+    "url": [
+      "https://github.com/JadeOfMaar/SterlingSystems/releases/download/0.6.2/SterlingSystems_Thermals_0.6.2.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SterlingSystemsUtilities",
+    "name": "Sterling Utilities",
+    "version": "0.6.2",
+    "count": 586054,
+    "size": 31107771,
+    "sha256": "773249d9075d4c5ced4ebea6f4bd465062331c8ce474c3c30f5772395ae0a04e",
+    "url": [
+      "https://github.com/JadeOfMaar/SterlingSystems/releases/download/0.6.2/SterlingSystems_Utilities_0.6.2.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SterlingSystemsWorldPower",
+    "name": "Sterling World Power",
+    "version": "0.6.2",
+    "count": 586054,
+    "size": 39199529,
+    "sha256": "e401c2b8addfc536e2be3061f93b74f5ea27d0f4f7109f31f69ae747a93ab0a9",
+    "url": [
+      "https://github.com/JadeOfMaar/SterlingSystems/releases/download/0.6.2/SterlingSystems_WorldPower_0.6.2.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KIS",
+    "name": "Kerbal Inventory System",
+    "version": "1.29",
+    "count": 584013,
+    "size": 25472033,
+    "sha256": "ee0c997b6d121da0f16290bbadb7f35172d51c262dfa7faed3fd4fdbcf0a6502",
+    "url": [
+      "https://spacedock.info/mod/1909/Kerbal%20Inventory%20System%20(KIS)/download/1.29"
+    ],
+    "needs": []
+  },
+  {
+    "id": "USI-LS",
+    "name": "USI Life Support",
+    "version": "v112.0.1",
+    "count": 575669,
+    "size": 6807341,
+    "sha256": "2070bd2ecade35f11e45104d16da9af18175d8c3bd2cd04c099a5d6dff54df2b",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/USI-LS/releases/download/v112.0.1/USI-LS_112.0.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "USI-EXP",
+    "name": "USI Exploration Pack",
+    "version": "v112.0.1",
+    "count": 549601,
+    "size": 49764591,
+    "sha256": "438bb531167116a14c74e394f231cae7f8064d0ba26c96c7b62012d91d0e551c",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/ExplorationPack/releases/download/v112.0.1/ExpPack_112.0.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "USI-FTT",
+    "name": "USI Freight Transport Technologies",
+    "version": "v112.0.1",
+    "count": 539618,
+    "size": 63173029,
+    "sha256": "a8a202606cf662c580ba1172fae6a1a766498b8b5b1ee180ef34017c887e70d7",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/FTT/releases/download/v112.0.1/FTT_112.0.1.zip"
+    ],
+    "needs": ["USI-Core"]
+  },
+  {
+    "id": "SXTContinued",
+    "name": "SXTContinued",
+    "version": "2:0.3.31.1",
+    "count": 534392,
+    "size": 46151969,
+    "sha256": "9746f5a8e060c134cdcf487470e068b91e8e469a0ff596ded4df533e3f137790",
+    "url": [
+      "https://github.com/linuxgurugamer/SXTContinued/releases/download/0.3.31.1/SXTContinued-1.12.0-0.3.31.1.zip",
+      "https://spacedock.info/mod/1030/SXTContinued/download/0.3.31.1"
+    ],
+    "needs": ["RetractableLiftingSurface"]
+  },
+  {
+    "id": "NearFutureAeronautics",
+    "name": "Near Future Aeronautics",
+    "version": "2.1.2",
+    "count": 527096,
+    "size": 40888324,
+    "sha256": "af96cbe643a2039819eb0a650ff55f972869fa20548d34450631114c954fbc24",
+    "url": [
+      "https://spacedock.info/mod/1957/Near%20Future%20Aeronautics/download/2.1.2"
+    ],
+    "needs": ["KerbalActuators"]
+  },
+  {
+    "id": "UKS",
+    "name": "USI Kolonization Systems (MKS/OKS)",
+    "version": "1:v112.0.1",
+    "count": 515328,
+    "size": 98991935,
+    "sha256": "ae27a4e88873cc9e8c3b31eb1bed9a4317b669841acfdfd3f3db214bacbd00dd",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/MKS/releases/download/v112.0.1/MKS_112.0.1.zip"
+    ],
+    "needs": ["USI-Core", "Konstruction"]
+  },
+  {
+    "id": "AirplanePlus",
+    "name": "Airplane Plus",
+    "version": "26.5",
+    "count": 511899,
+    "size": 109519082,
+    "sha256": "b8be2bcb7ef50d077b21ad049af569f5c67103effec23e36863ed4cb6e14eeb9",
+    "url": ["https://spacedock.info/mod/716/Airplane%20Plus/download/26.5"],
+    "needs": []
+  },
+  {
+    "id": "SpaceY-Lifters",
+    "name": "SpaceY Heavy Lifters (SYL) by NecroBones",
+    "version": "1:2.0.3.1",
+    "count": 504398,
+    "size": 23065709,
+    "sha256": "4e1a0f815ed59a77f3b03464a91ac64022c3c512913df45a599921476ae49182",
+    "url": [
+      "https://spacedock.info/mod/88/SpaceY%20Heavy%20Lifters%20(SYL)%20by%20NecroBones/download/2.0.3.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ModularLaunchPads",
+    "name": "AlphaMensae's Modular Launch Pads",
+    "version": "2.9.1",
+    "count": 480274,
+    "size": 56192047,
+    "sha256": "ff7931a094437a661432ed4fc4998462b7157caa0c289e3086176247fc18a958",
+    "url": [
+      "https://github.com/AlphaMensae/Modular-Launch-Pads/releases/download/2.9.1/ModularLaunchPads_v2.9.1.zip",
+      "https://spacedock.info/mod/1767/AlphaMensae's%20Modular%20Launch%20Pads/download/2.9.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Mk2Expansion",
+    "name": "Mk2 Stockalike Expansion",
+    "version": "2:1.9.1.4",
+    "count": 479673,
+    "size": 28196622,
+    "sha256": "0955475e62f7432ce6aa10053bf89b8d21f7346b56f377d689a31089948db000",
+    "url": [
+      "https://github.com/SuicidalInsanity/Mk2Expansion/releases/download/1.9.1.4/Mk2Expansion-1.9.1.4.zip",
+      "https://spacedock.info/mod/473/Mk2%20Stockalike%20Expansion/download/1.9.1.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Konstruction",
+    "name": "Konstruction",
+    "version": "v112.0.1",
+    "count": 476429,
+    "size": 61256117,
+    "sha256": "2b18042bb826fdb5412e73df78c6c7c9b2c7df2d0168c86de05b388326ee0133",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/Konstruction/releases/download/v112.0.1/Konstruction_112.0.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ConfigurableContainers",
+    "name": "Configurable Containers",
+    "version": "2.6.2.1",
+    "count": 466147,
+    "size": 329629,
+    "sha256": "d2095db93aef09418a7ce8013a82e15c38e5586ad6d00d44d815a4154888eea2",
+    "url": [
+      "https://spacedock.info/mod/1002/Configurable%20Containers/download/2.6.2.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Karbonite",
+    "name": "Karbonite",
+    "version": "1:v112.0.1",
+    "count": 464646,
+    "size": 83471304,
+    "sha256": "42a8013962d95a6d888740477fcddb5d534d80c2204185b89a9ddac22b604030",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/Karbonite/releases/download/v112.0.1/Karbonite_112.0.1.zip"
+    ],
+    "needs": ["USI-Core"]
+  },
+  {
+    "id": "AmpYearPowerManager",
+    "name": "AmpYear",
+    "version": "1:V1.5.9.0",
+    "count": 461813,
+    "size": 1605567,
+    "sha256": "b3716fa04315048aeef32cdd6f3a4bdae7fb19d7bdf0f7506ff21c6861dca420",
+    "url": ["https://spacedock.info/mod/144/AmpYear/download/V1.5.9.0"],
+    "needs": []
+  },
+  {
+    "id": "NearFutureExploration",
+    "name": "Near Future Exploration",
+    "version": "1.1.3",
+    "count": 457209,
+    "size": 42382741,
+    "sha256": "b4560cbeb7b9e2695bde45f5e27b193af066a82f155857e85948d2ffb60a03b1",
+    "url": [
+      "https://github.com/post-kerbin-mining-corporation/NearFutureExploration/releases/download/1.1.3/NearFutureExploration_1_1_3.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "TundraExploration",
+    "name": "Tundra Exploration - Stockalike Dragon V2 and Falcon 9",
+    "version": "7.2.0",
+    "count": 456473,
+    "size": 98282270,
+    "sha256": "e08fd74e81bba431a64a204e42a7ce8778a1c1767b227575b69a228f23b1629a",
+    "url": [
+      "https://github.com/TundraMods/TundraExploration/releases/download/7.2.0/TundraExploration-7.2.0.zip",
+      "https://spacedock.info/mod/223/Tundra%20Exploration%20-%20Stockalike%20Dragon%20V2%20and%20Falcon%209/download/7.2.0"
+    ],
+    "needs": ["SpaceXLegs"]
+  },
+  {
+    "id": "MarkIVSpaceplaneSystem",
+    "name": "Mark IV Spaceplane System",
+    "version": "3.2.1",
+    "count": 419949,
+    "size": 53893242,
+    "sha256": "bf6c3a8bec25f14cd79e39de69c32db3b59e1676409f1251ec72f1c059663165",
+    "url": [
+      "https://spacedock.info/mod/809/Mark%20IV%20Spaceplane%20System/download/3.2.1"
+    ],
+    "needs": ["NearFutureProps"]
+  },
+  {
+    "id": "SpaceDust",
+    "name": "Space Dust",
+    "version": "0.5.5",
+    "count": 379473,
+    "size": 10608297,
+    "sha256": "a54f83cbb048cf666162febf5d330b74eae8a10154f811e324146c4abb654add",
+    "url": [
+      "https://github.com/KSPModStewards/SpaceDust/releases/download/0.5.5/SpaceDust_0_5_5.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbalFoundriesContinued",
+    "name": "Kerbal Foundries Continued",
+    "version": "2.4.8.18",
+    "count": 374750,
+    "size": 56904537,
+    "sha256": "9eee70f6e0175af4a3ba62430a2bc87ec30b079216192208b92589818e59debc",
+    "url": [
+      "https://github.com/shadowmage45/KerbalFoundries2/releases/download/2.4.8.18/KerbalFoundries-2.4.8.18.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "UniversalStorage",
+    "name": "Universal Storage",
+    "version": "1.4.0.0",
+    "count": 370722,
+    "size": 5151250,
+    "sha256": "1821402d6b371be01be1122b9830d1d3caea2756ef7748aa6ff63b87a02949dc",
+    "url": [
+      "https://spacedock.info/mod/329/Universal%20Storage/download/1.4.0.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "FarFutureTechnologies",
+    "name": "Far Future Technologies",
+    "version": "1.4.2",
+    "count": 358080,
+    "size": 241549768,
+    "sha256": "034c88676b776f997c0d3d0c9c6982fe9cac16e6f2de15d658e1fa503ec215ac",
+    "url": [
+      "https://github.com/post-kerbin-mining-corporation/FarFutureTechnologies/releases/download/1.4.2/FarFutureTechnologies_1_4_2.zip"
+    ],
+    "needs": ["CryoTanks", "SystemHeat", "SpaceDust"]
+  },
+  {
+    "id": "AlcubierreStandalone",
+    "name": "Alcubierre Warp Drive (Stand-alone)",
+    "version": "v112.0.1",
+    "count": 335771,
+    "size": 2375591,
+    "sha256": "85363ff7fe1d721f8ffa8c56a035a9ecdda2716783101ce4169485d4cae2f8a8",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/WarpDrive/releases/download/v112.0.1/WarpDrive_112.0.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SpaceY-Expanded",
+    "name": "SpaceY Expanded (SYX) by NecroBones",
+    "version": "2.0.2.2",
+    "count": 334788,
+    "size": 14520396,
+    "sha256": "6e4c7a84b28408c6e8528e7f4d3bfc5d41160ffc681a1c681dce6f4b1a7ada2a",
+    "url": [
+      "https://spacedock.info/mod/89/SpaceY%20Expanded%20(SYX)%20by%20NecroBones/download/2.0.2.2"
+    ],
+    "needs": ["SpaceY-Lifters"]
+  },
+  {
+    "id": "GroundConstruction",
+    "name": "Global Construction",
+    "version": "2.7.1",
+    "count": 329011,
+    "size": 16623762,
+    "sha256": "ef913f4deb50da933e343298114025054102af9e3df21ce500d9682d9c3ddfde",
+    "url": [
+      "https://spacedock.info/mod/1123/Ground%20Construction/download/2.7.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "USI-ART",
+    "name": "USI Asteroid Recycling Technologies",
+    "version": "1:v112.0.1",
+    "count": 328449,
+    "size": 53745493,
+    "sha256": "b1afe43f1ce36fcbf55819e64797238cafba903e31eecc0fdca037b373de42c8",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/ART/releases/download/v112.0.1/ART_112.0.1.zip"
+    ],
+    "needs": ["USI-Core"]
+  },
+  {
+    "id": "Mk3Expansion",
+    "name": "Mk3 Stockalike Expansion",
+    "version": "1.6.1.4",
+    "count": 289980,
+    "size": 22481453,
+    "sha256": "b7bf72d2c0e8ba41924e74489afa16b79cd3336513a3def5e292a776470e7a3e",
+    "url": [
+      "https://github.com/SuicidalInsanity/Mk3Expansion/releases/download/1.6.1.4/Mk3Expansion-1.6.1.4.zip",
+      "https://spacedock.info/mod/663/Mk3%20Stockalike%20Expansion/download/1.6.1.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KWRocketryRebalanced",
+    "name": "KW Rocketry Rebalanced",
+    "version": "3.2.8.1",
+    "count": 285483,
+    "size": 50446621,
+    "sha256": "87d278bcae9ff88a42f2e4d0af286b6cebef9a55b3f27120ea0dd1886f411d39",
+    "url": [
+      "https://spacedock.info/mod/1497/KW%20Rocketry%20Rebalanced/download/3.2.8.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "OPTSpacePlaneParts",
+    "name": "OPT Legacy",
+    "version": "1:3.4.9.8",
+    "count": 276500,
+    "size": 86151276,
+    "sha256": "1f04b6837aaa66ceb80930e9b6294484c7363d0d5b1ca509bb520a8a3da09df1",
+    "url": [
+      "https://github.com/StoneBlue/OPT_Streamlined/releases/download/3.4.9.8/OPT.Legacy.3.4.9.8.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ModularRocketSystem",
+    "name": "Modular Rocket Systems (MRS) by NecroBones",
+    "version": "1.14.1.1",
+    "count": 268022,
+    "size": 11036450,
+    "sha256": "ef29d759088e67c572e31d2692869145f9a373e6548273fd278aac9c870e5298",
+    "url": [
+      "https://spacedock.info/mod/86/Modular%20Rocket%20Systems%20(MRS)%20by%20NecroBones/download/1.14.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "FelineUtilityRovers",
+    "name": "Feline Utility Rovers",
+    "version": "1.3.6",
+    "count": 263590,
+    "size": 49953753,
+    "sha256": "fffe5dfc4fb0b6e786f7dfb4d29053d2093d82f876f12fab0878429e67e6f35d",
+    "url": [
+      "https://spacedock.info/mod/1172/Feline%20Utility%20Rovers/download/1.3.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Benjee10-SharedAssets",
+    "name": "Benjee10 sharedAssets",
+    "version": "v0.3.0",
+    "count": 256884,
+    "size": 15044854,
+    "sha256": "afb940d67d85ee323303e68128d47252abd31e09632dc8880285dc8f63b7f09e",
+    "url": [
+      "https://github.com/benjee10/Benjee10_sharedAssets/releases/download/v0.3.0/Benjee10_sharedAssets_0.3.0.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ShuttleLiftingBodyCormorantAeronology",
+    "name": "Shuttle Lifting Body",
+    "version": "1.12.5b",
+    "count": 253270,
+    "size": 16972162,
+    "sha256": "aa26650dc3517ef63c7d77a1ccd6a974052e0ffa71aafb984b82da2ba417786c",
+    "url": [
+      "https://spacedock.info/mod/417/Shuttle%20Lifting%20Body/download/1.12.5b"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RN-SovietRockets",
+    "name": "Soviet Rockets - R7/Proton/Zenit Rockets and more",
+    "version": "2:v3.11",
+    "count": 252950,
+    "size": 121685636,
+    "sha256": "0bb5dea156339883d95d6f811a12abc9ea4971d92ba4afb2d83a28a19ccb3ddc",
+    "url": [
+      "https://github.com/KSP-RO/SovietRockets/releases/download/v3.11/RN_Soviet_Rockets_v3.11.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RealScaleBoosters",
+    "name": "Real Scale Boosters",
+    "version": "0.16",
+    "count": 248132,
+    "size": 25449559,
+    "sha256": "cd0d9d850ada72917c4d92dc66bedf311eedc62493fca88b174d034c8d01408c",
+    "url": [
+      "https://spacedock.info/mod/90/Real%20Scale%20Boosters/download/0.16"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RN-USProbesPack",
+    "name": "US Probes Pack",
+    "version": "1:v0.88",
+    "count": 246730,
+    "size": 139165935,
+    "sha256": "a964aecb118d8d83f549e11c3de3a113aaa1c0a1e60ffdcaef610c72028b71d4",
+    "url": [
+      "https://github.com/KSP-RO/USProbesPack/releases/download/v0.88/RN_US_Probes_v0.88.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SpaceXLaunchVehicles",
+    "name": "SpaceX Launch Vehicles - Real Size",
+    "version": "6.5",
+    "count": 244319,
+    "size": 130338802,
+    "sha256": "21db139b0a1feba90858eea49f7c0a39fb78663c41621ac0d2173beab3e3f9ba",
+    "url": [
+      "https://spacedock.info/mod/269/SpaceX%20Launch%20Vehicles/download/6.5"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PhotonSailor",
+    "name": "Photon Sailor",
+    "version": "1.7.4",
+    "count": 242320,
+    "size": 7743021,
+    "sha256": "d8b44398484b68547d9c9d1613d311edfcbeed61f6940c0171e6576805e188ac",
+    "url": ["https://spacedock.info/mod/1895/Photon%20Sailor/download/1.7.4"],
+    "needs": []
+  },
+  {
+    "id": "TarsierSpaceTechnologyWithGalaxies",
+    "name": "Tarsier Space Technology with Galaxies Continued...",
+    "version": "1:7.13",
+    "count": 241934,
+    "size": 6193462,
+    "sha256": "139041f09a62bb343d9507a61d45871def384958f45a78b81b0cd5e61e69890f",
+    "url": [
+      "https://spacedock.info/mod/143/Tarsier%20Space%20Technology%20with%20Galaxies%20Continued.../download/v7.13"
+    ],
+    "needs": []
+  },
+  {
+    "id": "FuelTanksPlus",
+    "name": "Fuel Tanks Plus (FTP) by NecroBones (aka Orvidius",
+    "version": "2.2.1.1",
+    "count": 237859,
+    "size": 10011880,
+    "sha256": "7281d5f2d50af4b7c6caa53738ce6c695891a2b5e7f7629610abc69fe74c7aa7",
+    "url": [
+      "https://github.com/linuxgurugamer/FuelTanksPlus/releases/download/2.2.1.1/FuelTanksPlus-1.12.5-2.2.1.1.zip",
+      "https://spacedock.info/mod/92/Fuel%20Tanks%20Plus%20(FTP)%20by%20NecroBones%20(aka%20Orvidius/download/2.2.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "BluedogDB",
+    "name": "Bluedog Design Bureau",
+    "version": "v1.14.0",
+    "count": 232570,
+    "size": 1008711526,
+    "sha256": "ef30a528e7ce1b04e226f9b94f72ccd4461fbf6cac86d2d80294d20034613435",
+    "url": [
+      "https://github.com/CobaltWolf/Bluedog-Design-Bureau/releases/download/v1.14.0/Bluedog-Design-Bureau-1.14.0.zip"
+    ],
+    "needs": ["SystemHeat"]
+  },
+  {
+    "id": "PlanetsideExplorationTechnologies",
+    "name": "Planetside Exploration Technologies",
+    "version": "1.0.2",
+    "count": 231550,
+    "size": 74742651,
+    "sha256": "8ad873b5fbea13c614a29249ed5563cf27fdac7259e70ad295a2e333ec7a3d29",
+    "url": [
+      "https://github.com/benjee10/Benjee10_MMSEV/releases/download/v1.0.2/Planetside_v1.0.2.zip",
+      "https://spacedock.info/mod/2681/Planetside%20Exploration%20Technologies/download/1.0.2"
+    ],
+    "needs": ["HabTechProps", "Benjee10-SharedAssets"]
+  },
+  {
+    "id": "RN-SalyutStations",
+    "name": "Salyut Stations",
+    "version": "1:v3.8",
+    "count": 214370,
+    "size": 37414140,
+    "sha256": "35086234951855d639979a61a6b7bea3ced33ec5a563d1cbed791299f5032b50",
+    "url": [
+      "https://github.com/KSP-RO/SalyutStations/releases/download/v3.8/RN_SalyutStations_v3.8.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StationPartsExpansion",
+    "name": "Stockalike Station Parts Expansion",
+    "version": "0.5.3",
+    "count": 208351,
+    "size": 41986900,
+    "sha256": "de1f12616856e1e8e4831da24078c7cabd8914e07d8fa67c6326f02d67ce1ab0",
+    "url": [
+      "https://spacedock.info/mod/736/Stockalike%20Station%20Parts%20Expansion/download/0.5.3"
+    ],
+    "needs": ["NearFutureProps"]
+  },
+  {
+    "id": "UniversalStorage2",
+    "name": "Universal Storage II Finalized",
+    "version": "4.0.4",
+    "count": 204286,
+    "size": 110449119,
+    "sha256": "2d738229c7d727305b0a853c0d79f659a1ffeb103186ac9e48680f6f6a34989c",
+    "url": [
+      "https://github.com/linuxgurugamer/universal-storage-2/releases/download/4.0.4/UniversalStorage2-1.12.5-4.0.4.zip",
+      "https://spacedock.info/mod/2960/Universal%20Storage%20II%20Finalized/download/4.0.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RN-SovietProbes",
+    "name": "Soviet Probes",
+    "version": "1:v3.5",
+    "count": 203058,
+    "size": 42080591,
+    "sha256": "d1d6d3e3e74c78000ac7dc082292c0570b699a414bdac43271657bb52b902fcb",
+    "url": [
+      "https://github.com/KSP-RO/SovietProbes/releases/download/v3.5/RN_Soviet_Probes_v3.5.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "OPTSpacePlaneMain",
+    "name": "OPT Spaceplane Continued",
+    "version": "1:3.4.9.8",
+    "count": 201895,
+    "size": 111154469,
+    "sha256": "c81f716439de81b7e731c9b1d0c38b0cf00014d093d3e5bc004b2352562a1af5",
+    "url": [
+      "https://github.com/StoneBlue/OPT_Streamlined/releases/download/3.4.9.8/OPT.Continued.3.4.9.8.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MalemuteRover",
+    "name": "Malemute Rover",
+    "version": "v112.0.1",
+    "count": 199732,
+    "size": 37475051,
+    "sha256": "ceb12e352b646b7bf9445fa9d2c17b5bfd0078426f519af085a0c4c73c0d96df",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/Malemute/releases/download/v112.0.1/Malemute_112.0.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "JX2Antenna",
+    "name": "JX2Antenna",
+    "version": "2.0.5",
+    "count": 193905,
+    "size": 4399271,
+    "sha256": "e2417f34bbbab879491e9f99bba8363a9a22dcc456e26dbef86749010ba44187",
+    "url": ["https://spacedock.info/mod/1107/JX2Antenna/download/2.0.5"],
+    "needs": []
+  },
+  {
+    "id": "QuizTechAeroPackContinued",
+    "name": "QuizTech Aero Pack",
+    "version": "1.3.15.1",
+    "count": 191799,
+    "size": 10899458,
+    "sha256": "d1b91a3e87c7ccf745e9fa100e34e1d3b83c9e24b265534856f472c7bb23e5b8",
+    "url": [
+      "https://github.com/linuxgurugamer/QuizTechAeroPackContinued/releases/download/1.3.15.1/QuizTechAeroPackCont-1.12.0-1.3.15.1.zip",
+      "https://spacedock.info/mod/836/QuizTechAeroPackContinued/download/1.3.15.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MOARStationScience",
+    "name": "MOAR Station Science",
+    "version": "v2.6.2.1",
+    "count": 190924,
+    "size": 7081830,
+    "sha256": "082ff48c7a1b5975396715df10522a967f84948b205165df734ebd2d4fb9c05b",
+    "url": [
+      "https://github.com/linuxgurugamer/StationScience/releases/download/2.6.2.1/StationScience-1.12.0-2.6.2.1.zip",
+      "https://spacedock.info/mod/2670/MOAR%20Station%20Science/download/2.6.2.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RN-USRockets",
+    "name": "US Rockets",
+    "version": "1:v1.5.0",
+    "count": 189437,
+    "size": 148075081,
+    "sha256": "e66ba74b6348bfd03b4c2a1d6f28a632021ec4c278faf2da086125dbc3135ef0",
+    "url": [
+      "https://github.com/KSP-RO/USRockets/releases/download/v1.5.0/RN_US_Rockets_v1.5.0.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "USI-NuclearRockets",
+    "name": "'Project Orion' Nuclear Pulse Engine",
+    "version": "v112.0.1",
+    "count": 187098,
+    "size": 54643417,
+    "sha256": "56fcf81aa8a64f9553a60560b395745fb7c832495fbd99d812c51d9212f74090",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/NuclearRockets/releases/download/v112.0.1/NuclearRockets_112.0.1.zip"
+    ],
+    "needs": ["USI-Core"]
+  },
+  {
+    "id": "SmartParts",
+    "name": "Smart Parts",
+    "version": "1.10.3",
+    "count": 185674,
+    "size": 593189,
+    "sha256": "1f64407af035060380610652483d6541d847fd6f871ea977fbae0f7380b3e860",
+    "url": [
+      "https://github.com/linuxgurugamer/KerbalSmartParts/releases/download/1.10.3/SmartParts-1.12.5-1.10.3.zip",
+      "https://spacedock.info/mod/614/SmartParts/download/1.10.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "FASA",
+    "name": "FASA",
+    "version": "1:v7.2.7",
+    "count": 174043,
+    "size": 93330738,
+    "sha256": "47474881ca5b643bc4495416f1be37ccf97cfb983eba05e39e3d4096380ac52c",
+    "url": [
+      "https://github.com/KSP-RO/FASA-RO/releases/download/v7.2.7/FASA_v7.2.7.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StarshipExpansionProject",
+    "name": "Starship Expansion Project",
+    "version": "v.3.4.0",
+    "count": 170512,
+    "size": 647045991,
+    "sha256": "0c3f862f5766e6032962d0a2f9540108c225f09565f935e3f2d5bcfa17142779",
+    "url": [
+      "https://github.com/Kari1407/Starship-Expansion-Project/releases/download/v3.4.0/Starship-Expansion-Project-3.4.0.zip",
+      "https://spacedock.info/mod/2959/Starship%20Expansion%20Project%20-%20SEP/download/v3.4.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StarshipExpansionProjectIVA",
+    "name": "Starship Expansion Project IVA",
+    "version": "v.3.0.0-b7",
+    "count": 170512,
+    "size": 450076345,
+    "sha256": "2bb9b747593f125ecfc323eae7d8cfc1a041c4cf234c9cc36df9afe6941c60eb",
+    "url": [
+      "https://github.com/Kari1407/Starship-Expansion-Project/releases/download/v3.0.0-b7/Starship-Expansion-Project-v3.0.0-b7.zip"
+    ],
+    "needs": [
+      "StarshipExpansionProject",
+      "NearFutureProps",
+      "Reviva",
+      "FreeIva",
+      "RasterPropMonitor-Core"
+    ]
+  },
+  {
+    "id": "RN-SovietSpacecraft",
+    "name": "Soviet Spacecraft - Soyuz, Progress, Vostok/Voskhod, TKS/VA",
+    "version": "1:v1.8.9",
+    "count": 170022,
+    "size": 103182291,
+    "sha256": "4ac9a376122ce243a4d821a1240dff8dd67f1ff205a2a63de4ccdbbaa3e0486d",
+    "url": [
+      "https://github.com/KSP-RO/SovietSpacecraft/releases/download/v1.8.9/RN_SovietSpacecraft_v1.8.9.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "LithobrakeExplorationTechnologies",
+    "name": "Lithobrake Exploration Technologies (LET) (formerly LETech)",
+    "version": "0.6.2",
+    "count": 166118,
+    "size": 4901537,
+    "sha256": "f348e6773bdc56ba9f19201c49301a436f248d7890459819049b7c62a2d830d8",
+    "url": [
+      "https://spacedock.info/mod/93/Lithobrake%20Exploration%20Technologies%20(LET)%20(formerly%20LETech)/download/0.6.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CommNetAntennasExtension",
+    "name": "CommNet Antennas Extension",
+    "version": "2.1.9",
+    "count": 158793,
+    "size": 539927,
+    "sha256": "5f6312a8d5d8c96ac6a84b70f0e64103026094c84f2a124611d335291b248397",
+    "url": [
+      "https://github.com/yalov/CommNetAntennasExtension/releases/download/2.1.9/CommNetAntennasExtension-v2.1.9.zip"
+    ],
+    "needs": ["RemoteTechRedevAntennas"]
+  },
+  {
+    "id": "StockalikeMiningExtension",
+    "name": "Stockalike Mining Extension",
+    "version": "2.0.0.2",
+    "count": 151236,
+    "size": 11865432,
+    "sha256": "efbbd29c7ecbfc1bd02a0c17dbf1c0c3258f84e41c3e9ace6dc16429369e12c3",
+    "url": [
+      "https://spacedock.info/mod/354/Stockalike%20Mining%20Extension/download/2.0.0.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RoverPack",
+    "name": "Near Future Rovers (NFR) by V2 Industries by MichaelV2.0",
+    "version": "2.0.99.0-adoption",
+    "count": 146317,
+    "size": 2839329,
+    "sha256": "0d872c3d08c4f2200e6e0b0634e4174b02896cbdd94e904d75978a9d19d04fd2",
+    "url": [
+      "https://spacedock.info/mod/590/Near%20Future%20Rovers%20(NFR)%20by%20V2%20Industries%20by%20MichaelV2.0/download/2.0.99.0-adoption"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SurfaceExperimentPack",
+    "name": "Surface Experiment Pack",
+    "version": "v2.7.1",
+    "count": 145984,
+    "size": 2444662,
+    "sha256": "8365577790e1c6e02da41c20e79f6cada47c8562b323d88ee990517c4f2aeec2",
+    "url": [
+      "https://spacedock.info/mod/318/Surface%20Experiment%20Pack/download/v2.7.1"
+    ],
+    "needs": ["KAS", "KIS"]
+  },
+  {
+    "id": "RemoteTechRedevAntennas",
+    "name": "RemoteTech Redev Antennas",
+    "version": "0.1.1",
+    "count": 144811,
+    "size": 3074208,
+    "sha256": "49268120da97505f8f5a106dbccbfbc8a79ad69d549ba68a516e1bf4794274e5",
+    "url": [
+      "https://github.com/RemoteTechnologiesGroup/RemoteTech-Antennas/releases/download/0.1.1/RemoteTech-Antennas-0.1.1.zip",
+      "https://spacedock.info/mod/1929/RemoteTech%20Redev%20Antennas/download/0.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ModularComputerPackageRevived",
+    "name": "Modular Computer Package Revived",
+    "version": "2.0.1.2",
+    "count": 144247,
+    "size": 2964210,
+    "sha256": "fafb91b1733cefff15a6b4dd3f48b669eadcf403eff243d7a71d94da692984a8",
+    "url": [
+      "https://github.com/linuxgurugamer/ChromaWorks/releases/download/2.0.1.2/ChromaWorks-1.12.0-2.0.1.2.zip",
+      "https://spacedock.info/mod/3099/Modular%20Computer%20Package%20Revived/download/2.0.1.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Hangar",
+    "name": "Hangar",
+    "version": "3.6.2.2",
+    "count": 143130,
+    "size": 31708287,
+    "sha256": "4ca8f8099c2269213545700799e8f1aa2cb44c58b8db6e5689b9a5c44670adf8",
+    "url": ["https://spacedock.info/mod/1000/Hangar/download/3.6.2.2"],
+    "needs": []
+  },
+  {
+    "id": "StationScienceContinued",
+    "name": "Station Science Continued",
+    "version": "v2.6.0",
+    "count": 135390,
+    "size": 7071734,
+    "sha256": "7929a13955f73476a5f7ecb52c4b43356ca931b4a27be90cdfd2002e3cec9896",
+    "url": [
+      "https://github.com/tomforwood/StationScience/releases/download/v2.6.0/StationScience.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RN-Skylab",
+    "name": "Skylab",
+    "version": "1:v1.8.7",
+    "count": 134271,
+    "size": 7573072,
+    "sha256": "ee853477752093610f0b1d699fecf024db78e463c2fbf2756b89313f6912010f",
+    "url": [
+      "https://github.com/KSP-RO/Skylab/releases/download/v1.8.7/RN_Skylab_v1.8.7.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RaginCaucasian",
+    "name": "Mk2.5 Spaceplane Parts",
+    "version": "1.5.3.4",
+    "count": 134120,
+    "size": 3468308,
+    "sha256": "501814e2cf1db0dbf346c3eaf20eda9926fb0557b56e2240aa5bf8cbb3ae0b42",
+    "url": [
+      "https://github.com/linuxgurugamer/Mk2.5_Spaceplane_Parts/releases/download/1.5.3.4/Mk2-1.12.5-1.5.3.4.zip",
+      "https://spacedock.info/mod/194/Mk2.5%20Spaceplane%20Parts/download/1.5.3.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbalAircraftExpansion",
+    "name": "Kerbal Aircraft Expansion",
+    "version": "4:2.8.1.2",
+    "count": 121249,
+    "size": 31053243,
+    "sha256": "48b783814cb3805a6c9dc871607dad3477574ad16539c36c73d59a09eeac47f2",
+    "url": ["https://spacedock.info/mod/2150/KAX/download/2.8.1.2"],
+    "needs": []
+  },
+  {
+    "id": "CxAerospace",
+    "name": "CxAerospace: Station Parts Pack",
+    "version": "1.6.2",
+    "count": 117713,
+    "size": 21533048,
+    "sha256": "b96e1b8d08de64c33584227943190af89ee5f970f15101ca3be57f66d9d8bda3",
+    "url": [
+      "https://spacedock.info/mod/64/CxAerospace:%20Station%20Parts%20Pack/download/1.6.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ExtraPlanetaryLaunchpads",
+    "name": "Extraplanetary Launchpads",
+    "version": "6.99.3.0",
+    "count": 117143,
+    "size": 16913553,
+    "sha256": "6901bdf90663ad1d953079b239ad7aae3413668fdbbd6991873433847c388cbf",
+    "url": [
+      "https://spacedock.info/mod/3735/Extraplanetary%20Launchpads/download/6.99.3.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MissingHistory",
+    "name": "MissingHistory",
+    "version": "1.9.3",
+    "count": 116366,
+    "size": 5402966,
+    "sha256": "609f39979aa38595e9caab52e6e53a7630ec36d24e600ca1ac0730bda81047a4",
+    "url": ["https://spacedock.info/mod/1743/MissingHistory/download/1.9.3"],
+    "needs": []
+  },
+  {
+    "id": "MunarIndustriesFTX",
+    "name": "Fuel Tank Expansion Rebuilt",
+    "version": "0.9.7.1",
+    "count": 116294,
+    "size": 9343608,
+    "sha256": "71b41d1fecf08c7eb8e99b760471dd90e262dc209629fd7acece6b697c0de09f",
+    "url": [
+      "https://github.com/linuxgurugamer/ModularFuelTankExpansion/releases/download/0.9.7.1/FuelTankExpansion-1.12.0-0.9.7.1.zip",
+      "https://spacedock.info/mod/1396/Fuel%20Tank%20Expansion%20Rebuilt/download/0.9.7.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AblativeAirbrake",
+    "name": "Ablative-Airbrake",
+    "version": "1.0.8",
+    "count": 112544,
+    "size": 136409,
+    "sha256": "fe3a6284ba8607dd70ddad92bde9378f2039f7c5961ede6e7405bd7da2dd51cd",
+    "url": ["https://spacedock.info/mod/1245/Ablative-Airbrake/download/1.0.8"],
+    "needs": []
+  },
+  {
+    "id": "SoundingRockets",
+    "name": "Sounding Rockets!",
+    "version": "v112.0.1",
+    "count": 112450,
+    "size": 4240793,
+    "sha256": "7dc0e9cdf2df9fed0d157520c23241b122c9f5215ce2e86f56d0f05da01447c0",
+    "url": [
+      "https://github.com/UmbraSpaceIndustries/SoundingRockets/releases/download/v112.0.1/SoundingRockets_112.0.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "BetterScienceLabsContinued",
+    "name": "Better Science Labs Continued",
+    "version": "0.2.2.1",
+    "count": 111990,
+    "size": 3283338,
+    "sha256": "9fc2c3e659406dfd6d7ca682063305fd14dd782dac42793dc292ff879caadb6a",
+    "url": [
+      "https://github.com/linuxgurugamer/BetterScienceLabsContinued/releases/download/0.2.2.1/BetterScienceLabsContinued-1.12.5-0.2.2.1.zip",
+      "https://spacedock.info/mod/45/Better%20Science%20Labs%20Continued/download/0.2.2.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SimpleAdjustableFairings-KWRocketry",
+    "name": "Simple Adjustable Fairings - KW Rocketry Pack",
+    "version": "v1.4.0",
+    "count": 111966,
+    "size": 4312766,
+    "sha256": "99bee8d262f3253f229de0f379734affeab4e45628fb8cba42cfa4a9bc47fb0e",
+    "url": [
+      "https://github.com/blowfishpro/SimpleAdjustableFairings-KWRocketry/releases/download/v1.4.0/SimpleAdjustableFairings-KWRocketry_v1.4.0.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Corvus125mTwoKerbalPod",
+    "name": "Corvus CF",
+    "version": "2:1.3.7",
+    "count": 109897,
+    "size": 6842045,
+    "sha256": "50e3fc6f3546c52032a159fef2fed2f5d337c97cfc43127cff43b63b70d9df9f",
+    "url": [
+      "https://github.com/mwerle/Corvus_CF/releases/download/v1.3.7/Corvus_CF_v1.3.7.zip",
+      "https://spacedock.info/mod/1405/Corvus%20CF/download/1.3.7"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ResearchBodies",
+    "name": "ResearchBodies",
+    "version": "2:V1.13.0",
+    "count": 109221,
+    "size": 12109593,
+    "sha256": "164484b41e61ed4e1451a696e677c41b25c0eab52bb97bbf071f317d965b633c",
+    "url": [
+      "https://github.com/JPLRepo/ResearchBodies/releases/download/V1.13.0/ResearchBodies_V1.13.0.0.zip",
+      "https://spacedock.info/mod/684/ResearchBodies/download/V1.13.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StarshipLaunchExpansion",
+    "name": "Starship Launch Expansion",
+    "version": "1:Beta_v0.5",
+    "count": 106815,
+    "size": 15868139,
+    "sha256": "229dd84ac60a20ca57fd970873673e49622d9fcab2509a2237ff97087559ddc3",
+    "url": [
+      "https://spacedock.info/mod/2814/Starship%20Launch%20Expansion/download/Beta_v0.5"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AntaresCygnus",
+    "name": "Antares-Cygnus",
+    "version": "1:v1.9",
+    "count": 105472,
+    "size": 12881429,
+    "sha256": "4daecdd0496654c3dfc6232b44c26670e44184c6c435058ff3a1193b8ec0c0c4",
+    "url": [
+      "https://github.com/KSP-RO/Antares-Cygnus/releases/download/v1.9/RN_KK_Antares_Cygnus_v1.9.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerBalloons",
+    "name": "KerBalloons Continued",
+    "version": "1:0.6.0.1",
+    "count": 105140,
+    "size": 2157732,
+    "sha256": "9c669aaa824b78deae9b16d19735d8fffa8e05d971be0bda892fa90f7bdf6f0c",
+    "url": [
+      "https://github.com/linuxgurugamer/KerballoonsReinflated/releases/download/0.6.0.1/KerBalloons-1.12.0-0.6.0.1.zip",
+      "https://spacedock.info/mod/2662/KerBalloons%20Continued/download/0.6.0.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "InterstellarTechnologies",
+    "name": "Interstellar Technologies - A KSPI-E Expansion",
+    "version": "0.4.1",
+    "count": 104941,
+    "size": 140728303,
+    "sha256": "a46fafc1a9e13922b9e4566cd6201616120cf2cb74836ba11b058a1b004069bc",
+    "url": [
+      "https://spacedock.info/mod/2674/Interstellar%20Technologies%20-%20A%20KSPI-E%20Expansion/download/0.4.1"
+    ],
+    "needs": ["InterstellarFuelSwitch", "KSPInterstellarExtended"]
+  },
+  {
+    "id": "Knes",
+    "name": "Knes",
+    "version": "v1.9.9",
+    "count": 104597,
+    "size": 105142628,
+    "sha256": "e09033b94d93d36261b4ddc46095a9c370de5257a9143d775d594d541c242bbe",
+    "url": [
+      "https://github.com/AstroWell/Knes/releases/download/v1.9.9/Knes_1.9.9.zip",
+      "https://spacedock.info/mod/1470/Knes/download/v1.9.9"
+    ],
+    "needs": ["Waterfall"]
+  },
+  {
+    "id": "EVAHandrailsPackContinued",
+    "name": "EVA Handrails Continued",
+    "version": "0.3.1",
+    "count": 103694,
+    "size": 122110,
+    "sha256": "ffca05dc23ba6f8ac0f294ff295d1d68aec7446eee057491b38289d5aa0c2cfc",
+    "url": [
+      "https://github.com/linuxgurugamer/EVAHandrailsPack/releases/download/0.3.1/EVAHandrailsPackContinued-1.12.0-0.3.1.zip",
+      "https://spacedock.info/mod/49/EVA%20Handrails%20Continued/download/0.3.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ConformalDecals",
+    "name": "Conformal Decals",
+    "version": "0.4.2",
+    "count": 101787,
+    "size": 20075206,
+    "sha256": "f3262f7ca91a9a0093e40a65c805098e86c9034515e08db9456a5d958a5a1b40",
+    "url": [
+      "https://git.offworld.city/drewcassidy/KSP-Conformal-Decals/releases/download/0.4.2/ConformalDecals-0.4.2.zip",
+      "https://spacedock.info/mod/2451/Conformal%20Decals/download/0.4.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RecycledPartsLVNClusters",
+    "name": "Recycled Parts LVN Clusters",
+    "version": "0.2.5.2",
+    "count": 100910,
+    "size": 37801824,
+    "sha256": "f18899aba24d295e3a4693c22fe31fac9d282a42d6e0563b287aceaacc00de76",
+    "url": [
+      "https://github.com/linuxgurugamer/RecycledParts/releases/download/0.2.5.2/RecycledParts-1.12.5-0.2.5.2.zip",
+      "https://spacedock.info/mod/1507/Recycled%20Parts/download/0.2.5.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "LargeBoatPartsPack",
+    "name": "Large Boat Parts Pack - Common",
+    "version": "1:v3.9.2",
+    "count": 96692,
+    "size": 29383511,
+    "sha256": "b174a2e0eafed66b30827ec33bbb1a8014663f5904fce5136e673fe890c67740",
+    "url": [
+      "https://spacedock.info/mod/167/Large%20Boat%20Parts%20Pack/download/v3.9.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SETI-ProbeParts",
+    "name": "SETI-ProbeParts",
+    "version": "1.3.0.2",
+    "count": 95102,
+    "size": 77410,
+    "sha256": "de6efb38371b61f7515ed24c8af2998edc7943bd9e2504fb0e42eac8e2d78b7a",
+    "url": ["https://spacedock.info/mod/848/SETI-ProbeParts/download/1.3.0.2"],
+    "needs": []
+  },
+  {
+    "id": "RationalResourcesParts",
+    "name": "Rational Resources Parts",
+    "version": "3.8.5",
+    "count": 94786,
+    "size": 43294476,
+    "sha256": "7a907c94cf9acbabbfe28f242781588c039ddc840a99b451bbdd0c7a1c0a5196",
+    "url": [
+      "https://github.com/JadeOfMaar/RationalResources/releases/download/3.8.5/RationalResources-3.8.5.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ComfortableLanding",
+    "name": "Comfortable Landing",
+    "version": "2:2.0.5.1",
+    "count": 93334,
+    "size": 10972561,
+    "sha256": "01e2fadb83f5cb3d5f275ec8b988728877088f07918907c40be88b2f8cae0570",
+    "url": [
+      "https://spacedock.info/mod/1528/Comfortable%20Landing/download/2.0.5.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ArtemisConstructionKit",
+    "name": "Artemis Construction Kit",
+    "version": "1.4.0",
+    "count": 92495,
+    "size": 116953262,
+    "sha256": "795c5a2c5b9210d1c355bb6107fd0ac146d8cd5bdebab9d1a3d3ab48b34813aa",
+    "url": [
+      "https://github.com/benjee10/Benjee10_Orion/releases/download/v1.4.0/Benjee10_Orion_v1.4.0.zip",
+      "https://spacedock.info/mod/3098/Artemis%20Construction%20Kit/download/1.4.0"
+    ],
+    "needs": ["Benjee10-SharedAssets", "HabTechProps"]
+  },
+  {
+    "id": "ColorCodedCans",
+    "name": "Color Coded Canisters",
+    "version": "2.0.1",
+    "count": 91555,
+    "size": 2889967,
+    "sha256": "245425dfe3bfa354c5142eb46989d16c2c4b64243741dd8590b519303e55591d",
+    "url": [
+      "https://spacedock.info/mod/91/Color%20Coded%20Canisters/download/2.0.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "FTLDriveContinued",
+    "name": "FTL Drive Continued",
+    "version": "0.2.5.4",
+    "count": 88997,
+    "size": 6809453,
+    "sha256": "b65a8ebcdc6daffe7fb5a285941e1e1a01534632560f5a5219ca6f764e129a37",
+    "url": [
+      "https://github.com/linuxgurugamer/FTLDriveContinued/releases/download/0.2.5.4/FTLDriveContinued-1.12.5-0.2.5.4.zip",
+      "https://spacedock.info/mod/835/FTL%20Drive%20Continued/download/0.2.5.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ChopShop",
+    "name": "Dr. Jet's Chop Shop",
+    "version": "1:0.11.4.5",
+    "count": 88969,
+    "size": 3934064,
+    "sha256": "32e837b5fba4bfb55be156ebf9005e9d3196e7d09b528cc0597731197734ff46",
+    "url": [
+      "https://spacedock.info/mod/530/Dr.%20Jet%27s%20Chop%20Shop/download/0.11.4.5"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MirrorShields",
+    "name": "MirrorShields",
+    "version": "1.3",
+    "count": 88131,
+    "size": 366451,
+    "sha256": "05838edde626ea7fc275a487c5462a1b47a6efde9edcad49e2abc5df03b87a39",
+    "url": ["https://spacedock.info/mod/3761/MirrorShields/download/1.3"],
+    "needs": []
+  },
+  {
+    "id": "surfacelights",
+    "name": "Surface Mounted Lights",
+    "version": "1.19",
+    "count": 84766,
+    "size": 265863,
+    "sha256": "918d83f055df172e6517f2fd74b0799b3d15eceb31f9be8c17b651e55c746ef1",
+    "url": [
+      "https://spacedock.info/mod/1911/Surface%20Mounted%20Lights/download/1.19"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Pathfinder",
+    "name": "Pathfinder",
+    "version": "v1.45.1",
+    "count": 84741,
+    "size": 53935448,
+    "sha256": "708862312214f97dbe27ea3d91fb245baf495803663b0172c3a2ae561335b456",
+    "url": [
+      "https://github.com/Angel-125/Pathfinder/releases/download/v1.45.1/Pathfinder.zip"
+    ],
+    "needs": ["KerbalActuators", "WBIProps"]
+  },
+  {
+    "id": "PureElectricEngines",
+    "name": "Pure Electric",
+    "version": "1:1.12.1",
+    "count": 83265,
+    "size": 49517278,
+    "sha256": "e5c16d32e4451fbd453949ce80389c433c78f7885e1057918d12509e3244d91a",
+    "url": ["https://spacedock.info/mod/1998/Pure%20Electric/download/1.12.1"],
+    "needs": []
+  },
+  {
+    "id": "K2CommandPodCont",
+    "name": "K2 Command Pod Continued",
+    "version": "1.1.11.1",
+    "count": 81621,
+    "size": 1621885,
+    "sha256": "3658150022129fdcaad1b486092bc771a9b71ffcba3bb405632e8aa740f6e3d6",
+    "url": [
+      "https://github.com/linuxgurugamer/K2_Command_Pod/releases/download/1.1.11.1/K2-1.12.0-1.1.11.1.zip",
+      "https://spacedock.info/mod/1163/K2%20Command%20Pod%20Continued/download/1.1.11.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AirlineKuisine",
+    "name": "Airline Kuisine",
+    "version": "2.5.0",
+    "count": 80262,
+    "size": 54268154,
+    "sha256": "8ca5a12077bc1590d99d46d20f8c747fb7945d27fc2d1fa9fd23bae621f3076f",
+    "url": ["https://spacedock.info/mod/1252/Airline%20Kuisine/download/2.5.0"],
+    "needs": []
+  },
+  {
+    "id": "OctosatContinued",
+    "name": "OctoSat Continued",
+    "version": "1:0.1.15",
+    "count": 77648,
+    "size": 5013299,
+    "sha256": "4bb697b39bd8cd253408076d2dee85899f60b8e1c2218db6cf1e6c35d6bbd1cc",
+    "url": [
+      "https://github.com/linuxgurugamer/NSS/releases/download/0.1.15/NSSOctosat-1.12.0-0.1.15.zip",
+      "https://spacedock.info/mod/1074/OctoSat%20Continued/download/0.1.15"
+    ],
+    "needs": ["InterstellarFuelSwitch"]
+  },
+  {
+    "id": "SDHI-ServiceModuleSystem",
+    "name": "Sum Dum Heavy Industries - Service Module System",
+    "version": "v4.0.4",
+    "count": 77411,
+    "size": 4692227,
+    "sha256": "f4d203d2e5fb2cfb5b17f02fdd2ca44dd8b727b86a4e6c8c68cffd5ff6cbda14",
+    "url": [
+      "https://github.com/sumghai/SDHI_ServiceModuleSystem/releases/download/4.0.4/ksp_sdhi_sms_v4_0_4.zip"
+    ],
+    "needs": ["RealChute"]
+  },
+  {
+    "id": "FlexibleDocking",
+    "name": "Flexible Docking",
+    "version": "8.0.1.1",
+    "count": 77391,
+    "size": 1544347,
+    "sha256": "e49e1240f06f9a8dd117c19d016ce9cc5918fa49d5ad396365f8d7bbfc1a51f6",
+    "url": [
+      "https://github.com/linuxgurugamer/KSP_Flexible_Docking/releases/download/8.0.1.1/FlexoDocking-1.12.0-8.0.1.1.zip",
+      "https://spacedock.info/mod/838/Flexible%20Docking/download/8.0.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KeridianDynamicsVesselAssembly",
+    "name": "Keridian Dynamics (KDVA) by Eleusis La Arwal",
+    "version": "0.8.99.5-prerelease",
+    "count": 75693,
+    "size": 12553598,
+    "sha256": "3de26fd95448ea04849a931ef7bf53c01d23fe7fde09542036c86fe7c7a1a4a3",
+    "url": [
+      "https://spacedock.info/mod/308/Keridian%20Dynamics%20(KDVA)%20by%20Eleusis%20La%20Arwal/download/0.8.99.5-prerelease"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PEBKACIndustriesLaunchEscapeSystem",
+    "name": "Launch Escape System",
+    "version": "1:1.4.2.1",
+    "count": 75192,
+    "size": 5232790,
+    "sha256": "5dd15ebb21156db616a71ce9a845d6f275715837ca5ae6c5c6860c1077e75928",
+    "url": [
+      "https://github.com/linuxgurugamer/PebkacLaunchEscape2/releases/download/1.4.2.1/PEBKAC_Industries_Launch_Escape_System-1.4.2.1.zip",
+      "https://spacedock.info/mod/816/PEBKAC%20Industries:%20Launch%20Escape%20System/download/1.4.2.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ModularPods",
+    "name": "ModularPods",
+    "version": "1.0.12",
+    "count": 73827,
+    "size": 8421410,
+    "sha256": "90b647cc98d492a866284115238af81bed5e1fe60b7e95a2023f143398b2e22b",
+    "url": [
+      "https://github.com/linuxgurugamer/ModPods/releases/download/1.0.12/ModularPods-1.12.0-1.0.12.zip",
+      "https://spacedock.info/mod/1017/ModularPods/download/1.0.12"
+    ],
+    "needs": ["TDProps"]
+  },
+  {
+    "id": "RealEngines",
+    "name": "RealEngines",
+    "version": "1:2.01",
+    "count": 73338,
+    "size": 47958077,
+    "sha256": "892fbfce7ab161c4e365d97144f088aef8c08f021961c5a75c644b795a63c36c",
+    "url": ["https://spacedock.info/mod/1212/RealEngines/download/2.01"],
+    "needs": []
+  },
+  {
+    "id": "CactEyeCommunity",
+    "name": "CactEye Optics Community",
+    "version": "1.5.1.15",
+    "count": 73215,
+    "size": 1433958,
+    "sha256": "b7090384110838207c0ef380bafc30a1a7781f41ecb484c0f89c70a72988e7c4",
+    "url": [
+      "https://spacedock.info/mod/629/CactEye-2%20Orbital%20Telescope/download/1.5.1.15"
+    ],
+    "needs": []
+  },
+  {
+    "id": "IXSWarpshipOS",
+    "name": "IXS-Warpship-OS",
+    "version": "0.5.1.3",
+    "count": 73194,
+    "size": 13317300,
+    "sha256": "79f93abf822a2ef5db63b646e0d629129222aeb4b5a6bee05757584a0fae70dc",
+    "url": [
+      "https://github.com/linuxgurugamer/warpship/releases/download/0.5.1.3/IXSWarpShipOS-1.12.0-0.5.1.3.zip",
+      "https://spacedock.info/mod/589/IXS-Warpship-OS/download/0.5.1.3"
+    ],
+    "needs": ["AlcubierreStandalone"]
+  },
+  {
+    "id": "Buffalo",
+    "name": "Buffalo",
+    "version": "v2.12.0",
+    "count": 71960,
+    "size": 38452322,
+    "sha256": "75286bc857d0ff9d727ae3d7916e249f2b8725edf7a3fceee307ebc9fe3b0453",
+    "url": [
+      "https://github.com/Angel-125/Buffalo/releases/download/v2.12.0/Buffalo.zip"
+    ],
+    "needs": ["KerbalActuators"]
+  },
+  {
+    "id": "SolarScience",
+    "name": "Solar Science (SOL) by Snoopy20111",
+    "version": "1:v1.3.0.0-release",
+    "count": 71095,
+    "size": 3994102,
+    "sha256": "ed093d83aa0d3a32fb53624a9e7e67772316257b61dc9742cdfde03f4e12d749",
+    "url": [
+      "https://spacedock.info/mod/811/Solar%20Science%20(SOL)%20by%20Snoopy20111/download/1.3.0.0-release"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Blueshift",
+    "name": "Blueshift",
+    "version": "v1.19.1",
+    "count": 70426,
+    "size": 128719121,
+    "sha256": "ddd13f18025cd073308ecdce241a7dc5525b37dd7b57ed13efdc8b5abacdfd1e",
+    "url": [
+      "https://github.com/Angel-125/Blueshift/releases/download/v1.19.1/Blueshift_1_19_1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "EVAStruts",
+    "name": "EVA Struts",
+    "version": "6.0",
+    "count": 69870,
+    "size": 10895,
+    "sha256": "c722bca72597bee081b98e1f7498215c36a123193f3102a79360306cbc4c2f39",
+    "url": ["https://spacedock.info/mod/553/EVA%20Struts/download/6.0"],
+    "needs": []
+  },
+  {
+    "id": "SETI-Greenhouse",
+    "name": "SETI-Greenhouse",
+    "version": "1.2.2.0",
+    "count": 69094,
+    "size": 1161364,
+    "sha256": "5e0f9327125db1fec957ac5c49ebac44d4ebcb89b5a4aab101a314712bd005af",
+    "url": ["https://spacedock.info/mod/19/SETI-Greenhouse/download/1.2.2.0"],
+    "needs": []
+  },
+  {
+    "id": "ColdWarAerospace",
+    "name": "ColdWarAerospace",
+    "version": "0.6",
+    "count": 68911,
+    "size": 124073070,
+    "sha256": "72e72ca37a6ca7f9d7f038b80bd247fbfeb8947ae462649ba451e734b574143b",
+    "url": ["https://spacedock.info/mod/2535/ColdWarAerospace/download/0.6"],
+    "needs": []
+  },
+  {
+    "id": "BetterSRBs",
+    "name": "Better SRBs",
+    "version": "1.2.7",
+    "count": 68828,
+    "size": 3871251,
+    "sha256": "f50064f6a1b31fee384369b4fd2817e24afa6760c2417c8958b44764d51579b5",
+    "url": [
+      "https://github.com/OhioBob/BetterSRBs/releases/download/1.2.7/BetterSRBs_1.2.7.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CivilianPopulation",
+    "name": "Civilian Population",
+    "version": "1:3.0.1.3",
+    "count": 68047,
+    "size": 18969467,
+    "sha256": "708e915337c8ce54906a2c016537276414bb0f0b2825caeb62d4e0c8a8eb1454",
+    "url": [
+      "https://github.com/linuxgurugamer/CivilianPopulation/releases/download/3.0.1.3/CivilianPopulationModernized-3.0.1.3.zip",
+      "https://spacedock.info/mod/2560/CivilianPopulationModernized/download/3.0.1.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "InternalRCS",
+    "name": "Internal RCS",
+    "version": "1.3",
+    "count": 67798,
+    "size": 7373293,
+    "sha256": "0d96fe6e5e6819b32a90321133936ba05b48b6d316a20a26a61229371f1597d9",
+    "url": ["https://spacedock.info/mod/1766/Internal%20RCS/download/1.3"],
+    "needs": []
+  },
+  {
+    "id": "SillyPhotonDrives",
+    "name": "Silly Photon Drives",
+    "version": "1.1.1",
+    "count": 67296,
+    "size": 5081619,
+    "sha256": "c662945f7cdf499a07953767138776d76d380743944ce931d54a52d15f94e1cf",
+    "url": [
+      "https://spacedock.info/mod/3513/Silly%20Photon%20Drives/download/1.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MoarKerbalsParts",
+    "name": "MoarKerbalsParts",
+    "version": "0.9.99.0",
+    "count": 63343,
+    "size": 17580833,
+    "sha256": "824ba0b1068ad9af6a7f28601211666df0f013c4dd368ec4565ba839f673e17f",
+    "url": [
+      "https://spacedock.info/mod/2898/MoarKerbalsParts/download/0.9.99.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Sandcastle",
+    "name": "Sandcastle",
+    "version": "v1.5.4",
+    "count": 62412,
+    "size": 75653576,
+    "sha256": "9f09335f68c31613527f23f0ca222c6fbff5093aea467313cc014662fffcfd06",
+    "url": [
+      "https://github.com/Angel-125/Sandcastle/releases/download/v1.5.4/Sandcastle_1_5_4.zip"
+    ],
+    "needs": ["NearFutureProps"]
+  },
+  {
+    "id": "SupplementaryElectricEngines",
+    "name": "Supplementary Electric Engines",
+    "version": "1.3.2",
+    "count": 62005,
+    "size": 3003719,
+    "sha256": "8c85e2561a449775cac231e4435d359ae8d252ae5309b8735c880ebe3ddea0f5",
+    "url": [
+      "https://spacedock.info/mod/3417/Supplementary%20Electric%20Engines/download/1.3.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "VolumetricVaporCones",
+    "name": "Volumetric Vapor Cones",
+    "version": "1.0.1",
+    "count": 61513,
+    "size": 2912,
+    "sha256": "9ccb7b266429e135f209150fd5cc40fb084ef5dd480c5e1f4ead6d281fefc53a",
+    "url": [
+      "https://github.com/huj31415/VolumetricVaporCones/releases/download/1.0.1/VolumetricVaporCones-1.0.1.zip",
+      "https://spacedock.info/mod/3814/Volumetric%20Vapor%20Cones/download/1.0.1"
+    ],
+    "needs": ["Waterfall"]
+  },
+  {
+    "id": "ProbesPlus",
+    "name": "ProbesPlus!",
+    "version": "1:16.1",
+    "count": 61286,
+    "size": 17093803,
+    "sha256": "8f56fb8146bea2f36e7c7edfdedc7573783251990c728e54afde8aa8ff738cd9",
+    "url": ["https://spacedock.info/mod/768/ProbesPlus!/download/16.1"],
+    "needs": []
+  },
+  {
+    "id": "AIES-DeimosRast",
+    "name": "Antenna Patches from @DeimosRast for the AIES-Patches mod",
+    "version": "0.0.1.3",
+    "count": 60561,
+    "size": 74373,
+    "sha256": "b7dbef1bd2e98d3de1ea30cb03c835a6e81be68f6a20396f04806d5fcdc5f2ae",
+    "url": [
+      "https://github.com/linuxgurugamer/AIES_Patches/releases/download/0.0.1.3/AIES_Patches-1.8.0-0.0.1.3.zip"
+    ],
+    "needs": ["AIESAerospace-Unofficial"]
+  },
+  {
+    "id": "Mk1CabinHatch",
+    "name": "Mk1-Cabin-Hatch",
+    "version": "1.0.1",
+    "count": 60298,
+    "size": 25485,
+    "sha256": "8b0bdc120a4a405ce91c30b50da0b534d973cd255747fd126b3691374d0dd1a5",
+    "url": ["https://spacedock.info/mod/1038/Mk1-Cabin-Hatch/download/1.0.1"],
+    "needs": []
+  },
+  {
+    "id": "MOISTUnderwaterTechnologies",
+    "name": "MOIST! Underwater Technologies",
+    "version": "1.12.1",
+    "count": 58307,
+    "size": 2350237,
+    "sha256": "311ad26db18ae417c45f3f3779ce2f6e4dac18551905abb04cf7c60b4c0043c3",
+    "url": [
+      "https://spacedock.info/mod/1717/MOIST!%20Underwater%20Technologies/download/1.12.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "TokamakRefurbishedParts",
+    "name": "Tokamak Refurbished Parts",
+    "version": "0.3.1.2",
+    "count": 57537,
+    "size": 51759296,
+    "sha256": "e4182a826d883ac8303ccddf77b1a25570e9ef1f38ed4706d234c41cc1b2183a",
+    "url": [
+      "https://github.com/linuxgurugamer/Tokamak-Refurbished-Parts/releases/download/0.3.1.2/Tokamak_Refurbished_Parts-0.3.1.2.zip",
+      "https://spacedock.info/mod/1444/Tokamak%20Refurbished%20Parts/download/0.3.1.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ColorfulFuelLines",
+    "name": "Colorful Fuel Lines",
+    "version": "0.3.3",
+    "count": 56752,
+    "size": 283887,
+    "sha256": "f5f178e4db1e39c03471166484cc498be794f6dcda2f257d740601dc72c579f4",
+    "url": [
+      "https://spacedock.info/mod/94/Colorful%20Fuel%20Lines/download/0.3.3"
+    ],
+    "needs": ["InterstellarFuelSwitch"]
+  },
+  {
+    "id": "IFILS",
+    "name": "IFI Life Support",
+    "version": "1:4.0.1.1",
+    "count": 56515,
+    "size": 25381868,
+    "sha256": "fd8695247c70e8dba31c09ccc256f4c5e3d33cc794e0a42abdd75f6ded640754",
+    "url": [
+      "https://github.com/linuxgurugamer/IFI-Life-Support/releases/download/4.0.1.1/IFILS-1.12.5-4.0.1.1.zip",
+      "https://spacedock.info/mod/3145/IFI%20Life%20Support/download/4.0.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbalGPSRevived",
+    "name": "Kerbal GPS",
+    "version": "1.2.2",
+    "count": 56510,
+    "size": 424377,
+    "sha256": "c4cfdda5e191387defbbc0cd2b4196057972fd7bf53725bcdd400bf3eab511ed",
+    "url": [
+      "https://github.com/linuxgurugamer/KerbalGPS/releases/download/1.2.2/KerbalGPS-1.12.5-1.2.2.zip",
+      "https://spacedock.info/mod/1949/KerbalGPS%20Revived/download/1.2.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "TantaresSP",
+    "name": "Tantares SP - Soviet Space Probes",
+    "version": "6.0",
+    "count": 55843,
+    "size": 12461824,
+    "sha256": "b885aec233e115ec853025ac28d51dd1e08f9092457b5f8daafe6218c87c7fe2",
+    "url": [
+      "https://github.com/Tantares/TantaresSP/releases/download/v6.0/TantaresSP.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "NehemiahEngineeringOrbitalScience",
+    "name": "Orbital Material Science",
+    "version": "0.10.0",
+    "count": 53777,
+    "size": 17715920,
+    "sha256": "0fac420d7ccf3f1cf28af136514516a9eeeed5a2c69571d04f077d71abb5035d",
+    "url": [
+      "https://github.com/mwerle/OrbitalMaterialScience/releases/download/0.10.0/NehemiahEngineeringOrbitalScience_0.10.0.0_20260521094716.zip"
+    ],
+    "needs": ["KIS"]
+  },
+  {
+    "id": "RSSeaDragon",
+    "name": "Sea Dragon (SEA) by NecroBones",
+    "version": "0.3.99.0-adoption",
+    "count": 53712,
+    "size": 8873944,
+    "sha256": "44f40220c693d74916c47f37247efe06196f5c8c46fdddcebade91c0ba516e17",
+    "url": [
+      "https://spacedock.info/mod/440/Sea%20Dragon%20(SEA)%20by%20NecroBones/download/0.3.99.0-adoption"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ChemicalCore",
+    "name": "Chemical Core",
+    "version": "1.5.2.1",
+    "count": 53669,
+    "size": 30410,
+    "sha256": "22f4ecb82d09f0e89ad8937f642503dd90f234de7c4e6f5cf1409c025a52990f",
+    "url": [
+      "https://github.com/CharleRoger/ChemicalCore/releases/download/1.5.2.1/ChemicalCore-1.5.2.1.zip",
+      "https://spacedock.info/mod/3865/Chemical%20Core/download/1.5.2.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "OrbitalColony",
+    "name": "OrbitalColony",
+    "version": "1:1.1.0.1",
+    "count": 53608,
+    "size": 14392810,
+    "sha256": "5a2680b97e60c938e86ca887676a6c61733fc8f88e6ba84d0628be367eac0282",
+    "url": ["https://spacedock.info/mod/1559/OrbitalColony/download/1.1.0.1"],
+    "needs": []
+  },
+  {
+    "id": "Buffalo2",
+    "name": "Buffalo2",
+    "version": "v1.12.1",
+    "count": 53368,
+    "size": 139016450,
+    "sha256": "ebbf9e6904bed7b175d388577b26be955a768e66f155224bfbdb9b42c07a8c18",
+    "url": [
+      "https://github.com/Angel-125/Buffalo2/releases/download/v1.12.1/Buffalo2_1_12_1.zip"
+    ],
+    "needs": ["KerbalActuators"]
+  },
+  {
+    "id": "Mk-X",
+    "name": "Mk-X Spaceplane Parts",
+    "version": "0.1.3.4",
+    "count": 53148,
+    "size": 1015671,
+    "sha256": "3bea0527d81f8a9cc8f527efc099f013cfa1ace28008bea718e304ad6bca0f5f",
+    "url": [
+      "https://github.com/linuxgurugamer/Mk-X/releases/download/0.1.3.4/Mk-1.12.0-0.1.3.4.zip",
+      "https://spacedock.info/mod/2165/Mk-X%20Spaceplane%20Parts/download/0.1.3.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PicoPort",
+    "name": "PicoPort",
+    "version": "0.1.6.4",
+    "count": 52857,
+    "size": 177080,
+    "sha256": "e3f44c6c39229a16ef6a5d0a064cc45134b036dad3c1cd68502735e5939233d9",
+    "url": [
+      "https://github.com/linuxgurugamer/PicoPort/releases/download/0.1.6.4/PicoPort-1.12.0-0.1.6.4.zip",
+      "https://spacedock.info/mod/1165/PicoPort/download/0.1.6.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MicroSatRevived",
+    "name": "The SSR MicroSat: 0.35m Probe Parts Revived",
+    "version": "0.1.4.2",
+    "count": 52277,
+    "size": 9187320,
+    "sha256": "91cafb68762d34232dd8fedd7f5ad856602baf57c4034db48dfcf4615ab1c175",
+    "url": [
+      "https://github.com/linuxgurugamer/MicroSat_0.35m_Probe_Parts/releases/download/0.1.4.2/MicroSat-1.12.0-0.1.4.2.zip",
+      "https://spacedock.info/mod/1795/The%20SSR%20MicroSat:%200.35m%20Probe%20Parts%20Revived/download/0.1.4.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MSP3000a",
+    "name": "Material Science Pod Updated",
+    "version": "2.0.0.4",
+    "count": 52158,
+    "size": 2542122,
+    "sha256": "4484f4f335e57c56dab2860695aab081cfdcf06e327848708a657cb7cbcb4777",
+    "url": [
+      "https://github.com/linuxgurugamer/Material-Science-Pod/releases/download/2.0.0.4/MSP3000a-1.12.0-2.0.0.4.zip",
+      "https://spacedock.info/mod/2642/Material%20Science%20Pod%20Updated/download/2.0.0.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RLAReborn",
+    "name": "RLA Reborn",
+    "version": "0.15.2",
+    "count": 52027,
+    "size": 7329628,
+    "sha256": "62b2e51b305495de9a9bf4e95ddb1447ac54a776e4de783fc03313dde00baa70",
+    "url": [
+      "https://github.com/linuxgurugamer/RLA_Reborn/releases/download/0.15.2/RLA_Reborn-0.15.2.zip",
+      "https://spacedock.info/mod/1880/RLA%20Reborn/download/0.15.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SSTOProject",
+    "name": "SSTO Project",
+    "version": "2.1.0",
+    "count": 50350,
+    "size": 1102963,
+    "sha256": "d783a1f9e5655b4269edfe4f1e9a7986e2145bdf90963346e4ef703c566c128d",
+    "url": ["https://spacedock.info/mod/2417/SSTO%20Project/download/2.1.0"],
+    "needs": []
+  },
+  {
+    "id": "SpaceLaunchSystemPartPack",
+    "name": "Space Launch System Part Pack",
+    "version": "1.9.1.2",
+    "count": 49945,
+    "size": 74462305,
+    "sha256": "d2b78a346141fd9fa33e573ca35b7b1501aef5a10c0304231ef82d92697b2cc1",
+    "url": [
+      "https://spacedock.info/mod/325/Space%20Launch%20System%20Part%20Pack/download/1.9.1.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MK1StkOpenCockpit",
+    "name": "MK-1 Stockalike open cockpit ( inline external seat )",
+    "version": "1:1.3.0",
+    "count": 49803,
+    "size": 4626696,
+    "sha256": "a5bbe379fb52087fc6e2ce6d45bb406ecfbfb1399587cd41dc6a8e1158eaa93d",
+    "url": [
+      "https://spacedock.info/mod/1126/MK-1%20Stockalike%20open%20cockpit%20(%20inline%20external%20seat%20)/download/1.3.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Mk3HypersonicSystems",
+    "name": "Mk3 Hypersonic Systems",
+    "version": "1:1.2",
+    "count": 49370,
+    "size": 10471388,
+    "sha256": "32fb43a0ad226bf3e1285e76f6b4c27b7209c7a7c8bb6c65f6c36130f189b957",
+    "url": [
+      "https://spacedock.info/mod/562/Mk3%20Hypersonic%20Systems/download/1.2"
+    ],
+    "needs": ["RasterPropMonitor-Core"]
+  },
+  {
+    "id": "KWRocketry-CommunityFixes",
+    "name": "KW Rocketry - Community Fixes",
+    "version": "0.4.14.1",
+    "count": 48879,
+    "size": 23377,
+    "sha256": "be13661b1cc0aa5be5c0db5c7c898aad33541abb98aedc6b701eceebac365c0b",
+    "url": [
+      "https://spacedock.info/mod/51/KW%20Rocketry%20-%20Community%20Fixes/download/0.4.14.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "DMTanks-SphericalTanks",
+    "name": "DaMichel's SphericalTanks (DST)",
+    "version": "1:1.1.0.0",
+    "count": 48006,
+    "size": 1923273,
+    "sha256": "29e503ce5b08f39bbca8df4d88683773fa6a608ce2591d33779f7014493b2663",
+    "url": [
+      "https://spacedock.info/mod/2342/DaMichel's%20SphericalTanks%20(DST)/download/1.1.0.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "DMTanks-CargoBays",
+    "name": "DaMichel's CargoBays (DCB)",
+    "version": "1:1.1.0.1",
+    "count": 47381,
+    "size": 339828,
+    "sha256": "7ab52a325c2d06b248864135c57769410a1708a88382e0b6a0d8b5fd7cd06805",
+    "url": [
+      "https://spacedock.info/mod/2339/DaMichel's%20CargoBays%20(DCB)/download/1.1.0.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ModularRocketSystemsLITE",
+    "name": "Modular Rocket Systems LITE",
+    "version": "1.14.1.1",
+    "count": 47147,
+    "size": 6219424,
+    "sha256": "204131a853434905d1d114f66f41691d4050ce63e81512964e3b37b7cc8fa31e",
+    "url": [
+      "https://spacedock.info/mod/87/Modular%20Rocket%20Systems%20LITE/download/1.14.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CCTV",
+    "name": "CCTV",
+    "version": "1.1.6.7",
+    "count": 47128,
+    "size": 931049,
+    "sha256": "79de9458ea6b18f090251c11edfc4d04ebfdb873a720051e55619750c5bccde5",
+    "url": [
+      "https://github.com/linuxgurugamer/CCTV/releases/download/1.1.6.7/CCTV-1.1.6.7.zip",
+      "https://spacedock.info/mod/1414/CCTV/download/1.1.6.7"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CritterCrawler",
+    "name": "Retracting/vectoring engines, Critter Crawler",
+    "version": "1.3.6.2",
+    "count": 46576,
+    "size": 4052418,
+    "sha256": "ef1876654f504c567ef5420b692b5ead42d4775ef55affda3b869bb9f0712569",
+    "url": [
+      "https://github.com/linuxgurugamer/CritterCrawlerRetractingVectoringEngines/releases/download/1.3.6.2/Retracting_vectoring_engines_Critter_Crawler-1.3.6.2.zip",
+      "https://spacedock.info/mod/1641/Retracting/vectoring%20engines,%20Critter%20Crawler/download/1.3.6.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbinRoverOffRoadVehicles",
+    "name": "KerbinRover Off-Road Vehicles",
+    "version": "1.0.8",
+    "count": 45033,
+    "size": 47214732,
+    "sha256": "73a0585176454748fb3405d22fed36f9342dedbe4cb1baf4445a22ead61d2fe0",
+    "url": [
+      "https://spacedock.info/mod/602/KerbinRover%20Off-Road%20Vehicles/download/1.0.8"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerwisChinaAerospacePack",
+    "name": "Kerwis Chinese Aerospace Pack (KCAP)",
+    "version": "1.1.3",
+    "count": 44624,
+    "size": 245536728,
+    "sha256": "6262754052db14660b41b355e6108d00697ab9dd494be38b87ffe60eba58f648",
+    "url": [
+      "https://spacedock.info/mod/2867/Kerwis%20Chinese%20Aerospace%20Pack%20(KCAP)/download/1.1.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ZZZRadioTelescope",
+    "name": "Triple-Z RadioTelescope",
+    "version": "1.0.5.1",
+    "count": 44461,
+    "size": 1873082,
+    "sha256": "6fb3c86c8e251115cfd0faeba28d963ab40dfb57bfeb730e89c8d3137ee301a5",
+    "url": [
+      "https://github.com/linuxgurugamer/ZZZ-RadioTelescope/releases/download/1.0.5.1/ZZZRadioTelescope-1.12.0-1.0.5.1.zip",
+      "https://spacedock.info/mod/1358/Triple-Z%20RadioTelescope/download/1.0.5.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ASET-PRC",
+    "name": "ASET PRC (Portable Rover Components)",
+    "version": "0.1.0.6",
+    "count": 44243,
+    "size": 2310469,
+    "sha256": "92c915e4a18734461b50711c6936ffee199317dd24c60738b672c4eb8d310b6a",
+    "url": [
+      "https://github.com/linuxgurugamer/ASET_PRC_Rover/releases/download/0.1.0.6/ASET_PRC-1.12.0-0.1.0.6.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "BargainRocketsCont",
+    "name": "Bargain Rocket Parts Recycled",
+    "version": "1.3.0.6",
+    "count": 44063,
+    "size": 5638705,
+    "sha256": "20221f46120f43388215b7700db539b16d2880ddd55a6313a3a2986831e99ea2",
+    "url": [
+      "https://github.com/linuxgurugamer/BargainRocketPartsRecycled/releases/download/1.3.0.6/BargainRockets-1.12.0-1.3.0.6.zip",
+      "https://spacedock.info/mod/1291/Bargain%20Rocket%20Parts%20Recycled/download/1.3.0.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PersistentThrustNavigator",
+    "name": "Persistent Thrust Navigator",
+    "version": "v1.1.3",
+    "count": 43182,
+    "size": 38261,
+    "sha256": "b74b41e914576ab6444948a211637754d23bb855f49bda22c7a3abf67cdce070",
+    "url": [
+      "https://github.com/JarredEagley/PersistentThrustNavigator/releases/download/v1.1.3/PersistentThrustNavigator.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RN-SPP",
+    "name": "US and Soviet Solar Panels Pack",
+    "version": "1:v1.6",
+    "count": 43080,
+    "size": 5889296,
+    "sha256": "3d021f854d4070f64a1f0d472330126082e5d84aee40b1086de22d32ee66bd49",
+    "url": [
+      "https://github.com/KSP-RO/USSovietSolarPanelsPack/releases/download/v1.6/RN_US_Soviet_SPP_v1.6.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CryoEnginesExtensions",
+    "name": "CryoEngines Extensions",
+    "version": "1.0.5",
+    "count": 42964,
+    "size": 61824416,
+    "sha256": "5f113d3f6259c8c29c4f56bc7f7f0c6339a55dc0058e40c97fb8de8ef9d0f2f3",
+    "url": [
+      "https://spacedock.info/mod/3452/CryoEngines%20Extensions/download/1.0.5"
+    ],
+    "needs": ["CryoEngines", "CryoTanks"]
+  },
+  {
+    "id": "CAMk3BlockII",
+    "name": "CA - Mk3 Block II",
+    "version": "1:0.13",
+    "count": 42961,
+    "size": 5228405,
+    "sha256": "1076972f8071ec6014248e0eb56f6d22773913762b2457131bc3bca7b1ce863e",
+    "url": [
+      "https://spacedock.info/mod/1513/CA%20-%20Mk3%20Block%20II/download/0.13"
+    ],
+    "needs": ["ShuttleLiftingBodyCormorantAeronology"]
+  },
+  {
+    "id": "ALCOR",
+    "name": "ALCOR Adopted",
+    "version": "1.0.1",
+    "count": 42266,
+    "size": 4677664,
+    "sha256": "0fa11ce4738ee91dd4ba73e643f9b71d62bc5900cdd7fe170035fad9a8de01be",
+    "url": [
+      "https://github.com/FirstPersonKSP/KSP-ALCOR/releases/download/1.0.1/ALCOR-v1.0.1.zip",
+      "https://spacedock.info/mod/3499/ALCOR%20Adopted/download/1.0.1"
+    ],
+    "needs": ["ASETProps", "RasterPropMonitor-Core"]
+  },
+  {
+    "id": "DMTanks-Fuselage",
+    "name": "DaMichel's Fuselage (DMF)",
+    "version": "1.1.0.2",
+    "count": 41413,
+    "size": 619915,
+    "sha256": "30f6fb0ddc5050a8e9e0582aca81d17c15f4776366a69491e9d81b397d60bd5b",
+    "url": [
+      "https://spacedock.info/mod/2340/DaMichel's%20Fuselage%20(DMF)/download/1.1.0.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Mk-33",
+    "name": "Mk-33",
+    "version": "v1.3.2",
+    "count": 41078,
+    "size": 100328851,
+    "sha256": "b4f4e72b291a41c3d51856f5755d1744df92b45859429bbcc89be8a28871eb30",
+    "url": [
+      "https://github.com/Angel-125/Mk-33/releases/download/v1.3.2/Mk33.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ModeratelyPlaneRelated",
+    "name": "Moderately Plane Related",
+    "version": "v0.2.6",
+    "count": 41005,
+    "size": 54730473,
+    "sha256": "86b3144cce2b4c19083df81c860b63e0aa891fb21fe03cef0ea63744d518617e",
+    "url": [
+      "https://spacedock.info/mod/3104/Moderately%20Plane%20Related/download/v0.2.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Kerbalized-SpaceX",
+    "name": "Kerbalized SpaceX",
+    "version": "1.33",
+    "count": 40913,
+    "size": 20704579,
+    "sha256": "72267b0915d4f8b7bcd43c393b42005b1651b60b2cade1bd2dd1dff1cf69aeb4",
+    "url": [
+      "https://spacedock.info/mod/1477/Kerbalized%20SpaceX/download/1.33"
+    ],
+    "needs": ["NearFutureSolar"]
+  },
+  {
+    "id": "WernhersOldBits",
+    "name": "Wernher's Old Stuff (WOS) by TiktaalikDreaming",
+    "version": "1.9.99.3-prerelease",
+    "count": 40785,
+    "size": 48855308,
+    "sha256": "e941dcdd9a083965ed5844bf02a807097cd87060def222847bccc01fbe80f28f",
+    "url": [
+      "https://spacedock.info/mod/42/Wernher's%20Old%20Stuff%20(WOS)%20by%20TiktaalikDreaming/download/1.9.99.3-prerelease"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KrakenScience",
+    "name": "KrakenScience",
+    "version": "1.0",
+    "count": 40759,
+    "size": 3688228,
+    "sha256": "24e49f8b01a92f9c1a9d44e93798fbb373a86ca76055bb124eb12586f4a4cbbd",
+    "url": [
+      "https://github.com/AstroWell/KrakenScience/releases/download/v1.0/KrakenScience-1.0.zip",
+      "https://spacedock.info/mod/905/KrakenScience/download/1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "NovaPunchRebalanced",
+    "name": "NovaPunch Rebalanced",
+    "version": "0.1.7.3",
+    "count": 40617,
+    "size": 63222546,
+    "sha256": "a7f2c9da85063e6940875e63565d2af649829e9f1d3bf9fd3c5a9bceada9acfb",
+    "url": [
+      "https://github.com/linuxgurugamer/NovaPunch/releases/download/0.1.7.3/NovaPunch-1.12.0-0.1.7.3.zip",
+      "https://spacedock.info/mod/2003/NovaPunch%20Rebalanced/download/0.1.7.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MSP3000",
+    "name": "MSP-3000 Material Science Pod",
+    "version": "v1.1",
+    "count": 40461,
+    "size": 2507353,
+    "sha256": "c9d3b2ce40ae132fe03ddda5559a6fa8c7fcf5601e3aae9a5f67a0d682bfd5d7",
+    "url": [
+      "https://github.com/TykoTek/Material-Science-Pod/releases/download/v1.1/MaterialSciencePod.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KIUChineseLaunchVehiclePack",
+    "name": "KIU Chinese Launch Vehicle Pack",
+    "version": "1.1.12 - Hotfix",
+    "count": 40100,
+    "size": 148514614,
+    "sha256": "99a18245f73f8ed14dc0ea90951808a0c7383cda06d1a0d4e168deccd405de86",
+    "url": [
+      "https://spacedock.info/mod/3143/KCLV%20(KIU%20Chinese%20Launch%20Vehicle%20Pack)/download/1.1.12%20-%20Hotfix"
+    ],
+    "needs": ["KIUChineseDeepspaceExplorationPack"]
+  },
+  {
+    "id": "SpaceShuttleSystem",
+    "name": "Space Shuttle System",
+    "version": "1.01",
+    "count": 39814,
+    "size": 81705029,
+    "sha256": "2ef0bd76488e5b897443e7ab6106df7d59e4cda12032100d80cd2dde523ac20d",
+    "url": [
+      "https://spacedock.info/mod/1178/Space%20Shuttle%20System/download/1.01"
+    ],
+    "needs": ["ASETAvionics", "RasterPropMonitor-Core", "ASETProps"]
+  },
+  {
+    "id": "TantaresSAF",
+    "name": "Tantares SAF - Soviet Fairings",
+    "version": "v3.0",
+    "count": 39507,
+    "size": 6990250,
+    "sha256": "8a9efc242f96d49a840f2d9f27a24e878dc140a125a05312bff88b9948d6f052",
+    "url": [
+      "https://github.com/Tantares/TantaresSAF/releases/download/v3.0/TantaresSAF.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Taerobee",
+    "name": "Taerobee (TBEE) by Beale (Tantares)",
+    "version": "2:1.4.2.0-release",
+    "count": 39354,
+    "size": 1972310,
+    "sha256": "b6ee54299a59c3cf935cc1a4d26625d4c2ecf86d0569a9410e2e67506182cc35",
+    "url": [
+      "https://spacedock.info/mod/2915/Taerobee%20(TBEE)%20by%20Beale%20(Tantares)/download/1.4.2.0-release"
+    ],
+    "needs": []
+  },
+  {
+    "id": "DSEV",
+    "name": "DSEV",
+    "version": "v3.35.2",
+    "count": 39216,
+    "size": 137713979,
+    "sha256": "995914162bddff80e762028ff5667c0015dc27cfd16b044ede6f68ed44f8933a",
+    "url": [
+      "https://github.com/Angel-125/DSEV/releases/download/v3.35.2/DSEV.zip"
+    ],
+    "needs": ["WBIProps", "NearFutureProps", "KerbalActuators"]
+  },
+  {
+    "id": "MoldaviteMachines",
+    "name": "Moldavite Machines",
+    "version": "1.5.1",
+    "count": 38965,
+    "size": 11192823,
+    "sha256": "ad06acda6a16378e5d93b9cbb87f9fef093119dc1edb1c0f5e7fc43441bd8214",
+    "url": [
+      "https://github.com/JadeOfMaar/MoldaviteMachines/releases/download/1.5.1/MoldaviteMachines-1.5.1.zip",
+      "https://spacedock.info/mod/3060/Moldavite%20Machines/download/1.5.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ExplorationRoverSystembyASET",
+    "name": "Exploration Rover System by A.S.E.T.",
+    "version": "0.4.0.7",
+    "count": 38502,
+    "size": 4510046,
+    "sha256": "f0ec95bd25e80d9898ec1e316bad34f76ad18d7709b5e78c6b31de8ea28a5e14",
+    "url": [
+      "https://github.com/linuxgurugamer/ASET_ERS_Rover/releases/download/0.4.0.7/ASET_ERS-1.12.0-0.4.0.7.zip",
+      "https://spacedock.info/mod/2979/Exploration%20Rover%20System%20by%20A.S.E.T./download/0.4.0.7"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RealScaleBoostersStockalike",
+    "name": "Real Scale Boosters Stockalike",
+    "version": "0.4",
+    "count": 38464,
+    "size": 335520,
+    "sha256": "882bba7ed9178d7dba4bf088cd0345d41c85793b0862f25c49346b27ac2689cd",
+    "url": [
+      "https://spacedock.info/mod/561/Real%20Scale%20Boosters%20Stockalike/download/0.4"
+    ],
+    "needs": ["RealScaleBoosters"]
+  },
+  {
+    "id": "Heisenberg",
+    "name": "Airships",
+    "version": "v2.22.0",
+    "count": 38295,
+    "size": 49064572,
+    "sha256": "199509fa9b720508a36ab92e468f7787365bcd0d67f0456466372240ac36ad8c",
+    "url": [
+      "https://github.com/Angel-125/Airships/releases/download/v2.22.0/Heisenberg.zip"
+    ],
+    "needs": ["WBIProps", "HooliganLabsAirships", "KerbalActuators"]
+  },
+  {
+    "id": "ShadowWorksStockalikeSLSandMore",
+    "name": "ShadowWorks Stockalike SLS and More",
+    "version": "2.0.5.1",
+    "count": 38042,
+    "size": 17288467,
+    "sha256": "f31edf79c7e6120dd8a8967e8b16a2704fd0cf78e3d2240f93224e96fefec9e7",
+    "url": [
+      "https://spacedock.info/mod/216/ShadowWorks%20Stockalike%20SLS%20and%20More/download/2.0.5.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "IONRCS",
+    "name": "ION RCS",
+    "version": "V0.1.10.0",
+    "count": 38032,
+    "size": 392460,
+    "sha256": "73203f498bdf14705ff85d1f68ce85a4053ec0d6c96c5bf4d45f391d13b5d354",
+    "url": ["https://spacedock.info/mod/586/ION%20RCS/download/V0.1.10.0"],
+    "needs": []
+  },
+  {
+    "id": "BoringCrewServices",
+    "name": "Boring Crew Services",
+    "version": "v1.2.0-b1",
+    "count": 37748,
+    "size": 39911106,
+    "sha256": "0014b33ebe4a4ad18a520f4b1266744fcc3961982b5e947ed3e37d45c7fbbe2b",
+    "url": [
+      "https://github.com/zorg2044/BoringCrewServices/releases/download/v1.2.0-b1/BoringCrewServices-v1.2.0-b1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KIUChineseHumanSpaceflightPack",
+    "name": "KIU Chinese Human Spaceflight Pack",
+    "version": "1:1.0.11 - Hotfix v2",
+    "count": 37506,
+    "size": 132557593,
+    "sha256": "4966755ddf1bfe8e4298ce299491abfa15cc853f06a2e60e5b8e91464df7f0ab",
+    "url": [
+      "https://spacedock.info/mod/3144/KCHS%20(KIU%20Chinese%20Human%20Spaceflight%20Pack)/download/1.0.11%20-%20Hotfix%20v2"
+    ],
+    "needs": ["KIUChineseDeepspaceExplorationPack"]
+  },
+  {
+    "id": "REKT",
+    "name": "Recoverable Emergency Kerbal Transport",
+    "version": "0.4.9.1",
+    "count": 37462,
+    "size": 6519121,
+    "sha256": "6ae9fa6ac53ec5e467c87fd2c6d20ea1d058b8316158c9b2eac4488d01bb56b1",
+    "url": [
+      "https://github.com/linuxgurugamer/REKT/releases/download/0.4.9.1/RecoverableEmergencyKerbalTransport-1.12.0-0.4.9.1.zip",
+      "https://spacedock.info/mod/1021/Recoverable%20Emergency%20Kerbal%20Transport/download/0.4.9.1"
+    ],
+    "needs": ["RetractableLiftingSurface"]
+  },
+  {
+    "id": "OrbitalTug",
+    "name": "Orbital Utility Vehicle Updated",
+    "version": "1.3.1.2",
+    "count": 37290,
+    "size": 6570922,
+    "sha256": "53836f70318cb031fbef06a6f73226444e33a02ef76014d88056c61c0bde14e0",
+    "url": [
+      "https://github.com/linuxgurugamer/OrbitalTug/releases/download/1.3.1.2/OrbitalTug-1.12.0-1.3.1.2.zip",
+      "https://spacedock.info/mod/2198/Orbital%20Utility%20Vehicle%20Updated/download/1.3.1.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MEVHeavyIndustries",
+    "name": "MEV Heavy Industries (MEV)",
+    "version": "1:1.0.2",
+    "count": 37091,
+    "size": 1001901,
+    "sha256": "d717054c94cce8bb23d686a9532149467c5eeefd13c5e5977f11d730d17f6237",
+    "url": [
+      "https://spacedock.info/mod/2621/MEV%20Heavy%20Industries%20(MEV)/download/1.0.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "DMTanks-AeroRTG",
+    "name": "DaMichel's AeroRadial (DAR)",
+    "version": "1:1.1.0.1",
+    "count": 36953,
+    "size": 389728,
+    "sha256": "463fa50d3f0c89fc86f5486ab66a52f1e1c327f5643dfa57286651b2bb611d99",
+    "url": [
+      "https://spacedock.info/mod/2338/DaMichel's%20AeroRadial%20(DAR)/download/1.1.0.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Grounded",
+    "name": "Grounded - Modular Vehicles",
+    "version": "5.0",
+    "count": 36696,
+    "size": 7041597,
+    "sha256": "963ab86aed57249822ec5050c5f4ee9e8052a55ba51bcd908459110202ce749e",
+    "url": [
+      "https://spacedock.info/mod/1715/Grounded%20-%20Modular%20Vehicles/download/5.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PrakasaAeroworks",
+    "name": "Prakasa Aeroworks",
+    "version": "0.9.1.1",
+    "count": 36350,
+    "size": 127251412,
+    "sha256": "19094aef6f4ab4d720f5e5a45a632ecf17d5e435087f4a13a3a233f9f193ea84",
+    "url": [
+      "https://github.com/linuxgurugamer/PrakasaAeroworks/releases/download/0.9.1.1/PrakasaAeroworks-1.12.5-0.9.1.1.zip",
+      "https://spacedock.info/mod/443/Prakasa%20Aeroworks/download/0.9.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StorkDeliverySystem",
+    "name": "Stork Delivery System [SDS]",
+    "version": "1:0.0.5.0",
+    "count": 35676,
+    "size": 330641,
+    "sha256": "9831a9549b608a13dbea97e532a345cc4a259cf2c404c6a8499a41ba13d166f7",
+    "url": [
+      "https://github.com/zer0Kerbal/StorkDeliverySystem/releases/download/0.0.5.0/StorkDeliverySystem-0.0.5.0.zip",
+      "https://spacedock.info/mod/2347/Stork%20Delivery%20System%20%5BSDS%5D/download/0.0.5.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MiniAirbrakes",
+    "name": "Mini Airbrakes",
+    "version": "1.1",
+    "count": 35478,
+    "size": 27292,
+    "sha256": "90fadee095e4007783560e980c301f3e16d93e4e8f053bb0ce08eb250b2544fd",
+    "url": [
+      "https://archive.org/download/MiniAirbrakes-1.1/F7D1B19B-MiniAirbrakes-1.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AviationLights",
+    "name": "Aviation Lights",
+    "version": "1:v4.2.1.2",
+    "count": 34892,
+    "size": 301054,
+    "sha256": "b8c90cb293bdab0fb22671716c6705977e22f9fa09fd47f914f6e4e9f336f8d0",
+    "url": [
+      "https://spacedock.info/mod/3208/Aviation%20Lights/download/4.2.1.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CactEyeCommunityRefocused",
+    "name": "CactEye-2 Orbital Telescope Refocused",
+    "version": "1.5.4.2",
+    "count": 34779,
+    "size": 7780302,
+    "sha256": "e081cf8dff46d7f79d791d5a9a6716b991d7236b1ef7e9d3cb8c32da24bec64f",
+    "url": [
+      "https://github.com/linuxgurugamer/CactEye-2/releases/download/1.5.4.2/CactEyeCommunityRefocused-1.12.0-1.5.4.2.zip",
+      "https://spacedock.info/mod/2930/CactEye-2%20Orbital%20Telescope%20Refocused/download/1.5.4.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ThorTech",
+    "name": "Thor Tech",
+    "version": "0.9.6.8",
+    "count": 34577,
+    "size": 13747005,
+    "sha256": "0d27ed4dd2b24f2acb21bc7df9242185fb56dfdcd322b782b1a224ced3ff44e1",
+    "url": ["https://spacedock.info/mod/1620/Thor%20Tech/download/0.9.6.8"],
+    "needs": []
+  },
+  {
+    "id": "Bumblebee",
+    "name": "Bumblebee",
+    "version": "0.6.1",
+    "count": 34458,
+    "size": 12646560,
+    "sha256": "20d6b40dc9d8bba01e0bfacbc6629a68b6195f0d054db34ab8cce41b797b532d",
+    "url": [
+      "https://github.com/Rodg88/BumbleBee/releases/download/0.6.1/Bumblebee0.6.1.zip",
+      "https://spacedock.info/mod/2428/Bumblebee/download/0.6.1"
+    ],
+    "needs": ["KerbalActuators"]
+  },
+  {
+    "id": "InlineBallutes",
+    "name": "Inline Ballutes",
+    "version": "1.2.11.4",
+    "count": 34216,
+    "size": 1247524,
+    "sha256": "ce7c98388844e93e8e17bef15a9dae6e2bb30192a386cf35fba29d5182e0981f",
+    "url": [
+      "https://github.com/linuxgurugamer/InlineBallutes/releases/download/1.2.11.4/InlineBallutes-1.12.0-1.2.11.4.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "DeepSpaceSurfaceHabitatUnitPack",
+    "name": "Deep Space Surface Habitat Unit Pack",
+    "version": "1.10.1",
+    "count": 33754,
+    "size": 3637961,
+    "sha256": "965a043ecbaafba4c0a2ff489e1e92292433281c099ddd2bc32ec492455e04e5",
+    "url": [
+      "https://spacedock.info/mod/1622/Deep%20Space%20Surface%20Habitat%20Unit%20Pack/download/1.10.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbalHacksDroptankWrapper",
+    "name": "KerbalHacks Droptank Wrapper",
+    "version": "1.1.0.0",
+    "count": 33430,
+    "size": 1168284,
+    "sha256": "7983be219a85a001aaeacec218fd6dee9ab78ae574f30c7452153a185489bed0",
+    "url": [
+      "https://spacedock.info/mod/1127/Drop%20Tanks%20(DROP)%20by%20Kerbal%20Hacks/download/1.1.0.0.-release"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MOLE",
+    "name": "MOLE",
+    "version": "v1.31.2",
+    "count": 33423,
+    "size": 52859509,
+    "sha256": "881326d17ab0af489c49f45a9dd72fc3d9edaa9d8fb0f47302f80d791b19d220",
+    "url": [
+      "https://github.com/Angel-125/MOLE/releases/download/v1.31.2/MOLE.zip"
+    ],
+    "needs": ["WBIProps", "KerbalActuators"]
+  },
+  {
+    "id": "AlcoholicAeronautics",
+    "name": "Alcoholic Aeronautics",
+    "version": "1.1.0",
+    "count": 33395,
+    "size": 18478235,
+    "sha256": "a72b7afddac378999b4948df0edf70f10a11fd8e68483d3d444f4d61d44ce715",
+    "url": [
+      "https://github.com/CharleRoger/AlcoholicAeronautics/releases/download/1.1.0/AlcoholicAeronautics-1.1.0.zip",
+      "https://spacedock.info/mod/3910/Alcoholic%20Aeronautics/download/1.1.0"
+    ],
+    "needs": ["CryoTanks"]
+  },
+  {
+    "id": "AtomicTechIncJunkyards",
+    "name": "AtomicTech Inc. Junkyards",
+    "version": "1.4.0",
+    "count": 33154,
+    "size": 45536276,
+    "sha256": "7a6e24a1088768ca9875b2d21d0289ad11ae75ca5350cf6cd7c8bb453bfbd2f4",
+    "url": [
+      "https://spacedock.info/mod/2891/AtomicTech%20Inc.%20Junkyards/download/1.4.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ExtraDockingPorts",
+    "name": "Extra Docking Ports",
+    "version": "v1.3.1",
+    "count": 33112,
+    "size": 9046883,
+    "sha256": "28dcce359abfd3e37f11d25f2846681862195fa8cdb25cc4b1148da09e203f0c",
+    "url": [
+      "https://github.com/coldrifting/ExtraDockingPorts/releases/download/v1.3.1/ExtraDockingPorts-1.3.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ZygolinStudiosSolarSystem",
+    "name": "Zygolin Studios Solar System",
+    "version": "1.01",
+    "count": 32928,
+    "size": 385206,
+    "sha256": "6f90a5795a0ad3ae184e6c2e5ea688dba602ed83be25d8f6c1db2c3e755f6ea7",
+    "url": [
+      "https://spacedock.info/mod/4736/Zygolin%20Studios%20Solar%20System/download/1.01"
+    ],
+    "needs": []
+  },
+  {
+    "id": "NKRsDEM",
+    "name": "NKR's DEM",
+    "version": "0.23",
+    "count": 32832,
+    "size": 55544965,
+    "sha256": "aefeb695cb48c1f880af7d479ca4b620a7e89eca54d572390c9981bac85d899a",
+    "url": ["https://spacedock.info/mod/425/NKR%27s%20DEM/download/0.23"],
+    "needs": ["TDProps"]
+  },
+  {
+    "id": "CRE",
+    "name": "Commonwealth Rockets - Stockalike British Rocketry",
+    "version": "v2.3",
+    "count": 32736,
+    "size": 13697894,
+    "sha256": "5d6b2950030eca884166fbf327598a25843a92c561db745df989fd48d2dd73de",
+    "url": ["https://github.com/Tantares/CRE/releases/download/v2.3/CRE.zip"],
+    "needs": []
+  },
+  {
+    "id": "B9HXReconfig",
+    "name": "B9 HX Reconfig",
+    "version": "1.1.0",
+    "count": 32661,
+    "size": 255825,
+    "sha256": "9f848f1c4ba3a6d1eadad1c1a9ec5886a26e0fc058682b80de6149d4a633b800",
+    "url": [
+      "https://spacedock.info/mod/2319/B9%20HX%20Reconfig/download/1.1.0"
+    ],
+    "needs": ["B9AerospaceHX"]
+  },
+  {
+    "id": "BuranEnergia",
+    "name": "[1.8-1.12.x] Buran Energia Mod - 2.1 [RSS/RO Compatible]",
+    "version": "2.1",
+    "count": 32566,
+    "size": 62452866,
+    "sha256": "843a98ae4efd88a12a352be3ab7aa95972bb2fe03d675a7b6334f03133ab1023",
+    "url": [
+      "https://spacedock.info/mod/2966/%5B1.8-1.12.x%5D%20Buran%20Energia%20Mod%20-%202.1%20%5BRSS/RO%20Compatible%5D/download/2.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AoATechnologies",
+    "name": "AoA Technologies",
+    "version": "1.4.1.1",
+    "count": 31813,
+    "size": 45561173,
+    "sha256": "c29d91d32a5dd8184764d6335f306ce8c1929d583215e49938ccf891a029d511",
+    "url": [
+      "https://spacedock.info/mod/1116/AoA%20Technologies/download/1.4.1.1"
+    ],
+    "needs": ["RasterPropMonitor-Core", "B9"]
+  },
+  {
+    "id": "ATKPropulsionPack",
+    "name": "ATK Propulsion Pack",
+    "version": "4.0",
+    "count": 31758,
+    "size": 8000458,
+    "sha256": "4f03dfdae6f6050dc2322ae7c316e9eb738c660e98f3955af9484125052d4311",
+    "url": [
+      "https://spacedock.info/mod/404/ATK%20Propulsion%20Pack/download/4.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ESLDJumpBeacons",
+    "name": "ESLD Jump Beacons",
+    "version": "1:1.4.0",
+    "count": 31505,
+    "size": 11349778,
+    "sha256": "58a0467d33f266140659e1a990780cd49ef5d9c939cc61ef89d3f071cc1623a2",
+    "url": [
+      "https://spacedock.info/mod/821/ESLD%20Jump%20Beacons/download/1.4.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MiniSampleReturnCapsule",
+    "name": "Mini Sample Return Capsule (MSRC) by : CobaltWolf and AlbertKermin",
+    "version": "1:1.4.3.0-release",
+    "count": 31247,
+    "size": 333979,
+    "sha256": "d9bac66f3b392758f7b04fdffb47478dc6296d92f92d9ea8d665fb0c2b37a0ee",
+    "url": [
+      "https://spacedock.info/mod/831/Mini%20Sample%20Return%20Capsule%20(MSRC)%20by%20:%20CobaltWolf%20and%20AlbertKermin/download/1.4.3.0-release"
+    ],
+    "needs": []
+  },
+  {
+    "id": "FutureTechnologiesExpansion-FrontierAeronautics",
+    "name": "Future Technologies Expansion: Frontier Aeronautics",
+    "version": "0.3.1",
+    "count": 31137,
+    "size": 2234654,
+    "sha256": "acd41c998479b81a8b85ba24d037e1cf84da58ff1979a9eb1818377c8b4f72d5",
+    "url": [
+      "https://spacedock.info/mod/2815/Future%20Technologies%20Expansion:%20Frontier%20Aeronautics/download/0.3.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SETI-RebalanceMaterialsGoo",
+    "name": "SETI-Rebalance MaterialsBay & MysteryGoo",
+    "version": "1.3.0.0",
+    "count": 30262,
+    "size": 1022,
+    "sha256": "df9ea50887dc7fe6d20e2ddb6c1918493414aca40164e3933cafea9eff74cc93",
+    "url": [
+      "https://github.com/Y3mo/SETI-RebalanceMaterialsGoo/releases/download/1.3.0.0/SETIrebalanceMaterialsGoo-1.3.0.0.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SolarSailNavigator",
+    "name": "Solar Sail Navigator",
+    "version": "v1.0.10",
+    "count": 29666,
+    "size": 36711,
+    "sha256": "d0067d362cd08edca90313c3c9433edad9e847f1e3572c8300d2ddd4d8f29880",
+    "url": [
+      "https://github.com/bld/SolarSailNavigator/releases/download/v1.0.10/SolarSailNavigator.1.0.10.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StructuralDisks",
+    "name": "Structural Disks",
+    "version": "1.2.0.1",
+    "count": 29486,
+    "size": 3873067,
+    "sha256": "eb5e388eac2cab7f1f09e0db6d7bb68504e49e2f41dbcef8552fe8c5e469a842",
+    "url": [
+      "https://spacedock.info/mod/1020/Structural%20Disks/download/1.2.0.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AsphaltTiles",
+    "name": "Kerbal Hacks: Asphalt Tiles",
+    "version": "1.2",
+    "count": 29199,
+    "size": 333841,
+    "sha256": "9fc6a6896c489190990f185d2a2297fefdc7cd11fecbf4e7aff05ba2d0081451",
+    "url": ["https://spacedock.info/mod/445/Asphalt%20Tiles/download/1.2"],
+    "needs": []
+  },
+  {
+    "id": "BOMPs",
+    "name": "BOMPs",
+    "version": "1.0.2.2",
+    "count": 28887,
+    "size": 2439180,
+    "sha256": "6a17a91f682ef537e06968d08c517be9d6ddd56995c4e74bc3fc0c274036d9b0",
+    "url": [
+      "https://github.com/linuxgurugamer/BOMPs/releases/download/1.0.2.2/BOMPs-1.12.0-1.0.2.2.zip",
+      "https://spacedock.info/mod/1354/BOMPs/download/1.0.2.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Paraterraforming",
+    "name": "Paraterraforming",
+    "version": "0.2",
+    "count": 28743,
+    "size": 565758115,
+    "sha256": "7aaef094807a3e51e9654cb76cf1309d007a68438d80e35881fdef4a06fe9c0a",
+    "url": [
+      "https://github.com/InfoTheGamer/Paraterraforming/releases/download/v0.2/Paraterraforming.zip",
+      "https://spacedock.info/mod/3066/Paraterraforming/download/0.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ContractConfigurator-Constellations",
+    "name": "Contract Pack: Constellations",
+    "version": "0.8",
+    "count": 28734,
+    "size": 204015,
+    "sha256": "0d7b675cbc615c6c8cdb2fe1aeb67544e9540df41fd78e8ac1cf01d766415c65",
+    "url": [
+      "https://spacedock.info/mod/3601/Contract%20Pack:%20Constellations/download/0.8"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Labradoodle",
+    "name": "Labradoodle",
+    "version": "1.0.1",
+    "count": 28645,
+    "size": 16148,
+    "sha256": "05ea9f239741ed70c77e2e227f88c7a1e93a537ab3214402721a8e4bd115ea4c",
+    "url": [
+      "https://github.com/CharleRoger/Labradoodle/releases/download/1.0.1/Labradoodle-1.0.1.zip",
+      "https://spacedock.info/mod/3700/Labradoodle/download/1.0.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KIUChineseDeepspaceExplorationPack",
+    "name": "KIU Chinese Deepspace Exploration Pack",
+    "version": "1.0.7 - Hotfix",
+    "count": 28577,
+    "size": 41425227,
+    "sha256": "d303a64a37ae2bf8ed91abbdcb9fe63b3c398d100700a7e5703e79d4ca18ac0f",
+    "url": [
+      "https://spacedock.info/mod/3142/KCDE%20(KIU%20Chinese%20Deepspace%20Exploration%20Pack)/download/1.0.7%20-%20Hotfix"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MandatoryRCSPartPack",
+    "name": "MandatoryRCS Part Pack",
+    "version": "1.4",
+    "count": 28451,
+    "size": 133572,
+    "sha256": "d456ea24fb7f51d1b5156891cb078672e6a4b0487e48fd57a941dbd36b4d6f52",
+    "url": [
+      "https://github.com/gotmachine/MandatoryRCS-Part-Pack/releases/download/1.4/MandatoryRCSPartPack_v1.4_KSP1.7.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "WarpDrive",
+    "name": "KSP WarpDrive",
+    "version": "0.9.5.4",
+    "count": 28252,
+    "size": 6076264,
+    "sha256": "34bdd01769828361eb6a004f8db584708b27c6b3e943ac2343e8af477d47cf09",
+    "url": [
+      "https://github.com/linuxgurugamer/KSP-WarpDrive/releases/download/0.9.5.4/WarpDrive-1.12.5-0.9.5.4.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "HooliganLabsAirships",
+    "name": "HL Airships Core",
+    "version": "7.0.1.6",
+    "count": 28004,
+    "size": 10173896,
+    "sha256": "59b2051b6d08ef0ab19c804a887061a6392f7f64176511c8fcaa5580288d28a0",
+    "url": [
+      "https://spacedock.info/mod/3040/HL%20Airships%20Core/download/7.0.1.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KHWearableKISProps",
+    "name": "Kerbal Hacks: Wearable KIS Props",
+    "version": "1.1",
+    "count": 27961,
+    "size": 5120051,
+    "sha256": "5f04cc98083bfded374118172c31fba913f21245a171774d11bf8fb0be1aecd2",
+    "url": [
+      "https://spacedock.info/mod/1120/Kerbal%20Hack:%20Wearable%20KIS%20Props/download/1.1"
+    ],
+    "needs": ["KIS"]
+  },
+  {
+    "id": "Landertron",
+    "name": "Landertrons",
+    "version": "v1.3.0",
+    "count": 27941,
+    "size": 4211575,
+    "sha256": "43e443a2b0427576ced22dee6455ba45d11b8fe42f667081cf5c0ea733711acd",
+    "url": [
+      "https://github.com/Kerbas-ad-astra/XTLandertron/releases/download/v1.3.0/Landertron-v1.3.0.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StarshipLandingLegs",
+    "name": "Starship Landing Legs",
+    "version": "V1.0",
+    "count": 27627,
+    "size": 8178448,
+    "sha256": "b4a720af645fb7bc3905335ba820189321a81d1d6aa8763d90d869b89e451961",
+    "url": [
+      "https://spacedock.info/mod/2937/Starship%20Landing%20Legs/download/V1.0"
+    ],
+    "needs": ["ConformalDecals"]
+  },
+  {
+    "id": "SpaceOpera",
+    "name": "Space Opera",
+    "version": "1.1.1b",
+    "count": 27364,
+    "size": 8786107,
+    "sha256": "68cb4d619847ef62fa8da906867f25b1490b06adfd84650b9d46e18aea13c7b7",
+    "url": ["https://spacedock.info/mod/1137/Space%20Opera/download/1.1.1b"],
+    "needs": []
+  },
+  {
+    "id": "ImpossibleInnovations",
+    "name": "Impossible Innovations",
+    "version": "0.8.8.6",
+    "count": 27280,
+    "size": 14030861,
+    "sha256": "8b93f90421c6e739daca1984a5e6dc1cde9ebfb78de244146598fad7737b28c6",
+    "url": [
+      "https://spacedock.info/mod/340/Impossible%20Innovations/download/0.8.8.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "JamesWebbForKerbal",
+    "name": "James Webb For Kerbal",
+    "version": "1.12.x",
+    "count": 27226,
+    "size": 11513916,
+    "sha256": "6010cb94097b6b1583da0483ff1f6d300a623b502489b3df0c71b267b03db021",
+    "url": [
+      "https://spacedock.info/mod/1588/James%20Webb%20For%20Kerbal/download/1.12.x"
+    ],
+    "needs": ["TarsierSpaceTechnologyWithGalaxies"]
+  },
+  {
+    "id": "KDEX",
+    "name": "Kerbal Dust Experiment",
+    "version": "v2.0.2",
+    "count": 27115,
+    "size": 187116,
+    "sha256": "b58735ccb6914f3dc42da512568a25d9dc836ac6923412d00c44b9dc27bc5b32",
+    "url": [
+      "https://github.com/mwerle/kdex/releases/download/v2.0.2/kdex_2.0.2.14.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CargoFreighter",
+    "name": "Coyote Space Industries - Cargo Freighter",
+    "version": "0.3.1",
+    "count": 27058,
+    "size": 48805820,
+    "sha256": "b710df2dc03926e53cdb57e855b724913edf1cf091fc7b7929d2e40fda79eb02",
+    "url": [
+      "https://spacedock.info/mod/1332/Coyote%20Space%20Industries%20-%20Cargo%20Freighter/download/0.3.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Kerbonov",
+    "name": "Kerbonov Kn-2 Cockpit Module",
+    "version": "2:2.0.4",
+    "count": 26825,
+    "size": 11466909,
+    "sha256": "e068eafff29dc82aaaa153967ed65acf1eb3cec8181c70c0cb7834f15128b63d",
+    "url": [
+      "https://github.com/linuxgurugamer/Kerbonov/releases/download/2.0.4/Kerbonov-1.12.5-2.0.4.zip",
+      "https://spacedock.info/mod/2007/Kerbonov%20Kn-2%20Cockpit%20Module/download/2.0.4"
+    ],
+    "needs": ["RetractableLiftingSurface"]
+  },
+  {
+    "id": "PlanetaryDomes",
+    "name": "Planetary Domes",
+    "version": "0.91",
+    "count": 26820,
+    "size": 6022792,
+    "sha256": "f19cbba307f259ae48a9b571614a71d7998ab5d42a797852068d06c14f815426",
+    "url": ["https://spacedock.info/mod/958/Planetary%20Domes/download/0.91"],
+    "needs": []
+  },
+  {
+    "id": "TDIndustriesRCSandHypergolicengines",
+    "name": "TD Industries RCS and Hypergolic engines",
+    "version": "1.0.3b",
+    "count": 26791,
+    "size": 4699157,
+    "sha256": "b4e07c85ec04162bc0363feb3828aca00321d1fbede317913ca2fb0265770920",
+    "url": [
+      "https://spacedock.info/mod/71/TD%20Industries%20RCS%20and%20Hypergolic%20engines/download/1.0.3b"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KurrikaneExpanded",
+    "name": "The Kurrikane Probe",
+    "version": "1.1.1.3",
+    "count": 26720,
+    "size": 5220901,
+    "sha256": "7472fc6af006e45444f5277789f8e3167b2ef0292957b611ed3c34cbf3e15660",
+    "url": [
+      "https://spacedock.info/mod/1338/The%20Kurrikane%20Probe/download/1.1.1.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KaioSpaceKSPStarship2021",
+    "name": "KaioSpace-KSP - Starship 2021",
+    "version": "1.2",
+    "count": 26169,
+    "size": 12687397,
+    "sha256": "5c471c09c8d14df221cdf301e3d9abc2c17d56e0a8a7384219b98620d91438ef",
+    "url": [
+      "https://spacedock.info/mod/2861/KaioSpace-KSP%20-%20Starship%202021/download/1.2"
+    ],
+    "needs": ["TundraExploration", "SpaceXLegs"]
+  },
+  {
+    "id": "RocketMotorMenagerie",
+    "name": "Rocket Motor Menagerie",
+    "version": "v1.1.2",
+    "count": 25913,
+    "size": 25430879,
+    "sha256": "e69febfd4cb90540a1f8301de86ed7bd3eedea9d3eec1620f172e5021a53cc0a",
+    "url": [
+      "https://github.com/EStreetRockets/RocketMotorMenagerie/releases/download/v1.1.2/RocketMotorMenagerie-v1.1.2.zip",
+      "https://spacedock.info/mod/2729/Rocket%20Motor%20Menagerie/download/v1.1.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SolarisHypernautics",
+    "name": "Solaris Hypernautics",
+    "version": "1:v0.5.5",
+    "count": 25741,
+    "size": 63065714,
+    "sha256": "e276483941b975c8a4876a4957d70cb7cdc2f6f84c1e1131a36d09f5819d1f48",
+    "url": [
+      "https://spacedock.info/mod/187/Solaris%20Hypernautics/download/v0.5.5"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StockTKS",
+    "name": "Stock TKS",
+    "version": "1.0",
+    "count": 25367,
+    "size": 3213011,
+    "sha256": "dfe03c29841096b9a2f82f53e9cf042e8ba847173d7ac89c03bc21762276c3ff",
+    "url": ["https://spacedock.info/mod/2570/Stock%20TKS/download/1.0"],
+    "needs": []
+  },
+  {
+    "id": "DunaDirect",
+    "name": "Duna Direct",
+    "version": "1.10.1",
+    "count": 24835,
+    "size": 26928005,
+    "sha256": "c34f17b4a768b4d27a7ce2bbb82457a8ee5a0e16330e32e5d7b0f6f32d109445",
+    "url": ["https://spacedock.info/mod/1994/Duna%20Direct/download/1.10.1"],
+    "needs": []
+  },
+  {
+    "id": "DeployableBatteries",
+    "name": "DeployableBatteries",
+    "version": "0.2.1",
+    "count": 24733,
+    "size": 748481,
+    "sha256": "34b77ab4b4c3c2161e813fec9a14fd62fee02b212dc4fe411b728abe454694a3",
+    "url": [
+      "https://github.com/linuxgurugamer/DeployableBatteries/releases/download/0.2.1/DeployableBatteries-1.12.0-0.2.1.zip",
+      "https://spacedock.info/mod/2268/DeployableBatteries/download/0.2.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SuperHeavyBoostersHistoricalNexus",
+    "name": "Super Heavy Boosters Historical - Nexus",
+    "version": "2.0.200524",
+    "count": 24625,
+    "size": 85380447,
+    "sha256": "c9ff284d0d332cb705a729012b4f50e34806e7f4288fc8ea3d2edd0f95517ffe",
+    "url": [
+      "https://spacedock.info/mod/147/Super%20Heavy%20Boosters%20Historical%20-%20Nexus/download/2.0.200524"
+    ],
+    "needs": []
+  },
+  {
+    "id": "UTechNuclearScienceInk",
+    "name": "UTech Nuclear Science Ink.",
+    "version": "Beta_1.0",
+    "count": 24474,
+    "size": 34531740,
+    "sha256": "7c2d0a0448ca41515fb070a0dad291d6a9bf064c1f619f8992158836a8d4c9f0",
+    "url": [
+      "https://spacedock.info/mod/2371/UTech%20Nuclear%20Science%20Ink./download/Beta_1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RustyStarRockets",
+    "name": "Rusty Star Rockets (RSR) by Gaga X",
+    "version": "1:1.8.99.3-prerelease",
+    "count": 24107,
+    "size": 59450760,
+    "sha256": "561aeb9db8d2fb2aacf64fc61188915a364f44130c1829181e2aefbfcf086374",
+    "url": [
+      "https://spacedock.info/mod/207/Rusty%20Star%20Rockets%20(RSR)%20by%20Gaga%20X/download/1.8.99.3-prerelease"
+    ],
+    "needs": []
+  },
+  {
+    "id": "DiscontinuedParts",
+    "name": "Discontinued Parts",
+    "version": "0.4",
+    "count": 23606,
+    "size": 11168497,
+    "sha256": "5519460672393773215a3b69e35900ae0bc6765fb934c5beae3e41fb99b24053",
+    "url": ["https://spacedock.info/mod/137/Discontinued%20Parts/download/0.4"],
+    "needs": []
+  },
+  {
+    "id": "StructuralTubing",
+    "name": "Structural Tubing Restructured",
+    "version": "1.0.8.1",
+    "count": 23559,
+    "size": 3953756,
+    "sha256": "d02a58a64da6c21af643dbc8abada4e9f7928461b6736791651802c61fd97e7d",
+    "url": [
+      "https://github.com/linuxgurugamer/StructuralTubingRestructured/releases/download/1.0.8.1/Structural_Tubing_Restructured-1.0.8.1.zip",
+      "https://spacedock.info/mod/1753/Structural%20Tubing%20Restructured/download/1.0.8.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ProtonMBreezeM",
+    "name": "Proton-M / Breeze-M",
+    "version": "1:1.2",
+    "count": 23450,
+    "size": 28865177,
+    "sha256": "d30003ecef7adc3918926086b8e88d31b63a5e65fbcaf7b01e662980b3d350e6",
+    "url": [
+      "https://spacedock.info/mod/177/Proton-M%20/%20Breeze-M/download/1.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "FlyingSaucers",
+    "name": "Flying Saucers",
+    "version": "v1.6.1",
+    "count": 23320,
+    "size": 108184618,
+    "sha256": "33b2dd70e44491be278e79181f91e5ac2f7d82c4628065b135ece1cf4a4b35ad",
+    "url": [
+      "https://github.com/Angel-125/FlyingSaucers/releases/download/v1.6.1/KFS.zip"
+    ],
+    "needs": ["NearFutureProps", "KerbalActuators"]
+  },
+  {
+    "id": "OSEWorkShopReworked",
+    "name": "OSE Workshop Reworked",
+    "version": "1.2.14.3",
+    "count": 23289,
+    "size": 5764610,
+    "sha256": "fc3bbfe64946001e57ccca8b7d335690ced97cc2df5ba11007e9aa3b992331aa",
+    "url": [
+      "https://spacedock.info/mod/2086/OSE%20Workshop%20Reworked/download/1.2.14.3"
+    ],
+    "needs": ["KIS"]
+  },
+  {
+    "id": "LLL",
+    "name": "Lack Luster Labs Continued",
+    "version": "1:1.5.0",
+    "count": 23175,
+    "size": 12986046,
+    "sha256": "bd559d7916f82d5ee1ec5a5a81c686c8190cb66e48168630d0fd50666b2bd7b5",
+    "url": [
+      "https://github.com/linuxgurugamer/LLL-Continued/releases/download/1.5.0/LLL-1.12.5-1.5.0.zip",
+      "https://spacedock.info/mod/856/Lack%20Luster%20Labs%20Continued/download/1.5.0"
+    ],
+    "needs": ["InterstellarFuelSwitch"]
+  },
+  {
+    "id": "LTechContinued",
+    "name": "L-Tech Scientific Industries Continued",
+    "version": "1:0.5.3.2",
+    "count": 23159,
+    "size": 5086108,
+    "sha256": "9d1df888b63f277ca25d033036fb652d511494051c97f131383174e75a27d8b2",
+    "url": [
+      "https://github.com/linuxgurugamer/L-Tech/releases/download/0.5.3.2/LTech-1.12.5-0.5.3.2.zip",
+      "https://spacedock.info/mod/227/L-Tech%20Scientific%20Industries%20Continued/download/0.5.3.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StockishProjectOrion",
+    "name": "Stockish Project Orion",
+    "version": "1.8.2",
+    "count": 23068,
+    "size": 6456427,
+    "sha256": "35d11c96e4728d31e33ef66f285b8ff2c24ac6c1f69dcc0845739565b1b8d870",
+    "url": [
+      "https://spacedock.info/mod/2384/Stockish%20Project%20Orion/download/1.8.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "NTChineseRocketsPack",
+    "name": "NCAP(NT Chinese Aerospace Pack)",
+    "version": "1.3.1_hotfix",
+    "count": 22925,
+    "size": 138241335,
+    "sha256": "ef43a9b2d6029bd7e4aeb71ef7c7921183be666ea2405b7780ad0d65ad144bd1",
+    "url": [
+      "https://spacedock.info/mod/3016/NCAP(NT%20Chinese%20Aerospace%20Pack)/download/1.3.1_hotfix"
+    ],
+    "needs": ["Waterfall"]
+  },
+  {
+    "id": "NeistAirReupdated",
+    "name": "NeistAir Reupdated",
+    "version": "P9.2",
+    "count": 22526,
+    "size": 39359331,
+    "sha256": "92b8ffa556eb98f72cf20d9c593423555759c11cdced7c26a852f2818f9b5d6c",
+    "url": [
+      "https://spacedock.info/mod/3034/NeistAir%20Reupdated/download/P9.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SuperBattery",
+    "name": "SuperBattery",
+    "version": "1.2.3",
+    "count": 22493,
+    "size": 190672,
+    "sha256": "706d1090c37ba7a7d7787793f156c6e01bbb84a0d54ccd117c64fc2b0a719833",
+    "url": ["https://spacedock.info/mod/2368/SuperBattery/download/1.2.3"],
+    "needs": []
+  },
+  {
+    "id": "JackOLantern",
+    "name": "Jack-O'-Lantern!",
+    "version": "1.1.2.1-release",
+    "count": 22435,
+    "size": 652564,
+    "sha256": "95f2366490b34347cd6eeebf90ec0f196cd8941ae6c4fc71eb368878ef0b86c0",
+    "url": [
+      "https://spacedock.info/mod/2261/Jack%20O'Lantern%20(JACK)%20by%20Porkjet/download/1.1.2.1-release"
+    ],
+    "needs": []
+  },
+  {
+    "id": "WheelsCollection",
+    "name": "Wheels Collection (formerly rollkage & better wheels) ",
+    "version": "1.3",
+    "count": 22367,
+    "size": 2903179,
+    "sha256": "5d2cead80949a115174a64f2848c9d020440c3cb89dedd2407af1ef1080872f1",
+    "url": [
+      "https://spacedock.info/mod/1027/Wheels%20Collection%20%28formerly%20rollkage%20%26%20better%20wheels%29%20/download/1.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StockalikeAircraftCarrierDecks",
+    "name": "S.A.C.D",
+    "version": "1.0.1",
+    "count": 22297,
+    "size": 861270,
+    "sha256": "0e95d72a30ab33998e0b151fa1c05bd8371a256db8b34325db557c60f57d1776",
+    "url": ["https://spacedock.info/mod/3110/S.A.C.D/download/1.0.1"],
+    "needs": []
+  },
+  {
+    "id": "FASALaunchClampsContinued",
+    "name": "FASA LaunchClampsContinued",
+    "version": "1.1.4",
+    "count": 22126,
+    "size": 3598119,
+    "sha256": "13f52fdcf046f4f74a2f943a45ed6f8cda2e5182a5ec6f030d4ec0fe03bb0f96",
+    "url": [
+      "https://github.com/Galileo88/FASA_LaunchClampsContinued/releases/download/1.1.4/FASALaunchClamps.1.1.4.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SpaceXLandingPad",
+    "name": "Omega482's - SpaceX style landing pad",
+    "version": "0.2.1",
+    "count": 22030,
+    "size": 179313,
+    "sha256": "0fc03e71b3e9567a219595d7174aff807f5ecd25f62976b62ada5211b8592358",
+    "url": [
+      "https://spacedock.info/mod/1670/Omega482%27s%20-%20SpaceX%20style%20landing%20pad/download/0.2.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PhoenixIndustries",
+    "name": "Phoenix Industries",
+    "version": "1.7",
+    "count": 21778,
+    "size": 70332536,
+    "sha256": "b00900b54ada1a7730402bbca72ee3341004ce1a67f0d9f4f9f123f2be62eeab",
+    "url": [
+      "https://spacedock.info/mod/2425/Phoenix%20Industries/download/1.7"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AnimatedStationScreens",
+    "name": "Kerbal Hacks: Animated Station Screens",
+    "version": "1.0",
+    "count": 21694,
+    "size": 218501,
+    "sha256": "11a8e4cad284893d80b8012c25ce690ca710c119cf2f412164c03d94daf8ec83",
+    "url": [
+      "https://spacedock.info/mod/1057/Animated%20Station%20Screens/download/1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ElephantEngine",
+    "name": "The Elephant Engine",
+    "version": "0.2.99.0-adoption",
+    "count": 21411,
+    "size": 682448,
+    "sha256": "62e8cfb3ef34c3d4c0e88077b23593a5018eb2e0c31e9a64ed77a2898f4b68c3",
+    "url": [
+      "https://spacedock.info/mod/664/The%20Elephant%20Engine/download/0.2.99.0-adoption"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ChineseSpacecraftPack",
+    "name": "Icecovery's Chinese Spacecraft Pack",
+    "version": "V1.4.3",
+    "count": 21308,
+    "size": 56855543,
+    "sha256": "d13a954a88bddfedd828381183b2b9fb1dae75ad1d382b3ae78f1d2a287e2a63",
+    "url": [
+      "https://spacedock.info/mod/1522/Icecovery's%20Chinese%20Spacecraft%20Pack/download/V1.4.3"
+    ],
+    "needs": ["RasterPropMonitor-Core", "KIS", "RealChute"]
+  },
+  {
+    "id": "MkerbIncScienceInstruments",
+    "name": "Mkerb Inc. Science Instruments",
+    "version": "1.1",
+    "count": 20947,
+    "size": 641462,
+    "sha256": "7331aeee02c2cac272f19b43f66ceb8d4f776d89a6e90323609ef3d2d3f6cdf5",
+    "url": [
+      "https://spacedock.info/mod/475/Mkerb%20Inc.%20Science%20Instruments/download/1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KOOSE",
+    "name": "KOOSE",
+    "version": "2.0.1",
+    "count": 20912,
+    "size": 3792943,
+    "sha256": "17c184421ffcfd3d38b78f3b4e167c6bdeccd9de0f8999757335ca346374e9d7",
+    "url": ["https://spacedock.info/mod/1885/KOOSE/download/2.0.1"],
+    "needs": []
+  },
+  {
+    "id": "USAFOrionMod-TD-subedition",
+    "name": "Orion TD edition",
+    "version": "1.0.5b",
+    "count": 20816,
+    "size": 14970242,
+    "sha256": "22fea4dcb3f2b8f155e6c6064399c1d286142423bfaf3f33a24777fc40eb37e6",
+    "url": [
+      "https://spacedock.info/mod/149/Orion%20TD%20Edition/download/1.0.5b"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StarLinkSatellitePack",
+    "name": "StarLink Satellite Pack",
+    "version": "1.1.0",
+    "count": 20648,
+    "size": 20977631,
+    "sha256": "9d625b7eaa1e7e723351e32f150dc3499fef91b1c1d74201c92a0d77cdc8dc81",
+    "url": [
+      "https://spacedock.info/mod/2518/StarLink%20Satellite%20Pack/download/1.1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Interkosmos",
+    "name": "Interkosmos",
+    "version": "v0.5",
+    "count": 20627,
+    "size": 958259,
+    "sha256": "adeec8a7d6a792a10f5795afd1a666f29d77d54071490e23ff5cbfa0464e4c9d",
+    "url": [
+      "https://github.com/AstroWell/Interkosmos/releases/download/v0.5/Interkosmos.0.5.zip",
+      "https://spacedock.info/mod/2163/Interkosmos/download/v0.5"
+    ],
+    "needs": []
+  },
+  {
+    "id": "OldPartsRedux",
+    "name": "Old Parts Redux",
+    "version": "1:0.11.2",
+    "count": 20608,
+    "size": 59808113,
+    "sha256": "ebb193f6672baf672adc2100b0faafff37f7fd3ffa34bf1aa034114358655adc",
+    "url": [
+      "https://spacedock.info/mod/1744/Old%20Parts%20Redux/download/0.11.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Airlocks",
+    "name": "Tiktaalik's Airlock Collection",
+    "version": "0.7.0",
+    "count": 20500,
+    "size": 6872983,
+    "sha256": "a1413585b1072a25f88daad62a7544544236565c65604529760bc51edfc7adbb",
+    "url": [
+      "https://spacedock.info/mod/865/Tiktaalik%27s%20Airlock%20Collection/download/0.7.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Ballistanks",
+    "name": "Ballistanks",
+    "version": "1.2",
+    "count": 20461,
+    "size": 513807,
+    "sha256": "858eed9c1d7019104fe9f9c7116803d2dc9ac894078178aad4caa5b6c543f956",
+    "url": ["https://spacedock.info/mod/341/Ballistanks/download/1.2"],
+    "needs": []
+  },
+  {
+    "id": "PicoPortShielded",
+    "name": "Shielded PicoPorts (SPP)",
+    "version": "1.0.1.1",
+    "count": 20373,
+    "size": 16608,
+    "sha256": "8dd8272aadc7e625a5d2dd95ea03c7d505908d63f4e12dac5890db6dc474716b",
+    "url": [
+      "https://spacedock.info/mod/2245/Shielded%20PicoPorts%20(SPP)/download/1.0.1.1"
+    ],
+    "needs": ["PicoPort"]
+  },
+  {
+    "id": "X-20-Moroz",
+    "name": "Ж-20 \"Moroz\" Spaceplane",
+    "version": "1.3",
+    "count": 20360,
+    "size": 3618374,
+    "sha256": "ef9ddb8b3b43e4da5f2b31fed6ba37add0a20bc0382c07d8904ae82fdb1c9bad",
+    "url": [
+      "https://github.com/AstroWell/X-20-Moroz-Spaceplane/releases/download/1.3/X-20-Moroz-Spaceplane-1.3.zip",
+      "https://spacedock.info/mod/2149/%D0%96-20%20%22Moroz%22%20Spaceplane/download/1.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StandardPropulsionSystems",
+    "name": "Standard Propulsion Systems",
+    "version": "1.0.6.1",
+    "count": 20125,
+    "size": 358721,
+    "sha256": "0aec8a1f03185a36f5786f4c8a2b7f9310e676ede034d186c211f8f79342290e",
+    "url": [
+      "https://spacedock.info/mod/226/Standard%20Propulsion%20Systems/download/1.0.6.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PsiWedge",
+    "name": "Psi Wedge",
+    "version": "0.9.6",
+    "count": 20115,
+    "size": 4090637,
+    "sha256": "65ee703cdabc12fcbd135e11d99a7aeb77b08569ed73289403e58913324d4c51",
+    "url": [
+      "https://github.com/JadeOfMaar/PsiWedge/releases/download/0.9.6/PsiWedge-0.9.6.zip",
+      "https://spacedock.info/mod/3567/Psi%20Wedge/download/0.9.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "FossilsMechazilla",
+    "name": "Fossil's Mechazilla",
+    "version": "1:1.41",
+    "count": 20021,
+    "size": 2426564,
+    "sha256": "095a735ef14d415166e76a06015bfd826117f8497f297e3a2dfbe7483a0c90d2",
+    "url": [
+      "https://spacedock.info/mod/2899/Fossil's%20Mechazilla/download/1.41"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KARE",
+    "name": "KARE",
+    "version": "2.1.1",
+    "count": 20007,
+    "size": 8442352,
+    "sha256": "320f1b990aa9a16b241783fcf6bfc6b756f205c1089bbc9f846f3a90a6414762",
+    "url": [
+      "https://github.com/JadeOfMaar/KARE/releases/download/2.1.1/KARE-2.1.1.zip",
+      "https://spacedock.info/mod/2906/KARE/download/2.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KSPSecondaryMotion",
+    "name": "KSP Secondary Motion",
+    "version": "v0.1.1",
+    "count": 19817,
+    "size": 8633433,
+    "sha256": "d45f315f3c3c2b39fd2e950057568b088f90181ac9a1e2012ec4f72e1312303d",
+    "url": [
+      "https://spacedock.info/mod/2477/KSP%20Secondary%20Motion/download/v0.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Luciole",
+    "name": "Luciole",
+    "version": "1.9",
+    "count": 19804,
+    "size": 24977544,
+    "sha256": "1ff67f02f9e338cb890f9e5e990a0915b0e6b19ec3d96a1685e89a1ad6e90fea",
+    "url": [
+      "https://github.com/AstroWell/Luciole/releases/download/v1.9/Luciole_1.9.zip",
+      "https://spacedock.info/mod/2392/Luciole/download/1.9"
+    ],
+    "needs": ["Waterfall"]
+  },
+  {
+    "id": "SIMPLEXStationParts",
+    "name": "SIMPLEX Station Parts",
+    "version": "1.9",
+    "count": 19790,
+    "size": 1836918,
+    "sha256": "bd36419c2984dae003b8426169c1dd2e4bf41d5b5f7ce62d771173ae7555a51a",
+    "url": [
+      "https://spacedock.info/mod/3406/SIMPLEX%20Station%20Parts/download/1.9.20250710"
+    ],
+    "needs": ["ReStockPlus", "ReStock"]
+  },
+  {
+    "id": "KipDockingPorts",
+    "name": "KipDockingPorts",
+    "version": "v1.0",
+    "count": 19690,
+    "size": 2556901,
+    "sha256": "f8c8b33113b4298c079b1dc33d1cc0ad1651f9e7c2f6915acf4cedf6152b2041",
+    "url": ["https://spacedock.info/mod/2454/KipDockingPorts/download/v1.0"],
+    "needs": []
+  },
+  {
+    "id": "OSEWorkShopCont",
+    "name": "OSE Workshop Continued",
+    "version": "1.2.5",
+    "count": 19689,
+    "size": 4434928,
+    "sha256": "c153974829ab18e529366fec994ef932794a41a1fc71e8834ccfeb03080f0115",
+    "url": [
+      "https://spacedock.info/mod/1448/OSE%20Workshop%20Continued/download/1.2.5"
+    ],
+    "needs": ["KIS"]
+  },
+  {
+    "id": "TrekDrive",
+    "name": "TrekDrive by ShadowWorks",
+    "version": "1.0.5",
+    "count": 19664,
+    "size": 260353302,
+    "sha256": "7f1b7dda59ca3dd811bb12e777b0293ce7e252649d709b739400cc74daefa0e6",
+    "url": [
+      "https://spacedock.info/mod/2626/TrekDrive%20by%20ShadowWorks/download/1.0.5"
+    ],
+    "needs": []
+  },
+  {
+    "id": "HullBreach",
+    "name": "HullBreach",
+    "version": "v1.7.0.5",
+    "count": 19621,
+    "size": 1309676,
+    "sha256": "a1842272c4dbbaf3031cf64157bb7ce427afd8991de59db41a1ae2d268525c61",
+    "url": ["https://spacedock.info/mod/935/HullBreach/download/v1.7.0.5"],
+    "needs": []
+  },
+  {
+    "id": "FlatBtmShtlSys",
+    "name": "Flat-Bottom Shuttle Systems",
+    "version": "1.0.6.0",
+    "count": 18715,
+    "size": 85697463,
+    "sha256": "83ff87d7af7021c9aca8b1bbab77fd48539ede94369ad48aa611d2afc729f5f9",
+    "url": [
+      "https://spacedock.info/mod/2059/Flat-Bottom%20Shuttle%20Systems/download/1.0.6.0"
+    ],
+    "needs": ["RasterPropMonitor-Core"]
+  },
+  {
+    "id": "Wyvern-5",
+    "name": "ArcAerospace Wyvern 5 Crew Capsule",
+    "version": "0.5",
+    "count": 18665,
+    "size": 5865085,
+    "sha256": "a9a3c956e2333f3664560f856444b6163967e378f8451fb1e7b988f234c6a0fb",
+    "url": [
+      "https://spacedock.info/mod/2556/ArcAerospace%20Wyvern%205%20Crew%20Capsule/download/0.5"
+    ],
+    "needs": ["RasterPropMonitor-Core"]
+  },
+  {
+    "id": "EVARepairs",
+    "name": "EVARepairs",
+    "version": "1:v1.4.5",
+    "count": 18424,
+    "size": 23041863,
+    "sha256": "adefea5afd8fcc9cda820bec60ca3bf77e848ecd4eb52644b9bff510e98d3dde",
+    "url": [
+      "https://github.com/Angel-125/EVARepairs/releases/download/v1.4.5/EVARepairs.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbalMiniShuttle",
+    "name": "KerbalMiniShuttle",
+    "version": "v1.5.2",
+    "count": 18382,
+    "size": 77801918,
+    "sha256": "1727e6b26113d54ce2c6fc9b4c595a6ab172b11ee342cde05b02fb0fff0e2de8",
+    "url": [
+      "https://spacedock.info/mod/2678/KerbalMiniShuttle/download/v1.5.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Halloween",
+    "name": "Halloween!",
+    "version": "1.0.0.2-release",
+    "count": 18366,
+    "size": 3633392,
+    "sha256": "d6ba39050202ec5929873a65216581e4d82622d3cdcf9eb2eaea93cb66667da8",
+    "url": [
+      "https://spacedock.info/mod/2875/Hallowe'en%20(HLWN)/download/1.0.0.2-release"
+    ],
+    "needs": []
+  },
+  {
+    "id": "EveOptimizedEngines",
+    "name": "Eve Optimized Engines",
+    "version": "3.0.2",
+    "count": 18363,
+    "size": 13137,
+    "sha256": "9fdfb857d1803d606b32cc8327b0ae5568d47627249b1ff52985c37385d19741",
+    "url": [
+      "https://github.com/OhioBob/Eve-Optimized-Engines/releases/download/3.0.2/EveOptimizedEngines_3.0.2.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "DodoLabsStockalikeElectron",
+    "name": "Dodo Labs - Stockalike Electron",
+    "version": "1.3.1.1",
+    "count": 18318,
+    "size": 7447626,
+    "sha256": "522ffb51b10c4763c4eae49ac1d412e5901380addc1554f343426c7f15e5cc06",
+    "url": [
+      "https://spacedock.info/mod/1944/Dodo%20Labs%20-%20Stockalike%20Electron/download/1.3.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KKsDeltaPack",
+    "name": "KK's Delta Pack",
+    "version": "1.0",
+    "count": 18169,
+    "size": 47379754,
+    "sha256": "ce286e391874b1fe6e57cedbed12d781834dbd577f65933d6d39f1f7bf78db4b",
+    "url": [
+      "https://spacedock.info/mod/2167/KK%27s%20Delta%20Pack/download/1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "NovaPunchContinued",
+    "name": "NovaPunch Continued",
+    "version": "0.1.4.4",
+    "count": 18080,
+    "size": 57548266,
+    "sha256": "56829681adb47e50a2096d9e40ee8959bffc50ae370aa242b7117cfe5d4b1b8a",
+    "url": [
+      "https://spacedock.info/mod/1076/NovaPunch%20Continued/download/0.1.4.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "EnduranceSpaceExplorationSystem",
+    "name": "Endurance",
+    "version": "V1.13",
+    "count": 17894,
+    "size": 14525472,
+    "sha256": "9da8188786c6a56a68dd078db21ccc46f7a83a52cd4ad6ba1914bb056bfbffc9",
+    "url": [
+      "https://github.com/JPLRepo/Endurance/releases/download/V1.13/Endurance_V1.13.0.0.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "TheMartianforKSP",
+    "name": "The Martian for KSP",
+    "version": "1.10.1.2",
+    "count": 17715,
+    "size": 12057472,
+    "sha256": "70a90646722026a8b02451ae603f5618cec78dbebaff2d983bcd820c69f991d5",
+    "url": [
+      "https://spacedock.info/mod/2370/The%20Martian%20for%20KSP/download/1.10.1.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "TrackingLights",
+    "name": "Tracking Lights",
+    "version": "1:0.0.3",
+    "count": 17639,
+    "size": 428801,
+    "sha256": "017379388a1f7236cd886d322dbd937d79be03a95620e2578ed41074c1604a58",
+    "url": [
+      "https://github.com/linuxgurugamer/TrackingLights/releases/download/0.0.3/TrackingLights-1.12.0-0.0.3.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ExtendedAntennaProgression",
+    "name": "KSP ExtendedAntennaProgression",
+    "version": "v0.1.2",
+    "count": 17551,
+    "size": 7997,
+    "sha256": "3a3d2c368e8350ea06e11f64dabeec1d100dbed2dfde1fc487cd7346160885b1",
+    "url": [
+      "https://api.github.com/repos/LouisB3/KSP-ExtendedAntennaProgression/zipball/v0.1.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SpacedocksRedeployed",
+    "name": "Spacedocks Redeployed",
+    "version": "0.3.0.4",
+    "count": 17467,
+    "size": 2357672,
+    "sha256": "19af8b64894fa3ae7284615dc26ab2c67adcc6dc83b7bae0008987925284526c",
+    "url": [
+      "https://github.com/linuxgurugamer/SpaceDockReBoxed/releases/download/0.3.0.4/SpaceDockReBoxed-1.12.0-0.3.0.4.zip",
+      "https://spacedock.info/mod/1585/Spacedocks%20Redeployed/download/0.3.0.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbalPowersInterstellar",
+    "name": "Kerbal Powers Interstellar",
+    "version": "v1.0.1",
+    "count": 17118,
+    "size": 16126731,
+    "sha256": "fb54fbd3f2d21d09bb888397bddd5443d3951cdd9177139c73a3190d45cc3dc4",
+    "url": [
+      "https://spacedock.info/mod/3821/Kerbal%20Powers%20Interstellar/download/v1.0.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PartOverhaulsSETI",
+    "name": "Porkjets PartOverhauls - SETIconfig",
+    "version": "0.9.2.0",
+    "count": 17088,
+    "size": 3289710,
+    "sha256": "c24137fdeb97701962bcc384138387d21ea9cc3f3a3ffa0f8105a0a70035217f",
+    "url": [
+      "https://github.com/Y3mo/PartOverhaulsSETI/releases/download/0.9.2.0/PartOverhaulsSETI-0.9.2.0.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "VentralDrill",
+    "name": "Ventral Drill for Stock ISRU",
+    "version": "1.11.1",
+    "count": 16801,
+    "size": 1452170,
+    "sha256": "c89d0b9fd82b9ec10f7f35d9c9b0bd2f915c6a91f29459d306b30972d37f772f",
+    "url": [
+      "https://spacedock.info/mod/1328/Ventral%20Drill%20for%20Stock%20ISRU/download/1.11.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "HyperPropulsionSciFiEnginePack",
+    "name": "Hyper Propulsion Sci-Fi engine pack",
+    "version": "v0.0.3",
+    "count": 16755,
+    "size": 89171293,
+    "sha256": "5f499beb688d42576806fb5314fdd2b7b2c2960e8b2e9757fac173bb12c3ed4a",
+    "url": [
+      "https://spacedock.info/mod/2137/Hyper%20Propulsion%20Sci-Fi%20engine%20pack/download/v0.0.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "BZ1RadialAttachmentPoint",
+    "name": "BZ-1 Radial Attachment Point",
+    "version": "1.0.0",
+    "count": 16730,
+    "size": 19244,
+    "sha256": "d8a3c3113c4d729b4bdd90a6eb95999089bff6d1bb4c1d11777b95d0a6de4fcb",
+    "url": [
+      "https://spacedock.info/mod/338/BZ-1%20Radial%20Attachment%20Point/download/1.0.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ColdJsMilitaryPlanes",
+    "name": "ColdJ's Military Planes",
+    "version": "1.1.0",
+    "count": 16674,
+    "size": 27757466,
+    "sha256": "42bee7a97c06b66ead4d796f64977972e89cf5e70a47faaf3cd76bd3d012f9a5",
+    "url": [
+      "https://spacedock.info/mod/3576/ColdJ's%20Military%20Planes/download/1.1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "WaterTanks",
+    "name": "Ballast Water Tanks",
+    "version": "v1.6",
+    "count": 16570,
+    "size": 20103,
+    "sha256": "c157803addac0ebf104e867bf997d90e3990196f580c19fb06883acb90b3d0cb",
+    "url": [
+      "https://github.com/jenyaza01/BallastWaterTanks/releases/download/v1.6/BallastWaterTanks.v1.6.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CST100Starliner",
+    "name": "CST-100 Starliner",
+    "version": "v2.1",
+    "count": 16555,
+    "size": 16597061,
+    "sha256": "183a4997e38c54ab1ff3ce33fe3334401d8b93e8a81cb3bb495cebe754cb26d9",
+    "url": [
+      "https://spacedock.info/mod/2405/CST-100%20Starliner/download/v2.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CommonwealthAeronauticsBlueSteel",
+    "name": "Commonwealth Aeronautics - Blue Steel",
+    "version": "1.3",
+    "count": 16543,
+    "size": 11229707,
+    "sha256": "f30c768c3223e362931f1910c68853a918b5032d8565d588727e97ad4b4e493f",
+    "url": [
+      "https://github.com/AstroWell/BlueSteel/releases/download/v1.3/BlueSteel_1.3.zip",
+      "https://spacedock.info/mod/2583/Commonwealth%20Aeronautics%20-%20Blue%20Steel/download/1.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "WorldWarMaritimeShips",
+    "name": "[WMS] WorldWar Maritime Ships",
+    "version": "0.6",
+    "count": 16534,
+    "size": 85068413,
+    "sha256": "46dcd8a6a2d69934929f5f50544570237bfa342377d0a82e5cd81b8637dc6bff",
+    "url": [
+      "https://spacedock.info/mod/2521/%5BWMS%5D%20WorldWar%20Maritime%20Ships/download/0.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CapsuleCorporationEndeavourMarsBaseCamp",
+    "name": "Capsule Corporation Endeavour (Mars Base Camp)",
+    "version": "1:0.5",
+    "count": 16412,
+    "size": 119280248,
+    "sha256": "e2909eb3411fc1ace970a9bcd760d3d715efe24e10c25eac8d9ff87ee686c08c",
+    "url": [
+      "https://spacedock.info/mod/1615/%5B1.3%5D%20Capsule%20Corporation%20Endeavour%20%28Mars%20Base%20Camp%29/download/0.5"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ExplodiumBreathingEngines",
+    "name": "Explodium Breathing Engines",
+    "version": "2:1.8.0",
+    "count": 16374,
+    "size": 11677673,
+    "sha256": "567ce867df924485aed54f1c8421a7160dccc06e3bac22838eb3910602f9e7b6",
+    "url": [
+      "https://github.com/gordonfpanam/ExplodiumBreathingEngines/releases/download/v1.8.0/ExplodiumBreathingEngines-1.8.zip",
+      "https://spacedock.info/mod/1362/Explodium%20Breathing%20Engines/download/1.8.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RLARecontinued",
+    "name": "RLA Recontinued",
+    "version": "v14.1.0",
+    "count": 16317,
+    "size": 7162251,
+    "sha256": "bd4db8d4a14e5039654624a7ccfadbca8a62497c64b933eb1579934c4cd5e304",
+    "url": [
+      "https://spacedock.info/mod/1509/RLA%20Recontinued/download/v14.1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AirbusA330neo",
+    "name": "Airbus A330neo",
+    "version": "1.1",
+    "count": 16175,
+    "size": 23075533,
+    "sha256": "ae9bba6a1c5078f3c3d232e00cce50b60dbd4d9a4d7e718e6c72e896e85a823a",
+    "url": ["https://spacedock.info/mod/2470/Airbus%20A330neo/download/1.1"],
+    "needs": []
+  },
+  {
+    "id": "TheRATPack",
+    "name": "The RAT Pack",
+    "version": "0.4.3.4",
+    "count": 16118,
+    "size": 202474,
+    "sha256": "8694223d74a7745dc3bc87419f91bd0339bc9d8c9bea5342ec9282e4df093f36",
+    "url": [
+      "https://github.com/linuxgurugamer/RATPack/releases/download/0.4.3.4/RATPack-1.12.0-0.4.3.4.zip",
+      "https://spacedock.info/mod/1963/The%20RAT%20Pack/download/0.4.3.4"
+    ],
+    "needs": []
+  },
+  {
+    "id": "GRAPES",
+    "name": "Gas Repairs And Probably Expensive Snacks",
+    "version": "2:1.0.3",
+    "count": 15859,
+    "size": 164645,
+    "sha256": "e164cda04f85a992e7bd5c3178daf56c79ec969d6c090385c16c68c79decb8e6",
+    "url": [
+      "https://github.com/linuxgurugamer/FruitKocktail/releases/download/0.0.1/GRAPES-1.0.3.zip",
+      "https://spacedock.info/mod/2790/GRAPES/download/1.0.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "TALRadiallyAttachedExperimentalDataStorageContainer",
+    "name": "Radial Experiment Storage Container",
+    "version": "2.5.1",
+    "count": 15853,
+    "size": 330987,
+    "sha256": "d14957c65761bcf0fa666bf7548f55b55b21a684341dfe0d2aa5450c2b88cf7e",
+    "url": [
+      "https://spacedock.info/mod/2023/Radial%20Experiment%20Storage%20Container/download/2.5.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PL-KSat",
+    "name": "PanzerLabs AeroSpace K-Sat Series",
+    "version": "1.1.1",
+    "count": 15817,
+    "size": 3097460,
+    "sha256": "272a0bdaf76f327e3fc6f7d95742a0889db1c47fbb9bf45fb5b38b12cbc7ed63",
+    "url": [
+      "https://spacedock.info/mod/471/PanzerLabs%20AeroSpace%20K-Sat%20Series/download/1.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "TheGoldStandard",
+    "name": "The Gold Standard! (GOLD) by Dewar",
+    "version": "1.6.3.0-release",
+    "count": 15697,
+    "size": 3448133,
+    "sha256": "0809b133a86e9809419d48653b5bd23987703088de49571a9968691182e964df",
+    "url": [
+      "https://spacedock.info/mod/963/The%20Gold%20Standard!%20(GOLD)%20by%20Dewar/download/1.6.3.0-release"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PlanetaryStationCores",
+    "name": "Planetary Station Cores",
+    "version": "1",
+    "count": 15544,
+    "size": 16823398,
+    "sha256": "bb9ebeb0b9c563ecea5bcd1db899922d06c502bae8b2b4ed6d73c78c1e23915c",
+    "url": [
+      "https://spacedock.info/mod/1915/Planetary%20Station%20Cores/download/1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Droplet",
+    "name": "Droplet",
+    "version": "1.0",
+    "count": 15516,
+    "size": 736367,
+    "sha256": "05313c83c82048954096f987e20a2efc18f12f2b71eb76b6052e00877f5daa30",
+    "url": ["https://spacedock.info/mod/2356/Droplet/download/1.0"],
+    "needs": []
+  },
+  {
+    "id": "AerospacePassengerandUtilitySystem",
+    "name": "A.P.U.S. Aerospace Passenger and Utility System",
+    "version": "0.8",
+    "count": 15145,
+    "size": 26166373,
+    "sha256": "aa385617c70c67b5b509f2e7a5aa8b4cefe794ce516006656bd095cfae4becce",
+    "url": [
+      "https://spacedock.info/mod/2152/A.P.U.S.%20Aerospace%20Passenger%20and%20Utility%20System/download/0.8"
+    ],
+    "needs": []
+  },
+  {
+    "id": "EisenhowerAstronautics",
+    "name": "Eisenhower Astronautics",
+    "version": "v1.1.0",
+    "count": 15108,
+    "size": 19308599,
+    "sha256": "cd428b0958b01fab325c51111ad6a60df54036c3376b654d0fdde1aec726ae3b",
+    "url": [
+      "https://spacedock.info/mod/2632/Eisenhower%20Astronautics/download/v1.1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "FTPDeprecated",
+    "name": "Fuel Tanks Plus Deprecated",
+    "version": "1.0",
+    "count": 15040,
+    "size": 1741078,
+    "sha256": "2843127b726d97fe1bd21d1f6077dd8afa0fdc3d4fb23864ce9fd922811a7b75",
+    "url": [
+      "https://spacedock.info/mod/387/Fuel%20Tanks%20Plus%20Deprecated/download/1.0"
+    ],
+    "needs": ["FuelTanksPlus"]
+  },
+  {
+    "id": "FuelVent-RP",
+    "name": "FuelVent for RealPlume",
+    "version": "1.0",
+    "count": 14924,
+    "size": 39898,
+    "sha256": "ef6597428c3e3967feea9f05c922f71bdd9793b900cf68c405a334ff80daaa99",
+    "url": [
+      "https://github.com/1Kion/FuelVent-RP/releases/download/v1.0/FuelVent_for_RealPlume-1.0.zip",
+      "https://spacedock.info/mod/3520/FuelVent%20for%20RealPlume/download/1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "VostokContinued",
+    "name": "Vostok Continued",
+    "version": "1.1",
+    "count": 14878,
+    "size": 1046595,
+    "sha256": "b98500975d37f8ab0546d2d00c512a041fdd3fe32410dd57a73ca1f888e953d1",
+    "url": [
+      "https://github.com/IronCretin/Vostok-Continued/releases/download/1.1/Vostok-Continued-1.1.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ASSET-Mk1",
+    "name": "ASSET Mk1 reentry pod",
+    "version": "v1.0",
+    "count": 14763,
+    "size": 4902803,
+    "sha256": "aa70c6985c706a8c1677ca4bd507fa063a161f5610f2a38433b069233bcd419d",
+    "url": [
+      "https://spacedock.info/mod/2571/ASSET%20Mk1%20reentry%20pod/download/v1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AugmentedReality",
+    "name": "AugmentedReality",
+    "version": "0.2.2.6",
+    "count": 14670,
+    "size": 5647832,
+    "sha256": "6900dbb88080e60ea8fb38329dae49229dfe36484e7d42850724c2d5d33b84db",
+    "url": [
+      "https://github.com/linuxgurugamer/AugmentedReality/releases/download/0.2.2.6/AugmentedReality-1.12.0-0.2.2.6.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Fuji",
+    "name": "Fuji",
+    "version": "1.4",
+    "count": 14633,
+    "size": 4994666,
+    "sha256": "9bf7736e5c0633f36cb0e7e86ff237a42a7ec847d17e8c98d0748a4936aaf86e",
+    "url": [
+      "https://github.com/AstroWell/Fuji/releases/download/v1.4/Fuji_1.4.zip",
+      "https://spacedock.info/mod/2240/Fuji/download/1.4"
+    ],
+    "needs": ["Waterfall"]
+  },
+  {
+    "id": "CarnationREDFlexibleParts",
+    "name": "CRFP - CarnationRED Flexible Parts",
+    "version": "0.7_beta",
+    "count": 14603,
+    "size": 33545202,
+    "sha256": "8aae59461a0ea5af82ffc3c8cec052a20c79ef375ae617bfba4c93cc4a836d6b",
+    "url": [
+      "https://spacedock.info/mod/2380/CRFP%20-%20CarnationRED%20Flexible%20Parts/download/0.7_beta"
+    ],
+    "needs": []
+  },
+  {
+    "id": "PhoenixIndustriesAres",
+    "name": "Phoenix Industries ARES Rover",
+    "version": "1.2",
+    "count": 14570,
+    "size": 1590269,
+    "sha256": "860e7c2575c5a887016a1b28208ce3dcc09758d4c0791f23b73f249cd35316ce",
+    "url": [
+      "https://spacedock.info/mod/388/Phoenix%20Industries%20ARES%20Rover/download/1.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ChineseTianGongScienceSpaceStation",
+    "name": "Chinese TianGong Science Space Station",
+    "version": "1:0.3.6",
+    "count": 14481,
+    "size": 6621024,
+    "sha256": "9d3e50bdd1be5080de0c6df98bd8e854001c381892cfa3efadb47c388d72d903",
+    "url": [
+      "https://spacedock.info/mod/785/Chinese%20TianGong%20Science%20Space%20Station/download/0.3.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RN-MiscParts",
+    "name": "RNMisc",
+    "version": "1:v1.7",
+    "count": 14468,
+    "size": 17592225,
+    "sha256": "e00fca502571bef94c079bcd7e93bfa0b5166e5103d7f2e70c7d63ce36046004",
+    "url": [
+      "https://github.com/KSP-RO/RNMisc/releases/download/v1.7/RN_Misc_v1.7.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "HyperDriveMod",
+    "name": "Simple Hyperdrive! (HYPE) by Exodus_Solis",
+    "version": "2.6",
+    "count": 14334,
+    "size": 8805,
+    "sha256": "c7a2b3fbe2393c7c1f3eb7e7b208b85c0645f84d2ea0a9f51e29e7303bcbf896",
+    "url": [
+      "https://spacedock.info/mod/2377/Simple%20Hyperdrive!%20(HYPE)%20by%20Exodus_Solis/download/2.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MoS-AeronauticDepartment",
+    "name": "Ministry of Space Aeronautic Department",
+    "version": "0.5.1",
+    "count": 13756,
+    "size": 3021921,
+    "sha256": "ddafdcd44630a9f995dd2d01b6ce52a82b4ab1d3696e4bea1e1c57c1c38a8298",
+    "url": [
+      "https://spacedock.info/mod/1289/Ministry%20of%20Space%20Aeronautic%20Department/download/0.5.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MakingAlternateHistory",
+    "name": "Making Alternate History",
+    "version": "1.10.1",
+    "count": 13731,
+    "size": 9669631,
+    "sha256": "a5b8217f8ac47571e56b7b760da2c7e31de50fce501164985dd1ed73fc0efe80",
+    "url": [
+      "https://spacedock.info/mod/1799/Making%20Alternate%20History/download/1.10.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "WorkingUnderwaterLite",
+    "name": "Working Underwater Lite",
+    "version": "1.2.1",
+    "count": 13655,
+    "size": 922487,
+    "sha256": "4c29d423f21b632e8f05fe85eb8004ab1afbb3f5293caba77d7ba7018f592e45",
+    "url": [
+      "https://spacedock.info/mod/2749/Working%20Underwater%20Lite/download/1.2.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ULAVulcan",
+    "name": "ULA Vulcan",
+    "version": "1.2",
+    "count": 13644,
+    "size": 38606705,
+    "sha256": "cee60eee269c30fdb41237ec7dcfed4f97e127fd932e087cb38ab244bc4d40fa",
+    "url": ["https://spacedock.info/mod/2520/ULA%20Vulcan/download/1.2"],
+    "needs": []
+  },
+  {
+    "id": "KeR-7",
+    "name": "KeR-7",
+    "version": "1.1",
+    "count": 13555,
+    "size": 20844768,
+    "sha256": "860f6e5cd7c1f56b21c9a2c5607443edc13ea87e8ef7885385d9f4d1da9efe39",
+    "url": ["https://spacedock.info/mod/2398/KeR-7/download/1.1"],
+    "needs": []
+  },
+  {
+    "id": "BeamedPowerPlugin",
+    "name": "Beamed Power Plugin",
+    "version": "1.1.0",
+    "count": 13459,
+    "size": 724213,
+    "sha256": "9d7cd4f903846a1d885086c92ef3bbd3a276b59614ad961d995229ff23e04f58",
+    "url": [
+      "https://spacedock.info/mod/2492/Beamed%20Power%20Plugin/download/1.1.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "JoolianDiscovery",
+    "name": "Joolian Discovery",
+    "version": "0.8",
+    "count": 13260,
+    "size": 5188605,
+    "sha256": "87e8e6bf446f2bc61b61e076e2f789c7cd86810c549d5b624f3804a0a2540d7a",
+    "url": ["https://spacedock.info/mod/95/Joolian%20Discovery/download/0.8"],
+    "needs": []
+  },
+  {
+    "id": "WhirligigWorld",
+    "name": "Whirligig World",
+    "version": "0.13.0",
+    "count": 13210,
+    "size": 430090014,
+    "sha256": "f496f262e63f3e987f974ad94eb0d6bd1249f694472749ccb95b0818c9ab40a6",
+    "url": [
+      "https://github.com/WhirligigGirl/Whirligig-World/releases/download/0.13.0/WhirligigWorld_0.13.0.zip",
+      "https://spacedock.info/mod/1805/Whirligig%20World/download/0.13.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StationalConstructs",
+    "name": "Stational Cunstructs",
+    "version": "1.8.1",
+    "count": 13086,
+    "size": 5710133,
+    "sha256": "7019b998e9f15bd4f7786aff5d9b053d0818c9628752d5c6d4d8dac051a74d3e",
+    "url": [
+      "https://spacedock.info/mod/2084/Stational%20Cunstructs/download/1.8.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SpecialMissionProjects",
+    "name": "Special Mission Projects",
+    "version": "10.0",
+    "count": 13075,
+    "size": 8747348,
+    "sha256": "4a0900581423cbce72d26cf96caef09ffebe2e6d508b02fe28a36eb3ba267e10",
+    "url": [
+      "https://spacedock.info/mod/1238/Special%20Mission%20Projects/download/10.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AbovetheSkySoyuzTMAandR7",
+    "name": "Soyuz TMA and R7",
+    "version": "v1.0.1",
+    "count": 12920,
+    "size": 69830999,
+    "sha256": "1ae1556d6e181d186a97eab40a20721b52ab62f723679f5e7c4023c01bd5d516",
+    "url": [
+      "https://spacedock.info/mod/2563/Soyuz%20TMA%20and%20R7/download/v1.0.1"
+    ],
+    "needs": ["ASETProps", "RasterPropMonitor-Core"]
+  },
+  {
+    "id": "AdditionToTantaresSP",
+    "name": "Addition to Tantares SP",
+    "version": "0.2",
+    "count": 12887,
+    "size": 603324,
+    "sha256": "1587ff50a472c9536680e57e9ff21c03def87aacf478b57abceed2972d272ea7",
+    "url": [
+      "https://spacedock.info/mod/3154/Addition%20to%20Tantares%20SP/download/0.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KonstellationHLV",
+    "name": "Konstellation HLV",
+    "version": "1.6.5",
+    "count": 12884,
+    "size": 30592777,
+    "sha256": "697d235a1e4deea3d3a56518ad2753c1d65d46640a74236486d84f54f5edf825",
+    "url": [
+      "https://spacedock.info/mod/1266/Konstellation%20HLV/download/1.6.5"
+    ],
+    "needs": ["KIS"]
+  },
+  {
+    "id": "CEDA-AeronauticsDivision",
+    "name": "C.E.D.A Aeronautics Division Stockalike Airplane Parts Pack v1.0",
+    "version": "0.1",
+    "count": 12675,
+    "size": 35046754,
+    "sha256": "6c5640ac2c3b673b34dfa8779b8184ad3474913dcdb823b76e9d962fd0c9bc7b",
+    "url": [
+      "https://spacedock.info/mod/2232/C.E.D.A%20Aeronautics%20Division%20Stockalike%20Airplane%20Parts%20Pack%20v1.0/download/0.1"
+    ],
+    "needs": ["Firespitter"]
+  },
+  {
+    "id": "MS-SRBs",
+    "name": "Modular Segmented SRBs",
+    "version": "0.0.2.2",
+    "count": 12675,
+    "size": 4580739,
+    "sha256": "9a0eedb0553e49ef79a0fa9d8ac4789b9ce6eaa631394e1a27074ff37141a78b",
+    "url": [
+      "https://github.com/linuxgurugamer/ModularSegmentedSRBs/releases/download/0.0.2.2/ModularSegmentedSRBs-1.12.0-0.0.2.2.zip",
+      "https://spacedock.info/mod/2297/Modular%20Segmented%20SRBs/download/0.0.2.2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ProgressiveColonizationSystem",
+    "name": "Progressive Colonization System",
+    "version": "v3.1.4",
+    "count": 12613,
+    "size": 8486312,
+    "sha256": "4add3113435370feefad43ad7b6edb1d07d688729b5f9febaf39f00faea7e6d6",
+    "url": [
+      "https://github.com/SteveBenz/ProgressiveColonizationSystem/releases/download/v3.1.4/ProgressiveColonizationSystem.zip"
+    ],
+    "needs": ["KerbalPlanetaryBaseSystems", "StationPartsExpansionRedux"]
+  },
+  {
+    "id": "ThunderbirdsInterKerbinRescue",
+    "name": "Thunderbirds InterKerbin Rescue",
+    "version": "1.0.0",
+    "count": 12540,
+    "size": 60760874,
+    "sha256": "459742339493f3aa73ba6770e25c4f5e8344200278340f4c38a6f8d9fab0e78b",
+    "url": [
+      "https://spacedock.info/mod/3088/Thunderbirds%20InterKerbin%20Rescue/download/1.0.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "CustomClusters",
+    "name": "Custom Clusters by Vanguard Astrodynamics",
+    "version": "1:0.6",
+    "count": 12415,
+    "size": 11675743,
+    "sha256": "d6dc1af8feef708aaaf2c67cd8abcbb66582a88dce7af46e385a6bba5b1706c6",
+    "url": [
+      "https://spacedock.info/mod/2980/Custom%20Clusters%20by%20Vanguard%20Astrodynamics/download/0.6"
+    ],
+    "needs": []
+  },
+  {
+    "id": "DarkSideTechnology",
+    "name": "DarkSideTechnology Continued.",
+    "version": "1.1",
+    "count": 12370,
+    "size": 1809362,
+    "sha256": "01c7d4e684f1989abcc2bcc016573aad7cbac08f511caefc50a7d94bfc12bee1",
+    "url": [
+      "https://spacedock.info/mod/1786/DarkSideTechnology%20Continued./download/1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "StarshipTransportStands",
+    "name": "Starship Transport Stands",
+    "version": "0.1",
+    "count": 12364,
+    "size": 19010151,
+    "sha256": "592d3aa17b460131e9209914aeb3e679095f406c5f73ea04c5b7385e66261280",
+    "url": [
+      "https://spacedock.info/mod/3404/Starship%20Transport%20Stands/download/0.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "LegacyVariants",
+    "name": "Legacy Variants",
+    "version": "0.2.8",
+    "count": 12007,
+    "size": 141725,
+    "sha256": "ba115e0e2e0e3737d95264c8f21ca71de64c2033b1783ddc5c5ec7d31f6821fa",
+    "url": ["https://spacedock.info/mod/1961/Legacy%20Variants/download/0.2.8"],
+    "needs": []
+  },
+  {
+    "id": "InnerLock",
+    "name": "InnerLock",
+    "version": "0.1.2",
+    "count": 11972,
+    "size": 185194,
+    "sha256": "1c7a848485ab2388f2ef7735d8b817b8182addfd581b16d8bab191f8e0bd1172",
+    "url": ["https://spacedock.info/mod/2113/InnerLock/download/0.1.2"],
+    "needs": []
+  },
+  {
+    "id": "SIMPLEXStationPartsHabs",
+    "name": "SIMPLEX Station Parts Habs",
+    "version": "1.7",
+    "count": 11940,
+    "size": 1732959,
+    "sha256": "061a850bfb1d3f187aa289f2079515e4e6e226de248ed8562c3e4d134a5f3aaa",
+    "url": [
+      "https://spacedock.info/mod/3644/SIMPLEX%20Station%20Parts%20Habs/download/1.7.20241019"
+    ],
+    "needs": ["ReStock", "ReStockPlus", "SIMPLEXStationParts"]
+  },
+  {
+    "id": "InterstellarMassAccelerator",
+    "name": "Netherdyne Mass Driver Mod ",
+    "version": "1.3.1",
+    "count": 11931,
+    "size": 1765267,
+    "sha256": "fcb1ac902c8000673dfa5487db875836996a94b80ae581799659973208af7c98",
+    "url": [
+      "https://spacedock.info/mod/890/Netherdyne%20Mass%20Driver%20Mod%20/download/1.3.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "EuropeanSpaceAgencyRocketKit",
+    "name": "European Space Agency Rocket Kit",
+    "version": "0.3.0",
+    "count": 11848,
+    "size": 22304308,
+    "sha256": "c897de8292af54c695d6b9f542a41e9120332e66cbab45edbd06c1ece72c08b9",
+    "url": [
+      "https://spacedock.info/mod/3138/European%20Space%20Agency%20Rocket%20Kit/download/0.3.0"
+    ],
+    "needs": []
+  },
+  {
+    "id": "MK3Science",
+    "name": "MK3 Science",
+    "version": "1.1",
+    "count": 11835,
+    "size": 1522868,
+    "sha256": "da10ab8f815c04be34239348489d6f250c9af73f3507adbf4702461373b26d45",
+    "url": ["https://spacedock.info/mod/3588/MK3%20Science/download/1.1"],
+    "needs": []
+  },
+  {
+    "id": "TeaKettleRCS",
+    "name": "Tea Kettle RCS",
+    "version": "1.3.1",
+    "count": 11746,
+    "size": 1859740,
+    "sha256": "87b6faafcebd0e967e761ba6a1d2a8e06dd2beb2175e24ba9a744199294d53f7",
+    "url": [
+      "https://github.com/JadeOfMaar/TeaKettleRCS/releases/download/1.3.1/TeaKettleRCS_1.3.1.zip",
+      "https://spacedock.info/mod/2842/Tea%20Kettle%20RCS/download/1.3.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "RadialHeatShields",
+    "name": "Radial Heat Shields (RHS)",
+    "version": "1.0.99.0-adoption",
+    "count": 11609,
+    "size": 2294199,
+    "sha256": "52a6f3bd105d0856c28f62e796ae72e6cbae58c08c3b4ba1979adc5f811d21ed",
+    "url": [
+      "https://spacedock.info/mod/2988/Radial%20Heat%20Shields%20(RHS)/download/1.0.99.0-adoption"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AbortPacks",
+    "name": "Abort Packs",
+    "version": "1.0.2",
+    "count": 11496,
+    "size": 270953,
+    "sha256": "9e6dc59279f5d2c9bdb9d985adf9839cda16ea1816d782e34df67f4d4f1b4052",
+    "url": ["https://spacedock.info/mod/3023/Abort%20Packs/download/1.0.2"],
+    "needs": []
+  },
+  {
+    "id": "DockingPortNext",
+    "name": "DockingPort - Next",
+    "version": "v1.0.12",
+    "count": 11477,
+    "size": 4140600,
+    "sha256": "a5521d09cf5e30d1f7ea753c0fefe8df600c0f78cc912788a66ff96dfde27ebc",
+    "url": [
+      "https://github.com/meirumeiru/DockingPort-Next/releases/download/v1.0.12/DockingPortNext_v1.0.12.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "newReactionWheels",
+    "name": "new reaction wheels",
+    "version": "1.2.9",
+    "count": 11392,
+    "size": 1700201,
+    "sha256": "95e00c000d024250b5c76133d07753a76d64b0d3d61edb4a0c21b6754433266d",
+    "url": [
+      "https://spacedock.info/mod/1270/new%20reaction%20wheels/download/1.2.9"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SunkWorks",
+    "name": "Sunk Works",
+    "version": "v1.4.4",
+    "count": 11364,
+    "size": 49320087,
+    "sha256": "1f7fe232fdc851d2490f9378ceedf28ed465c2623018d854ce4924a1312e865a",
+    "url": [
+      "https://github.com/Angel-125/SunkWorks/releases/download/v1.4.4/SunkWorks_1_4_4.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "ColdJsMilitaryPlanesF16",
+    "name": "ColdJ's Military Planes F-16",
+    "version": "1.0.0",
+    "count": 11321,
+    "size": 8994295,
+    "sha256": "966a21bcc7ad57473ab6741772563f4ac38598f80cfdec1d31253f6f489b3219",
+    "url": [
+      "https://spacedock.info/mod/3579/ColdJ's%20Military%20Planes%20F-16/download/1.0.0"
+    ],
+    "needs": ["ColdJsMilitaryPlanes"]
+  },
+  {
+    "id": "ElonsRoadsterStarman",
+    "name": "Elon's Roadster & Starman",
+    "version": "2.1.1",
+    "count": 11311,
+    "size": 2803398,
+    "sha256": "a3164be3aeac541f93d8c6b00af6d97ea4075afaee314869946382da1736436b",
+    "url": [
+      "https://spacedock.info/mod/1797/Elon%27s%20Roadster%20%26%20Starman/download/2.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "SpaceXBargeLander2",
+    "name": "SpaceX Barge Lander 2",
+    "version": "2.1.1",
+    "count": 11307,
+    "size": 11628250,
+    "sha256": "c6c8a349204df1a812e4500679c24056c1b3ed0d22673f58b62470bbd2b94d1b",
+    "url": [
+      "https://spacedock.info/mod/3133/SpaceX%20Barge%20Lander%202/download/2.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "retrofuturespaceplaneparts",
+    "name": "retrofuture space plane parts",
+    "version": "1.3",
+    "count": 11296,
+    "size": 38261375,
+    "sha256": "9deb8f85c34b2786aeb7a2923a08693a90dc1cb9fa5cfe8b8e59e9e648241a4d",
+    "url": [
+      "https://spacedock.info/mod/197/retrofuture%20space%20plane%20parts/download/1.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbalPowersNaval",
+    "name": "Kerbal Powers Naval",
+    "version": "v1.1.1",
+    "count": 11291,
+    "size": 34061296,
+    "sha256": "bc2f252a2bddc0cc04a92ae45fb72a8ef4225794b2024fa8c6cee83a9e2ce7ef",
+    "url": [
+      "https://spacedock.info/mod/3977/Kerbal%20Powers%20Naval/download/v1.1.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "KerbalFlightworksCompany",
+    "name": "Kerbal Flightworks Company",
+    "version": "Relase_6",
+    "count": 11266,
+    "size": 32166385,
+    "sha256": "c3f11a1b5863f4b93b8b2b96a8e90fca1064e8890a6f912aa62e5bdef944407a",
+    "url": [
+      "https://spacedock.info/mod/3116/Kerbal%20Flightworks%20Company/download/Relase_6"
+    ],
+    "needs": ["Firespitter"]
+  },
+  {
+    "id": "SSTL",
+    "name": "Surrey Satellite Technology Ltd. - Satellite Pack",
+    "version": "0.3",
+    "count": 11173,
+    "size": 3246361,
+    "sha256": "21ccd35366615839e2a0cfd3c27039b4b34d886dd848afab9b148cbab4fdda6c",
+    "url": [
+      "https://spacedock.info/mod/1791/Surrey%20Satellite%20Technology%20Ltd.%20-%20Satellite%20Pack/download/0.3"
+    ],
+    "needs": []
+  },
+  {
+    "id": "Mk1PrototypeCockpit",
+    "name": "Mk1PrototypeCockpit",
+    "version": "Version_2",
+    "count": 11166,
+    "size": 4447783,
+    "sha256": "f6c439f42e9a5fc643c8d8d545878f45b662f9971e939e135b0eaa0b7efba5cd",
+    "url": [
+      "https://spacedock.info/mod/1664/Mk1PrototypeCockpit/download/Version_2"
+    ],
+    "needs": []
+  },
+  {
+    "id": "AirTunnels",
+    "name": "Air Tunnels",
+    "version": "1.0",
+    "count": 11051,
+    "size": 904701,
+    "sha256": "3e1d4c01633ef99e896fa5440ad788bb482acc24c62b9f000d6883788d44b5eb",
+    "url": ["https://spacedock.info/mod/1768/Air%20Tunnels/download/1.0"],
+    "needs": []
+  },
+  {
+    "id": "PSA-Greenhouse",
+    "name": "PSA Greenhouse",
+    "version": "1.5.1",
+    "count": 10962,
+    "size": 1105938,
+    "sha256": "55e422a10add5175d40ae61c2b7d2bc074540bc58b4f2dcc65f3f5a4b4105af0",
+    "url": ["https://spacedock.info/mod/767/PSA%20Greenhouse/download/1.5.1"],
+    "needs": []
+  },
+  {
+    "id": "RealBattery",
+    "name": "RealBattery Recharged",
+    "version": "v3.4.7",
+    "count": 10905,
+    "size": 6804769,
+    "sha256": "39b44f92b7905fa31c2498cd158f49d0f3b80d5f8560d99d580440a0323eed4f",
+    "url": [
+      "https://github.com/Rjoande/RealBattery/releases/download/v3.4.7/RealBattery_v3.4.7.zip"
+    ],
+    "needs": []
+  },
+  {
+    "id": "LongMarch5CZ5",
+    "name": "LongMarch-5（CZ-5）",
+    "version": "3.0",
+    "count": 10714,
+    "size": 8735934,
+    "sha256": "f8a8fb6519f5043925e5d23c09d914ec56f8f0c6cffe51c6a7ed29f398804da8",
+    "url": [
+      "https://spacedock.info/mod/2351/LongMarch-5%EF%BC%88CZ-5%EF%BC%89/download/3.0"
+    ],
+    "needs": ["Wanhu-Common"]
+  },
+  {
+    "id": "CEDA-Aethon-ITS",
+    "name": "CEDA \"Aethon\" Interplanetary Transport System",
+    "version": "v0.1",
+    "count": 10615,
+    "size": 45563715,
+    "sha256": "a3171f905e4a7d0a758a081441dd45ce020571e8a585cde3f1700461035b2ee2",
+    "url": [
+      "https://spacedock.info/mod/2427/C.E.D.A%20%22Aethon%22%20Interplanetary%20Transport%20System%20(ITS)/download/v0.1"
+    ],
+    "needs": []
+  },
+  {
+    "id": "GlassPanesandEnclosures",
+    "name": "Glass Panes and Enclosures (GPE)",
+    "version": "1.9",
+    "count": 10444,
+    "size": 9962304,
+    "sha256": "f32fb3909118c91691829f970d5e7bbb458e1dbf9889ad398c2d4afe9dfc191b",
+    "url": [
+      "https://spacedock.info/mod/312/Glass%20Panes%20and%20Enclosures%20%28GPE%29/download/1.9"
+    ],
+    "needs": []
+  },
+  {
+    "id": "NearFutureProps",
+    "name": "Near Future IVA Props",
+    "version": "1:0.7.2",
+    "count": 988479,
+    "size": 21999118,
+    "sha256": "8722ce48435dff4a7d025d365bd0bad52baad2b3e20760ecc5db438f67f15c80",
+    "url": [
+      "https://github.com/post-kerbin-mining-corporation/NearFutureProps/releases/download/0.7.2/NearFutureProps_0_7_2.zip"
+    ],
+    "lends": true
+  },
+  {
+    "id": "RasterPropMonitor-Core",
+    "name": "RasterPropMonitor Core",
+    "version": "1:v1.1.0.1",
+    "count": 2073624,
+    "size": 1326966,
+    "sha256": "a1f3b414e11afa9fef7f132c7ddaa45e2fe84f35fa5db93dbcc65b2fade8c897",
+    "url": [
+      "https://github.com/FirstPersonKSP/RasterPropMonitor/releases/download/1.1.0.1/RasterPropMonitor-1.1.0.1.zip",
+      "https://spacedock.info/mod/2534/RasterPropMonitor/download/1.1.0.1"
+    ],
+    "lends": true
+  },
+  {
+    "id": "RetractableLiftingSurface",
+    "name": "Retractable Lifting Surface Module",
+    "version": "0.2.1.2",
+    "count": 435822,
+    "size": 8638,
+    "sha256": "97fe391cfdedb26348a966ff0fb5564bf38b854e54bd67b923e51f0baa1102aa",
+    "url": [
+      "https://github.com/linuxgurugamer/RetractableLiftingSurface/releases/download/0.2.1.2/RetractableLiftingSurface-1.12.0-0.2.1.2.zip"
+    ],
+    "lends": true
+  },
+  {
+    "id": "KerbalActuators",
+    "name": "Kerbal Actuators",
+    "version": "v1.9.0",
+    "count": 523671,
+    "size": 1949841,
+    "sha256": "ff5ab1d099158440a5259da56b8e31d778a977c5469be3f3defca2439a6b7ff7",
+    "url": [
+      "https://github.com/Angel-125/KerbalActuators/releases/download/v1.9.0/KerbalActuators.zip"
+    ],
+    "lends": true
+  },
+  {
+    "id": "HabTechProps",
+    "name": "Hab Tech Props",
+    "version": "v0.2.0",
+    "count": 235716,
+    "size": 8155674,
+    "sha256": "4d49c0b4a4ff9835fab2a3739ee96b89ebf90ec1e7707eac89e34de5618f22ad",
+    "url": [
+      "https://github.com/benjee10/HabTechProps/releases/download/v0.2.0/HabTechProps_v0.2.0.zip"
+    ],
+    "lends": true
+  },
+  {
+    "id": "Reviva",
+    "name": "Reviva",
+    "version": "1.0.2",
+    "count": 361298,
+    "size": 38097,
+    "sha256": "0638174760e940a7377e0bf0e6f392eac58f63ab26c79c2839bcabe83f1d4798",
+    "url": [
+      "https://github.com/FirstPersonKSP/reviva/releases/download/1.0.2/reviva-1.0.2.zip"
+    ],
+    "lends": true
+  },
+  {
+    "id": "FreeIva",
+    "name": "FreeIva",
+    "version": "0.2.20.2",
+    "count": 674678,
+    "size": 22696608,
+    "sha256": "d5c2efb437dd2c05095d34adb6df33485d6dce15a66b79f2d012fb8af3133f73",
+    "url": [
+      "https://github.com/FirstPersonKSP/FreeIva/releases/download/0.2.20.2/FreeIva-0.2.20.2.zip",
+      "https://spacedock.info/mod/3151/FreeIva/download/0.2.20.2"
+    ],
+    "lends": true
+  },
+  {
+    "id": "Waterfall",
+    "name": "Waterfall Core",
+    "version": "0.11.1",
+    "count": 1367481,
+    "size": 6195873,
+    "sha256": "eac8711fcc6a84356f49f6a135d6a8a1b13ad705fcb0d5e88f135cabfc81ea95",
+    "url": [
+      "https://github.com/KSPModStewards/Waterfall/releases/download/0.11.1/Waterfall-0.11.1.zip"
+    ],
+    "lends": true
+  },
+  {
+    "id": "WBIProps",
+    "name": "WBIProps",
+    "version": "v1.0.2",
+    "count": 28786,
+    "size": 16424977,
+    "sha256": "89962d96e99e4a217441cd1a131a052997db71258af7015c31f096aebfab0a1b",
+    "url": [
+      "https://github.com/Angel-125/WBIProps/releases/download/v1.0.2/WBIProps.zip"
+    ],
+    "lends": true
+  },
+  {
+    "id": "TDProps",
+    "name": "TDProps",
+    "version": "1.4.0",
+    "count": 36558,
+    "size": 4368314,
+    "sha256": "9d092983fddaec5727944c5a522522f3271f083bb9471c7f3fe6f3c7be8ee55f",
+    "url": [
+      "https://github.com/linuxgurugamer/TDProps/releases/download/1.4.0/TDProps-1.12.0-1.4.0.zip",
+      "https://spacedock.info/mod/1546/TDProps/download/1.4.0"
+    ],
+    "lends": true
+  },
+  {
+    "id": "AIESAerospace-Unofficial",
+    "name": "AIES Aerospace",
+    "version": "1.6.1-patched",
+    "count": 0,
+    "size": 11162987,
+    "sha256": "55e19fb6cd21ee74e4950a228c152ea51ffce12c18a4595fb67473cab70fa9da",
+    "url": [
+      "https://mediafilez.forgecdn.net/files/2252/518/AIES_Aerospace161.zip"
+    ],
+    "lends": true
+  },
+  {
+    "id": "ASETProps",
+    "name": "ASET Consolidated Props Pack",
+    "version": "v2.0.7",
+    "count": 392714,
+    "size": 20347477,
+    "sha256": "dd18ecdec4da9427e0e82aa5302544f808105e681c299ecc7fcac12e0ab5b513",
+    "url": [
+      "https://github.com/FirstPersonKSP/ASET_Props/releases/download/v2.0.7/ASET_Consolidated_Props_Pack-v2.0.7.zip",
+      "https://spacedock.info/mod/3240/ASET%20Consolidated%20Props%20Pack/download/v2.0.7"
+    ],
+    "lends": true
+  },
+  {
+    "id": "ASETAvionics",
+    "name": "ASET Avionics",
+    "version": "v3.0.2",
+    "count": 208512,
+    "size": 5713534,
+    "sha256": "fc04d74467ac686c451b942ecd5da3423c12fe72b1a1580874a7ab39170fd8ab",
+    "url": [
+      "https://github.com/FirstPersonKSP/ASET_Avionics/releases/download/v3.0.2/ASET_Avionics-v3.0.2.zip"
+    ],
+    "lends": true
+  },
+  {
+    "id": "Wanhu-Common",
+    "name": "Wanhu Common",
+    "version": "1.3",
+    "count": 8223,
+    "size": 34396807,
+    "sha256": "2bdcf5fc04b264519c3fc50ad48994f2eb96ec801bdba20b5c38005a51117ab3",
+    "url": [
+      "https://spacedock.info/mod/2507/LongMarch-10%EF%BC%88CZ-10%EF%BC%89/download/1.3"
+    ],
+    "lends": true
+  }
+]

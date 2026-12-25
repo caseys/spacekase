@@ -1,11 +1,18 @@
 /// <reference lib="webworker" />
 import "../plugins/buildings";
 import { CHUNK_N, ChunkRequest, ChunkResult, cubeDir, edgeRing } from "./cube";
-import { isOcean, noise3, sampleTerrain } from "./height";
+import { hasBeaches, isOcean, noise3, sampleTerrain } from "./height";
 import { PLANTS, RULES, rng } from "./scatter";
 import { inTown } from "./cityLayout";
 import { townTrees } from "./townTrees";
-import { OUT, isBuiltOn, onStrip, setSites, siteDistance } from "./sites";
+import {
+  OUT,
+  isBuiltOn,
+  onStrip,
+  setSites,
+  siteDistance,
+  underShack,
+} from "./sites";
 
 const RING = edgeRing();
 
@@ -62,6 +69,7 @@ self.onmessage = (ev: MessageEvent<ChunkRequest>) => {
   const t0 = -1 + iy * size;
   const P = new Float64Array(m * m * 3);
   const D = new Float64Array(m * m * 3);
+  const beaches = hasBeaches(body);
   const H = new Float64Array(m * m);
   const A = new Float64Array(m * m);
   let minH = Infinity;
@@ -122,8 +130,8 @@ self.onmessage = (ev: MessageEvent<ChunkRequest>) => {
       pdir[o * 3 + 1] = D[k * 3 + 1];
       pdir[o * 3 + 2] = D[k * 3 + 2];
       hdat[o * 2] = H[k];
-      // Tellus: metres up the beach from the waterline (aux is a smooth field, 0 at the coast), for the surf (render/shore.ts).
-      hdat[o * 2 + 1] = body === 0 ? coastDist(A, D, k, m, R) : A[k];
+      // Where there are beaches: metres up them from the waterline (aux is a smooth field, 0 at the coast), for the surf (render/shore.ts).
+      hdat[o * 2 + 1] = beaches ? coastDist(A, D, k, m, R) : A[k];
     }
   }
   // Skirts: edge vertices pushed down, hiding cracks between detail levels.
@@ -262,7 +270,8 @@ self.onmessage = (ev: MessageEvent<ChunkRequest>) => {
               R,
               rule.clear ? 30 : 0,
               rule.clear ? 330 : 0,
-            )
+            ) ||
+            underShack(body, [dx, dy, dz], R)
           ) {
             continue;
           }

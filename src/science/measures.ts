@@ -1,17 +1,10 @@
-import {
-  AU_M,
-  BODIES,
-  density,
-  soundSpeed,
-  sunAt,
-  type Body,
-} from "../sim/bodies";
-import { dot, norm, type Vec3 } from "../sim/vec";
-import { seasonHeat, snowLying } from "../sim/season";
+import { BODIES, density, soundSpeed, type Body } from "../sim/bodies";
+import { temperatureAt } from "../sim/temperature";
 import { FIELDS } from "./radiation";
 import { inWords } from "../sim/clock";
 import { glowAt } from "../sim/nearHole";
-import { atWorld } from "../sim/axis";
+
+export { temperatureAt };
 
 /**
  * What an instrument finds where it is. Worked out from the worlds as they fly (pull, air, how far from the star), so that what
@@ -43,52 +36,6 @@ export interface Found {
   say: string;
 }
 
-/** K that its air keeps it warmer by; Thalassa and the moons close to Magnus are kneaded warm from inside too. */
-const WARM: Record<string, number> = {
-  Tellus: 26,
-  Nimbus: 430,
-  Ochre: 5,
-  Magnus: 50,
-  Rime: 20,
-  Thalassa: 148,
-  Nebula: 15,
-};
-/** In the shade and by itself, of the air or the bare ground there, K. */
-export function temperatureAt(s: Spot): number {
-  const b = BODIES[s.body];
-  const sun = sunAt(b, [0, 0, 0], s.time);
-  const even =
-    258 *
-    Math.sqrt(AU_M / Math.max(1e9, sun.far)) *
-    (sun.star.light?.power ?? 1) ** 0.25;
-  const up = norm(atWorld(b, s.time, [...s.place] as Vec3));
-  const high = dot(up, norm(sun.to)); // of the star: 1 overhead, below 0 at night
-  const a = b.atmosphere;
-  // Bare ground is baked by day, and by night it keeps very little.
-  if (!a) return Math.max(even * 0.37, even * 1.4 * Math.max(0, high) ** 0.25);
-  const thin = 1 / (1 + (a.seaLevelDensity * a.scaleHeight) / 800); // thin air evens out little
-  const swing = even * (0.03 + 0.25 * thin) * high;
-  const poles = -even * 0.22 * (a.seaLevelDensity > 4 ? 0.1 : 1);
-  const y = s.place[1];
-  let ground =
-    even +
-    (WARM[b.name] ?? 0) +
-    swing +
-    poles * (y * y - 0.3) +
-    0.06 * even * seasonHeat(s.time, b.name, y);
-  // Where there is snow on the ground, it freezes.
-  const snow = a.oxygen ? snowLying(s.time, b.name, y) : 0;
-  if (snow > 0)
-    ground +=
-      (Math.min(ground, 274 - 8 * snow + swing / 3) - ground) *
-      Math.min(1, 3 * snow);
-  // It gets colder going up, to about as high as the weather goes.
-  const top = 0.75 * even + Math.min(WARM[b.name] ?? 0, 30);
-  return Math.max(
-    Math.min(ground, top),
-    ground * (1 - (0.16 * Math.max(0, s.altitude)) / a.scaleHeight),
-  );
-}
 /** Pa */
 export const pressureAt = (b: Body, altitude: number) =>
   (density(b, Math.max(0, altitude)) * soundSpeed(b) ** 2) / 1.4;

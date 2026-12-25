@@ -1,4 +1,4 @@
-import { takes } from "../sim/difficulty";
+import { lands } from "../sim/difficulty";
 import { fueled } from "./feed";
 import { freeOf } from "./tanks";
 import { RCS_POD } from "../config";
@@ -82,7 +82,8 @@ export function landerOf(
       const at: Vec3 = orient(p, [0, d.h / 2, 0]);
       m += w;
       my += w * (p.pos[1] + at[1]);
-      if (d.kind === "leg") {
+      if (d.kind === "leg" && s.broken.includes(i)) off = true;
+      else if (d.kind === "leg") {
         const f = orient(p, footOf(d).at);
         foot += Math.hypot(p.pos[0] + f[0], p.pos[2] + f[2]);
         feet++;
@@ -132,11 +133,11 @@ export function landerOf(
       top: { limit: c.heatTop[k].limit, rn: c.heatTop[k].rn },
       tail: { limit, rn, shield: !!shield },
       stands: leg ? "legs" : c.tough[k] ? "capsule" : "bare",
-      safe: takes(
+      safe: lands(
         pod?.speed ??
           (leg ? SAFE_SPEED_LEGS : c.tough[k] ? SAFE_SPEED_TOUGH : SAFE_SPEED),
       ),
-      ...(pod && { soft: takes(pod.speed) }),
+      ...(pod && { soft: lands(pod.speed) }),
       tip: (Math.atan2(base, tall) * 180) / Math.PI,
       turns,
     });

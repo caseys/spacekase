@@ -10,7 +10,11 @@ import type { Capsule } from "./capsuleSpec";
 import { hatchDoor, poseHatch } from "./hatchSwing";
 import { afloatMaterial } from "./interiors";
 
-export function podPeek(C: Capsule): THREE.Group {
+/** What there is to see in there, and the walls: made once for each kind of capsule. */
+const made = new Map<Capsule, [THREE.BufferGeometry, THREE.BufferGeometry]>();
+function shapesOf(C: Capsule) {
+  const had = made.get(C);
+  if (had) return had;
   const bag = new Bag();
   const deck = 0.1 * C.L;
   bag.add(
@@ -60,8 +64,16 @@ export function podPeek(C: Capsule): THREE.Group {
   paint.dispose();
   // The walls: the hull's own shape, seen from within, windows and hatch open in it.
   const walls = new Bag();
-  const hull = C.hullGeometry();
-  walls.add(color.wall, hull);
+  walls.add(color.wall, C.hullGeometry());
+  const all: [THREE.BufferGeometry, THREE.BufferGeometry] = [
+    walls.shape(),
+    bag.shape(),
+  ];
+  made.set(C, all);
+  return all;
+}
+export function podPeek(C: Capsule): THREE.Group {
+  const [walls, inside] = shapesOf(C);
   const lining = afloatMaterial();
   lining.side = THREE.BackSide;
   const solid = afloatMaterial();
@@ -69,7 +81,7 @@ export function podPeek(C: Capsule): THREE.Group {
   const peek = new THREE.Group();
   peek.name = "hatchPeek";
   peek.visible = false; // (until the door swings: hatchSwing.ts)
-  peek.add(walls.mesh(lining), bag.mesh(solid));
+  peek.add(new THREE.Mesh(walls, lining), new THREE.Mesh(inside, solid));
   return peek;
 }
 

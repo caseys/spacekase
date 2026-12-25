@@ -5,6 +5,8 @@ const FUEL = "isru.fuel-ore";
 const OXIDIZER = "isru.oxidizer-ore";
 /** The longest shaft, m; the models' "reach" clip runs this far and 0.3 m into the ground. */
 const DEEP = 30;
+/** kg of building material from each kg of ore: most of it is slag. */
+const SMELTS = 0.25;
 
 export default (p: PartsPlugin) => {
   p.resource("fuel-ore", { name: "Fuel ore", store: "ore" });
@@ -183,13 +185,13 @@ export default (p: PartsPlugin) => {
       d.rate > 0 && d.power > 0
         ? undefined
         : "rate and power must be more than 0",
-    state: () => ({ on: false, working: 0 }),
+    state: () => ({ on: false, smelt: false, working: 0 }),
     launch: (_, s) => {
-      s.on = false;
+      s.on = s.smelt = false;
       s.working = 0;
     },
     about: (d) =>
-      `Makes up to ${d.rate} kg of propellant an hour, using ${d.power} W`,
+      `Makes up to ${d.rate} kg of propellant or ${d.rate * SMELTS} kg of building material an hour, using ${d.power} W`,
     actions: {
       make: {
         label: () => "Make propellant",
@@ -198,21 +200,47 @@ export default (p: PartsPlugin) => {
           s.on = on;
         },
       },
+      smelt: {
+        label: () => "Make building material",
+        on: (_, s) => s.smelt,
+        run: (_, s, __, on) => {
+          s.smelt = on;
+        },
+      },
     },
-    steady: { work: { reads: { state: ["on"], env: ["fuelShare"] } } },
+    steady: {
+      work: {
+        reads: {
+          state: ["on", "smelt"],
+          env: ["fuelShare", "landed", "place", "body", "radius"],
+        },
+      },
+    },
     work(d, s, env) {
-      if (!s.on) return null;
       const f = env.fuelShare;
-      if (f === null) return "No tank here takes propellant";
+      const fuel = s.on && f !== null;
+      if (!fuel && !s.smelt)
+        return s.on ? "No tank here takes propellant" : null;
+      // Both at once share it. Material is made of either ore: as the drill brings them up, which is as the tanks take them where there are any.
+      const each = d.rate / (fuel && s.smelt ? 2 : 1);
+      const ore = (fuel ? each : 0) + (s.smelt ? each : 0);
+      const g = env.landed && depositAt(env.body, env.place, env.radius);
+      const of = f ?? (g && g.rich >= 0.01 ? g.fuel : 0.5);
       return {
         power: d.power,
         heat: d.heat,
         rates: {
-          [FUEL]: -d.rate * f,
-          [OXIDIZER]: -d.rate * (1 - f),
-          propellant: d.rate,
+          [FUEL]: -ore * of,
+          [OXIDIZER]: -ore * (1 - of),
+          ...(fuel && { propellant: each }),
+          ...(s.smelt && { material: each * SMELTS }),
         },
-        note: `These tanks take ${pct(f)} fuel, ${pct(1 - f)} oxidizer`,
+        note: [
+          fuel && `These tanks take ${pct(of)} fuel, ${pct(1 - of)} oxidizer`,
+          s.smelt && "Building material goes into the crates",
+        ]
+          .filter(Boolean)
+          .join(". "),
       };
     },
   });

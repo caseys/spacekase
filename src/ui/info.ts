@@ -10,10 +10,16 @@ function room(): HTMLElement {
   p.setAttribute("role", "dialog");
   p.hidden = true;
   document.body.append(p);
-  document.addEventListener("pointerdown", (e) => {
-    if (!(e.target as HTMLElement | null)?.closest?.(".info-b, #help-palette"))
-      current?.close();
-  });
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (
+        !(e.target as HTMLElement | null)?.closest?.(".info-b, #help-palette")
+      )
+        current?.close();
+    },
+    true,
+  ); // (on the way down: a card that keeps its taps to itself would otherwise leave it open)
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") current?.close();
   });

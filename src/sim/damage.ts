@@ -3,8 +3,7 @@
  * what happened to it, on one shared scale, and why. The sim, the page and the server all ask it, so a number is judged
  * the same way everywhere and a new cause is added here and nowhere else. Nothing here runs by itself.
  */
-import { BREAKS } from "./knock";
-import { DENTS } from "./limits";
+import { difficulty } from "./difficulty";
 
 /** 0 whole, 1 marked, 2 broken, 3 wrecked (said the same way in the log and the interface). */
 export type DamageLevel = 0 | 1 | 2 | 3;
@@ -56,8 +55,9 @@ export function damageOf(c: Cause): Damage {
     case "impact":
     case "docking": {
       const over = c.speed / c.safe;
+      const { bends, folds } = difficulty().steps;
       const level: DamageLevel =
-        over <= 1 ? 0 : over <= DENTS ? 1 : over <= BREAKS ? 2 : 3;
+        over <= 1 ? 0 : over <= bends ? 1 : over <= folds ? 2 : 3;
       return { level, why: `hit at ${c.speed.toFixed(1)} m/s` };
     }
     case "leak": {

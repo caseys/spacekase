@@ -1,6 +1,7 @@
 import { kindOf, ofStage } from "./fuelSets.ts";
 import { kids, num, nums, val, vals, type Node } from "./cfg.ts";
 import type { Recipe } from "../modules/works.ts";
+import { converts } from "./worth.ts";
 
 /**
  * What KSP parts do with resources: converters, generators, reactors, drills and radiators, whatever mod they are from, as our
@@ -45,9 +46,24 @@ const KG: Record<string, number> = {
   MaterialKits: 1,
   SpecializedParts: 1,
 };
-/** Our name for one of theirs: 'EnrichedUranium' → 'enriched-uranium'. */
+/** What mods build bases and ships of there, and mend them with: our building material, all of it. */
+const BUILT_OF = /^(MaterialKits|SpecializedParts|RocketParts)$/;
+/** The stores of ours that several of theirs share, by name: what a reactor or a far engine burns. */
+const SHARED: [RegExp, string][] = [
+  [BUILT_OF, "material"],
+  [
+    /^((Lqd)?(Deuterium|Tritium|He3|Helium3)|FusionPellets|UltraDenseDeuterium|LithiumDeuteride)$/,
+    "fusion-fuel",
+  ],
+  [
+    /^(EnrichedUranium|Uranium-?23[35]|UraniumNitride|UraniumTetrabromide|UF4|Thorium|ThF4|FissionPellets)$/,
+    "reactor-fuel",
+  ],
+  [/^(Antimatter|AntiHydrogen|Positrons)$/, "antimatter"],
+];
+/** Our name for one of theirs: 'DepletedFuel' → 'depleted-fuel'. */
 export const resourceId = (name: string) =>
-  name
+  (SHARED.find(([re]) => re.test(name))?.[1] ?? name)
     .replace(/([a-z\d])([A-Z])/g, "$1-$2")
     .replace(/[^\w]+/g, "-")
     .replace(/^-+|-+$/g, "")
@@ -66,19 +82,16 @@ export function readDensities(cfg: Node, into: Map<string, number>) {
   }
 }
 
-/** A converter by its settings, whatever a mod calls it. */
-const converts = (m: Node) =>
-  /^(ModuleResourceConverter|ModuleSystemHeatConverter|ModuleGenerator)$/.test(
-    val(m, "name") ?? "",
-  ) ||
-  (!!val(m, "ConverterName") &&
-    kids(m, "OUTPUT_RESOURCE").length > 0 &&
-    !(val(m, "name") ?? "").includes("Harvester"));
 /** Is it something `worksOf` speaks for? */
 export const isWork = (m: Node) =>
-  converts(m) || WORKS.test(val(m, "name") ?? "");
+  converts(m) ||
+  WORKS.test(val(m, "name") ?? "") ||
+  WARPS.test(val(m, "name") ?? "");
+/** A warp drive, whichever mod's: ours carries the ship at our speed and on our power (modules/warp.ts), since each of theirs goes by its mod's own code. */
+const WARPS =
+  /^(USI_ModuleWarpEngine|WBIWarpEngine|SW_ModuleWarpGenerator|AlcubierreDrive|StandAloneAlcubierreDrive)$/;
 const WORKS =
-  /^(ModuleResourceConverter|ModuleSystemHeatConverter|ModuleGenerator|ModuleResourceHarvester|ModuleSystemHeatHarvester|ModuleResourceScanner|ModuleActiveRadiator|ModuleDeployableRadiator|ModuleSystemHeatRadiator|ModuleSystemHeatFissionReactor|FissionReactor|FissionGenerator|ModuleCoreHeat|ModuleSystemHeat|ModuleOverheatDisplay|ModuleAnimationGroup|DischargeCapacitor|ModuleSystemHeatFissionFuelContainer|USI_SwapController|USI_SwappableBay|USI_Converter|USI_ModuleResourceWarehouse|USILS_LifeSupportRecyclerSwapOption)$/;
+  /^(ModuleResourceConverter|ModuleSystemHeatConverter|ModuleGenerator|ModuleResourceHarvester|ModuleSystemHeatHarvester|ModuleResourceScanner|ModuleActiveRadiator|ModuleDeployableRadiator|ModuleSystemHeatRadiator|ModuleSystemHeatFissionReactor|FissionReactor|FissionGenerator|ModuleCoreHeat|ModuleSystemHeat|ModuleOverheatDisplay|ModuleAnimationGroup|DischargeCapacitor|ModuleSystemHeatFissionFuelContainer|USI_SwapController|USI_SwappableBay|USI_Converter|USI_Harvester|USI_HarvesterSwapOption|USI_ModuleResourceWarehouse|USILS_LifeSupportRecyclerSwapOption)$/;
 /** The isru mod's scale: kg an hour for each W. KSP's drills dig tens of tons an hour, and ours would be worth nothing next to them. */
 const DIG = 0.08;
 const REFINE = 0.02;
@@ -116,6 +129,8 @@ export function worksOf(
   const recipes: Recipe[] = [];
   const out: Did = { modules: {}, needs: [], flags: {} };
   if (named("ModuleSeeThroughObject").length) out.flags.seeThrough = true;
+  if (modules.some((m) => WARPS.test(val(m, "name") ?? "")))
+    out.modules.warp = {};
   let always = false;
   let where = "";
   let category: string | undefined;
@@ -188,13 +203,22 @@ export function worksOf(
         if (way > 0 && dump) spill.add(id);
       }
     }
+    // Nothing is built of what came from nowhere.
+    if (rates.material > 0 && !Object.values(rates).some((x) => x < 0)) {
+      note(`${name}: it makes building material of nothing, so it is left out`);
+      return undefined;
+    }
     // A launch pad's pump fills a ship in seconds: no part here is that fast.
     const fast = Math.max(1, ...Object.values(rates).map(Math.abs)) / FASTEST;
     for (const k in rates) {
       rates[k] = round(rates[k] / Math.max(1, fast));
       if (!rates[k]) delete rates[k];
     }
-    if (!power && !Object.keys(rates).length) return undefined;
+    // (kits made into machinery, or one kind of deuterium into another: the same store either way)
+    const same = takes.some((a) =>
+      makes.some((b) => resourceId(a.what) === resourceId(b.what)),
+    );
+    if (!Object.keys(rates).length && (!power || same)) return undefined;
     const base = resourceId(name) || "recipe";
     let id = base;
     for (let i = 2; recipes.some((r) => r.id === id); i++)
@@ -288,17 +312,32 @@ export function worksOf(
     out.needs.push("isru");
     category = "Mining";
   }
+  // USI's say what they dig apart from how: a drill with one of ours in it for all it can be set to.
+  const digs = named("USI_HarvesterSwapOption").map(
+    (m) => val(m, "ResourceName") ?? "",
+  );
+  const ores = (m: Node) => val(m, "ResourceName") ?? digs[0] ?? "";
   for (const m of named(
     "ModuleResourceHarvester",
     "ModuleSystemHeatHarvester",
+    "USI_Harvester",
   )) {
     const type = num(m, "HarvesterType", 0);
-    const what = val(m, "ResourceName") ?? "";
+    const what = ores(m);
     const w =
       flow(m, "INPUT_RESOURCE")
         .filter((r) => r.what === "ElectricCharge")
         .reduce((s, r) => s + r.n, 0) * WATTS || 500;
-    if (type === 0 && what === "Ore") {
+    if (type === 0) {
+      // Ore is all there is in the ground here. The strongest, where it has more than one.
+      if ((out.modules["isru.drill"]?.power ?? 0) >= round(w)) continue;
+      const other = [...new Set(digs.length ? digs : [what])].filter(
+        (x) => x && x !== "Ore",
+      );
+      if (other.length)
+        note(
+          `It digs ore here, and no ${other.slice(0, 4).join(", ")}${other.length > 4 ? " or the like" : ""}: there is none to find`,
+        );
       out.modules["isru.drill"] = {
         rate: round(w * DIG),
         power: round(w),

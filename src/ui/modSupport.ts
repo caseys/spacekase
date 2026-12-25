@@ -72,33 +72,6 @@ export function initials(name: string): HTMLElement {
   return frame;
 }
 
-/** The icons once, over a list of mods (they line up with each row's marks). */
-export function supportHead(): HTMLElement {
-  const h = el("div", "sup-head");
-  h.setAttribute("aria-hidden", "true");
-  h.append(...KINDS.map((k) => el("i", "sup-g hd", KIND[k].icon)));
-  return h;
-}
-
-/** A row's marks, one dot to each kind, and under them the parts: green works, amber partly, grey shape only, red failed. */
-export function supportMarks(s: Support): HTMLElement {
-  const box = el("div", "sup-marks");
-  const dots = el("div", "sup-dots");
-  dots.append(...KINDS.map((k) => cell(k, s.marks[k])));
-  const total = s.parts.reduce((a, b) => a + b, 0) || 1;
-  const bar = el("div", "sup-bar");
-  s.parts.forEach((n, i) => {
-    if (!n) return;
-    const u = el("u", `p${i}`);
-    u.style.width = `${(100 * n) / total}%`;
-    bar.append(u);
-  });
-  bar.setAttribute("role", "img");
-  bar.setAttribute("aria-label", `${s.parts[0]} of ${total} parts work fully`);
-  box.append(dots, bar);
-  return box;
-}
-
 /** One line to each kind the mod has: what works, and an "i" for what the kind is. */
 export function supportDetail(s: Support): HTMLElement {
   const box = el("div", "sup-det");
@@ -120,25 +93,6 @@ export function supportDetail(s: Support): HTMLElement {
     );
     box.append(row);
   }
-  return box;
-}
-
-/** The marks, with the detail opening below them on a tap. */
-export function supportBlock(s: Support): HTMLElement {
-  const box = el("div", "sup");
-  const b = el("button", "sup-open") as HTMLButtonElement;
-  b.type = "button";
-  b.setAttribute("aria-expanded", "false");
-  b.append(supportMarks(s));
-  let more: HTMLElement | undefined;
-  b.onclick = () => {
-    const open = b.getAttribute("aria-expanded") !== "true";
-    b.setAttribute("aria-expanded", String(open));
-    more?.remove();
-    more = open ? supportDetail(s) : undefined;
-    if (more) box.append(more);
-  };
-  box.append(b);
   return box;
 }
 

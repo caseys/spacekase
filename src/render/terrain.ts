@@ -10,23 +10,29 @@ import {
   attribute,
   bool,
   cameraViewMatrix,
+  cameraPosition,
   cameraWorldMatrix,
   clamp,
   cross,
+  luminance,
   color,
+  cos,
+  dFdx,
+  dFdy,
   dot,
+  exp,
   float,
   fwidth,
   length,
+  mat4,
   max,
   mix,
-  mx_fractal_noise_vec3,
   modelViewMatrix,
   modelWorldMatrix,
   mx_noise_float,
-  mx_noise_vec3,
   normalLocal,
   normalView,
+  normalViewGeometry,
   normalWorld,
   normalize,
   positionGeometry,
@@ -35,7 +41,9 @@ import {
   positionWorld,
   positionViewDirection,
   pow,
+  sin,
   smoothstep,
+  sqrt,
   step,
   time,
   uniform,
@@ -45,7 +53,8 @@ import {
   vec4,
 } from "three/tsl";
 import { BodyAtlas } from "./atlas";
-import { paletteOf } from "./worldColors";
+import { crewInWater } from "./crewMirror";
+import { WATERS, paletteOf } from "./worldColors";
 import { groundName } from "../plugins/choices";
 import { pictureFor } from "../terrain/pictures";
 import { WorldPicture } from "./worldPicture";
@@ -53,7 +62,7 @@ import { dropTiles, tilesOf } from "./packTile";
 import { orbitRelief } from "./orbitRelief";
 import { dropNormals, normalsOf } from "./worldNormals";
 import { NightLights, unlessDrawn } from "./nightLights";
-import { groundLit } from "./sharedLights";
+import { NIGHT_FILL, NIGHT_HUE, dusty, groundLit } from "./sharedLights";
 import { BED, SHORE, overSand, shelfDepth, shoreAt, vnoise } from "./shore";
 import { hullWash, wash } from "./hullWash";
 import { skyParts } from "./skyColor";
@@ -72,7 +81,7 @@ import {
 import { ScatterGPU, ScatterPool, gpuScatterSupported } from "./gpuScatter";
 import { Grass, GrassTile } from "./grass";
 import { AlienFlowers, blooms } from "./alienFlowers";
-import { groundJoin, type GroundJoin } from "./groundJoin";
+import { GroundJoin } from "./groundJoin";
 import {
   WRAP,
   bowls,
@@ -87,6 +96,7 @@ import {
   wideCraters,
   pancakeShape,
   widePancakes,
+  wideGaps,
   widePlates,
 } from "./groundNoise";
 import { TreeShadows, treeShade } from "./treeShadow";
@@ -101,13 +111,20 @@ import {
   chunkIndex,
   cubeDir,
 } from "../terrain/cube";
-import { MAX_HEIGHT, cities, surfaceHeight } from "../terrain/height";
+import {
+  MAX_HEIGHT,
+  cities,
+  hasBeaches,
+  surfaceHeight,
+} from "../terrain/height";
+import { CLIMATE, averageOf } from "../terrain/climate";
 import { APRON, reachOf, sitesOn } from "../terrain/sites";
 import { fixedToWorld, worldToFixed } from "../sim/axis";
 import { setTurn } from "./turn";
 import { ringShade } from "./ringShadow";
 import { Steam } from "./steam";
 import { cinderGround } from "./cinderGround";
+import { FLASH } from "./lightning";
 
 type Node = any;
 
@@ -135,7 +152,9 @@ export function nightGlow(up: Node = normalWorld): Node {
   return color(0x4a3a8a)
     .mul(smoothstep(0.04, -0.18, sunDot))
     .mul(mix(float(0.45), float(1), smoothstep(-0.95, -0.12, sunDot)))
-    .mul(0.21);
+    .mul(0.21)
+    .mul(float(1).sub((FLASH as Node).b.min(1).mul(0.85))) // (gone in a lightning flash: violet grass looks like water)
+    .mul(NIGHT_FILL);
 }
 
 // ---- Sea surface look -----------------------------------------------------------------------
@@ -150,51 +169,179 @@ export const OCEAN_HOLE = {
 };
 /**
  * Ice at the poles, on land and on the sea: a ragged cap that grows toward the equator in its hemisphere's winter and
- * shrinks in summer (the same cold as the snow, sim/season.ts). y: the sine of the latitude, planet-fixed; ragged: a
+ * shrinks in summer (the same cold as the snow, sim/season.ts). dir: planet-fixed; ragged: a
  * smooth noise, about -1..1, to break the edge up.
  */
-export function polarIce(body: Body, y: Node, ragged: Node): Node {
+export function polarIce(
+  body: Body,
+  dir: Node,
+  ragged: Node,
+  { q, region } = countryOf(dir),
+): Node {
+  const y = dir.y;
+  // Where it is cold enough all year (terrain/climate.ts); a warm world has only a little, right at the poles.
+  const [warm, frozen] = averageOf(body) ?? [22, -29];
+  const at = Math.min(
+    0.97,
+    Math.sqrt((warm - CLIMATE.ice) / Math.max(1, warm - frozen)),
+  );
+  // The edge runs in bays and tongues hundreds of km long, then tens, and only its last few km are ragged.
+  const bay = float(0)
+    .add(sin(q.x.mul(5.3).add(q.y.mul(2.1))))
+    .add(sin(q.z.mul(6.7).sub(q.x.mul(3.1))))
+    .add(sin(q.y.mul(17).add(q.z.mul(11))).mul(0.4))
+    .add(sin(q.x.mul(43).sub(q.z.mul(29)).add(q.y.mul(13))).mul(0.15));
+  const wander = region.mul(0.035).add(bay.mul(0.008)).add(ragged.mul(0.001));
   const s = body.seasons;
-  if (!s) return smoothstep(0.86, 0.9, abs(y).add(ragged.mul(0.04)));
+  if (!s) return smoothstep(at, at + 0.0015, abs(y).sub(wander));
   const hemi = mix(
     smoothstep(LAT.swap[0], LAT.swap[1], y).mul(2).sub(1),
     float(1),
     ONE_SEASON,
   );
   const chill = warmthOf(body.name).negate().mul(hemi);
-  const edge = mix(float(0.95), float(0.8), smoothstep(-0.6, 1, chill));
-  return smoothstep(edge, edge.add(0.04), abs(y).add(ragged.mul(0.05)));
+  const edge = mix(
+    float(at + 0.07),
+    float(at - 0.06),
+    smoothstep(-0.6, 1, chill),
+  );
+  return smoothstep(edge, edge.add(0.0015), abs(y).sub(wander));
 }
-/** The colour of polar ice: flat at the lowest quality, with plates and cracks above that, and glints on top. */
-export function iceLook(d1: Node, grain: Node, pm?: Node, fw?: Node): Node {
-  let ice: Node = color(0xe4eef5);
-  if (Q().ice >= 1 && pm && fw) {
-    // Rafts of pancake ice with raised rims, dark slush between (the same floes as a frozen ocean's).
-    const shape = pancakeShape(widePancakes(pm, 600, fw).x, 0.4);
-    ice = mix(color(0x86a9c0), ice, shape.floe).add(shape.rim.mul(0.1));
-  } else if (Q().ice >= 1) {
-    const crack = smoothstep(
-      0.8,
-      0.98,
-      float(1).sub(abs(d1.mul(3)).fract().sub(0.5).abs().mul(2)),
-    );
-    ice = mix(ice, color(0xa9c8dc), crack.mul(0.5));
-  }
-  if (Q().ice >= 2) ice = ice.add(smoothstep(0.55, 0.8, grain).mul(0.3));
-  return ice;
+/** climate.ts country(), in nodes; q: the bent place itself. */
+function countryOf(dir: Node): { q: Node; region: Node; wet: Node } {
+  let q = dir.mul(CLIMATE.scale);
+  for (const [f, by, u, v, w] of CLIMATE.bends)
+    q = q.add(sin(q.yzx.mul(f).add(vec3(u, v, w))).mul(by)).toVar();
+  return {
+    q,
+    region: dot(sin(q) as Node, cos(q.yzx) as Node).div(1.5),
+    wet: dot(sin(q.yzx.add(2)) as Node, cos(q.add(1)) as Node).div(1.5),
+  };
+}
+/** climate.ts climateAt(), in nodes: (°C, how dry 0..1). */
+function climateOf(
+  body: Body,
+  dir: Node,
+  h: Node,
+  { region, wet } = countryOf(dir),
+): { T: Node; dry: Node } {
+  const [warm, cold] = averageOf(body) ?? [22, -29];
+  const [at, wide, sway] = CLIMATE.belt;
+  const [mean, by, from, to] = CLIMATE.dry;
+  const off = abs(dir.y).add(region.mul(sway)).sub(at).div(wide);
+  return {
+    T: dir.y
+      .mul(dir.y)
+      .mul(cold - warm)
+      .add(warm)
+      .add(region.mul(CLIMATE.region))
+      .sub(max(h, 0).mul(CLIMATE.lapse)),
+    dry: smoothstep(
+      from,
+      to,
+      exp(off.mul(off).negate()).mul(wet.mul(-by).add(mean)),
+    ),
+  };
+}
+/**
+ * The sea where it freezes (cap: polarIce), over its own colour: angular floes of several sizes, the small ones in the
+ * gaps between the big; toward the cap's edge the gaps widen until only pieces drift there. From higher up, wider and
+ * fainter plates. Flat at the lowest quality; glints on top at the higher ones.
+ */
+export function seaIce(
+  open: Node,
+  cap: Node,
+  grain: Node,
+  pm: Node,
+  fw: Node,
+): Node {
+  const white = color(0xe4eef5);
+  if (Q().ice < 1) return mix(open, white, cap);
+  return Fn(() => {
+    const sea = vec3(open).toVar();
+    const glint = smoothstep(0.55, 0.8, grain).mul(0.3).toVar();
+    const o = vec3(sea).toVar();
+    If(cap.greaterThan(0), () => {
+      // Here packed tight, there loose or broken up.
+      const loose = wide(pm, 7_000, fw).x.toVar();
+      const melt = cap.oneMinus().mul(0.5).toVar();
+      const big = wideGaps(
+        pm,
+        1_100,
+        loose.mul(0.16).add(0.08).max(0.015).add(melt),
+        0.2,
+        fw,
+      );
+      const mid = wideGaps(
+        pm,
+        260,
+        loose.mul(-0.1).add(0.07).max(0.02).add(melt),
+        0.25,
+        fw,
+      ).toVar();
+      const small = wideGaps(pm, 55, melt.add(0.09), 0.35, fw);
+      const broken = smoothstep(0.05, 0.3, loose);
+      const lead = mix(color(0x4d7f9c), sea, melt.mul(2));
+      let ice: Node = mix(color(0xb3cad7), lead, small);
+      ice = mix(color(0xd3e1e9), ice, mid);
+      ice = mix(white, ice, big.max(mid.mul(broken)));
+      // From high up: old and new ice, and the great leads that open in it.
+      ice = ice.mul(wide(pm, 60_000, fw).x.mul(0.2).add(0.98));
+      const far = wideGaps(pm, 26_000, float(0.012), 0, fw)
+        .mul(0.45)
+        .add(wideGaps(pm, 5_500, float(0.01), 0, fw).mul(0.3));
+      ice = mix(ice, color(0x6f9ab8), far);
+      if (Q().ice >= 2) ice = ice.add(glint);
+      o.assign(mix(sea, ice, smoothstep(0, 0.35, cap)));
+    });
+    return o;
+  })();
 }
 export const WATER_SPEC = 0.55;
 /** The sheen of the sea: ours, or as bright next to ours as its maker said. */
 export const waterSpec = (sea?: Sea) =>
   sea && sea.shine !== 1 ? WATER_SPEC * sea.shine : WATER_SPEC;
 export const WATER_SPEC_COLOR = color(0xffd6a0);
+/** The glint's colour: warm in the sharp sparkles close by, nearly white where rough water spreads it (thin, the warm one is brown on blue). */
+export const glintColor = (rough: Node): Node =>
+  mix(WATER_SPEC_COLOR, color(0xfff6e8), smoothstep(0, 0.012, rough));
 
 /**
- * Water by depth: deep navy offshore, blue over the shelf, turquoise in the shallows by the
- * beach; broad patches of tone (plankton, sediment) so open ocean isn't one flat colour.
- * h: seabed height (m, negative under water), d1: the ~1 km tone noise.
+ * What lies in the shallows, by world and by place: (the shelf's colour, the beach's edge). On Tellus clear water over sand in the
+ * tropics, green with plankton farther off, brown with peat toward the poles and rusty with algae on some of those coasts; the
+ * lines between them wander by hundreds of km. dir: planet-fixed.
  */
-export function waterColor(h: Node, d1: Node, sea?: Sea): Node {
+function shallows(body: Body, dir: Node): { shelf: Node; edge: Node } {
+  const own = WATERS[body.name];
+  if (own) return { shelf: color(own.shelf), edge: color(own.edge) };
+  const region = sin(dir.x.mul(17).add(2))
+    .mul(sin(dir.z.mul(23).add(dir.y.mul(9))))
+    .toVar();
+  const lat = abs(dir.y).add(region.mul(0.12)).toVar();
+  const green = smoothstep(0.4, 0.6, lat).toVar();
+  const brown = smoothstep(0.62, 0.78, lat).toVar();
+  const rust = smoothstep(0.15, 0.5, region);
+  return {
+    shelf: mix(
+      mix(color(0x1f8a9c), color(0x2b6a5c), green),
+      color(0x4a4028),
+      brown,
+    ),
+    edge: mix(
+      mix(color(0x30a09a), color(0x6d8c4c), green),
+      mix(color(0x7d5630), color(0x8e3f2c), rust),
+      brown,
+    ),
+  };
+}
+
+/**
+ * Water by depth: deep navy offshore, blue over the shelf, and in the shallows by the beach what lies there; broad patches of
+ * tone (plankton, sediment) so open ocean isn't one flat colour.
+ * h: seabed height (m, negative under water), d1: the ~1 km tone noise, dir: planet-fixed.
+ */
+export function waterColor(body: Body, h: Node, d1: Node, dir: Node): Node {
+  const sea = body.sea;
   // A maker's own color: our depth shading, darker out in the deep and lighter in the shallows, but of that color.
   if (sea?.color !== undefined) {
     const own = color(sea.color);
@@ -205,12 +352,16 @@ export function waterColor(h: Node, d1: Node, sea?: Sea): Node {
     );
     return shaded.mul(d1.mul(0.12).add(1));
   }
+  const deep = WATERS[body.name];
+  const shoal = shallows(body, dir);
   let water: Node = mix(
-    color(0x03142e),
-    color(0x16507a),
+    color(deep?.deep ?? 0x03142e),
+    color(deep?.blue ?? 0x16507a),
     smoothstep(-900, -80, h),
   );
-  water = mix(water, color(0x2a8c96), smoothstep(-70, -4, h));
+  const reach = deep?.reach ?? 1;
+  water = mix(water, shoal.shelf, smoothstep(-75 * reach, -22 * reach, h));
+  water = mix(water, shoal.edge, smoothstep(-28 * reach, -4 * reach, h));
   return strong(water.mul(d1.mul(0.12).add(1)), VIVID.sea);
 }
 
@@ -224,10 +375,13 @@ export function seabed(
   P: Node,
   fw: Node,
   gate: Node = bool(true),
+  /** Metres up the beach (shore.ts), for sandbanks off the coast: here and there, up to 2 km out. */
+  s: Node = float(-2000),
 ): Node {
   return Fn(() => {
     const o = vec2(h, 0).toVar();
-    If(gate.and(h.greaterThan(-900)).and(h.lessThan(0)), () => {
+    const near = s.greaterThan(-1900);
+    If(gate.and(h.greaterThan(-900).or(near)).and(h.lessThan(0)), () => {
       const bars = wide(P, 1100, fw).x.toVar();
       const reefs = wide(P, 210, fw, true).x.toVar();
       o.x.assign(
@@ -248,6 +402,15 @@ export function seabed(
         smoothstep(0.1, 0.42, reefs.add(bars.mul(0.5)))
           .mul(smoothstep(-55, -22, h))
           .mul(smoothstep(-2, -7, h)),
+      );
+      o.x.assign(
+        mix(
+          o.x,
+          reefs.mul(-16).sub(14).min(-6),
+          smoothstep(0.26, 0.6, bars.add(reefs.mul(0.25)))
+            .mul(smoothstep(-1900, -1300, s))
+            .mul(smoothstep(-250, -450, s)),
+        ),
       );
     });
     return o;
@@ -316,33 +479,33 @@ export function waterLook(
   const foam = max(breaking, stirred.w);
   // Waves: drifting noise in the normal (faded with distance so they don't shimmer): wind chop
   // close up, plus long swell that still breaks up the glint from high up.
-  const nearW = smoothstep(30_000, 1_500, dist);
-  const swellW = smoothstep(160_000, 20_000, dist);
+  // Seen aslant a pixel covers far more water than its width: there the noise would only speckle, so it goes sooner
+  // (and isn't worked out); how rough the sea is then shows in how it reflects (waterSkyLight).
+  const spread = dist
+    .mul(0.0012)
+    .div(max(dot(normalViewGeometry, positionViewDirection), 0.002));
+  const nearW = smoothstep(30_000, 1_500, dist).mul(smoothstep(30, 8, spread));
+  const swellW = smoothstep(160_000, 20_000, dist).mul(
+    smoothstep(700, 200, spread),
+  );
   const wave = Fn(() => {
     const o = vec3(0).toVar();
     If(waveGate.and(swellW.greaterThan(0)), () => {
-      o.assign(
-        mx_noise_vec3(
-          dir
-            .mul(body.radius / 900)
-            .add(vec3(time.mul(0.006), 0, time.mul(0.004))),
-        )
-          .mul(0.05)
-          .mul(swellW),
-      );
+      // (The stored slopes of the baked noise, not noise worked out here: half the sea may be drawn from this.)
+      const swell = wide(
+        P.add(vec3(time.mul(5.4), 0, time.mul(3.6))),
+        900,
+        spread,
+      ).yzw;
+      o.assign(swell.mul(900 * 0.02).mul(swellW));
       If(nearW.greaterThan(0), () => {
-        o.addAssign(
-          mx_fractal_noise_vec3(
-            dir
-              .mul(body.radius / 35)
-              .add(vec3(time.mul(0.04), time.mul(0.03), 0)),
-            3,
-            2.0,
-            0.5,
-          )
-            .mul(0.12)
-            .mul(nearW),
-        );
+        const chop = wide(
+          P.add(vec3(time.mul(1.4), time.mul(1.05), 0)),
+          35,
+          spread,
+          true,
+        ).yzw;
+        o.addAssign(chop.mul(35 * 0.06).mul(nearW));
       });
     });
     // Ripples: two scrolling layers of tiling noise (4 m and 1.1 m) tilt the normal where there is no
@@ -421,16 +584,36 @@ function contactStreak(p: Node, d: Node, c: ReturnType<typeof capsule>): Node {
     .mul(c.on);
 }
 
-export function waterSkyLight(n: Node, wl: WaterLook, hasAir = true): Node {
+export function waterSkyLight(
+  n: Node,
+  wl: WaterLook,
+  hasAir = true,
+  /** Slope variance of the waves too small to be in n (openSea). */
+  rough: Node = float(0),
+): Node {
   const V = positionViewDirection;
   const nv = clamp(dot(n, V), 0, 1);
-  const fres = pow(float(1).sub(nv), 5).mul(0.98).add(0.02);
+  // Waves too small to see still show: along the surface you look at their near sides, which are tilted toward you, so the
+  // sea mirrors less than flat water would, and a higher, darker part of the sky. That is what draws the line of the
+  // horizon. The mean Fresnel is Bruneton's fit ("Real-time Realistic Ocean Lighting", 2010).
+  const sig = sqrt(rough.mul(0.5)).toVar();
+  const fres = pow(float(1).sub(nv), exp(sig.mul(-2.69)).mul(5))
+    .div(pow(sig, 1.5).mul(22.7).add(1))
+    .mul(0.98)
+    .add(0.02);
+  const facing = normalize(
+    n.add(
+      V.sub(n.mul(nv)).mul(
+        rough.mul(0.5).div(sqrt(nv.mul(nv).add(rough.mul(0.32)).add(1e-6))),
+      ),
+    ),
+  );
   const up = normalWorld;
   const sunUp = dot(up, SUN_DIR);
   const daylight = smoothstep(-0.08, 0.3, sunUp);
   let sky: Node = vec3(0);
   if (hasAir) {
-    const r = n.mul(nv.mul(2)).sub(V);
+    const r = facing.mul(dot(facing, V).mul(2)).sub(V);
     const rw = normalize(cameraWorldMatrix.mul(vec4(r, 0)).xyz);
     const p = skyParts(rw, up, SUN_DIR);
     const streak = max(
@@ -441,9 +624,11 @@ export function waterSkyLight(n: Node, wl: WaterLook, hasAir = true): Node {
       .add(p.round)
       .mul(daylight)
       .add(p.dusk.mul(smoothstep(-0.25, -0.02, sunUp)))
+      .add(FLASH.mul(0.07))
+      .mul(float(1).sub(streak.mul(0.85)));
+    sky = crewInWater(sky, rw, 0.05)
       .mul(fres)
       .mul(float(1).sub(wl.foam.mul(0.7)))
-      .mul(float(1).sub(streak.mul(0.85)))
       .mul(0.85);
   }
   return strong(sky.add(wl.shallowGlow.mul(daylight)), VIVID.sea).mul(
@@ -451,9 +636,39 @@ export function waterSkyLight(n: Node, wl: WaterLook, hasAir = true): Node {
   );
 }
 
-/** The sun's glint on water: a sharp lobe, rough under foam. */
-export const waterRoughness = (foam: Node): Node =>
-  mix(float(0.12), float(0.85), foam);
+/** Slope variance of the open sea in a moderate breeze, in patches (d1: the 900 m noise) where the wind ruffles it more or less. */
+export const openSea = (d1: Node): Node =>
+  mix(float(0.012), float(0.045), smoothstep(-0.7, 0.7, d1));
+
+/** The sun's glint on water: a sharp lobe, wider the rougher the waves (slope variance) and under foam. */
+export const waterRoughness = (foam: Node, rough: Node = float(0)): Node =>
+  mix(max(float(0.12), pow(rough.mul(0.5), 0.25)), float(0.85), foam);
+
+/**
+ * The middle distance's three layers of noise: wide drifts, and two finer ones (a and b metres across) bent by them. In one
+ * piece, so each is read once: apart, the drifts would be read again in the branch of each of the others.
+ */
+function groundLayers(PM: Node, on: Node, fw: Node, a: number, b: number) {
+  const all: Node = Fn(() => {
+    const drift = vec4(0).toVar();
+    const m1 = vec4(0).toVar();
+    const m2 = vec4(0).toVar();
+    If(on, () => {
+      drift.assign(wide(PM, 5200, fw));
+      const PB = PM.add(drift.yzw.mul(5200 * 110)).toVar();
+      m1.assign(wide(PB, a, fw));
+      m2.assign(wide(PB, b, fw, true));
+    });
+    return mat4(drift, m1, m2, vec4(0));
+  })().toVar();
+  const drift: Node = all.element(0);
+  return {
+    drift,
+    PB: PM.add(drift.yzw.mul(5200 * 110)),
+    m1: all.element(1),
+    m2: all.element(2),
+  };
+}
 
 /**
  * Airless and alien ground in the middle distance, from where the close detail ends up to low orbit, each world with its own
@@ -473,10 +688,7 @@ function midGround(
       });
       return v;
     })().toVar();
-  const drift = layer(() => wide(PM, 5200, fw));
-  const PB = PM.add(drift.yzw.mul(5200 * 110));
-  const m1 = layer(() => wide(PB, 620, fw));
-  const m2 = layer(() => wide(PB, 130, fw, true));
+  const { drift, PB, m1, m2 } = groundLayers(PM, dry, fw, 620, 130);
   let tint: Node = drift.x
     .mul(0.16)
     .add(m1.x.mul(0.14))
@@ -728,6 +940,71 @@ function midGround(
   return { tint, over, amount, relief, glow };
 }
 
+/**
+ * Slope for bump() where the map has taken over from the tiles (far), from the map's own heights: the tiles' vertices lie
+ * kilometres apart out there, and a crater would be lost between them. In place of the slope the tiles' normals give.
+ */
+function mapRelief(
+  atlas: BodyAtlas,
+  dir: Node,
+  R: number,
+  h0: Node,
+  far: Node,
+): Node {
+  return Fn(() => {
+    const o = vec3(0).toVar();
+    If(far.greaterThan(0), () => {
+      const e = Math.PI / 2 / atlas.N; // one texel, rad
+      const a = normalize(cross(dir, vec3(0.31, 0.89, 0.33)));
+      const b = cross(dir, a);
+      const rise = (t: Node) =>
+        t.mul(
+          atlas
+            .sample(normalize(dir.add(t.mul(e))))
+            .x.sub(h0)
+            .div(e * R),
+        );
+      const tiles = normalLocal.div(dot(normalLocal, dir)).sub(dir);
+      o.assign(rise(a).add(rise(b)).add(tiles).mul(far));
+    });
+    return o;
+  })().mul(float(1));
+}
+
+/**
+ * Pale and dark ground where they meet: aux only fades from one to the other over tens of km. Here the line between them is
+ * drawn: bays and tongues of the one in the other, with patches left standing off it, the edge sharp in places and lost in
+ * others. Out of two noises, read only where the two mix; each goes as it shrinks below a pixel, so that from far off aux
+ * itself is left. (Cinder's aux is how thick its ice lies: that stays.)
+ */
+function meeting(body: Body, aux: Node, PM: Node, fw: Node): Node {
+  if (body.terrain.recipe === "icefire") return aux;
+  return Fn(() => {
+    const o = aux.toVar();
+    If(aux.greaterThan(0.02).and(aux.lessThan(0.98)), () => {
+      const bays = wide(PM, 38_000, fw).x.toVar();
+      const tongues = wide(PM.add(bays.mul(9_000)), 6_500, fw, true).x;
+      const wander = bays.mul(0.5).add(tongues.mul(0.42));
+      const soft = bays
+        .mul(0.12)
+        .add(0.17)
+        .max(0.05)
+        .add(smoothstep(150, 1_500, fw).mul(0.1)); // half the width of the edge: softer from orbit
+      const line = smoothstep(
+        float(0.5).sub(soft),
+        float(0.5).add(soft),
+        aux.add(wander),
+      );
+      // (Nothing of it at either end of the fade, where the noise is not read.)
+      const mixed = smoothstep(0.02, 0.2, aux).mul(smoothstep(0.98, 0.8, aux));
+      o.assign(
+        mix(aux, line, mixed.mul(0.75).mul(smoothstep(12_000, 3_000, fw))),
+      );
+    });
+    return o;
+  })().toVar();
+}
+
 function terrainMaterial(
   body: Body,
   atlas: BodyAtlas,
@@ -756,12 +1033,13 @@ function terrainMaterial(
   const aux: Node = mix(hd.y, A.y, far);
   const steepRaw = mix(float(1).sub(dot(normalLocal, dir)), A.z, far);
   const steep = smoothstep(0.07, 0.22, steepRaw);
+  const beach = hasBeaches(body.id);
   // Sea hidden under the near ocean (nearOcean.ts): the terrain can be drawn before the ocean, so these
   // pixels are still shaded; skip their noise.
   const under = OCEAN_HOLE.depth
     .greaterThan(0)
     .and(h.lessThan(-1))
-    .and(body.id === 0 ? hd.y.lessThan(-12) : bool(true))
+    .and(beach ? hd.y.lessThan(-12) : bool(true))
     .and(
       positionWorld
         .distance(OCEAN_HOLE.center)
@@ -769,8 +1047,7 @@ function terrainMaterial(
     );
   // Open water (fully wet, below −1 m): the land-only layers (grain, close detail) have zero weight
   // there, so skip them; the sea keeps only d1 (its colour) and its own wave/foam noise.
-  // Tellus has real beaches (shore.ts): s is metres up the sand from the waterline, tide included.
-  const beach = body.id === 0;
+  // Real beaches (shore.ts): s is metres up the sand from the waterline, tide included.
   const s: Node = hd.y.sub(SHORE.tide);
   const landish = beach
     ? h.greaterThan(-1).or(s.greaterThan(-40))
@@ -842,19 +1119,29 @@ function terrainMaterial(
 
   const upWorld = normalize(modelWorldMatrix.mul(vec4(dir, 0)).xyz);
   const night = nightGlow(upWorld);
+  mat.aoNode = mix(
+    NIGHT_FILL,
+    float(1),
+    smoothstep(-0.18, 0.04, dot(upWorld, SUN_DIR)),
+  );
   // From orbit it is fainter, on every world: at full strength a whole night side is plainly purple.
   const nightFar = night.mul(
     mix(float(1), float(0.6), smoothstep(40e3, 140e3, dist)),
   );
 
   if (body.look !== "terra") {
-    const pal = paletteOf(body);
+    const moon: boolean = body.id === 1; // Selene: its own greys and light
+    const pal = moon
+      ? { ...paletteOf(body), light: 0x94928f, dark: 0x3b3b40 }
+      : paletteOf(body);
     // A picture's colors, where it has one. Close by, patches finer than its points, and bare rock on the slopes.
     const shown = picture?.at(dir).toVar();
+    const tone =
+      shown || moon ? aux : meeting(body, aux, dir.mul(body.radius), fw);
     const patches = mix(float(1.06), float(0.94), aux);
     const regolith = shown
       ? shown.mul(patches)
-      : mix(color(pal.light), color(pal.dark), aux);
+      : mix(color(pal.light), color(pal.dark), tone);
     const rock = color(pal.rock);
     // Craterlets: a few metres across, as bowls in the bump height and slightly darker floors.
     // Open water on Glacies: nothing of this there. Lava shows from any distance.
@@ -865,7 +1152,7 @@ function terrainMaterial(
       PM: dir.mul(body.radius),
       fw,
       h,
-      aux,
+      aux: tone,
       steep,
       dry: air.greaterThan(0).and(body.ocean ? h.greaterThan(-1) : bool(true)),
     });
@@ -873,20 +1160,49 @@ function terrainMaterial(
       ? steep.mul(0.6).mul(smoothstep(60_000, 4_000, dist))
       : steep.mul(0.7);
     const plain = mix(regolith, rock, bare);
-    const base = mix(
+    let base: Node = mix(
       plain,
       mix(plain, mid.over, shown ? mid.amount.mul(0.3) : mid.amount).mul(
         mid.tint,
       ),
       air,
     ).mul(grain);
+    if (moon) {
+      // Greys that lean a little blue or a little brown, the lavas most.
+      const lean = wide(dir.mul(body.radius).add(321), 45_000, fw).x;
+      const hue = mix(
+        vec3(0.94, 0.975, 1.06),
+        vec3(1.07, 1.0, 0.91),
+        smoothstep(-0.22, 0.22, lean),
+      );
+      base = base.mul(mix(vec3(1), hue, aux.mul(0.75).add(0.25)));
+      dusty(mat);
+    }
+    // One of ours with no air: its map has the relief from afar, and its small bumps lie flat with the sun behind the eye.
+    const airless =
+      !body.atmosphere && !body.paint && body.terrain.seed === undefined;
+    // (the shadows of real bumps are hidden behind them then; a bent normal's would show as black specks)
+    const level = airless
+      ? mix(
+          float(1),
+          float(0.25),
+          smoothstep(
+            0.5,
+            0.95,
+            dot(SUN_DIR, normalize(cameraPosition.sub(positionWorld))),
+          ),
+        )
+      : float(1);
     // x: colour detail factor, yzw: slope of the bump height.
     const dh = Fn(() => {
       const o = vec4(1, 0, 0, 0).toVar();
       If(near.greaterThan(0), () => {
         const f = fine();
         const c = clump();
-        const bowl = aslant(P, (q) => bowls(q, 24 / 7, 0.42, fw)).toVar();
+        // (on Selene's dust the bowls are worn: full depth reads as black dots under a low sun)
+        const bowl = aslant(P, (q) => bowls(q, 24 / 7, 0.42, fw))
+          .mul(moon ? 0.5 : 1)
+          .toVar();
         o.assign(
           vec4(
             f.x.mul(0.08).add(bowl.x.mul(-0.05)).add(c.x.mul(0.05)).add(1),
@@ -908,9 +1224,7 @@ function terrainMaterial(
       : icy
         ? aux.mul(2).min(1).mul(0.85)
         : float(0);
-    const ground = base
-      .mul(mix(float(1), dh.x, near))
-      .mul(treeShade(positionWorld));
+    const ground = base.mul(mix(float(1), dh.x, near));
     let land: Node = strong(ground, VIVID.land);
     const s = body.seasons;
     let drifted: Node = vec3(0); // the slope of what the wind has made of it
@@ -971,20 +1285,25 @@ function terrainMaterial(
       ? cinderGround({ land, dir, aux, fw, d1, d2, R: body.radius })
       : null;
     if (cinder) land = cinder.color;
+    land = land.mul(treeShade(positionWorld)); // (on what has fallen too)
+    // The ice shelves run on under the water, broken up as home's sand is.
+    const bed = seabed(h, dir.mul(body.radius), fw).toVar();
     mat.colorNode = body.ocean
-      ? mix(land, waterColor(h, float(0), body.sea), wet)
+      ? mix(land, waterColor(body, bed.x, d1, dir), wet)
       : land;
     mat.normalNode = bump(
       normalView,
       dh.yzw
-        .mul(near)
+        .mul(near.mul(level))
         .add(drifted)
         .add(mid.relief.mul(air).mul(smoothstep(150, 1_000, dist)))
         .add(normalsOf(body)?.slope(dir) ?? vec3(0))
         .add(
-          body.paint?.normals
-            ? vec3(0)
-            : orbitRelief(dir, body.radius, fw, far),
+          airless
+            ? mapRelief(atlas, dir, body.radius, A.x, far)
+            : body.paint?.normals
+              ? vec3(0)
+              : orbitRelief(dir, body.radius, fw, far),
         )
         .add(tilesOf(body)?.slope(P, dir, dist, h, steep) ?? vec3(0))
         .mul(float(1).sub(wet)),
@@ -994,10 +1313,14 @@ function terrainMaterial(
       : mix(float(0.96), float(0.5), wet);
     // Lava basins glow (aux is the lava amount there).
     mat.emissiveNode = pal.glow
-      ? nightFar.add(color(pal.glow).mul(aux.mul(aux)).mul(mid.glow!.mul(2.2)))
+      ? nightFar.add(
+          color(pal.glow).mul(tone.mul(tone)).mul(mid.glow!.mul(2.2)),
+        )
       : cinder
         ? nightFar.add(cinder.glow)
-        : nightFar;
+        : moon
+          ? mix(vec3(luminance(nightFar)), nightFar, NIGHT_HUE).mul(0.7)
+          : nightFar;
   } else {
     const wpos = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz;
     const rel = wpos.sub(SHORE.center);
@@ -1008,10 +1331,22 @@ function terrainMaterial(
     const shore: Node = beach
       ? shoreAt(chart, s, dist, max(fwidth(chart).length(), 1e-3), under.not())
       : vec4(0);
-    const hs = beach ? mix(shelfDepth(h, s), h, far) : h;
+    // From the map, the metres to the water are its continent field by how steep that lies here (as between pixels, within
+    // what coasts have: the steepest are those of the launch island).
+    const rise = length(vec2(dFdx(A.y), dFdy(A.y))).div(fw);
+    const out = beach
+      ? mix(s, A.y.div(rise.clamp(4e-6, 5e-5)).max(-2000), far).toVar()
+      : s;
+    const hs = beach ? shelfDepth(h, out, d1) : h;
     const PM = dir.mul(body.radius);
-    const bed = seabed(hs, PM, fw, under.not()).toVar();
-    const sea = overReef(waterColor(bed.x, d1, body.sea), bed.y);
+    const bed = seabed(
+      hs,
+      PM,
+      fw,
+      under.not(),
+      beach ? out : undefined,
+    ).toVar();
+    const sea = overReef(waterColor(body, bed.x, d1, dir), bed.y);
     const open = beach
       ? mix(
           overSand(sea, s.negate().max(0)),
@@ -1019,34 +1354,14 @@ function terrainMaterial(
           smoothstep(1_500, 5_000, dist),
         )
       : sea;
-    const cap = polarIce(body, dir.y, d1);
-    const water = mix(open, iceLook(d1, d2, PM, fw), cap);
+    const place = countryOf(dir);
+    const cap = polarIce(body, dir, d1, place).toVar();
+    const water = seaIce(open, cap, d2, PM, fw).toVar();
     // The middle distance, from where the close detail ends up to low orbit: ground cover in ragged patches (noise bent by
     // wider noise), and the same noise as relief in the lighting. Each layer goes as it shrinks below a pixel.
     const air = smoothstep(160_000, 60_000, dist).toVar();
     const inland = h.greaterThan(0).and(air.greaterThan(0));
-    const drift: Node = Fn(() => {
-      const o = vec4(0).toVar();
-      If(inland, () => {
-        o.assign(wide(PM, 5200, fw));
-      });
-      return o;
-    })().toVar();
-    const PB = PM.add(drift.yzw.mul(5200 * 110));
-    const m1: Node = Fn(() => {
-      const o = vec4(0).toVar();
-      If(inland, () => {
-        o.assign(wide(PB, 520, fw));
-      });
-      return o;
-    })().toVar();
-    const m2: Node = Fn(() => {
-      const o = vec4(0).toVar();
-      If(inland, () => {
-        o.assign(wide(PB, 115, fw, true));
-      });
-      return o;
-    })().toVar();
+    const { drift, m1, m2 } = groundLayers(PM, inland, fw, 520, 115);
     const sand = color(0xc2b280);
     const field = m1.x
       .mul(0.75)
@@ -1054,7 +1369,25 @@ function terrainMaterial(
       .add(d1.mul(0.3))
       .add(drift.x.mul(0.75))
       .toVar();
+    // What the climate makes of the land (terrain/climate.ts), its borders frayed by the noise that is there anyway.
+    const clime = climateOf(body, dir, h, place);
+    const T = clime.T.add(d1.mul(3)).add(drift.x.mul(3)).toVar();
+    const arid = clamp(
+      clime.dry.add(
+        d1
+          .mul(0.35)
+          .add(m1.x.mul(0.3))
+          .mul(clime.dry.mul(clime.dry.oneMinus()).mul(4)),
+      ),
+      0,
+      1,
+    ).toVar();
+    const tundra = smoothstep(CLIMATE.tundra[1], CLIMATE.tundra[0], T)
+      .oneMinus()
+      .toVar();
     const lush = smoothstep(9, 24, h)
+      .mul(arid.mul(-0.9).add(1))
+      .mul(tundra.oneMinus())
       .mul(float(1).sub(smoothstep(700, 1300, h)))
       .mul(float(1).sub(smoothstep(0.08, 0.2, steepRaw)));
     const woods = smoothstep(0.02, 0.2, field.add(d2.mul(0.08)))
@@ -1104,8 +1437,38 @@ function terrainMaterial(
       cover,
       air.mul(mix(float(0.35), float(1), smoothstep(150, 1_400, dist))),
     );
+    // The tropics: deep green where it is wet; the north: duller and bluer.
+    const jungle = smoothstep(CLIMATE.hot[0], CLIMATE.hot[1], T).mul(
+      smoothstep(-0.5, 0.5, place.wet).mul(0.6).add(0.1),
+    );
+    const living = mix(
+      green.mul(
+        mix(
+          vec3(0.8, 0.84, 0.95),
+          vec3(1),
+          smoothstep(CLIMATE.north[1], CLIMATE.north[0], T),
+        ),
+      ),
+      mix(color(0x2f6a1f), color(0x1c4a18), smoothstep(-0.4, 0.4, field)),
+      jungle,
+    ).toVar();
+    // Dry country: straw-coloured, then sand and red earth. Tundra: moss and lichen between grey stones.
+    const shades = d1.mul(0.3).add(m2.x.mul(0.2)).add(1);
+    const barren = mix(
+      color(0x7f7a3e),
+      mix(color(0xa88a50), color(0x946a3c), smoothstep(-0.2, 0.5, drift.x)),
+      smoothstep(0.45, 1, arid),
+    ).mul(shades);
     const grass = mix(
-      green,
+      mix(
+        mix(living, barren, smoothstep(0, 0.5, arid)),
+        mix(
+          color(0x77704e),
+          color(0x6f7068),
+          smoothstep(-0.2, 0.4, d1.add(m1.x)),
+        ).mul(shades),
+        tundra,
+      ),
       color(STRAW).mul(d1.mul(0.25).add(0.8)),
       wilt.mul(0.85),
     );
@@ -1221,7 +1584,7 @@ function terrainMaterial(
       return o;
     })();
     const detail = dh.x;
-    // 1 below sea level. On Tellus by distance to the waterline, which is smooth where h drops off a step.
+    // 1 below sea level. Off a beach by distance to the waterline, which is smooth where h drops off a step.
     // The map's heights drop 30 m at the coast, which blurs the line inland; its continent field (A.y) crosses 0 there smoothly.
     const wet: Node = beach
       ? mix(smoothstep(0.3, -0.3, s), smoothstep(0.003, -0.003, A.y), far)
@@ -1315,6 +1678,11 @@ function terrainMaterial(
           )
         : undefined,
     );
+    // How rough the sea is where its waves are too small to see. (Puddles and wet sand stay smooth.)
+    const ruffled = openSea(d1)
+      .mul(wet)
+      .mul(smoothstep(60, 600, dist))
+      .toVar();
     mat.colorNode = mix(
       mix(
         mix(
@@ -1367,8 +1735,10 @@ function terrainMaterial(
         .add(relief)
         .add(orbitRelief(dir, body.radius, fw, far).mul(float(1).sub(wet))),
     );
+    // (Ice has no waves and no sky in it, as foam has not.)
+    const matt = max(wl.foam, cap).toVar();
     mat.normalNode = normalize(
-      mix(landN, normalView.add(wl.wave.mul(float(1).sub(wl.foam))), wet),
+      mix(landN, normalView.add(wl.wave.mul(float(1).sub(matt))), wet),
     );
     // Fallen snow close by glitters: here and there a crystal faces you, a different one with every step.
     const glint = Fn(() => {
@@ -1399,9 +1769,12 @@ function terrainMaterial(
     mat.emissiveNode = vec3(glint.mul(0.9))
       .add(rainLight(along, rained))
       .add(
-        waterSkyLight(normalView, wl, !!body.atmosphere).mul(
-          wet.max(film).max(damp.mul(0.35)),
-        ),
+        waterSkyLight(
+          normalView,
+          { ...wl, foam: matt },
+          !!body.atmosphere,
+          ruffled,
+        ).mul(wet.max(film).max(damp.mul(0.35))),
       )
       .add(lights ? nightFar : night)
       .add(orbitLight)
@@ -1412,11 +1785,11 @@ function terrainMaterial(
       );
     mat.roughnessNode = mix(
       mix(mix(float(0.93), float(0.6), mSnow), float(0.45), damp),
-      waterRoughness(wl.foam),
+      waterRoughness(matt, ruffled),
       wet.max(smoothed),
     );
     mat.specularIntensityNode = mix(float(1), waterSpec(body.sea), wet);
-    mat.specularColorNode = mix(vec3(1), WATER_SPEC_COLOR, wet);
+    mat.specularColorNode = mix(vec3(1), glintColor(ruffled), wet);
   }
   if (body.ocean) {
     // Under the near ocean (nearOcean.ts) the sea here sinks a few metres, so the displaced FFT
@@ -1612,7 +1985,7 @@ export class QuadTerrain {
   private pools: Record<string, ScatterPool> | null = null;
   private frame = 0;
   private grass: Grass | AlienFlowers | null = null;
-  private join: GroundJoin | null = null;
+  private readonly join: GroundJoin;
   private steam: Steam | null = null;
   private shadows: TreeShadows | null = null;
   private lastPlace = 0;
@@ -1638,8 +2011,8 @@ export class QuadTerrain {
     tilesOf(body);
     if (body.id === 0) this.lights = new NightLights();
     this.mat = terrainMaterial(body, this.atlas, this.picture, this.lights);
-    this.join = groundJoin(this.mat);
-    if (this.join) this.group.add(this.join.group);
+    this.join = new GroundJoin(this.mat);
+    this.group.add(this.join.group);
     if (body.terrain.recipe === "icefire") {
       this.steam = new Steam(body);
       this.group.add(this.steam.mesh);
@@ -1672,7 +2045,7 @@ export class QuadTerrain {
       floraOf(this.body.id),
       rockColorOf(this.body),
     );
-    this.shadows = new TreeShadows(this.gpu!, this.pools);
+    this.shadows = new TreeShadows(this.gpu!, this.pools, this.body.id);
     if (this.body.id === 0) this.grass = new Grass(this.gpu!);
     else if (blooms(this.body.id) && Q().flowers)
       this.grass = new AlienFlowers(this.gpu!, this.body.id);
@@ -1686,7 +2059,7 @@ export class QuadTerrain {
     this.ready = [];
     this.drawn = [];
     this.gpu?.dispose();
-    this.join?.dispose();
+    this.join.dispose();
     this.steam?.dispose();
     this.grass?.dispose();
     this.shadows?.dispose();
@@ -2175,7 +2548,7 @@ export class QuadTerrain {
           (c.userData.lods === 1 || (c.userData.lod === 1) === far);
       }
     }
-    this.join?.show(this.drawn, bodyRel, this.body, spinAngle);
+    this.join.show(this.drawn, bodyRel, this.body, spinAngle);
     this.steam?.place(bodyRel, this.body, spinAngle);
   }
 
@@ -2188,8 +2561,8 @@ export class QuadTerrain {
   get pendingCount() {
     return (
       this.group.children.length -
+      1 - // (the joined ones)
       (this.gpu ? 1 : 0) -
-      (this.join ? 1 : 0) -
       (this.steam ? 1 : 0)
     );
   }

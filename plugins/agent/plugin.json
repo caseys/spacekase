@@ -4,5 +4,6 @@
   "version": "1.0.0",
   "api": 4,
   "online": true,
-  "enabled": true
+  "enabled": true,
+  "can": ["fly", "build", "delete"]
 }

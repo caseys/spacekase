@@ -367,16 +367,16 @@ function entriesOf(file) {
           takes: fieldsOf(a[3]),
           about: a[2],
         });
-      // physics.ts: entry(name, about, input, read)
+      // physics.ts: entry(name, about, input, read, group)
       if (
         n.callee.name === "entry" &&
         file.endsWith("physics.ts") &&
-        a.length === 4
+        a.length >= 4
       )
         make({
           name: a[0],
           kind: "value",
-          group: "physics",
+          group: known(a[4]) && a[4] ? a[4] : "physics",
           rate: "change",
           takes: fieldsOf(a[2]),
           about: a[1],
@@ -431,6 +431,412 @@ const FIRST = {
   });
 });`,
 };
+
+/**
+ * The guide, for the page and for agents both: a piece is words, code, a list of rows (a table; the first is its head) or a
+ * note. Everything shown here works for a mod a player adds.
+ */
+const GUIDE = [
+  {
+    id: "can",
+    title: "What your mod can do",
+    parts: [
+      {
+        p: "The game brings in Kerbal Space Program mods too: their parts, models, worlds and buildings. A mod made for this game has all of that and code beside it, which a Kerbal mod loses on the way in.",
+      },
+      {
+        table: [
+          ["", "Kerbal mod, brought in", "Made for this game"],
+          ["Parts, worlds, buildings", "Yes, converted", "Yes, as files"],
+          [
+            "Crew, suits, paints, scenery, songs",
+            "No",
+            "Yes, as [files](#files)",
+          ],
+          [
+            "Parts that do something",
+            "What the converter knows",
+            "Any, with [`behave`](#files)",
+          ],
+          ["Panels", "No", "[Rows, HTML, pictures](#panels)"],
+          [
+            "Menus, map tabs, cockpit pages, keys",
+            "Cockpit screens only",
+            "[All of them](#menus)",
+          ],
+          ["Hearing what happens", "No", "[About 60 kinds of news](#hooks)"],
+          ["Being asked first", "No", "[Before six actions](#hooks)"],
+          [
+            "Changing the physics, making parts fail",
+            "Its own parts only",
+            "[Any ship](#hooks)",
+          ],
+          ["Things to carry and use", "To carry", "[Both](#carry)"],
+          ["Steps for the action buttons", "No", "[Yes](#auto)"],
+          ["Flying the ship", "No", "[Every order a pilot has](#ship)"],
+          [
+            "3D things of its own",
+            "On its parts",
+            "[On ships and pads](#draw)",
+          ],
+          ["Keeping data", "No", "[World, settings, ship, base](#keep)"],
+          ["Working with AI agents", "No", "[Commands of its own](#together)"],
+        ],
+      },
+      {
+        p: "Mods players add run in worlds of their own, not in the online world.",
+      },
+    ],
+  },
+  {
+    id: "panels",
+    title: "Panels",
+    parts: [
+      {
+        p: "A panel is data: rows of controls, a box of HTML, a picture, or all three. Give a row an `id`, and using it comes back as `press`.",
+      },
+      {
+        code: `// "can": ["fly"] in plugin.json: it sets the throttle
+ctx.mod.on("begin", () => {
+  let limit = 50;
+  const show = () =>
+    ctx.screen.set("panel", {
+      panels: [{
+        id: "main",
+        title: "Throttle guard",
+        in: ["flight"], // "flight", "map", "builder"
+        rows: [
+          { kind: "slider", id: "limit", label: "Limit",
+            value: limit, min: 0, max: 100, unit: "%" },
+          { kind: "button", id: "now", label: "Set it now" },
+        ],
+      }],
+    });
+  ctx.screen.on("press", async ({ id, value }) => {
+    if (id === "limit") limit = value;
+    if (id === "now") await ctx.ship.throttle({ percent: limit });
+    show();
+  });
+  show();
+});`,
+      },
+      {
+        p: "Set it again when what it says changes. Up to 8 panels of 100 rows. The same rows work in a part's menu and in a map tab.",
+      },
+      {
+        table: [
+          ["`kind`", "Beside `label`", "`press` gives"],
+          ["`info`, `heading`", "`text`, no label", ""],
+          ["`value`", "`value`, `level?` 0 to 1 for a bar", ""],
+          ["`button`", "`id`, `on?`", "`id`"],
+          ["`buttons`", "`items`: up to 12 of `{ id, label, on? }`", "`id`"],
+          ["`toggle`", "`id`, `on`", "`id`"],
+          [
+            "`check`, to tick off: struck through when `on`",
+            "`id`, `on`, `note?`, `remove?` (an id)",
+            "`id`",
+          ],
+          [
+            "`slider`",
+            "`id`, `value`, `min?`, `max?`, `step?`, `unit?`",
+            "`id`, `value`",
+          ],
+          [
+            "`choice`",
+            "`id`, `value`, `options`: `{ id, name }`",
+            "`id`, `value`",
+          ],
+          [
+            "`text`",
+            "`id`, `value`, `max`, `hint?`, `clear?`",
+            "`id`, `value`",
+          ],
+          ["`color`", "`id`, `value`", "`id`, `value`"],
+        ],
+      },
+      {
+        p: "`info` and `value` take a `tone`: `good`, `warn` or `bad`. For HTML, give the panel `html`: plain tags and simple styles stay, scripts go. A `button` in it with an `id` is a `press` too. For a drawing, see [pictures](#draw).",
+      },
+    ],
+  },
+  {
+    id: "hooks",
+    title: "Hooks: hear, change, be asked",
+    parts: [
+      {
+        p: "Nothing in the game is overridden. A mod joins in at named points, in three ways.",
+      },
+      { h: "Hear it" },
+      {
+        code: `ctx.ship.on("dock", ({ with: ship }) => ctx.screen.message({ text: "Hello, " + ship }));
+ctx.ship.on("touchdown", ({ speed }) => { if (speed < 1) ctx.sound.play({ id: "my-mod.cheer" }); });`,
+      },
+      { h: "Change it, by holding a value" },
+      {
+        code: `ctx.physics.set("thrust", { factor: 1.2 });               // needs "physics"
+ctx.ship.set("stageLock", { reason: "Not in the tower" }); // needs "physics"
+ctx.physics.set("thrust", null);                          // taken back`,
+      },
+      {
+        p: "The game reads the value by itself, so it costs nothing however often it is used. All of them go when the mod is switched off.",
+      },
+      { h: "Be asked first" },
+      {
+        code: `ctx.ship.before("launch", ({ crew }) => { // needs "fly"
+  if (crew.length > 1) return { refuse: "Solo flights only" };
+  // nothing given back: go. Or change who flies: { change: { crew: [...] } }
+});`,
+      },
+      {
+        p: "The player reads the reason beside your mod's name. All mods together have a quarter of a second to answer; no answer is a yes. The questions: `ctx.ship` has `launch`, `recover`, `dock` and `eva`; `ctx.world` has `hireCrew` and `build`. Only `launch` takes a change; the others go or are refused.",
+      },
+      { h: "Make a part fail" },
+      {
+        code: `// an engine goes out, and the player reads why
+const engine = ctx.ship.parts.find((p) => p.faults.includes("engine"));
+ctx.physics.set("faults", { parts: { [engine.part]: "engine" }, why: "Gremlins" }); // needs "physics"
+ctx.physics.set("faults", null); // it works again`,
+      },
+      {
+        p: "Kinds: `engine`, `chute`, `panel`, `generator`, `battery`, `wheel`, `gyro`, `rcs`. The faults fall away when docking or breaking up changes the ship's list of parts. `ctx.ship.parts` has the parts with their numbers, and which faults each can have.",
+      },
+      { h: "Where to join in" },
+      {
+        table: [
+          ["When", "Hear", "Change", "Be asked"],
+          [
+            "Launch",
+            "`ship`: `launch`, `countdown`, `ignition`, `liftoff`",
+            "`physics`, `ship.noControl`",
+            "`launch`",
+          ],
+          ["Staging", "`ship`: `stage`, `burnout`", "`ship.stageLock`", ""],
+          ["Docking", "`ship`: `dock`, `undock`", "`ship.dockLock`", "`dock`"],
+          [
+            "Landing and breaking",
+            "`ship`: `touchdown`, `broken`, `tornOff`, `overheat`",
+            "`physics`: `landingSpeed`, `stressLimit`, `heatLimit`",
+            "",
+          ],
+          [
+            "End of a flight",
+            "`ship`: `flightEnded`, `destroyed`",
+            "",
+            "`recover`",
+          ],
+          [
+            "Crew outside",
+            "`ship`: `eva`, `crewActionsFor`",
+            "`ship.crewActions`",
+            "`eva`",
+          ],
+          [
+            "Things carried",
+            "`ship`: `carried`, `itemUsed`, `pickedUp`, `putDown`, `gave`, `got`",
+            "",
+            "",
+          ],
+          [
+            "Time",
+            "`clock`: `warp`, `alarm`",
+            "`clock.warpLimit`, `clock.calendar`",
+            "",
+          ],
+          ["Going back", "", "`ship.noRevert`", ""],
+          [
+            "Parts working",
+            "`ship`: `power`, `joints`, `stores`",
+            "`physics`: `partRate`, `faults`",
+            "",
+          ],
+          [
+            "Action buttons",
+            "`ship`: `autoStep`, `autoStepRun`",
+            "`ship.autoSteps`",
+            "",
+          ],
+          ["Crew", "`world`: `crew`", "", "`hireCrew`"],
+          [
+            "Building",
+            "`hangar`: `design`, `saved`; `world`: `sites`",
+            "`hangar.prices`",
+            "`build`",
+          ],
+          ["Messages", "`screen`: `said`", "`screen.hideMessages`", ""],
+        ],
+      },
+    ],
+  },
+  {
+    id: "menus",
+    title: "Menus, keys and the cockpit",
+    parts: [
+      {
+        p: "A row in a part's menu, set as it opens. The rows are a panel's.",
+      },
+      {
+        code: `ctx.ship.on("partMenuFor", ({ index, part }) => {
+  if (part.engine)
+    ctx.ship.set("partMenu", {
+      rows: { [index]: [{ kind: "button", id: "boost", label: "Boost" }] },
+    });
+});`,
+      },
+      {
+        p: "A tab in the map, a page on the cockpit's screens, and something for a crew member outside to do:",
+      },
+      {
+        code: `ctx.screen.set("mapTabs", { tabs: [{ title: "Survey", rows }] });
+ctx.screen.set("cockpitPage", {
+  pages: [{
+    title: "FUEL",
+    rows: [{ label: "Left", value: "82%", level: 0.82 }],
+    keys: [{ id: "dump", label: "DUMP" }],
+  }],
+});
+ctx.ship.set("crewActions", { // needs "fly"
+  actions: [{ key: "K", id: "scan", label: "Scan the ground", gesture: "kneel" }],
+});`,
+      },
+      {
+        p: "All of them come back as `press`, with the `id`. A key of your own:",
+      },
+      {
+        code: `ctx.screen.set("keys", { codes: ["KeyX", "Shift+KeyX"] });
+ctx.screen.on("key", ({ code, shift }) => { /* … */ });`,
+      },
+    ],
+  },
+  {
+    id: "draw",
+    title: "Draw: pictures and 3D",
+    parts: [
+      {
+        p: "Draw on a canvas of the mod's own, send the picture by name, then name it in a panel, a cockpit page, a map overlay or on the navball.",
+      },
+      {
+        code: `const c = new OffscreenCanvas(400, 200);
+const g = c.getContext("2d");
+g.fillStyle = "#ffb347";
+g.fillRect(20, 80, 200, 40);
+ctx.screen.set("pictures", { images: { chart: c.transferToImageBitmap() } });
+ctx.screen.set("panel", {
+  panels: [{ id: "chart", title: "Chart", in: ["flight"], picture: "chart", size: [400, 200] }],
+});`,
+      },
+      {
+        p: "In 3D, say what should stand there and how it moves. The game does the rest, so nothing is sent each frame. Up to 64 things: a shape, or a model from `models/`.",
+      },
+      {
+        code: `ctx.screen.set("scene", {
+  things: [
+    { id: "hat", model: "hat.glb", on: "ship", at: { up: 12 } },
+    { id: "sign", shape: "box", color: 0xffb347, on: "pad",
+      at: { east: 20 }, scale: [4, 2, 0.2], turns: { heading: 0.5 } },
+  ],
+});`,
+      },
+      {
+        p: "A model can play its own animations, and its named meshes or materials can be changed. It can ride on a part of the ship, or stand at a base while that is within 20 km.",
+      },
+      {
+        code: `ctx.screen.set("scene", {
+  things: [
+    { id: "fan", model: "fan.glb", on: { part: 2 }, at: { up: 1 },
+      plays: { clip: "spin", speed: 2 } },
+    { id: "board", model: "board.glb", on: { site: ctx.world.sites[0].id },
+      at: { east: 40 }, looks: { face: { picture: "chart", glow: 1 } } },
+  ],
+});`,
+      },
+    ],
+  },
+  {
+    id: "carry",
+    title: "Things to carry, and the crew",
+    parts: [
+      {
+        p: "A file makes a thing. Players pack it in the builder's Cargo tab, and carry, hand over and put it down like the game's own. With `use`, it gets a button.",
+      },
+      {
+        json: `// items/snack.json
+{
+  "name": "Snack",
+  "desc": "Keeps a crew cheerful.",
+  "mass": 0.3,
+  "volume": 0.4,
+  "stack": 6,
+  "shape": "box",
+  "color": "#e8641f",
+  "use": { "label": "Eat", "spends": true }
+}`,
+      },
+      {
+        code: `ctx.ship.on("itemUsed", ({ id, who }) => {
+  if (id === \`\${ctx.mod.id}.snack\`) ctx.screen.message({ text: who + " had a snack" });
+});
+await ctx.ship.giveItem({ item: \`\${ctx.mod.id}.snack\`, to: "Ada", count: 2 }); // needs "build"`,
+      },
+      {
+        p: "`ctx.ship.carried` says who and which locker has what. A person takes things of up to 5 liters. Where progress is earned, a mod gives only things of its own. `ctx.world.crew` has everybody hired, and where and how they are.",
+      },
+    ],
+  },
+  {
+    id: "auto",
+    title: "Steps for the action buttons",
+    parts: [
+      {
+        p: "A step of yours shows in the builder's Auto tab beside what a part does. The player puts it on a button; when it runs, your mod hears `autoStepRun`.",
+      },
+      {
+        code: `ctx.ship.set("autoSteps", { // needs "fly"
+  steps: [{ id: "horn", label: "Horn", value: { min: 1, max: 10, start: 3, unit: "s" } }],
+});
+ctx.ship.on("autoStepRun", ({ id, value }) => { if (id === "horn") blow(value); });`,
+      },
+      {
+        p: "Up to 20 steps. A saved ship keeps them; without the mod they are passed over.",
+      },
+    ],
+  },
+  {
+    id: "keep",
+    title: "Keep data",
+    parts: [
+      {
+        code: `ctx.kept.world.visits = 3;       // with this world
+ctx.kept.settings.loud = true;   // in every world
+ctx.kept.save();
+
+await ctx.kept.keepOn({ ship: "Kestrel" }, { refits: 2 }); // with one ship, or { base: name }
+const it = await ctx.kept.on({ ship: "Kestrel" });`,
+      },
+      {
+        p: "Plain data only. Read it from `begin` on. No mod sees another's.",
+      },
+    ],
+  },
+  {
+    id: "together",
+    title: "Work with AI agents",
+    parts: [
+      {
+        p: "A player can let an AI agent fly. It finds a command of your mod's in its list of tools, by its description.",
+      },
+      {
+        code: `ctx.mod.command("forecast", ({ hours }) => ({ wind: 4 * hours }), {
+  description: "The wind ahead, m/s",
+  input: { hours: { type: "number", min: 0, max: 24 } },
+  readOnly: true,
+});`,
+      },
+      {
+        p: "It is called `<your mod's id>.forecast`. Give back words or data, or throw to refuse. Mods players add can't call each other.",
+      },
+    ],
+  },
+];
 
 /**
  * Everything the docs say, made from the code as it is now: `html` and `md` are the blocks of modding.html and MODDING.md by
@@ -556,7 +962,7 @@ export async function made() {
       name: "command",
       sig: "ctx.mod.command(name, fn)",
       about:
-        "A command of the mod's own, as `<id>.<name>`: other mods and agents can call it. Gives back a function that takes it away.",
+        "A command of the mod's own, as `<id>.<name>`: an AI agent finds it among its tools. A mod a player adds can't call another's. Gives back a function that takes it away.",
       takes: "name: string; fn: (args) => unknown",
       group: "own",
       rate: "",
@@ -641,11 +1047,33 @@ export async function made() {
       .replace(/: ("[^"\n]*")/g, ': <span class="s">$1</span>')
       .replace(/: (\d+)/g, ': <span class="n">$1</span>');
 
-  /** An example of a line: its code and the mod of ours it is from. */
+  /** The code of a mod of ours, all its files as one text. */
+  const codes = new Map();
+  function codeOf(mod) {
+    if (!codes.has(mod)) {
+      const dir = `plugins/${mod}`;
+      codes.set(
+        mod,
+        existsSync(root + dir)
+          ? readdirSync(root + dir)
+              .filter((f) => /\.[jt]s$/.test(f))
+              .map((f) => read(`${dir}/${f}`))
+              .join("\n")
+          : null,
+      );
+    }
+    return codes.get(mod);
+  }
+  /** An example of a line: its code, and the mod of ours it is from if that mod does use it. */
   function exampleOf(l) {
     const m = /^([\s\S]*?)\s+\(([a-z][\w-]*)\)$/.exec(l.example);
-    const mod = m && existsSync(root + `plugins/${m[2]}`) ? m[2] : "";
-    return { code: (mod ? m[1] : l.example).replace(/ ;$/, ";"), mod };
+    const from = m && codeOf(m[2]);
+    const mod =
+      from && [l.name, l.gate].some((n) => n && from.includes(n)) ? m[2] : "";
+    return {
+      code: (from != null ? m[1] : l.example).replace(/ ;$/, ";"),
+      mod,
+    };
   }
 
   /**
@@ -771,10 +1199,41 @@ export async function made() {
   }
 
   const nav = () =>
-    `<b>Start</b><a href="#first">Your first mod</a><b>Learn</b><a href="#glance">At a glance</a><a href="#reference">Every line</a><b>Parts</b>${PARTS.map(([p]) => `<a href="#${p}"><code>ctx.${p}</code></a>`).join("")}<b>More</b><a href="#files">Files without code</a><a href="#formats">File formats</a><a href="#share">Share a mod</a>`;
+    `<b>Start</b><a href="#first">Your first mod</a><b>Learn</b><a href="#can">What it can do</a><a href="#glance">At a glance</a>${GUIDE.slice(
+      1,
+    )
+      .map((g) => `<a href="#${g.id}">${esc(g.title.split(":")[0])}</a>`)
+      .join(
+        "",
+      )}<a href="#reference">Every line</a><b>Parts</b>${PARTS.map(([p]) => `<a href="#${p}"><code>ctx.${p}</code></a>`).join("")}<b>More</b><a href="#files">Files without code</a><a href="#formats">File formats</a><a href="#share">Share a mod</a>`;
 
   const firstHtml = () =>
     `<ol class="steps"><li><h3>Make a folder</h3><p>Anywhere. Its name is the mod's id.</p><pre class="tree"><code>${FIRST.id}/\n  plugin.json\n  ui.js</code></pre></li><li><h3>Say what it is</h3><span class="file">plugin.json</span><pre><code>${jsonLit(FIRST.json(API))}</code></pre><p>The <code>api</code> is the game's own number, <b>${API}</b> now. It only grows, and a mod made for an older number keeps working.</p></li><li><h3>Write about ten lines</h3><span class="file">ui.js</span><pre><code>${lit(FIRST.code)}</code></pre><p>No <code>import</code>, no <code>export</code>: the file runs as it is, with <code>ctx</code> in reach.</p></li><li><h3>Add it in the game</h3><p>Open <b>Menu, Mods</b>, press <b>Folder</b> and pick the folder. It runs at once. Fly, and launch.</p><div class="done">You should see <code>Launch number 1</code>. Reload the game and launch again: <code>2</code>.</div></li></ol>`;
+  /** The guide's words: `code`, **bold** and [links](#within). */
+  const words = (t) =>
+    rich(t).replace(/\[([^\]]+)\]\((#[\w-]+)\)/g, '<a href="$2">$1</a>');
+  const guideHtml = (list) =>
+    list
+      .map(
+        (g) =>
+          `<section id="${g.id}"><h2><small>Learn</small>${esc(g.title)}</h2>${g.parts
+            .map((x) =>
+              (x.code ?? x.json)
+                ? `<pre><code>${x.code ? lit(x.code) : jsonLit(x.json)}</code></pre>`
+                : x.h
+                  ? `<h3>${esc(x.h)}</h3>`
+                  : x.table
+                    ? `<div class="table"><table class="files">${x.table
+                        .map(
+                          (r, i) =>
+                            `<tr>${r.map((c) => (i ? `<td>${words(c)}</td>` : `<th>${words(c)}</th>`)).join("")}</tr>`,
+                        )
+                        .join("")}</table></div>`
+                    : `<p>${words(x.p)}</p>`,
+            )
+            .join("")}</section>`,
+      )
+      .join("");
   const glanceHtml = () =>
     `<div class="parts">${PARTS.map(([p, about]) => `<a class="part" href="#${p}"><h4>ctx.${p}</h4><em>${esc(about)}</em>${pills(p)}</a>`).join("")}</div>`;
   const referenceHtml = () =>
@@ -817,6 +1276,28 @@ export async function made() {
           : "—";
   const firstMd = () =>
     `Make a folder \`${FIRST.id}/\` with two files.\n\n\`plugin.json\`:\n\n\`\`\`json\n${FIRST.json(API)}\n\`\`\`\n\n\`ui.js\` (no \`import\`, no \`export\`: it runs as it is, with \`ctx\` in reach):\n\n\`\`\`js\n${FIRST.code}\n\`\`\`\n\n\`api\` is the game's own number, **${API}** now. It only grows, and a mod made for an older number keeps working. Add the folder under **Menu, Mods, Folder**. Fly and launch: the screen says \`Launch number 1\`; after a reload, \`2\`.`;
+  const guideMd = () =>
+    GUIDE.map(
+      (g) =>
+        `## ${g.title}\n\n${g.parts
+          .map((x) =>
+            (x.code ?? x.json)
+              ? `\`\`\`${x.code ? "js" : "json"}\n${x.code ?? x.json}\n\`\`\``
+              : x.h
+                ? `### ${x.h}`
+                : x.table
+                  ? x.table
+                      .map(
+                        (r, i) =>
+                          `| ${r.map((c) => plainLinks(c).replace(/\|/g, "\\|")).join(" | ")} |${i ? "" : `\n|${" --- |".repeat(r.length)}`}`,
+                      )
+                      .join("\n")
+                  : plainLinks(x.p),
+          )
+          .join("\n\n")}`,
+    ).join("\n\n");
+  /** (The page's own anchors aren't in the Markdown.) */
+  const plainLinks = (t) => t.replace(/\[([^\]]+)\]\(#[\w-]+\)/g, "$1");
   const glanceMd = () =>
     `| Part | About | Lines |\n| --- | --- | --- |\n${PARTS.map(([p, about]) => `| \`ctx.${p}\` | ${about} | ${byPart(p).length + extra(p).length} |`).join("\n")}`;
   const referenceMd = () =>
@@ -842,19 +1323,20 @@ export async function made() {
 
   // ---- The formats, from formats.ts -----------------------------------------------------------------
   // ---- The formats, from formats.ts -----------------------------------------------------------------
-  function formats() {
-    const src = read("src/plugins/formats.ts").split("\n");
+  function formats(file = "src/plugins/formats.ts", only) {
+    const src = read(file).split("\n");
     const out = [];
     for (let i = 0; i < src.length; i++) {
-      if (!/^export (interface|type) /.test(src[i])) continue;
+      const named = /^export (?:interface|type) (\w+)/.exec(src[i]);
+      if (!named || (only && named[1] !== only)) continue;
       let a = i - 1;
       while (a >= 0 && !src[a].startsWith("/**")) a--;
       const doc = src
         .slice(a, i)
         .map((l) => l.replace(/^\/\*\*|^ \*\/|^ \* ?/g, "").trim())
-        .filter((l) => l && l !== "@public");
+        .filter((l) => l && l !== "@public" && !l.startsWith("//"));
       let b = i;
-      if (src[i].endsWith("{")) while (src[b] !== "}") b++;
+      if (src[i].endsWith("{")) while (!/^\};?$/.test(src[b])) b++;
       else while (!/;\s*$/.test(src[b])) b++;
       const body = src
         .slice(i, b + 1)
@@ -864,7 +1346,7 @@ export async function made() {
         ? doc.shift().slice(5).trim()
         : "";
       out.push({
-        name: /(?:interface|type) (\w+)/.exec(src[i])[1],
+        name: named[1],
         file,
         doc: doc.join(" "),
         body,
@@ -872,7 +1354,11 @@ export async function made() {
     }
     return out;
   }
-  const fmts = formats();
+  const fmts = [
+    ...formats(),
+    // What `ctx.ship.figures` holds.
+    ...formats("src/plugins/api.ts", "FlightState"),
+  ];
   const htmlFormats = () =>
     fmts
       .map(
@@ -892,12 +1378,15 @@ export async function made() {
     html: {
       nav: nav(),
       first: firstHtml(),
+      can: guideHtml(GUIDE.slice(0, 1)),
+      guide: guideHtml(GUIDE.slice(1)),
       glance: glanceHtml(),
       reference: referenceHtml(),
       formats: htmlFormats(),
     },
     md: {
       first: firstMd(),
+      guide: guideMd(),
       glance: glanceMd(),
       reference: referenceMd(),
       formats: mdFormats(),

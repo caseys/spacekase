@@ -9,10 +9,14 @@
     <!-- Already dark: tells dark-mode extensions (Noir, Dark Reader) to leave the page alone. -->
     <meta name="color-scheme" content="dark" />
     <meta name="darkreader-lock" />
+    <!-- trial -->
+    <!-- AI agents get the game's tools in Chrome without a switch (plugins/agent): game.json has the token. -->
+    <meta http-equiv="origin-trial" content="%TRIAL%" />
+    <!-- /trial -->
     <title>%NAME%: build rockets and fly them, in your browser</title>
     <meta
       name="description"
-      content="Build a rocket, fly it to orbit, and land on other planets and moons. A free space flight game that runs in your browser, on computers and phones, even offline."
+      content="Build a rocket. Learn to fly it. Bring friends. A spaceflight game that runs in your browser, on computers and phones, with a sandbox that is free and works offline."
     />
     <meta name="theme-color" content="#000000" />
     <!-- Home Screen app: opens full screen with no Safari chrome (and no swipe-down-to-exit). -->
@@ -52,10 +56,8 @@
           stroke-linecap="round"
           stroke-linejoin="round"
         >
-          <circle cx="12" cy="12" r="3" />
-          <path
-            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-          />
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M7 8h10M7 12h10M7 16h10" />
         </svg>
       </button>
       <div class="sp-main">

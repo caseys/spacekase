@@ -5,6 +5,8 @@ import { EXAMPLES } from "../vessel/stock";
 import { playOnline } from "../plugins/choices";
 import { goLive } from "../plugins/live";
 import { setSites } from "../terrain/sites";
+import { setTowers } from "./surroundings";
+import { setDepots } from "./pumps";
 import { isOrder, locksControl } from "./blackout";
 import { LEAP, local, steer, timeAt, type Beat } from "./beat";
 import { useLevel } from "./bodies";
@@ -87,7 +89,7 @@ self.onmessage = (ev: MessageEvent<ToSim>) => {
         flight.restore(m.save, m.say);
         unmet = performance.now();
       } else {
-        flight.reset(m.start, m.t, m.site, m.spot);
+        flight.reset(m.start, m.t, m.site, m.spot, m.fill);
         unmet = null;
       }
       if ("save" in m && m.joined) flight.modules.joined(m.joined, m.who);
@@ -98,6 +100,12 @@ self.onmessage = (ev: MessageEvent<ToSim>) => {
     case "sites":
       setSites(m.sites);
       break;
+    case "depots":
+      setDepots(m.depots);
+      break;
+    case "towers":
+      setTowers(m.towers);
+      break;
     case "level":
       useLevel(m.level, m.earn);
       break;
@@ -106,6 +114,7 @@ self.onmessage = (ev: MessageEvent<ToSim>) => {
         type: "saved",
         id: m.id,
         save: flight.mode === "destroyed" ? null : flight.save(),
+        depot: flight.pumps.unreported(),
       } satisfies SavedMsg);
       break;
     case "limit":
@@ -173,11 +182,18 @@ self.onmessage = (ev: MessageEvent<ToSim>) => {
     case "spend":
       flight.crew.spend(m);
       break;
+    case "grant":
+      flight.crew.grant(m);
+      break;
     case "target":
       flight.target = m.at;
       break;
+    case "grid":
+      if (flight.mode === "landed" || !m.grid)
+        flight.power.join(m.grid ?? undefined, m.part);
+      break;
     case "fill":
-      flight.pumps.fill(m.on);
+      flight.pumps.fill(m.on, m.into);
       break;
     case "transfer":
       flight.pumps.transfer(m.from, m.to, m.on);

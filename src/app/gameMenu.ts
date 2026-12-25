@@ -1,11 +1,13 @@
 /**
  * The menu (Escape) and the title's settings, and the HUD's panels on the page. main.ts hands in what it takes (wireGameMenu).
  */
-import { alarmBoard } from "./masterAlarm";
+import { alarmBoard, hush } from "./masterAlarm";
+import { dockNotes } from "./dockNow";
 import { showHud, toggleHud } from "./shots/panels";
 import {
   sky,
   navCluster,
+  rocket,
   environment,
   actions,
   staging,
@@ -22,6 +24,8 @@ import {
   appMode,
   changing,
   craft,
+  earning,
+  evaId,
   live,
   mapMode,
   mapHome,
@@ -32,7 +36,6 @@ import {
   mobileUI,
   infraOn,
   keys,
-  showTrajectory,
   flownItems,
   deeds,
   radiation,
@@ -56,6 +59,7 @@ import {
   setWarp,
 } from "./viewState";
 import { recall, goBack } from "./switching";
+import { canRecover } from "./safe";
 import { online } from "./online";
 import { BODIES, whereName } from "../sim/bodies";
 import { story } from "./story";
@@ -63,26 +67,30 @@ import { tellNews } from "./jobs";
 import { read as readValues } from "../gate/page";
 import { cross, len, dot, type Vec3 } from "../sim/vec";
 import { steerTo, onWings } from "./controls";
+import { dockAhead } from "./docking";
 import { regionUnder } from "../world/regionNow";
-import { openChutes, usable, chutesShut, followModes } from "./partMenus";
+import { usable, followModes } from "./partMenus";
 import { audio } from "../audio/engine";
 import { narrator } from "./narrator";
 import { AIR_OUT } from "../vessel/engineAir";
 import { type Snapshot } from "../sim/protocol";
 import { WARP_LEVELS } from "../config";
-import { evaStop } from "./evaControls";
+import { evaSelect, evaStop } from "./evaControls";
 import { marksOf, type Mark } from "../world/store";
 import { gfxInfo, setAutoLevel } from "../ui/graphicsSettings";
-import { fmtTime, fmtDist, type MenuEntry } from "../ui/hud";
+import { fmtTime, fmtDist, type MenuEntry, type StoryLog } from "../ui/hud";
+import { FIRSTS } from "../progress/steps";
+import { retoldIn } from "../progress/ledger";
+import { showCard } from "../ui/cards";
 import { lookAtWreck } from "./wrecks";
 import { settings, usePreset, setMode } from "../quality";
 import { findLevel } from "../render/autoLevel";
-import { canRecover } from "./landed";
 import { MobileUI } from "../ui/mobile";
 import { setFlightHelp } from "./flightHelp";
 import { ShipWheel } from "../ui/shipWheel";
 import { timeToPeAp } from "../sim/kepler";
-import { worstLoad } from "../ui/environment";
+import { worstLoad, type EnvData, type Mission } from "../ui/environment";
+import { upNext } from "../progress/watch";
 import { doseOf } from "../crew/roster";
 import { clockRate } from "../sim/clock";
 import { tiltFrom } from "../sim/axis";
@@ -91,7 +99,7 @@ import { phasesNow } from "./targeting";
 import { buttonsNow } from "./pressing";
 import { breakName } from "../vessel/breaking";
 import { partDef } from "../vessel/catalog";
-import { setModRows } from "./cockpitReadouts";
+import { setModRows, storesNow } from "./cockpitReadouts";
 import { pillBar } from "../ui/burnBar";
 import { toggleMap } from "./keyboard";
 import { worldTime } from "./worldNow";
@@ -99,7 +107,7 @@ import { toggleInside } from "./inOut";
 
 /** What it takes of main.ts. */
 export interface GameMenuHooks {
-  startLabel: () => "Launch pad" | "Orbit start";
+  startLabel: () => "Launch pad" | "Orbit start" | "Ground start";
   applyGraphics: () => void;
   tellAccount: () => void;
   shaderClock: () => { time: number; update(): void };
@@ -154,6 +162,53 @@ export function returnsTo() {
       })),
     { label: main.startLabel(), ago: "", go: () => back("launch") },
   ];
+}
+
+/** The story's log, from what has been earned: none where there is no story (the sandbox, the open game). */
+function storyLog(): StoryLog | null {
+  if (!story || !earning.on) return null;
+  const t = worldTime();
+  // (the newest first, and each once: what was forgotten is not there until it is found again)
+  const left = new Set(earning.program.now.done);
+  return {
+    now: story.odd(),
+    done: [...earning.program.list]
+      .reverse()
+      .flatMap((e) =>
+        "did" in e && left.delete(e.did)
+          ? [{ name: FIRSTS[e.did].name, ago: fmtTime(Math.max(0, t - e.t)) }]
+          : [],
+      ),
+  };
+}
+
+/** Is there any of the story to be found again? */
+export const storyFound = () => {
+  // (the menu's settings are first listed before there is a world)
+  const e = earning as typeof earning | undefined;
+  return !!story && !!e?.on && retoldIn(e.program.now).length > 0;
+};
+/** Asks, and then forgets what has been found of the story and what was said of it. */
+export function retellStory() {
+  toggleMenu(false);
+  showCard("retell", {
+    title: "Reset the story?",
+    text: "What you found, its logs and what was said of it are forgotten. Ships, bases, money, science, the shield and friends stay. Nothing is paid twice.",
+    buttons: [
+      { label: "Keep it", act: () => {} },
+      {
+        label: "Reset the story",
+        act: () => {
+          const x = earning.program.now;
+          if (earning.add({ t: x.t, m: 0, s: 0, retell: true })) return;
+          const k = live.world.data?.["core:crash"];
+          if (k) delete k.closed; // (the chapter's closing scene: shield.ts)
+          narrator.forget("story/");
+          live.keep();
+        },
+      },
+    ],
+  });
 }
 
 /** What only a headset has lines for. */
@@ -270,6 +325,7 @@ export function toggleMenu(open: boolean) {
         : "flight";
   menu.setContext(context);
   menu.setLines(menuLines(context));
+  if (open) menu.setLog(storyLog());
   if (open) void recall.tell();
   if (open) main.tellAccount();
   if (appMode === "editor") {
@@ -283,7 +339,38 @@ export function toggleMenu(open: boolean) {
   menu.show(open, gfxInfo(renderer));
 }
 
-export function drawHud(s: Snapshot, r: Vec3, v: Vec3, t: number) {
+/** The flight card's Mission tab, worked out a few times a second: null where nothing is earned. */
+let mission: Mission | null = null;
+let missionAt = 0;
+function missionNow(): Mission | null {
+  if (performance.now() < missionAt) return mission;
+  missionAt = performance.now() + 400;
+  if (!earning.on) return (mission = null);
+  const x = earning.program.now;
+  const told = !!online?.playing() && !!story;
+  // In one's own world, what one is working towards is the ship set as goal.
+  const goal = told ? null : earning.goalNeeds;
+  const now = told
+    ? story!.now()
+    : goal && { title: goal.name, text: goal.say[0] ?? "Ready to launch" };
+  const next = upNext(x);
+  mission =
+    now || next.length
+      ? {
+          story: told,
+          world: live.world.agency.id,
+          now,
+          next,
+          done: x.done,
+        }
+      : null;
+  return mission;
+}
+
+/** As last drawn. */
+let envNow: EnvData | null = null;
+
+export function drawHud(s: Snapshot, r: Vec3, v: Vec3, t: number): EnvData {
   const B = BODIES[s.body];
   const rm = len(r);
   const g = B.mu / (rm * rm);
@@ -322,7 +409,9 @@ export function drawHud(s: Snapshot, r: Vec3, v: Vec3, t: number) {
   const crew = rad ? [...rad.each] : [];
   const h = cross(s.r, s.v);
   const hl = len(h);
-  environment.update({
+  const env: EnvData = {
+    mission: missionNow(),
+    onFoot: !!evaId,
     name: live.active?.name ?? craft.name,
     body: whereName(B, s.r),
     region: regionUnder(B, altitude, t, s.r),
@@ -357,7 +446,8 @@ export function drawHud(s: Snapshot, r: Vec3, v: Vec3, t: number) {
       !flying || !el || onWings(s) || (navCluster.aeroActive && climbing)
         ? []
         : trajectoryEvents(patches, verdict),
-  });
+  };
+  environment.update(env);
   followModes(s);
   const ph = phasesNow(s);
   staging.update(
@@ -370,10 +460,14 @@ export function drawHud(s: Snapshot, r: Vec3, v: Vec3, t: number) {
     s.mass,
     s.pad,
   );
-  staging.power(s.power);
   actions.update(buttonsNow(usable));
   const bad = [
-    ...new Set(s.broken.map((i) => breakName(partDef(craft.parts[i].def)))),
+    // (just broken in two, the ship is the new one and the numbers are still the old one's)
+    ...new Set(
+      s.broken.flatMap((i) =>
+        craft.parts[i] ? [breakName(partDef(craft.parts[i].def))] : [],
+      ),
+    ),
   ];
   staging.readouts([
     ...(bad.length
@@ -389,7 +483,7 @@ export function drawHud(s: Snapshot, r: Vec3, v: Vec3, t: number) {
     ...(s.airPush && s.density > 0
       ? [
           {
-            label: "AIR",
+            label: "JET",
             value: `${Math.round(s.airPush.share * 100)}%`,
             level: s.airPush.share,
             low: s.airPush.soon,
@@ -404,16 +498,17 @@ export function drawHud(s: Snapshot, r: Vec3, v: Vec3, t: number) {
           },
         ]
       : []),
-    ...setModRows(readValues("readouts").flatMap((v) => v.rows)),
   ]);
-  mobileUI.chutes(inAir && chutesShut(s).length > 0);
+  const mods = setModRows(readValues("readouts").flatMap((v) => v.rows));
+  staging.supplies([...storesNow(s), ...mods], s.gen);
   const warpTxt = s.effWarp > 1 ? ` · ${s.effWarp.toLocaleString("en")}×` : "";
   mobileUI.update(
     `${worst ? worst.text : orbiting ? "In orbit" : fmtTime(met)} · ${fmtDist(altitude)}${warpTxt}`,
-    `S${Math.max(1, s.stageIdx)} · Δv ${ph.reduce((a, p) => a + p.dv, 0).toFixed(0)}`,
     nodeSummary,
   );
   pillBar(burnLevel);
+  envNow = env;
+  return env;
 }
 
 export function wireGameMenu(hooks: GameMenuHooks) {
@@ -477,30 +572,27 @@ export function startGameMenu() {
   document.body.append(environment.root, staging.root, actions.root, menu.root);
 
   // Phones: folding corner palettes, map/menu buttons, and the attitude wheel round the ship.
-  // The right rail (menu, map, trajectory line, voice hints) is built there too, on every device.
+  // The right rail (menu, map, voice hints) is built there too, on every device.
   setMobileUI(
-    new MobileUI(
-      navCluster.root,
-      environment.root,
-      staging.root,
-      nodeEl,
-      environment.trajBtn,
-      {
-        toggleInside: () => toggleInside(),
-        cycleView: () => cycleView(),
-        resetView: () => resetView(),
-        toggleMap: () => {
-          if (appMode === "flight" && !menu.open) toggleMap();
-        },
-        toggleMenu: () => toggleMenu(!menu.open),
-        openChutes: () => openChutes(),
-        voiceOn: () => audio.settings.voice,
-        setVoice: (on) => setFlightHelp(on),
+    new MobileUI(navCluster, environment, staging, nodeEl, {
+      toggleInside: () => toggleInside(),
+      nextView: () => cycleView(),
+      resetView: () => resetView(),
+      toggleMap: () => {
+        if (appMode === "flight" && !menu.open) toggleMap();
       },
-    ),
+      toggleMenu: () => toggleMenu(!menu.open),
+      inside: () => (rocket.cabin() ? inside() : null),
+      stage: () => send({ type: "stage" }),
+      goOut: (id) => evaSelect(id),
+      dock: dockAhead,
+      silence: () => hush(),
+      notes: () => (snap ? dockNotes(snap, envNow) : {}),
+      voiceOn: () => audio.settings.voice,
+      setVoice: (on) => setFlightHelp(on),
+    }),
   );
   setWheel(new ShipWheel(canvas, steerTo, () => true));
   chase.claim = (e) => wheel.claim(e);
   chase.off = () => inside() || infraOn; // the Infra tab moves its own view
-  environment.setTrajectory(showTrajectory);
 }

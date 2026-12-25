@@ -58,7 +58,7 @@ export function hidePanels(): () => void {
   };
   scan();
   // (and what comes up while the shot is on)
-  const later = setInterval(scan, 400);
+  const later = setInterval(scan, 100);
   return () => {
     clearInterval(later);
     for (const m of moved) {
@@ -73,13 +73,23 @@ export function hidePanels(): () => void {
   };
 }
 
-/** Palettes away and bars in, for a cut scene; gives what puts it all back. */
+/** Scenes that have the frame now, and what puts it all back once the last of them is over. */
+let framed = 0;
+let unframe = () => {};
+/** Palettes away and bars in, for a cut scene; gives what puts it all back. One scene inside another, or on from it, shares them. */
 export function framing(): () => void {
-  const panels = hidden ? () => {} : hidePanels(); // (the player has them away already)
-  const bars = showBars();
+  if (!framed++) {
+    const panels = hidden ? () => {} : hidePanels(); // (the player has them away already)
+    const bars = showBars();
+    unframe = () => {
+      panels();
+      bars();
+    };
+  }
+  let on = true;
   return () => {
-    panels();
-    bars();
+    if (on && !--framed) unframe();
+    on = false;
   };
 }
 

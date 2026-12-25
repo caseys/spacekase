@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { onlyCasts } from "./merge";
 import type { PartDef } from "../vessel/catalog";
 import { CAPSULES, type Capsule } from "./capsuleSpec";
 import { cabSeats } from "./duoShapes";
@@ -117,7 +118,7 @@ export function shellMeshes(part: THREE.Object3D, turn: THREE.Matrix4) {
   const all: { own: THREE.Mesh; words: boolean }[] = [];
   part.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (!m.isMesh || !m.visible) return;
+    if (!m.isMesh || !m.visible || onlyCasts(m)) return;
     const own = m.clone(false);
     own.userData = { shared: true };
     own.matrixAutoUpdate = false;

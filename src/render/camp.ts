@@ -5,7 +5,9 @@ import {
   float,
   floor,
   fract,
+  fwidth,
   hash,
+  length,
   mix,
   mx_noise_float,
   positionLocal,
@@ -40,6 +42,7 @@ import {
   type Way,
 } from "./buildings";
 import type { Winch } from "../terrain/winch";
+import { SNOW, SNOW_COLOR } from "./snowfall";
 import { shackAt, type Light, type Outfit } from "./runway";
 /** Where the winch stands, in its runway's own axes. */
 export type Truck = Pick<Winch, "x" | "z" | "way">;
@@ -76,19 +79,25 @@ const CLOTH = { rough: 1 };
 export const DIRT = 0;
 export const GRAVEL = 1;
 export const MOWN = 2;
-const soils = new Map<boolean, THREE.MeshStandardNodeMaterial>();
+const soils = new Map<string, THREE.MeshStandardNodeMaterial>();
 /**
  * Trodden ground that frays out at its edges. lane: m in from its edge, m across from its middle, and what it is.
  * green: where grass grows; elsewhere all of it is dust and stones.
+ * verge: the edge of a runway instead. lane: how solid it is (0..1 frays), m out from the runway's surface, and whose
+ * (VERGE). Its fraying calms down from far off, and snow lies on it.
  */
-export function soil(green: boolean): THREE.MeshStandardNodeMaterial {
-  const had = soils.get(green);
+export function soil(
+  green: boolean,
+  verge = false,
+): THREE.MeshStandardNodeMaterial {
+  const key = `${green} ${verge}`;
+  const had = soils.get(key);
   if (had) return had;
   const m = new THREE.MeshStandardNodeMaterial();
   const l = attribute("lane", "vec3") as any;
   const p = positionLocal.xz as any;
   const glow = attribute("glow", "float") as any;
-  soils.set(green, m);
+  soils.set(key, m);
   const noise = (k: number, o: number) =>
     mx_noise_float(vec3(p.x.mul(k), p.y.mul(k), o)) as any;
   const near = smoothstep(140, 20, positionView.z.negate()) as any;
@@ -135,12 +144,112 @@ export function soil(green: boolean): THREE.MeshStandardNodeMaterial {
         .add(0.72),
     );
   }
+  // How much ground a pixel takes in, m.
+  const px = length(fwidth(p)) as any;
+  if (verge) {
+    // m out from the surface, its border wandering.
+    const out = l.y;
+    const ragged = out.add(mid.mul(1.4)).add(fine.mul(0.5));
+    const earth = (lo: number, hi: number, more: any) =>
+      smoothstep(lo, hi, wide.mul(0.5).add(mid.mul(0.6)).add(more)) as any;
+    const pale = mix(
+      vec3(0.085, 0.115, 0.03),
+      vec3(0.2, 0.19, 0.075),
+      mid.mul(0.6).add(fine.mul(0.5)).add(wide.mul(0.4)).add(0.45).clamp(0, 1),
+    ) as any;
+    // Beside grass, grass gone long and pale, worn to the earth here and there.
+    const rough = mix(
+      green ? pale : dirt.mul(1.25),
+      dirt,
+      earth(0.05, 0.4, float(0.45).sub(out.abs().mul(0.3))),
+    ) as any;
+    // Beside gravel, trodden earth strewn with what has spilled off it, fewer stones the further out.
+    const strewn = smoothstep(
+      0.0,
+      0.35,
+      mid
+        .mul(0.6)
+        .add(fine.mul(0.9))
+        .add(grit.mul(0.6))
+        .sub(out.mul(0.13))
+        .add(0.12),
+    ) as any;
+    const spill = mix(dirt.mul(0.9), stones, strewn) as any;
+    // Beside the short runway, a graded band of darker gravel and earth, and bare earth past it.
+    const graded = mix(
+      mix(stones.mul(0.7), dirt, earth(-0.2, 0.4, float(-0.1))),
+      dirt.mul(0.85),
+      smoothstep(4.2, 4.8, ragged),
+    ) as any;
+    // Beside the long one, a mown band (bare worlds: raked dust) behind a concrete edge.
+    const rows = mix(
+      step(0.5, fract(out.div(2.6))),
+      float(0.5),
+      smoothstep(0.6, 2, px),
+    ) as any;
+    const mownBand = green
+      ? mix(
+          vec3(0.075, 0.125, 0.024),
+          vec3(0.135, 0.195, 0.048),
+          rows.mul(0.75).add(mid.mul(0.2)).add(0.1).clamp(0, 1),
+        )
+      : dirt.mul(rows.mul(0.45).add(0.85));
+    const neat = mix(
+      mownBand,
+      green ? pale : dirt,
+      smoothstep(6.6, 7.8, ragged),
+    ) as any;
+    const pixel = fwidth(out).max(0.02);
+    const kerb = float(0.7)
+      .sub(out)
+      .div(pixel)
+      .add(0.5)
+      .clamp(0, 1)
+      .mul(float(0.7).div(pixel).min(1)) as any;
+    const joint = step(0.02, fract(p.x.add(p.y).div(3))).max(
+      smoothstep(0.02, 0.1, px),
+    ) as any;
+    const concrete = vec3(0.5, 0.49, 0.45).mul(
+      joint.mul(0.45).add(0.55).add(mid.mul(0.1)),
+    );
+    c = mix(rough, spill, step(0.5, l.z));
+    c = mix(c, graded, step(1.5, l.z));
+    c = mix(c, neat, step(2.5, l.z));
+    // Where water runs off a surface the earth is dark: it sets the two apart.
+    c = c.mul(
+      float(1).sub(smoothstep(1.1, 0.2, out.abs().add(mid.mul(0.3))).mul(0.3)),
+    );
+    if (!green)
+      c = vec3(0.23, 0.22, 0.205).mul(
+        c
+          .dot(vec3(2.2, 2.2, 2.2))
+          .mul(0.35)
+          .add(0.72),
+      );
+    c = mix(c, concrete, kerb.mul(step(2.5, l.z)));
+  }
   c = c.mul(fine.mul(0.28).add(grit.mul(0.14)).add(1));
+  if (verge)
+    c = mix(
+      c,
+      SNOW_COLOR.mul(0.85),
+      smoothstep(-0.3, 0.3, wide.add(mid.mul(0.5)).add(SNOW).sub(0.6)).mul(
+        smoothstep(0, 0.2, SNOW),
+      ),
+    );
   m.colorNode = c;
   m.roughnessNode = float(0.97);
   m.metalnessNode = float(0);
   m.emissiveNode = c.mul(uniform(LAMP)).mul(glow).mul(NIGHT);
-  m.opacityNode = step(0, l.x.add(mid.mul(0.5)).add(fine.mul(0.35)).sub(0.45));
+  // (A verge breaks up into clumps and single stones.)
+  const fray = mid
+    .mul(0.5)
+    .add(fine.mul(0.35))
+    .add(verge ? grit.mul(0.25) : float(0));
+  m.opacityNode = step(
+    0,
+    l.x.add(verge ? fray.mul(smoothstep(2.5, 0.7, px)) : fray).sub(0.45),
+  );
   m.alphaTest = 0.5;
   return m;
 }

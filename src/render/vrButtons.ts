@@ -35,7 +35,7 @@ export const VR_AXES = {
   roll: "Roll",
 } as const;
 export type VrAxis = keyof typeof VR_AXES;
-type Part = "trigger" | "grip" | "stick" | "lower" | "upper";
+export type Part = "trigger" | "grip" | "stick" | "lower" | "upper";
 
 const BUTTONS = {
   leftUpper: ["Y", "Y button", "menu"],
@@ -240,6 +240,17 @@ const ANCHOR: Record<Part, [number, number]> = {
   lower: [118, 100],
 };
 const LETTER = { upper: [84, 70], lower: [108, 95] } as const;
+/** Where a line to a part's name begins, on a controller drawn there as drawController draws it. */
+export function partAt(
+  side: Side,
+  part: Part,
+  x: number,
+  y: number,
+  size: number,
+): [number, number] {
+  const [ax, ay] = ANCHOR[part];
+  return [x + (side === "left" ? 240 - ax : ax) * size, y + ay * size];
+}
 /** Which of a controller's parts are pressed just now. */
 export function pressedOn(pad?: Gamepad | null): Part[] {
   const at: [Part, number][] = [
@@ -276,7 +287,7 @@ function words(
   g.textBaseline = "middle";
   g.fillText(s, x, y);
 }
-/** One controller, its corner at x, y. on: the input being changed. */
+/** One controller, its corner at x, y. on: the input being changed. pressed: parts lit green, as many as there are. */
 export function drawController(
   g: G,
   side: Side,

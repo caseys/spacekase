@@ -20,6 +20,37 @@ export interface IndexFile {
   >;
   /** The most downloaded first. */ mods: Line[];
 }
+
+/** A version by its letters and its numbers, by turns, after its epoch (the number before a colon). */
+const inPieces = (v: string) => {
+  const m = /^(\d+):(.*)$/.exec(v);
+  return {
+    epoch: Number(m?.[1] ?? 0),
+    all: [...(m?.[2] ?? v).matchAll(/(\D*)(\d*)/g)].filter((p) => p[0]),
+  };
+};
+/** Which of two versions is the later one (above 0: a), as CKAN itself has it: with a v is later than without, and 1.0.1 later than 1.0b. */
+export function later(a: string, b: string): number {
+  const x = inPieces(a);
+  const y = inPieces(b);
+  if (x.epoch !== y.epoch) return x.epoch - y.epoch;
+  for (let i = 0; i < Math.max(x.all.length, y.all.length); i++) {
+    if (!x.all[i]) return -1;
+    if (!y.all[i]) return 1;
+    const [, p, n] = x.all[i];
+    const [, q, m] = y.all[i];
+    if (p !== q) {
+      const dots = +p.startsWith(".") - +q.startsWith(".");
+      if (p && q && dots) return dots;
+      if (p === "." && q.startsWith(".")) return 1;
+      if (q === "." && p.startsWith(".")) return -1;
+      return p < q ? -1 : 1;
+    }
+    if (Number(n) !== Number(m)) return Number(n) - Number(m);
+  }
+  return 0;
+}
+
 const words = (s: string) => (s ? s.split(" ") : []);
 
 let all: Promise<Indexed[]> | null = null;

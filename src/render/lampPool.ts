@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { seesCasts } from "./merge";
 import { Q } from "../quality";
 import { LampCone } from "./lampCones";
 
@@ -64,6 +65,7 @@ function grow(to: number) {
     l.shadow.autoUpdate = false;
     l.shadow.normalBias = 0.05;
     l.shadow.camera.near = 0.3;
+    seesCasts(l);
     home.add(l, l.target);
     lampLights.push(l);
     cones.push(new LampCone(home, l.color));

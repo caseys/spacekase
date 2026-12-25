@@ -7,9 +7,9 @@ import {
   GLoads,
   type Give,
 } from "./tearing";
-import { add, qRotate, len, scale, sub, type Vec3 } from "./vec";
+import { add, dot, norm, qRotate, len, scale, sub, type Vec3 } from "./vec";
 import { massItems } from "./massItems";
-import { gLimit, partDef } from "../vessel/catalog";
+import { gLimit, partDef, stacks } from "../vessel/catalog";
 import { type MassItem } from "./massprops";
 import { type HitMsg } from "./protocol";
 import { type Fix } from "./eva";
@@ -19,12 +19,36 @@ import {
   isComputer,
   canBreak,
   isFlimsy,
+  foldedAt,
+  plainly,
   BEND_Q,
 } from "../vessel/breaking";
 import { seeded } from "./seeded";
+import { fateAt, surfaceVelocity } from "./bodies";
+import { bursts, cracks } from "./boom";
+import type { Contact, Met, Rigid } from "./contact";
+import { damageOf } from "./damage";
+import { asBlow, difficulty, takes } from "./difficulty";
+import { SAFE_SPEED } from "./limits";
+import { OneBlow, leaving, strike, type Blow } from "./knock";
+import {
+  against,
+  landingLimits,
+  wheelTakes,
+  type Comer,
+} from "./landingLimits";
+import { roughAt } from "../terrain/sites";
+import { atBody } from "./axis";
 import type { Flight } from "./flight";
 
 const WAKES = 0.2; // m/s: a push that a ship at rest feels
+/** Of the airframe's strength, what a dent costs and what being crushed does, and the least that is ever left. */
+const DENT = 0.15;
+const CRUSH = 0.3;
+const LEAST = 0.4;
+/** Of the speed at which rough ground bursts a tyre, from where that is said; and s between two such words. */
+const SHAKES = 0.7;
+const AGAIN = 20;
 
 /** What it needs of the flight. */
 type Ship = Pick<
@@ -75,11 +99,415 @@ type Ship = Pick<
   | "attached"
   | "leaks"
   | "alarm"
+  | "wheels"
+  | "winged"
+  | "gear"
 >;
+type Spent = "tyre" | "damper";
+export const spentText = (what: Spent, n: number) =>
+  what === "tyre"
+    ? n > 1
+      ? `${n} tyres burst`
+      : "a tyre burst"
+    : n > 1
+      ? `${n} legs' dampers are spent`
+      : "a leg's damper is spent";
+/** What a blow did, in words, for as long as it goes on: one message that grows. what: parts by what became of them. */
+interface Told {
+  /** What it struck just before, and what that did. */
+  led: string;
+  speed: number;
+  safe: number;
+  how: string;
+  what: Map<string, Set<number>>;
+}
 
 /** What breaks: parts torn off, burned off, jarred or bent, and hits by debris. One piece of a `Flight` (`flight.wear`). */
 export class Wear {
   constructor(private readonly ship: Ship) {}
+
+  // ---- The ground ---------------------------------------------------------------------------------
+  private readonly blow = new OneBlow();
+  private told: Told = { led: "", speed: 0, safe: 0, how: "", what: new Map() };
+  private led = { text: "", t: -Infinity };
+  /** What a blow by something other than the ground did. If that throws the ship to the ground, it is one story. */
+  leads(text: string) {
+    this.led = { text, t: this.ship.t };
+    this.ship.say(text);
+  }
+  /** Such a line is fresh: nothing is to be said over it. */
+  get leading() {
+    const { t } = this.ship;
+    return !!this.led.text && t >= this.led.t && t - this.led.t < 2;
+  }
+  /** The legs that had no damper left before this blow: the one it spends is still good for the rest of it. */
+  private spent: ReadonlySet<number> = new Set();
+  /** This blow does so much: is it part of the last one, and no worse than what that has done? */
+  private known(what: Blow, speed: number, safe: number, how: string) {
+    const { t } = this.ship;
+    if (!this.blow.on(t)) {
+      this.spent = new Set(this.ship.wheels.driving.flat);
+      this.told = {
+        led: this.leading ? `${this.led.text}. ` : "",
+        speed,
+        safe,
+        how,
+        what: new Map(),
+      };
+    } else if (speed / safe > this.told.speed / this.told.safe)
+      Object.assign(this.told, { speed, safe, how });
+    return this.blow.same(t, what);
+  }
+  /** Something has just broken on the ground, and that is being said. */
+  get said() {
+    return this.blow.on(this.ship.t);
+  }
+  /** Said again as it goes on: what this blow has done so far. became: "folded", say; of: which parts. */
+  private tell(became: string, parts: number[] = []) {
+    const s = this.ship;
+    const k = this.told;
+    // (folded, then torn off: only the worst of it)
+    for (const [b, of] of k.what)
+      if (
+        (parts.filter((i) => of.delete(i)).length && !of.size) ||
+        (became.startsWith("hull ") && b.startsWith("hull "))
+      )
+        k.what.delete(b);
+    k.what.set(became, new Set([...(k.what.get(became) ?? []), ...parts]));
+    const name = (i: number) => plainly(breakName(partDef(s.def.parts[i].def)));
+    const what = [...k.what].map(([became, of]) =>
+      became === "tyre" || became === "damper"
+        ? spentText(became, of.size)
+        : of.size
+          ? `${[...new Set([...of].map(name))].join(", ")} ${became}`
+          : became,
+    );
+    s.say(
+      `${k.led}${k.how} at ${k.speed.toFixed(1)} m/s (safe: ${+k.safe.toFixed(1)}): ${what.join("; ")}`,
+    );
+  }
+  /** Its hull takes a blow: weaker, perhaps leaking, and something in it broken. In words, one thing each. */
+  dents(what: Blow, part: number, speed: number, safe: number): string[] {
+    const s = this.ship;
+    const hard = what !== "dent";
+    s.strength = Math.max(LEAST, s.strength - (hard ? CRUSH : DENT));
+    s.alarm("damage", "damage:hull", "Hull dented");
+    if (cracks(s.def, s.prop, part, speed, safe) && !s.broken.has(part))
+      return [`${this.damage([part])} cracked, and venting`];
+    s.leaks.hurt(damageOf({ kind: "impact", speed, safe }).level, part);
+    const { bends } = difficulty().steps;
+    const jarred = this.jar(hard ? 1 : (speed / safe - 1) / (bends - 1), part);
+    return [
+      `hull ${hard ? "crushed" : "dented"} (airframe at ${Math.round(s.strength * 100)}%)`,
+      ...(jarred ? [`${jarred} broken`] : []),
+    ];
+  }
+  /** A tyre bursts, or a leg's damper has given all it has. Which. */
+  spends(part: number): Spent {
+    const s = this.ship;
+    s.wheels.driving.flat.add(part);
+    s.realTime();
+    s.meeting.shaped = "";
+    s.emit({ type: "broken", parts: [part] });
+    return partDef(s.def.parts[part].def).tire ? "tyre" : "damper";
+  }
+  /** Legs or wheels fold under the ship: they hang there and bear nothing (breaking.ts). */
+  fold(parts: number[]) {
+    const names = this.damage(parts);
+    for (const i of parts) {
+      const d = this.ship.mods.get(i)?.deploy;
+      if (d)
+        d.at = Math.min(d.at, foldedAt(partDef(this.ship.def.parts[i].def)));
+    }
+    return names;
+  }
+  /**
+   * The step under way: the ship in it, how the ground takes it (null: nothing has struck yet) and the hardest of it, m/s.
+   * What no longer holds (come off, or folded); what comes off, and the joint it breaks at, once the step is over.
+   */
+  private at: { b: Rigid; com: Vec3; comer: Comer | null } | null = null;
+  hardest = 0;
+  private gone = new Set<number>();
+  private torn: number[] = [];
+  private cut = -1;
+  /**
+   * A blow at `speed`, where `safe` would have done nothing, on this part: what gives, one step after the other
+   * (knock.ts). m/s that took out of it at that point and nothing more held there; null: the ship holds; Infinity: that
+   * was the end of it. why: in words, should it be. as, own: see against() (landingLimits.ts).
+   */
+  private hurt(
+    part: number,
+    speed: number,
+    { safe, as, own }: { safe: number; as: number; own: number },
+    how: string,
+    why: () => string,
+  ): number | null {
+    const s = this.ship;
+    const seats = s.crew.aboard.map((c) => c.part);
+    const there = (i: number) => s.fitted(i) && !this.gone.has(i);
+    const r = strike(s.def, part, speed, as, there, seats);
+    if (r.what === "bump") return null;
+    const burst = bursts(s.def, s.prop, part, speed, as);
+    if (r.what === "destroy" || burst) {
+      const fate = burst ? `a tank burst: ${why()}` : why();
+      s.mode = "destroyed";
+      s.realTime();
+      s.say(`Vessel destroyed: ${fate}. Backspace to reset.`);
+      s.emit({ type: "destroyed", reason: fate });
+      return Infinity;
+    }
+    // (what stands out from the hull and gives way does not spare the hull behind it)
+    // (and a propeller, which takes little, is told by its own limit only where nothing else has broken)
+    const known = (what: Blow = "bump") =>
+      this.known(
+        what,
+        speed,
+        this.blow.on(s.t) ? safe : (safe * r.safe) / as,
+        how,
+      );
+    if (r.what === "flat") {
+      if (s.wheels.driving.flat.has(part)) return null;
+      known();
+      this.tell(this.spends(part), [part]);
+      return null;
+    }
+    if (r.what === "snap") {
+      if (s.broken.has(part)) return null;
+      known();
+      this.damage([part]);
+      this.tell("broken", [part]);
+      return null;
+    }
+    if (r.what === "fold") {
+      known();
+      this.fold([part]);
+      this.tell("folded", [part]);
+      this.gone.add(part);
+      return own;
+    }
+    const off = () => {
+      for (const i of leaving(s.def, r.part, there) ?? []) {
+        this.gone.add(i);
+        this.torn.push(i);
+      }
+    };
+    if (r.what === "off" && r.part === part) {
+      known();
+      off();
+      return own;
+    }
+    // The hull itself: a blow goes on, and only what is worse than it has done does anything more.
+    if (known(r.what)) return null;
+    s.realTime();
+    if (r.what === "off") off();
+    for (const x of this.dents(r.what, part, speed, as)) this.tell(x);
+    if (r.what === "split" && this.maySplit()) this.cut = r.part;
+    return null;
+  }
+  /**
+   * The step is over: what came off flies on by itself. jolt, m/s: how hard the ship was struck; whoever sits in the open
+   * is thrown out by enough of that.
+   */
+  private after(jolt: number) {
+    const s = this.ship;
+    if (this.torn.length) {
+      const parts = this.torn;
+      this.torn = [];
+      s.realTime();
+      s.emit({ type: "tornOff", parts });
+      this.breakOff(parts);
+      this.tell("torn off", parts);
+    }
+    if (this.cut >= 0) {
+      s.emit({ type: "split", part: this.cut });
+      this.tell("broken in two");
+      this.cut = -1;
+    }
+    this.gone.clear();
+    const who =
+      jolt > takes(SAFE_SPEED) * difficulty().steps.folds &&
+      this.throws(jolt * 0.4);
+    // (a jolt that broke nothing has no blow to tell of)
+    if (who && this.blow.now(s.t)) this.tell(who);
+    else if (who) s.say(who);
+  }
+  /** Whoever sits in the open is thrown out, m/s. In words ("": nobody). */
+  throws(speed: number) {
+    const { crew } = this.ship;
+    const had = new Set(crew.out);
+    crew.throwClear(Math.min(8, speed));
+    const who = crew.out.flatMap((o) => (had.has(o) ? [] : [o.name]));
+    return who.length ? `${who.join(", ")} thrown clear` : "";
+  }
+  /** When somebody last stood it on a mended leg or wheel: what comes of that hurts nothing. */
+  eased = -Infinity;
+  /** How it came down on the ground, m/s over it: what it was doing when it last touched nothing. */
+  private came: Vec3 = [0, 0, 0];
+  /** A step on the ground begins: `met` is told what comes against it, and `landed` is called after, with the ship where it is then. */
+  landing(b: Rigid, com: Vec3) {
+    const s = this.ship;
+    this.at = { b, com, comer: null };
+    this.hardest = 0;
+    this.gone.clear();
+    if (this.torn.length) this.torn = []; // (a step that ended the ship was not finished)
+    this.cut = -1;
+    if (!s.contact.touching)
+      this.came = sub(b.v, surfaceVelocity(s.body, b.com));
+  }
+  private comer(): Comer {
+    const s = this.ship;
+    const w = s.wheels;
+    return {
+      legs: w.legsOk && s.gear,
+      tough: s.def.tough[s.stageIdx],
+      pod: s.survival?.speed ?? null,
+      drives: !!w.driving.wheels?.motor,
+      flat: this.said ? this.spent : w.driving.flat,
+    };
+  }
+  met: Met = (point, raw, along, n, falls) => {
+    const s = this.ship;
+    // (standing, or rolling)
+    if (
+      (raw < 0.5 && (point.wheel || along < 2)) ||
+      (s.t - this.eased < 4 && s.t >= this.eased)
+    ) {
+      this.hardest = Math.max(this.hardest, raw);
+      return null;
+    }
+    if (this.gone.has(point.part)) return 0; // another corner of what has just come off
+    const { at } = this;
+    if (!at) return null;
+    const { b, com } = at;
+    // Being thrown over strikes nothing harder than coming down did, or than the ship falls at; where it may come down
+    // softly, only coming down counts.
+    const down = Math.max(0, -dot(this.came, n));
+    const into = Math.min(
+      raw,
+      difficulty().soft ? down : Math.max(down, falls),
+    );
+    const nose = qRotate(b.q, [0, 1, 0]);
+    const tilt =
+      (Math.acos(Math.max(-1, Math.min(1, dot(nose, n)))) * 180) / Math.PI;
+    at.comer ??= this.comer();
+    const r = against(
+      at.comer,
+      s.body.id,
+      point,
+      into,
+      along,
+      tilt,
+      dot(n, norm(b.com)) > 0.95,
+    );
+    this.hardest = Math.max(this.hardest, r.speed);
+    const how = point.wheel
+      ? "Came down on a wheel"
+      : point.leg
+        ? "Came down on a leg"
+        : "Hit the ground";
+    const got = this.hurt(point.part, r.speed, r, how, () => {
+      const legs = landingLimits(s.body.id, true, false, null).speed;
+      return fateAt(
+        s.body,
+        `${s.meeting.touched ? "hit the ground" : "impact"} at ${r.speed.toFixed(1)} m/s`,
+        r.safe,
+        legs <= r.safe || r.legs || at.comer?.pod !== null || s.winged // (landing legs are a rocket's)
+          ? ""
+          : `, ${legs} with ${s.wheels.hasLegs ? "legs deployed: G" : "landing legs"}`,
+      );
+    });
+    if (r.speed > r.safe && !point.wheel)
+      s.crowd.ground(
+        "thud",
+        add(sub(b.com, s.r), qRotate(b.q, sub(point.c, com))),
+        n,
+        r.speed,
+      );
+    return got;
+  };
+  landed() {
+    const s = this.ship;
+    if (this.gone.size && !s.meeting.touched) {
+      s.meeting.touched = { t: s.t, calm: 0 };
+      s.emit({ type: "touchdown", speed: this.hardest, water: false });
+    }
+    this.after(this.hardest);
+    this.at = null;
+  }
+  private warnedAt = -Infinity;
+  /** Its wheels roll this fast over the ground: where that is rough it shakes them as a blow from below would. */
+  rolls(speed: number, b: Rigid, com: Vec3, contact: Contact) {
+    const s = this.ship;
+    const { wheels } = s.wheels.driving;
+    if (!wheels || wheels.motor) return;
+    const takes = wheelTakes(false);
+    const { rough, roughest } = difficulty();
+    const most = Math.floor(takes / rough);
+    if (speed < SHAKES * most) return;
+    for (const w of wheels.list) {
+      if (!contact.wheels.get(w.part)?.on) continue;
+      const at = add(b.com, qRotate(b.q, sub(w.hub, com)));
+      const d = norm(atBody(s.body, s.t, at));
+      if (!roughAt(s.body.id, d, s.body.radius)) continue;
+      if (speed <= most) {
+        if (!s.wheels.rolling || this.said) continue;
+        if (s.wheels.driving.flat.has(w.part)) continue; // too late
+        if (s.t - this.warnedAt > AGAIN || s.t < this.warnedAt)
+          s.say(
+            `Rough ground: slow down, its wheels take ${most} m/s here at most`,
+          );
+        this.warnedAt = s.t;
+        continue;
+      }
+      const as = Math.max(most, Math.ceil(speed / roughest));
+      const it = { safe: most, as, own: most };
+      this.hurt(w.part, speed, it, "Rolled over rough ground", () => "");
+    }
+    this.after(0);
+  }
+  private rubbed = -Infinity;
+  /** It slides on its hull: sparks, or dust. */
+  scrape(com: Vec3, { scrapes }: Contact) {
+    const { t, crowd } = this.ship;
+    if (!scrapes || (t - this.rubbed < 0.05 && t >= this.rubbed)) return;
+    this.rubbed = t;
+    crowd.ground(
+      "scrape",
+      add(sub(com, this.ship.r), scrapes.r),
+      scrapes.n,
+      scrapes.speed,
+    );
+  }
+  /** Into the water at `speed`, lowest part first: what comes off takes some of it, and the rest goes on to the next. False: that was the end of it. */
+  splash(speed: number, safe: number, own: number): boolean {
+    const s = this.ship;
+    const up = norm(s.r);
+    const low = (i: number) => dot(qRotate(s.q, s.def.parts[i].pos), up);
+    const lowest = () =>
+      s.def.parts.reduce(
+        (m, p, i) =>
+          s.fitted(i) &&
+          !this.gone.has(i) &&
+          stacks(partDef(p.def)) &&
+          (m < 0 || low(i) < low(m))
+            ? i
+            : m,
+        -1,
+      );
+    const why = () => `impact at ${speed.toFixed(1)} m/s (safe: ${safe} m/s)`;
+    this.gone.clear();
+    let left = speed;
+    while (left > safe) {
+      const as = asBlow(left, safe, own);
+      const it = { safe, own, as };
+      const got = this.hurt(lowest(), left, it, "Hit the water", why);
+      if (got === Infinity) return false;
+      if (got === null) break;
+      left -= got;
+    }
+    this.after(speed);
+    return true;
+  }
 
   private readonly gs = new GLoads();
   /** The g limit's part in the rattle (Snapshot.stress). */
@@ -127,9 +555,10 @@ export class Wear {
       return;
     }
   }
-  /** Not two breaks in two before the page has made the first. */
-  private maySplit() {
+  /** Not two breaks in two before the page has made the first; and held to another ship, it holds together too. */
+  maySplit() {
     const s = this.ship;
+    if (s.docked.dock) return false;
     if (s.t - s.splitAt < 3 && s.t >= s.splitAt) return false;
     s.splitAt = s.t;
     s.alarm("damage", `damage:split:${s.t}`, "Broke apart");
@@ -231,16 +660,28 @@ export class Wear {
     const fresh = [...new Set(parts)].filter(
       (p) => this.ship.def.parts[p] && !this.ship.lost.has(p),
     );
-    const items = fresh.length
-      ? massItems(this.ship.def, (i) => fresh.includes(i), {
-          prop: this.ship.prop,
-          tank: this.ship.tanks.sync(this.ship.def, this.ship.prop),
-          stores: {},
-          bins: {},
-          mono: 0,
-          held: this.ship.pumps.packed,
-        })
-      : [];
+    // Each with what hangs on it: two wings gone at once are two pieces.
+    const by = new Map<number, number[]>();
+    for (const p of fresh) {
+      let root = p;
+      for (;;) {
+        const { on } = this.ship.def.parts[root];
+        if (on === undefined || !fresh.includes(on)) break;
+        root = on;
+      }
+      by.set(root, [...(by.get(root) ?? []), p]);
+    }
+    const pieces = [...by.values()].map((parts) => ({
+      parts,
+      items: massItems(this.ship.def, (i) => parts.includes(i), {
+        prop: this.ship.prop,
+        tank: this.ship.tanks.sync(this.ship.def, this.ship.prop),
+        stores: {},
+        bins: {},
+        mono: 0,
+        held: this.ship.pumps.packed,
+      }),
+    }));
     for (const p of parts) {
       if (this.ship.lost.has(p)) continue;
       const bins = this.ship.pumps.bins();
@@ -252,7 +693,7 @@ export class Wear {
       });
     }
     if (fresh.length && this.ship.mode !== "destroyed") {
-      this.shed(fresh, items);
+      for (const { parts, items } of pieces) this.shed(parts, items);
       this.ship.alarm("damage", `damage:torn:${fresh[0]}`, "Part lost");
     }
     return torn;
@@ -273,6 +714,7 @@ export class Wear {
           qRotate(this.ship.q, [0, -this.ship.bottomAt(this.ship.stageIdx), 0]),
         ),
         q: this.ship.q,
+        t: this.ship.t,
         com: b.com,
         v: b.v,
         w: b.w,
@@ -358,7 +800,9 @@ export class Wear {
     }
     return [
       ...new Set(
-        parts.map((i) => breakName(partDef(this.ship.def.parts[i].def))),
+        parts.map((i) =>
+          plainly(breakName(partDef(this.ship.def.parts[i].def))),
+        ),
       ),
     ].join(", ");
   }
@@ -377,6 +821,7 @@ export class Wear {
     const at = (i: number): number => {
       const d = partDef(this.ship.def.parts[i].def);
       return !this.ship.works(i) ||
+        this.gone.has(i) ||
         !canBreak(d) ||
         (isComputer(d) && (last || hard < 0.5))
         ? 0

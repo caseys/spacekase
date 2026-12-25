@@ -16,7 +16,7 @@ const LENGTH = 6;
 const FAR = 80;
 
 /** A point of the scene, as it turns with the body, and back. */
-function pinned(body: number, p: THREE.Vector3) {
+export function pinned(body: number, p: THREE.Vector3) {
   const B = BODIES[body];
   const c = bodyPos(B, renderT);
   const fixed = atBody(B, renderT, [
@@ -96,6 +96,8 @@ const BEHIND = 11;
 const ASIDE = 4;
 /** Rad down to them at most: any steeper, and their own canopy hides them. */
 const STEEP = 0.72;
+/** Rad down to them at least: they may stand on the ground. */
+const LEAST = 0.12;
 /** m to the crash from which on the lens is longer and the view farther back, for it not to be lost; at most so much. */
 const LONG = 300;
 const MOST = 5;
@@ -140,7 +142,7 @@ export function fallsEmpty(
       const line = THREE.MathUtils.clamp(1 - (down - STEEP) / 0.25, 0, 1);
       const k = 1 + (THREE.MathUtils.clamp(far / LONG, 1, MOST) - 1) * line;
       // (never from below: the ground may be there)
-      const pitch = THREE.MathUtils.clamp(down, 0, STEEP);
+      const pitch = THREE.MathUtils.clamp(down, LEAST, STEEP);
       const eye = mid
         .clone()
         .addScaledVector(ahead, -BEHIND * k * Math.cos(pitch))

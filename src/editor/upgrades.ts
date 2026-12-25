@@ -9,6 +9,8 @@ export interface Upgrades {
     name: string;
     money: number;
     why: string | null;
+    /** What one is working towards takes it. */
+    need?: boolean;
   } | null;
 }
 export const WORKS: Work[] = ["assembly", "hangar", "garage"];
@@ -27,7 +29,7 @@ export function upgradesHtml(at: Upgrades): string {
         : at.works[work]
           ? "Upgrade to"
           : "Build";
-    return `<button class="in-raise" data-in="raise" data-work="${work}"${next.why ? " disabled" : ""}><b>${verb} ${next.name.toLowerCase()}</b><span>${next.money.toLocaleString("en")} credits</span></button>${next.why ? `<div class="in-why">${next.why}</div>` : ""}`;
+    return `<button class="in-raise${next.need ? " need" : ""}" data-in="raise" data-work="${work}"${next.why ? " disabled" : ""}><b>${verb} ${next.name.toLowerCase()}</b><span>${next.money.toLocaleString("en")} credits</span></button>${next.why ? `<div class="in-why">${next.why}</div>` : ""}`;
   });
   return `<div class="cr-hd in-base"><b>${base.name}</b><span>Ships up to ${limit(base)}</span></div>${buttons.join("")}`;
 }

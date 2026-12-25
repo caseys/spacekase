@@ -3,7 +3,7 @@ import type { Drafted, Item } from "./consoles";
 import { GREEN, SAND } from "./consoles";
 
 /** How tall its plate is, mm. */
-export const RADIO_H = 122;
+export const RADIO_H = 156;
 /** Its things, from 165 mm down the board. H: the board's height, mm. */
 export const radioPlate = ({ at, plate, key }: Drafted, H: number): Item[] => [
   plate(165, RADIO_H, "RADIO", SAND, {
@@ -52,4 +52,16 @@ export const radioPlate = ({ at, plate, key }: Drafted, H: number): Item[] => [
   key(96, 249, 40, 30, "HEARD", undefined, SAND, undefined, "heard"),
   key(141, 249, 40, 30, "HOME", undefined, GREEN, undefined, "home"),
   key(186, 249, 35, 30, "ANT", undefined, GREEN, undefined, "antennas"),
+  // Lit while the ship can be recovered where it is.
+  key(
+    18.5,
+    283,
+    202.5,
+    30,
+    "RECOVER SHIP",
+    "recover",
+    SAND,
+    undefined,
+    "recover",
+  ),
 ];

@@ -11,6 +11,7 @@ import {
   autoBurn,
   autoDock,
   control,
+  loadScreen,
   queue,
   renderFocus,
   sinking,
@@ -21,6 +22,7 @@ import { smooth } from "../../render/scene/timeline";
 import { Blink } from "../../render/vrKeep";
 import type { VrView } from "../../render/vr";
 import { framing } from "./panels";
+import { showSkip, type Skip } from "./skip";
 import { ranElsewhere, send } from "../simLink";
 
 /** Where the view is in a frame of a shot: scene axes (the origin where the game has its focus). */
@@ -43,6 +45,12 @@ export interface Shot {
    * controls. Never during a landing under power.
    */
   committed?: boolean;
+  /**
+   * A scene that is not of the world's own time: the sun, the clouds, the weather and the season are as they are at this
+   * time of the world's clock (sim/weather.ts `momentLike` finds one), and go on from there. Everything else stays where it
+   * is, and a ship that isn't standing on the ground waits, paused. It begins and ends in black.
+   */
+  moment?: number;
   /** Afterwards into the cabin (a touchdown), rather than back where the view was. */
   then?: "inside";
   /**
@@ -50,6 +58,8 @@ export interface Shot {
    * dropped, two ships made one), to add to what should hold still. null: there is nothing left to show.
    */
   view(t: number, slip: THREE.Vector3): View | null;
+  /** Outside the game's own time, like all scenery: it is skipped by holding (skip.ts), not at a press. */
+  apart?: boolean;
   /** Straight back where the view was at the end, no glide (a scene that hands over to play). */
   cutBack?: boolean;
   /** Straight there at the start, no glide (it is already happening: a ship going up). */
@@ -89,6 +99,25 @@ const KIND_APART = 600;
 /** A planned burn this close, s, and it is no time to look away. */
 const NODE_NEAR = 30;
 
+/** The player's own game waits, and nothing may be done to it. */
+const waits = (s: Shot) => !!s.scenery || s.moment !== undefined;
+/** Black, and the picture comes up out of it (once no loading screen hides it): over the jump from one time to another. */
+function outOfBlack() {
+  const el = document.createElement("div");
+  el.dataset.shot = "";
+  el.style.cssText =
+    "position:fixed;inset:0;z-index:190;background:#000;pointer-events:none";
+  document.body.appendChild(el);
+  const rise = () => {
+    if (loadScreen.style.opacity === "1") return void setTimeout(rise, 50);
+    el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], {
+      duration: 900,
+      fill: "forwards",
+    }).onfinish = () => el.remove();
+  };
+  rise();
+}
+
 interface Was {
   map: boolean;
   inside: boolean;
@@ -111,6 +140,8 @@ export class Director {
     /** The map has only just been left for it. */
     fromMap: boolean;
     put: () => void;
+    /** Its icon to hold; null: a press ends it. */
+    skip: Skip | null;
   } | null = null;
   /** Waiting for the player's hands, until (performance.now()). */
   private waiting: { shot: Shot; until: number }[] = [];
@@ -120,6 +151,8 @@ export class Director {
   private readonly kinds = new Map<string, number>();
   private hands = -Infinity;
   private readonly held = new Set<string>();
+  /** The key last held to skip with. */
+  private skipKey = "";
   private readonly slip = new THREE.Vector3();
   private focus: { at: THREE.Vector3; v: THREE.Vector3; sure: boolean } | null =
     null;
@@ -141,28 +174,51 @@ export class Director {
         this.hands = performance.now();
         this.held.add(e.code);
         const p = this.playing;
+        // (the key that was held to skip repeats on after it, and Escape would open the menu)
+        if (e.repeat && e.code === this.skipKey) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
         if (!p) return;
         // Only these end a shot. The rest go on to the game, but not during scenery: nothing is done to the ship
         // then, not even warp.
         const ends = e.code === "Escape" || e.code === "Enter";
-        if (ends || p.shot.scenery) {
+        if (ends || waits(p.shot)) {
           e.preventDefault();
           e.stopImmediatePropagation();
         }
-        if (ends) this.leave(true);
+        if (!ends) return;
+        if (!p.skip) this.leave(true);
+        else if (!e.repeat) {
+          this.skipKey = e.code;
+          p.skip.press();
+        }
       },
       { capture: true },
     );
-    addEventListener("keyup", (e: KeyboardEvent) => this.held.delete(e.code), {
-      capture: true,
+    addEventListener(
+      "keyup",
+      (e: KeyboardEvent) => {
+        this.held.delete(e.code);
+        if (e.code !== this.skipKey) return;
+        this.skipKey = "";
+        this.playing?.skip?.release();
+      },
+      { capture: true },
+    );
+    addEventListener("blur", () => {
+      this.held.clear();
+      this.playing?.skip?.release();
     });
-    addEventListener("blur", () => this.held.clear());
     for (const what of ["pointerdown", "wheel"])
       addEventListener(
         what,
         (e) => {
           this.hands = performance.now();
-          if (this.playing?.shot.scenery) {
+          const p = this.playing;
+          if (p?.skip?.el.contains(e.target as Node)) return;
+          if (p && waits(p.shot)) {
             e.preventDefault();
             e.stopImmediatePropagation();
           }
@@ -174,6 +230,13 @@ export class Director {
   /** The view is a shot's now. */
   get on() {
     return !!this.playing;
+  }
+  /** The time of the world's clock that the sky is shown as at, where a scene has one of its own. */
+  get moment(): number | null {
+    const p = this.playing;
+    return p?.shot.moment === undefined || p.back !== null
+      ? null
+      : p.shot.moment + p.t;
   }
   /** In a headset, out of their seat and watching. */
   get watching() {
@@ -193,6 +256,11 @@ export class Director {
   play(shot: Shot) {
     if (this.playing) this.stop();
     this.start(shot);
+  }
+  /** Whatever plays is over, at once: the player is somewhere else now. */
+  cut() {
+    this.waiting = [];
+    this.stop();
   }
   /** Down to this warp ahead of a moment that would be missed at the one it is at. */
   lower(to: number) {
@@ -292,7 +360,11 @@ export class Director {
     if (!v || (p.back === null && p.t > THERE + p.shot.length)) this.leave();
     // Back to the map or a seat is a cut (the view would fly through the hull or the planet); so is all of it in a headset.
     const cutBack =
-      p.was.map || p.was.inside || !!p.shot.then || !!p.shot.cutBack;
+      p.was.map ||
+      p.was.inside ||
+      !!p.shot.then ||
+      !!p.shot.cutBack ||
+      p.shot.moment !== undefined;
     if (!v || this.host.vr()?.on || (p.back !== null && cutBack)) {
       if (p.back !== null) this.stop();
       return;
@@ -302,7 +374,11 @@ export class Director {
       p.back === null
         ? 0
         : smooth(Math.min(1, p.back / (p.hurry ? HURRY : BACK)));
-    const cut = p.was.map || p.was.inside || !!p.shot.cutIn;
+    const cut =
+      p.was.map ||
+      p.was.inside ||
+      !!p.shot.cutIn ||
+      p.shot.moment !== undefined;
     const aim = new THREE.Quaternion().setFromRotationMatrix(
       new THREE.Matrix4().lookAt(v.eye, v.look, v.up),
     );
@@ -356,6 +432,12 @@ export class Director {
     this.blink.update(dt, camera.position, scene);
   }
 
+  /** Until when (s) the next move of the focus is known to be a jump: see changing(). */
+  private told = 0;
+  /** The ship under the view is being changed for another where it is (two joined, or parted): whatever the focus does next is a jump, however small, and however long that frame takes. */
+  changing() {
+    this.told = performance.now() / 1000 + 3;
+  }
   /** The focus jumps when a ship changes (a stage dropped, two made one): what should hold still is moved back by as much. */
   private track(dt: number) {
     const at = new THREE.Vector3(...renderFocus);
@@ -364,9 +446,12 @@ export class Director {
       const moved = at.clone().sub(f.at);
       const jump = moved.clone().addScaledVector(f.v, -dt);
       // A jump, or the speed changed at once (it hit the ground): the frame after it says how fast it goes now.
-      if (f.sure && jump.length() > 0.3 + f.v.length() * dt * 0.05) {
+      const known =
+        this.told > performance.now() / 1000 && jump.length() > 0.01;
+      if (known || (f.sure && jump.length() > 0.3 + f.v.length() * dt * 0.05)) {
         this.slip.sub(jump);
         f.sure = false;
+        this.told = 0;
       } else {
         f.v.copy(moved).divideScalar(dt);
         f.sure = true;
@@ -392,7 +477,12 @@ export class Director {
     if (warpIdx > 0 && mine) host.setWarp(0);
     // The player is in the middle of something: their game waits for the shot, as when they are away. The game that
     // runs the ship pauses it for everybody aboard; riding along, the shot plays as the ship goes on.
-    const paused = mine && !!shot.scenery && this.soft() !== null;
+    const paused =
+      mine &&
+      (shot.moment !== undefined
+        ? // (standing on the ground it has nothing to wait for, and a new flight may still be getting ready)
+          !!snap && snap.mode !== "landed"
+        : !!shot.scenery && this.soft() !== null);
     if (paused) send({ type: "setWarp", rate: 0 });
     if (was.map) host.toggleMap();
     if (was.inside) host.leaveCockpit();
@@ -403,7 +493,7 @@ export class Director {
     if (vr?.on) {
       this.blink.hit();
       vr.hushed = true;
-    }
+    } else if (shot.moment !== undefined) outOfBlack();
     this.playing = {
       shot,
       t: 0,
@@ -415,6 +505,10 @@ export class Director {
       paused,
       fromMap: was.map,
       put: vr?.on ? () => {} : framing(),
+      skip:
+        !vr?.on && (waits(shot) || shot.apart)
+          ? showSkip(() => this.leave(true))
+          : null,
     };
     shot.begin?.();
   }
@@ -424,6 +518,7 @@ export class Director {
     if (p?.back !== null) return;
     p.back = 0;
     p.hurry = hurry;
+    p.skip?.remove();
     const { host } = this;
     // Back where it was at once, the view gliding there; or to the cabin, as it asks.
     if ((p.shot.then === "inside" && !host.vr()?.on) || p.was.inside)
@@ -446,7 +541,7 @@ export class Director {
     if (vr?.on) {
       this.blink.hit();
       vr.hushed = false;
-    }
+    } else if (p.shot.moment !== undefined) outOfBlack();
     // Warp as it was: unless the player has changed it since.
     if (!ranElsewhere()) {
       if (warpIdx === 0 && p.was.warp > 0) host.setWarp(p.was.warp);

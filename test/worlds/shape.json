@@ -202,6 +202,10 @@
    "ModKind": {
     "=": "`${string}.${string}`"
    },
+   "OnGround": {
+    "body": ": number",
+    "ground": ": Vec3"
+   },
    "OwnKind": {
     "=": "keyof typeof BUILDINGS"
    },
@@ -241,12 +245,23 @@
     "marks?": ": Mark[]",
     "orbit?": ": (Before & { save: FlightSave }) | null",
     "placed?": ": InOrbit",
+    "placedOn?": ": OnGround",
     "site?": ": string",
     "spot?": ": string",
+    "took?": ": { id: string; material: number; propellant: number; fill?: number }",
     "vessel": ": string"
    },
    "Role": {
     "=": "\"pilot\" | \"engineer\" | \"scientist\" | \"commander\" | \"cadet\""
+   },
+   "Run (src/world/routes.ts)": {
+    "away?": ": boolean",
+    "every?": ": number",
+    "load?": ": number",
+    "low?": ": number",
+    "next?": ": number",
+    "note?": ": string",
+    "ship?": ": string"
    },
    "Safe": {
     "label": ": string",
@@ -273,8 +288,14 @@
     "name": ": string"
    },
    "Stock": {
+    "brewed?": ": Span[]",
+    "dug?": ": Span[]",
     "free": ": number",
-    "in": ": [t: number, kg: number][]"
+    "fuel?": ": [t: number, kg: number][]",
+    "in": ": [t: number, kg: number][]",
+    "made?": ": number",
+    "people?": ": [t: number, n: number][]",
+    "ships?": ": { w: number; crew: number }"
    },
    "Stretch (src/world/routes.ts)": {
     "at": ": Sample[]",
@@ -357,6 +378,7 @@
     "revert": ": Revert | null",
     "routes?": ": Far[]",
     "rules?": ": { earn?: boolean }",
+    "runs?": ": Record<string, Run>",
     "saved": ": number",
     "site": ": string",
     "sites": ": WorldSite[]",
@@ -455,7 +477,7 @@
     "parcels?": ": Parcels",
     "pf?": ": Vec3",
     "plugins?": ": Record<string, Record<string, any>>",
-    "power?": ": { charge: number; cap: number; dead: boolean; load: PowerLoad }",
+    "power?": ": { charge: number; cap: number; dead: boolean; load: PowerLoad; grid?: Grid; }",
     "press?": ": Record<number, number>",
     "prop": ": number[]",
     "q": ": Quat",
@@ -492,6 +514,16 @@
     "left": ": number",
     "n": ": number",
     "ship": ": string"
+   },
+   "Grid": {
+    "all": ": number",
+    "cap": ": number",
+    "name": ": string",
+    "panels?": ": Panel[]",
+    "ships": ": number",
+    "steady": ": number",
+    "sun": ": number",
+    "use": ": number"
    },
    "Item (src/vessel/items.ts)": {
     "id": ": string",
@@ -531,6 +563,7 @@
     "from": ": { part: number; seat: number }",
     "graceT": ": number",
     "gv": ": Vec3",
+    "haul?": ": number",
     "heat?": ": number",
     "hull": ": boolean",
     "id": ": string",
@@ -538,7 +571,9 @@
     "kit?": ": Kit",
     "ladder": ": number",
     "lamp": ": boolean",
+    "ledge?": ": Top | null",
     "level?": ": number",
+    "look?": ": number",
     "match": ": boolean",
     "mode": ": \"ground\" | \"free\" | \"ladder\" | \"swim\" | \"tumble\"",
     "name": ": string",
@@ -624,6 +659,10 @@
     "id": ": string",
     "n": ": number",
     "ship": ": string"
+   },
+   "Top": {
+    "pf": ": Vec3",
+    "solid": ": boolean"
    },
    "Turn (src/sim/aims.ts)": {
     "at": ": string",
@@ -718,6 +757,7 @@
    "PartAct": {
     "b": ": number",
     "k": ": string",
+    "label?": ": string",
     "to?": ": [ ActValue, ActValue, ]",
     "v?": ": number | string",
     "wait?": ": number"

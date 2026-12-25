@@ -6,6 +6,7 @@
       "name": "AI pilot (MCP)",
       "version": "1.0.0",
       "author": "SpaceKase",
+      "line": "An AI agent designs, builds and flies with you",
       "description": "Lets an AI agent design ships, build bases and fly, in a world of your own: stage, throttle, steer, plan burns, warp time, and wait for the right moment. It needs Chrome or Edge, and an agent that can use WebMCP. Press any flight key to take the ship back."
     },
     {
@@ -13,10 +14,12 @@
       "name": "Autopilot",
       "version": "1.0.0",
       "author": "SpaceKase",
+      "line": "Flies your rocket to orbit by itself",
       "description": "Flies your rocket to orbit by itself: steers, stages, and plans and flies the burn at the top. Open the map, choose Autopilot, switch it on and launch. Press any flight key to take the ship back. In worlds of your own."
     },
     {
       "id": "comms",
+      "hidden": true,
       "name": "Communications",
       "version": "1.0.0",
       "author": "SpaceKase",
@@ -27,13 +30,23 @@
       "name": "Farther",
       "version": "1.0.0",
       "author": "SpaceKase",
+      "line": "One more planet, with two moons",
       "description": "A world more in worlds of your own: Verda, green and stormy, between Ochre and Magnus, and its moons: Ember, which glows, and Grin, which is pleased to see you. An example for those who want to make worlds. Switched off again, what you left there waits until it is back."
+    },
+    {
+      "id": "gremlins",
+      "name": "Gremlins",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "line": "Now and then something stops working",
+      "description": "Now and then something stops working. Send somebody out, give a button the job, or wait it out. Engines and parachutes are safe unless you ask."
     },
     {
       "id": "holidays",
       "name": "Holidays",
       "version": "1.0.0",
       "author": "SpaceKase",
+      "line": "Decorated trees, lights on your rocket, old tunes",
       "description": "Christmas, Hanukkah, Kwanzaa and winter: decorated trees, a menorah and a kinara, lights on your rocket, old tunes, and someone in a sleigh. Models by Kenney (CC0).",
       "looks": [
         "christmas",
@@ -46,7 +59,16 @@
       ]
     },
     {
+      "id": "iron",
+      "name": "Iron flight",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "line": "No going back, and dearer parts",
+      "description": "No going back, dearer parts, and no docking without clearance. Keeps count of how your flights ended."
+    },
+    {
       "id": "isru",
+      "hidden": true,
       "name": "Living off the land",
       "version": "1.0.0",
       "author": "SpaceKase",
@@ -54,6 +76,7 @@
     },
     {
       "id": "liveries",
+      "hidden": true,
       "name": "Liveries",
       "version": "1.0.0",
       "author": "SpaceKase",
@@ -64,6 +87,7 @@
       "name": "Reach",
       "version": "1.0.0",
       "author": "SpaceKase",
+      "line": "How far your rocket gets, leg by leg",
       "description": "In the builder: spends your ship's delta-v leg by leg on a trip to orbit, round Selene or down to it, and shows where the fuel runs out."
     },
     {
@@ -71,6 +95,7 @@
       "name": "Flight recorder",
       "version": "1.0.0",
       "author": "SpaceKase",
+      "line": "Draws your flight as you fly it",
       "description": "Draws your flight as you fly it: altitude, speed or climb, with a line where each stage went. Save it as a CSV file."
     },
     {
@@ -78,10 +103,20 @@
       "name": "Reminders",
       "version": "1.0.0",
       "author": "SpaceKase",
+      "line": "Your own list for a mission",
       "description": "Your own list for missions. A line can also show up by itself at the right moment: leaving the air, at the highest point, when a stage is nearly empty, at touchdown."
     },
     {
+      "id": "snacks",
+      "name": "Snacks",
+      "version": "1.0.0",
+      "author": "SpaceKase",
+      "line": "Something to eat for the crew",
+      "description": "Something to eat for the crew, packed in the lockers. Nobody starves; they only get grumpy."
+    },
+    {
       "id": "stuck",
+      "hidden": true,
       "name": "A hand when stuck",
       "version": "1.0.0",
       "author": "SpaceKase",
@@ -89,6 +124,7 @@
     },
     {
       "id": "wardrobe",
+      "hidden": true,
       "name": "Wardrobe",
       "version": "1.0.0",
       "author": "SpaceKase",

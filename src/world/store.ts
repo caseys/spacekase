@@ -11,7 +11,7 @@ import {
   type Dose,
   type Role,
 } from "../crew/roster";
-import type { FlightSave, InOrbit } from "../sim/protocol";
+import type { FlightSave, InOrbit, OnGround } from "../sim/protocol";
 import { BODIES, LEVELS, type Level } from "../sim/bodies";
 import type { PlanNode } from "../sim/plan";
 import type { TripNote } from "../audio/mission";
@@ -25,7 +25,14 @@ import { isFrom } from "../vessel/shipFile";
 import { isObj } from "../vessel/versions";
 import { STARTER, soundStock, type Stock } from "./stock";
 import type { Trip } from "../progress/trip";
-import type { Auto, Far, Ferry, Rec } from "./routes";
+import {
+  soundRuns,
+  type Auto,
+  type Far,
+  type Ferry,
+  type Rec,
+  type Run,
+} from "./routes";
 import { soundLying, type Lying } from "./lying";
 import { soundKits } from "../vessel/kit";
 import { hasGround } from "./sites";
@@ -95,7 +102,10 @@ export interface Revert {
   /** Which pad or runway there it starts from, if one was chosen. */ spot?: string;
   craft: Craft;
   /** It was placed in orbit, not launched. */ placed?: InOrbit;
+  /** Or placed on the ground. */ placedOn?: OnGround;
   launch: Before;
+  /** What building it took from a base (world/yard.ts), to go back if the launch is undone. fill: how full its tanks started. */
+  took?: { id: string; material: number; propellant: number; fill?: number };
   marks?: Mark[];
   /** Worlds saved before there were marks. */ orbit?:
     (Before & { save: FlightSave }) | null;
@@ -165,6 +175,8 @@ export interface World {
   data?: Record<string, Record<string, any>>; // what mods keep with the world, by mod (ctx.world)
   /** Trips that can be flown again by themselves. */
   routes?: Far[];
+  /** What is to happen with them, and with hops, by route id (routes.ts). */
+  runs?: Record<string, Run>;
   /** What there is to build with at bases away from home, by site (world/stock.ts). */
   stock?: Record<string, Stock>;
   /** Its home has been given its first strip (FIRST_STRIP): whoever removes it doesn't get it again. */ strip?: true;
@@ -261,12 +273,12 @@ export class BrowserStore implements WorldStore {
       t.objectStore("designs").put(d, [id, d.hash]);
     await done(t);
   }
-  /** Renamed in the row as it is now, not as it was when the list was drawn: another tab may have played it since. */
-  async rename(id: string, name: string) {
+  /** Its name or its mods, changed in the row as it is now, not as it was when the list was drawn: another tab may have played it since. */
+  async change(id: string, what: Pick<Partial<World>, "name" | "mods">) {
     const t = this.db.transaction("worlds", "readwrite");
     const o = t.objectStore("worlds");
     const w = (await got(o.get(id))) as World | undefined;
-    if (w) o.put({ ...w, name }, id);
+    if (w) o.put({ ...w, ...what }, id);
     await done(t);
   }
   async tidy(id: string, keep: Set<string>) {
@@ -476,8 +488,14 @@ export function whole(read: World): World {
       .filter((s) => s.body !== HOME.body)
       .map((s) => [s.id, soundStock(w.stock?.[s.id], s.built)]),
   );
+  const runs = soundRuns(
+    w.runs,
+    [...(w.routes ?? []), ...(w.away?.routes ?? [])],
+    [...sites, ...(w.away?.sites ?? [])],
+  );
   return {
     ...w,
+    ...(w.runs && { runs }),
     stock,
     crew: sound(w.crew),
     level: LEVELS.includes(w.level) ? w.level : "standard",
@@ -692,6 +710,7 @@ export function fromFile(text: string): Contents {
       saved: Date.now(),
       revert: null,
       routes: undefined,
+      runs: undefined,
       plugins,
       ...(isObj(w.mods) && {
         mods: Object.fromEntries(

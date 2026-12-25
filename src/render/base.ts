@@ -81,6 +81,7 @@ import {
   type Light,
   type Outfit,
 } from "./runway";
+import { posterPaper } from "./shack";
 
 /**
  * The buildings and roads round a launch pad (terrain/base.ts says where, render/buildings.ts what they look like).
@@ -608,6 +609,11 @@ const LOOK: Record<House, [plot: number, walls: number]> = {
   hangar: [0x85847f, 0xe6e6e2],
   garage: [0x6f706f, 0xdcdbd6],
   depot: [0x75756f, 0xe4e4e0],
+  solar: [0x8f8e88, 0x1f2f55],
+  reactor: [0x8f8e88, 0xe6e6e2],
+  mine: [0x8f8e88, 0xb9b4a8],
+  plant: [0x8f8e88, 0xe6e6e2],
+  habitat: [0x8f8e88, 0xe9e6dd],
   tower: [0x8f8e88, 0xe6e6e2],
   mission: [0x7d8a64, 0xe6e6e2],
   lounge: [0x7d8a64, 0xe9e6dd],
@@ -867,7 +873,10 @@ export class BaseView {
         leaf.position.set(...fit.door.at);
         leaf.userData.swing = true;
         swing(leaf, a.now);
-        door.add(leaf);
+        const pictures = new THREE.Mesh(fit.door.posters, posterPaper());
+        pictures.receiveShadow = true;
+        pictures.position.copy(leaf.position);
+        door.add(leaf, pictures);
         this.ground.add(door);
         lit.push(
           ...fit.lights.map((l) => ({
@@ -934,6 +943,7 @@ export class BaseView {
     had?.fittings.dispose();
     had?.signs.dispose();
     had?.door.geo.dispose();
+    had?.door.posters.dispose();
     had?.taxis?.dispose();
     const L = s ? levelAt(s, R) : R;
     const p = new THREE.Vector3();

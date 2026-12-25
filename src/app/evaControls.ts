@@ -1,4 +1,7 @@
 /** The crew outside (EVA): their keys as in KSP, who goes out and comes in, what they can do there, and their menu. */
+import type { Command } from "../plugins/api";
+import { stopped } from "../gate/asks";
+import { askedAbout } from "../gate/before";
 import { register } from "./presence";
 import { padSticks } from "../ui/gamepad";
 import { type Compiled, RAFT, type CCrew } from "../vessel/craft";
@@ -62,10 +65,11 @@ import {
 } from "./ctx";
 import { send, showMsg, releaseMsg, onFlight } from "./simLink";
 import { otherSeat } from "./otherSeat";
-import { inside, setWarp, camQ, camFrame } from "./viewState";
+import { inside, setWarp, camQ, camFrame, gMeter } from "./viewState";
 import { online } from "./online";
 import { theFrame } from "./framePose";
 import { crewMember, ableLevel, isGuest, credit } from "../crew/roster";
+import { sickOf } from "../crew/warmth";
 import { BODIES, surfaceVelocity } from "../sim/bodies";
 import { leaveFloat, endFloat, startFloat } from "./afloat";
 import { story } from "./story";
@@ -75,7 +79,7 @@ import { askPredictor } from "./targeting";
 import { type Track, carryOn } from "../sim/idle";
 import { partDef } from "../vessel/catalog";
 import { fmtDist } from "../ui/hud";
-import { surely, outAgain, outHint } from "./goOut";
+import { surely, outAgain, outHint, wayNow } from "./goOut";
 import { atBody, atWorld, worldToFixed } from "../sim/axis";
 import { type Placed } from "../terrain/sites";
 import { surfaceHeight, surfaceNormal } from "../terrain/height";
@@ -119,6 +123,9 @@ import { v3 } from "./frameTools";
 import { shipsNear } from "./frameShips";
 import { underfoot, DUST_COLOR } from "./evaPlace";
 
+/** g felt from which a face shows the strain. */
+const STRAINS = 3;
+
 /** Sent out, and to be taken over once the sim has them outside. */
 export let evaWant: string | null = null;
 export const setEvaWant = (v: typeof evaWant) => (evaWant = v);
@@ -145,6 +152,58 @@ export const evaDo = (act: EvaAct, id = evaId) => {
   if (id) send({ type: "eva", id, act });
 };
 
+/** Somebody aboard goes out, by the way there is now. */
+function sendOut(id: string) {
+  const way = surely(id);
+  // In an airlock they leave from where they float; anywhere else they take a seat first, and go by its hatch.
+  if (!(float.id === id && partDef(craft.parts[float.part].def).airlock))
+    leaveFloat();
+  evaWant = id;
+  evaDo(way, id);
+}
+/** The commands go_outside and climb_in: somebody of the ship flown, by name. */
+export function evaCommands(flown: () => Snapshot): Command[] {
+  const name = { type: "string", description: "Their name" } as const;
+  const find = (list: { id: string; name?: string }[], who: unknown) => {
+    const want = (who as string).trim().toLowerCase();
+    return list.find(
+      (c) => (c.name ?? crewMember(c.id)?.name ?? "").toLowerCase() === want,
+    )?.id;
+  };
+  return [
+    {
+      name: "go_outside",
+      description:
+        "Send somebody aboard out through the hatch, as the button in their menu does: onto the ground or a ladder, or into space. In the air of a falling ship they bail out.",
+      input: { name },
+      run: ({ name }) => {
+        const id = find(flown().crew.aboard, name);
+        if (!id) throw new Error(`Nobody called "${name as string}" is aboard`);
+        if (isGuest(id)) throw new Error("They fly for another agency");
+        evaSelect(id);
+      },
+    },
+    {
+      name: "climb_in",
+      description:
+        "Bring somebody outside back in. They have to be at a hatch of the ship.",
+      input: { name },
+      run: ({ name }) => {
+        // (whoever stands beside it needs no signal to it)
+        if (!snap || snap.mode === "destroyed")
+          throw new Error("There is no ship to climb into");
+        const out = snap.crew.out;
+        const id = find(out, name);
+        if (!id)
+          throw new Error(`Nobody called "${name as string}" is outside`);
+        if (!out.find((o) => o.id === id)!.hatch)
+          throw new Error("They aren't at a hatch: bring them to the ship");
+        evaDo("board", id);
+      },
+    },
+  ];
+}
+
 /** Take over someone outside, send someone aboard outside, or (null) go back to the ship. */
 export function evaSelect(id: string | null) {
   if (!snap || appMode !== "flight" || (id && isGuest(id))) return;
@@ -152,12 +211,17 @@ export function evaSelect(id: string | null) {
   if (id === null) return evaLeave();
   if (snap.crew.aboard.some((c) => c.id === id)) {
     if (vr?.on && inside() && pod!.toWalkway()) return;
-    const way = surely(id);
-    // In an airlock they leave from where they float; anywhere else they take a seat first, and go by its hatch.
-    if (!(float.id === id && partDef(craft.parts[float.part].def).airlock))
-      leaveFloat();
-    evaWant = id;
-    evaDo(way, id);
+    if (wayNow() === "bail" || !askedAbout("before_eva")) return sendOut(id);
+    const who = crewMember(id);
+    const args = {
+      ship: live.active?.name ?? "",
+      who: who?.name ?? "",
+      role: who?.role ?? "",
+      how: wayNow(),
+    };
+    void stopped("before_eva", args).then((no) => {
+      if (!no && snap?.crew.aboard.some((c) => c.id === id)) sendOut(id);
+    });
     return;
   }
   if (!snap.crew.out.some((o) => o.id === id) || id === evaId) return;
@@ -186,7 +250,7 @@ export function evaSelect(id: string | null) {
   evaBehind();
 }
 
-/** Swing the view round behind them. */
+/** Swing the view round behind them, or as near to that as shows them clear of the ship. */
 function evaBehind() {
   const o = evaSnap();
   if (!o) return;
@@ -195,6 +259,7 @@ function evaBehind() {
   ); // camera frame: north −Z, east +X
   chase.az = Math.atan2(-ahead.x, ahead.z);
   chase.el = 0.22;
+  hullGrab.anew = !vr?.on;
 }
 
 /** Let go of their controls: they stop where they are. */
@@ -244,6 +309,15 @@ export function evaAct(id: ActionId): boolean {
       // One key to take hold or let go, as in KSP: the ladder if one is in reach, else the hull.
       const o = evaSnap();
       if (!hullGrab.on && (o?.mode === "ladder" || o?.grab)) evaDo("grab");
+      // Facing an edge: up onto it (a seat within reach still has its own key).
+      else if (o?.ledge) evaDo("ledge");
+      // On the ground by a seat, taking hold is climbing in.
+      else if (
+        !hullGrab.on &&
+        o?.mode === "ground" &&
+        (o.hatch || otherSeat(o).i)
+      )
+        evaBoard();
       else hullGrab.toggle();
       return true;
     }
@@ -568,7 +642,7 @@ export function evaControls(dt: number) {
   if (flying) evaRoll += turning * dt * 1.4;
   else evaRoll = 0;
   if (evaRoll) up = qRotate(qAxisAngle(fwd, evaRoll), up);
-  if (len(o.jet) > 0.1 && performance.now() > evaPuffT) {
+  if (crewView.firing(o.id) && performance.now() > evaPuffT) {
     evaPuffT = performance.now() + 130;
     audio.play("rcs_puff", {
       bus: "effects",
@@ -622,6 +696,14 @@ export let shack!: {
   buttons(o: EvaSnap | null): CrewAction[];
 };
 
+/** Aboard, standing still on the ground away from a pad and with no winch waiting: the way out, to be said. */
+function wayOut(s: Snapshot) {
+  const c = s.crew.aboard.find((c) => !isGuest(c.id));
+  if (!c || appMode !== "flight" || s.mode !== "landed") return;
+  if (s.pad || s.cable === "ready") return;
+  return { label: "Get out", act: () => evaSelect(c.id) };
+}
+
 /** The strip of faces, and the panel of whoever is being controlled. */
 export function drawEva(s: Snapshot) {
   const all = [
@@ -642,23 +724,29 @@ export function drawEva(s: Snapshot) {
     radiation.now?.each ?? new Map(),
     radiation.now?.counter ? radiation.now.open : null,
   );
+  // Their faces show it: fright, then hard g, then what ails them.
   for (const c of s.crew.aboard) {
     evaUI.feel(
       c.id,
       s.stress > 0.6
         ? "panic"
-        : s.thrust > 0
-          ? c.seat === 0
-            ? "focus"
-            : "happy"
-          : "calm",
+        : gMeter.g > STRAINS
+          ? "strain"
+          : (sickOf(c.id)?.why ??
+            (s.thrust > 0 ? (c.seat === 0 ? "focus" : "happy") : "calm")),
     );
   }
-  for (const c of s.crew.out)
-    evaUI.feel(c.id, crewView.moods.get(c.id) ?? "calm");
+  for (const c of s.crew.out) {
+    const mood = crewView.moods.get(c.id) ?? "calm";
+    evaUI.feel(c.id, mood === "panic" ? mood : (sickOf(c.id)?.why ?? mood));
+  }
   const o = evaSnap();
   const who = evaId ? crewMember(evaId) : undefined;
-  if (!o || !who || mapMode || menu.open) return evaUI.update(null);
+  if (!o || !who || mapMode || menu.open) {
+    evaUI.update(null);
+    if (!evaId && !mapMode && !menu.open) evaUI.prompt(wayOut(s));
+    return;
+  }
   const B = BODIES[o.body];
   const alt = len(o.r) - HALF - B.radius;
   const over = alt - surfaceHeight(B.id, norm(atBody(B, s.t, o.r)), B.radius);

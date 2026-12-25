@@ -12,6 +12,9 @@ const FUELS: Record<string, string> = {
   LiquidFuel: "kerolox",
   LqdHydrogen: "hydrolox",
   LqdMethane: "methalox",
+  Kerosene: "kerolox",
+  SolidHydrogen: "hydrolox",
+  MtlHydrogen: "hydrolox",
 };
 const OXIDIZERS = /^(Oxidizer|LqdOxygen)$/;
 /** Alone, a fuel is: */
@@ -19,25 +22,21 @@ const ALONE: Record<string, string> = {
   LiquidFuel: "kerosene",
   LqdHydrogen: "hydrogen",
   LqdMethane: "methalox",
+  Kerosene: "kerosene",
+  SolidHydrogen: "hydrogen",
+  MtlHydrogen: "hydrogen",
 };
 /** What is not a propellant: charge, air, what burns away. */
 const NOT = /^(ElectricCharge|StoredCharge|Ablator|Intake(Air|Atm))$/i;
 /** Our name for one of theirs that is of the ship: 'XenonGas' → 'xenon'. */
 export const ours = (name: string) =>
   name === "XenonGas" ? "xenon" : resourceId(name);
-/** One id for a set of names: at most 40 characters, whatever the names, and the same each time. */
-const idOf = (ids: string[]) => {
-  const all = ids.join("-");
-  if (all.length <= 40) return all;
-  let h = 5381;
-  for (const c of all) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
-  return `${all.slice(0, 31)}-${h.toString(16).padStart(8, "0")}`.slice(0, 40);
-};
 /** MonoPropellant is the ship's own number, and what the thrusters burn. */
 const MONO = "MonoPropellant";
 
 /**
- * The kind of a set of names: fuel, and which of the names it takes up. undefined: no propellant in it.
+ * The kind of a set of names: fuel, and which of the names it takes up. undefined: no propellant in it. Of names the game has
+ * no kind for, the first given says which: an engine can burn one store only, so give it the heaviest first.
  * A fuel with an oxidizer is one mixture; an oxidizer alone is nothing an engine burns.
  */
 export function kindOf(
@@ -51,14 +50,17 @@ export function kindOf(
   if (all.includes(MONO)) return { fuel: "mono", used: [MONO] };
   const ox = all.find((n) => OXIDIZERS.test(n));
   const fuel = all.find((n) => FUELS[n]);
-  if (fuel)
+  if (fuel) {
+    const used = all.filter((n) => FUELS[n] === FUELS[fuel]); // (two hydrogens are one)
     return ox
-      ? { fuel: FUELS[fuel], used: [fuel, ox] }
-      : { fuel: ALONE[fuel], used: [fuel] };
+      ? { fuel: FUELS[fuel], used: [...used, ox] }
+      : { fuel: ALONE[fuel], used };
+  }
   const own = all.filter((n) => !OXIDIZERS.test(n));
   if (!own.length) return undefined;
-  // (xenon, argon, lithium, and what a pack brings): of the whole ship, one kind for the set
-  return { fuel: idOf(own.map(ours)), used: own };
+  // (xenon, argon, lithium, and what a pack brings): of the whole ship, kept in a store of its name
+  const id = ours(own[0]);
+  return { fuel: id, used: own.filter((n) => ours(n) === id) };
 }
 /** Is it a kind of a stage's tanks (where the tank's own `prop` is what it holds)? */
 export const ofStage = (fuel: string) =>

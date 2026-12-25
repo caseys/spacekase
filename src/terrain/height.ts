@@ -3,6 +3,7 @@
 // what you land on. Input: planet-fixed unit direction. Output: metres above the
 // body's mean radius. Pure TypeScript, no DOM: runs in any worker.
 
+import { greatGround, profile, strewn } from "./basins";
 import { LAUNCH_SITE, WIDER } from "../config";
 import {
   EASE,
@@ -14,7 +15,7 @@ import {
   tarmacUp,
   toLevel,
 } from "./sites";
-import { BODIES, WORLDS } from "../sim/bodies";
+import { BODIES, SELENE, WORLDS } from "../sim/bodies";
 import { INLAND, PORTS } from "./cityList";
 import { townsBy } from "./towns";
 import { CRATER_SCALES, layered, type Blocks } from "./layers";
@@ -299,7 +300,7 @@ function tellusRaw(d: Vec3, R: number): Sample {
   return { h, aux: c };
 }
 
-/** Thalassa: a habitable moon of Magnus: Earth-like continents, shallow seas, green lowlands and mountains; no launch island. */
+/** Thalassa: a habitable moon of Magnus: Earth-like continents, shallow seas, green lowlands and mountains; no launch island (aux: the continent field, as Tellus's). */
 function gaia(d: Vec3, R: number): Sample {
   const c = fbm(d, 2.1, 7, 41.7) - 0.04;
   let h: number;
@@ -314,7 +315,7 @@ function gaia(d: Vec3, R: number): Sample {
       m * m * 3600 * smooth(0.14, 0.45, c);
     h += fbm(d, R / 160, 3, 21.7) * 7 * land;
   }
-  return { h, aux: 0 };
+  return { h, aux: c };
 }
 
 // ---- Cities ------------------------------------------------------------------------------------
@@ -460,9 +461,20 @@ function hash(x: number, y: number, z: number, s: number) {
   h = Math.imul(h ^ (h >>> 13), 0x5bd1e995);
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
-/** under: only those with cells smaller than this (of the world's radius). */
-function craters(d: Vec3, R: number, density: number, under = 1): number {
+/** The pale dust of the young ones among the craters just made, 0 to 1 (only where they differ in age: vary). */
+let fresh = 0;
+/** The id of the world being sampled where it is one of ours with no air (its craters are of all ages), else 0. */
+let bare = 0;
+/** under: only those with cells smaller than this (of the world's radius). vary: some are worn shallow, some new. */
+function craters(
+  d: Vec3,
+  R: number,
+  density: number,
+  under = 1,
+  vary = bare > 0,
+): number {
   let total = 0;
+  fresh = 0;
   CRATER_SCALES.forEach((cell, si) => {
     if (cell > under) return;
     const qx = d[0] / cell;
@@ -504,11 +516,22 @@ function craters(d: Vec3, R: number, density: number, under = 1): number {
           if (x >= 2) continue;
           // Mature bowl: depth ≈ 0.1 × diameter, walls under ~20°, a low rim and ejecta apron.
           // Big (complex) craters are relatively shallower.
-          const depth = Math.min(rc * R * 0.2, 500 + rc * R * 0.05);
+          const young = vary ? hash(X, Y, Z, dice + si * 7 + 6) : 0.6;
+          const depth =
+            Math.min(rc * R * 0.2, 500 + rc * R * 0.05) *
+            (vary ? 0.3 + young : 1);
           const rim = depth * 0.25;
           const q = 1 - x * x;
+          // (only the sizes that the maps and the far tiles can hold)
+          if (vary && young > 0.965 && si < 3)
+            fresh = Math.max(fresh, smooth(2, 0.9, x));
+          // Away from Selene the larger ones have the flat floors, steps and peaks of the great ones.
           total +=
-            (x < 1 ? -depth * q * q + rim * x ** 4 : rim * (2 - x) ** 2) *
+            (bare && bare !== SELENE.id && si < 3
+              ? profile(x, depth, 1 - young, rc * R > 3000)
+              : x < 1
+                ? -depth * q * q + rim * x ** 4
+                : rim * (2 - x) ** 2) *
             smooth(0, 0.12, edge) *
             smooth(0, 0.006, left);
         }
@@ -518,20 +541,55 @@ function craters(d: Vec3, R: number, density: number, under = 1): number {
   return total;
 }
 
+/** Selene itself: highlands, the great features (basins.ts) and the lattice of small craters. aux: how dark the ground is. */
+function luna(d: Vec3, R: number): Sample {
+  const rough = fbm(d, 9, 3, 9.1);
+  const base = fbm(d, 1.9, 5, 4.4);
+  const g = greatGround(d, R, 500 + rough * 800, base, noise3);
+  let h = g.h + craters(d, R, 1 - 0.7 * g.mare, 1, true) * (1 - 0.3 * g.mare);
+  h += fbm(d, R / 150, 3, 2.2) * 1.5;
+  // Greys: highlands mottled, with smoother, darker plains between; the maria of several ages, and black patches in them.
+  const [x, y, z] = d;
+  const plains = smooth(0.05, 0.45, noise3(x * 5.3, y * 5.3, z * 5.3));
+  const age = noise3(x * 4.1 + 11, y * 4.1, z * 4.1);
+  const black = smooth(0.2, 0.8, noise3(x * 6, y * 6 + 3, z * 6));
+  const high = 0.13 + 0.16 * rough + 0.17 * plains;
+  // (the lava came in many flows, each its own grey)
+  const flows = noise3(x * 17, y * 17, z * 17 + 7);
+  const sea = Math.min(
+    1,
+    Math.max(0.62, 0.8 + 0.3 * age) + 0.16 * black + 0.07 * flows,
+  );
+  let aux = high + (sea - high) * g.mare;
+  aux = Math.max(0, Math.min(1, aux)) * (1 - 0.9 * Math.max(g.bright, fresh));
+  return { h, aux };
+}
+
+/** A world with no air has great craters of its own over its formula: dug into h as far as `dug`, and how pale the young ones' dust is. */
+function great(d: Vec3, R: number, count: number, dug = 1) {
+  if (!bare) return { h: 0, bright: 0 };
+  fresh = 0;
+  const g = strewn(d, R, bare, count, noise3);
+  return { h: g.h * dug, bright: g.bright };
+}
+
 function selene(d: Vec3, R: number): Sample {
+  if (bare === SELENE.id) return luna(d, R);
   const base = fbm(d, 1.6, 5, 4.4);
   const mare = smooth(0.05, 0.25, base);
   let h = (1 - mare) * (900 + fbm(d, 6 * WIDER, 5, 9.1) * 900) - mare * 1300;
-  h += craters(d, R, 1 - 0.55 * mare);
+  const g = great(d, R, 220, 1 - 0.8 * mare);
+  h += g.h + craters(d, R, 1 - 0.55 * mare);
   h += fbm(d, R / 150, 3, 2.2) * 1.5;
-  return { h, aux: mare };
+  return { h, aux: mare * (1 - g.bright) };
 }
 
 /** A small, dark, lumpy rubble pile, thick with craters (Ochre's moons; Cinder's ground under its ice). */
 function rubble(d: Vec3, R: number): Sample {
   let h =
     fbm(d, 2.4 * WIDER, 4, 6.7) * 420 + ridged(d, 5 * WIDER, 3, 1.9) * 160;
-  h += craters(d, R, 1.1) * 0.7;
+  const g = great(d, R, 200);
+  h += g.h + craters(d, R, 1.1) * 0.7;
   h += fbm(d, R / 70, 3, 3.3) * 2;
   return { h, aux: 0 };
 }
@@ -566,7 +624,7 @@ function lava(d: Vec3, R: number): Sample {
     fbm(d, 3 * WIDER, 5, 5.5) * 1100 +
     ridged(d, 7 * WIDER, 4, 2.1) * 2400 * (1 - basin) -
     basin * 900;
-  h += craters(d, R, 0.5) * 0.8;
+  h += great(d, R, 35, 0.8 * (1 - basin)).h + craters(d, R, 0.5) * 0.8;
   h += fbm(d, R / 90, 3, 1.3) * 3;
   return { h, aux: basin };
 }
@@ -607,9 +665,12 @@ function ice(d: Vec3, R: number): Sample {
     fbm(d, 2.6, 5, 9.9) * 1300 +
     ridged(d, 6 * WIDER, 4, 4.4) * 1800 -
     smooth(0.93, 0.99, crack) * 500;
-  h += craters(d, R, 0.35) * 0.7;
+  // (ice sags: the great ones are shallow)
+  const g = great(d, R, 200, 0.5);
+  h += g.h + craters(d, R, bare ? 0.6 : 0.35) * 0.7;
   h += fbm(d, R / 90, 3, 2.2) * 2;
-  return { h, aux: smooth(-0.3, 0.5, fbm(d, 3.3, 4, 6.6)) };
+  const frost = bare ? 1 - 0.85 * Math.max(g.bright, fresh) : 1;
+  return { h, aux: smooth(-0.3, 0.5, fbm(d, 3.3, 4, 6.6)) * frost };
 }
 /**
  * Glacies: an ocean world under an ice shell, tidally locked. The Magnus-facing hemisphere (body-fixed −X) is warmed by the
@@ -714,7 +775,12 @@ const BLOCKS: Blocks = {
 /** The ground as nature left it (and cities made it), without the launch sites. */
 export function natural(bodyId: number, d: Vec3, R: number): Sample {
   const { recipe, seed, height, picture, layers } = BODIES[bodyId].terrain;
-  if (seed === undefined) return RECIPES[recipe](d, R);
+  if (seed === undefined) {
+    bare = BODIES[bodyId].atmosphere ? 0 : bodyId;
+    const own = RECIPES[recipe](d, R);
+    bare = 0;
+    return own;
+  }
   shift = seed * 17.31;
   dice = seed * 101;
   let out: Sample;
@@ -764,6 +830,14 @@ export const MAX_HEIGHT: Readonly<Record<number, number>> = Object.fromEntries(
 
 /** Oceans cover everything below height 0 (workers: heights are clamped to sea level). */
 export const isOcean = (bodyId: number) => BODIES[bodyId].ocean;
+/**
+ * Worlds with real beaches: their aux is the continent field, smooth and 0 at the waterline, so the distance to the water is
+ * known on both sides of it (surf, wet sand and shallows: render/shore.ts). A picture or layers move the coast off that line.
+ */
+export const hasBeaches = (bodyId: number) => {
+  const { recipe, picture, layers } = BODIES[bodyId].terrain;
+  return (recipe === "tellus" || recipe === "gaia") && !picture && !layers;
+};
 /** Bodies with weather get a cloud-coverage channel in their data map. */
 export const hasClouds = (bodyId: number) => !!BODIES[bodyId].atmosphere;
 

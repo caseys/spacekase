@@ -26,6 +26,19 @@ export function touches(p: THREE.Vector3, of: THREE.Object3D[]) {
     return ray.intersectObjects(solid, false).length > 0;
   });
 }
+/** Whether there is a top just under p to hook a hand over: a ledge, a rung, a rail. */
+function onTop(p: THREE.Vector3, of: THREE.Object3D[], up: THREE.Vector3) {
+  const ray = new THREE.Raycaster(
+    p.clone().addScaledVector(up, 0.15),
+    up.clone().negate(),
+    0,
+    0.3,
+  );
+  const hit = ray.intersectObjects(meshes(of), false)[0];
+  if (!hit?.face) return false;
+  const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+  return Math.abs(n.dot(up)) > 0.55;
+}
 /** Where the eyes of whoever flies it are: the part they sit in, as drawn (world). */
 export function seatEye(part: THREE.Object3D, id: string) {
   const c = cabinOf(partDef(id));
@@ -55,15 +68,18 @@ export class Climb {
     this.high = false;
     this.fall = 0;
   }
-  /** frame: world; place: the player's, as last drawn. */
+  /** frame: world; place: the player's, as last drawn. edged: there is weight, so only a top can be hung from. */
   grab(
     hand: THREE.Matrix4,
     of: THREE.Object3D[],
     frame: THREE.Matrix4,
     place: () => THREE.Matrix4,
+    edged = false,
   ): Hold | null {
     const p = palmOf(hand);
     if (!touches(p, of)) return null;
+    const up = new THREE.Vector3(0, 1, 0).transformDirection(frame);
+    if (edged && !onTop(p, of, up)) return null;
     const palm = (h: THREE.Matrix4) =>
       palmOf(h).applyMatrix4(place().clone().invert());
     const g: Grip = {

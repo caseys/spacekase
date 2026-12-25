@@ -7,6 +7,7 @@ import {
   bodyPos,
   surfaceVelocity,
   spin,
+  sunAt,
   centerOn,
 } from "../sim/bodies";
 import { type MapOverlay } from "../render/mapOverlay";
@@ -52,9 +53,9 @@ import {
   usedMarkers,
   editor,
   padGear,
+  shots,
   snap,
   appMode,
-  earning,
   live,
   camera,
   partMenu,
@@ -87,8 +88,6 @@ import {
 } from "./ctx";
 import { VrBuilder } from "../editor/vrBuilder";
 import { titleScreen } from "../plugins/title";
-import { savedCrafts } from "../editor/designs";
-import { ships as shipChoice } from "../ui/shipPicker";
 import { toBooth } from "./vrSeat";
 import { siteById, type Placed, padBy } from "../terrain/sites";
 import { towerPlan } from "../sim/tower";
@@ -134,12 +133,22 @@ import { FIELDS } from "../science/radiation";
 import { placedLines } from "../gate/lines";
 import { onPad } from "./launching";
 import { lightBase } from "../render/base";
-import { hurtOf } from "./padRepair";
+import { cloudSize } from "../render/smoke";
+import { hurtOf, tellTowers } from "./padRepair";
 import { evaSnap } from "./evaControls";
 import { shipOrbits } from "./othersView";
 import { drawSpots } from "./switching";
 import { infraFocus } from "./builderMap";
-import { firstCrew, needSite } from "./worldNow";
+import {
+  firstCrew,
+  homeOnly,
+  needSite,
+  ownSites,
+  siteChoice,
+} from "./worldNow";
+import { chooseSite, noSiteOn, shipsOffered } from "./ownShips";
+import { makeSite } from "./viewMenus";
+import { online } from "./online";
 import { v3, flying } from "./frameTools";
 
 /** What it takes of main.ts. */
@@ -155,15 +164,7 @@ function vrBuild(dt: number, now: number) {
     setVrBuilder(
       new VrBuilder(vr!, editorBench(), {
         crew: firstCrew,
-        ships: () => {
-          const all = savedCrafts();
-          const own = Object.keys(all).sort();
-          return shipChoice(
-            own.map((n) => all[n]),
-            (c) => (earning.on ? earning.needs(c) : null),
-            earning.on,
-          ).map((s) => s.craft);
-        },
+        ships: () => shipsOffered().map((s) => s.craft),
         open: (c) => editor.load(c),
         rollOut: () => {
           toBooth(true);
@@ -172,6 +173,14 @@ function vrBuild(dt: number, now: number) {
         base: {
           ...baseHost,
           site: () => (needSite() ? null : siteById(live.world.site)),
+          ownSites,
+          friend: () => online?.friendBase(noSiteOn) ?? null,
+          full: () => online?.cantBuildSite() ?? null,
+          newcomer: homeOnly,
+          choice: siteChoice,
+          barred: noSiteOn,
+          choose: chooseSite,
+          make: makeSite,
           tower: () => towerPlan(compile(editor.bench.state().craft)),
         },
       }),
@@ -223,6 +232,9 @@ export interface Frame {
   evaO: EvaSnap | null;
   evaS: Shown | undefined;
   evaB: (typeof BODIES)[number];
+  /** The time of the world's clock that the sky, the weather and the season are shown as at, and how fast it runs: the world's own, except in a scene with a moment of its own. */
+  look: number;
+  lookWarp: number;
   /** Sunlight's strength at the focus, by distance from the star. */
   sunK: number;
   /** The render origin this frame, in world coordinates; `rel` is a world point seen from it, `place` puts an object there. */
@@ -404,6 +416,13 @@ export function framePose(f: Frame) {
           )
         : vesselCentre;
   suns.shine(mapMode && !mapHome ? BODIES[mapFocus] : B, focus0, t, B);
+  // A scene under another time's sky (shots/director.ts): the sun stands over the ground as it does then.
+  const moment = mapMode ? null : shots.director.moment;
+  const look = moment ?? t;
+  if (moment !== null) {
+    const to = norm(sunAt(B, [0, 0, 0], look).to);
+    suns.dir.set(...atWorld(B, t, atBody(B, look, to))); // (the sky's disc goes by this one)
+  }
   sunDir.copy(suns.dir);
   SUN_DIR.value.copy(sunDir);
   const sunK = suns.share;
@@ -425,6 +444,8 @@ export function framePose(f: Frame) {
   f.v = v;
   f.q = q;
   f.t = t;
+  f.look = look;
+  f.lookWarp = moment === null ? snap.effWarp : 1;
   f.nose = nose;
   f.vesselRoot = vesselRoot;
   f.vesselCentre = vesselCentre;
@@ -561,6 +582,7 @@ export function framePad(f: Frame) {
       pad.visible ? Math.max(0, Math.min(1, (0.08 - padSun) / 0.16)) : 0,
     );
     lightBase(Math.max(0, Math.min(1, (0.1 - padSun) / 0.16)), now / 1000);
+    tellTowers();
     const broken = hurtOf(padAt);
     padGear.damage(broken?.tower ?? 0);
     padWreck.set(broken?.pad ?? 0, padAt.pad);
@@ -587,7 +609,9 @@ export function framePad(f: Frame) {
     const firing =
       snap.thrust > 0 &&
       len(sub(deckAt(padAt, t), vesselRoot)) < 120 &&
-      !electricOnly();
+      !electricOnly()
+        ? cloudSize(snap.thrust)
+        : 0;
     if (pad.visible)
       padFx.update(
         dtPad,
@@ -624,6 +648,8 @@ export function startFramePose2() {
     v: [0, 0, 0],
     q: [0, 0, 0, 1],
     t: 0,
+    look: 0,
+    lookWarp: 1,
     nose: [0, 1, 0],
     vesselRoot: [0, 0, 0],
     vesselCentre: [0, 0, 0],

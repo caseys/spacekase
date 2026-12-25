@@ -3,6 +3,7 @@
 
 import { OUT, isBuiltOn, onStrip, siteDistance, underShack } from "./sites";
 import { inTown } from "./cityLayout";
+import { thrives } from "./climate";
 import { noise3, smooth as sm } from "./height";
 import { OURS, WORLDS, type Body, type Grow } from "../sim/bodies";
 
@@ -223,7 +224,7 @@ export function grassAt(
       0.62 + 1.3 * noise3((dx * R) / 40, (dy * R) / 40, (dz * R) / 40),
     ),
   );
-  return GRASS.mask(h, 0, steep, site) * clump * sm(72, 84, site);
+  return GRASS.mask(h, 0, steep, site, dx, dy, dz) * clump * sm(72, 84, site);
 }
 
 /**
@@ -430,7 +431,13 @@ export function alienBedAt(
   steep: number,
 ): number {
   const room = ALIEN_BEDS[body]?.(h, aux, steep) ?? 0;
-  if (room < 0.02 || isBuiltOn(body, d, R) || onStrip(body, d, R)) return 0;
+  if (
+    room < 0.02 ||
+    isBuiltOn(body, d, R) ||
+    onStrip(body, d, R) ||
+    underShack(body, d, R)
+  )
+    return 0;
   return beds(...d, R, room);
 }
 
@@ -465,6 +472,19 @@ const ROCKY = RULES.filter((r) => r.body === 1);
 // Thalassa (14) is Earth-like: it takes Tellus's living-world rules (grass, shrubs, trees, pines, rocks).
 for (const r of RULES.filter((x) => x.body === 0 && !x.preview))
   RULES.push({ ...r, body: 14 });
+// What grows there goes by the climate (climate.ts), where the place is given.
+for (const r of RULES.filter(
+  (x) => (x.body === 0 || x.body === 14) && !x.preview,
+)) {
+  const { kind, body, mask } = r;
+  if (!["tree", "pine", "shrub", "grass"].includes(kind)) continue;
+  r.mask = (h, a, s, d, dx, dy, dz) => {
+    const m = mask(h, a, s, d, dx, dy, dz);
+    return m > 0 && dx !== undefined
+      ? m * thrives(kind, body, dx, dy!, dz!, h)
+      : m;
+  };
+}
 for (const id of [
   2,
   4,

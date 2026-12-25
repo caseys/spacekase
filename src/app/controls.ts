@@ -26,6 +26,7 @@ import {
   setBrakeSet,
   setWheelsUp,
   setTaken,
+  setAutoExec,
   setLastInput,
   queue,
   setTargetAgency,
@@ -102,6 +103,7 @@ import {
 import { setWarp, centreOnVessel, setCamMode, pickTarget } from "./viewState";
 import { type SasMode, type Snapshot, type SimEvent } from "../sim/protocol";
 import { northHere } from "../sim/north";
+import { level } from "../sim/bodies";
 import { type SasPick } from "../ui/navCluster";
 import { type When } from "./launching";
 import { wireCommands } from "./commands";
@@ -115,7 +117,7 @@ import { type Wheels, wheelsOf } from "../sim/wheels";
 import { flyingPlan, autoPilot } from "./autoBurn";
 import { evaControls } from "./evaControls";
 import { withTrim } from "../modules/trim";
-import { stickBrakes } from "./vrSeat";
+import { stickBrakes, wingsOf } from "./vrSeat";
 import { toTarget } from "./cabin";
 import { sinkDown } from "./sink";
 import { toggleMap } from "./keyboard";
@@ -126,6 +128,17 @@ export interface ControlsHooks {
   steer: () => void;
 }
 let main: ControlsHooks;
+
+/** What a command holds the stick at, as the keys would, until that moment of that flight. */
+export interface Stick {
+  pitch: number;
+  yaw: number;
+  roll: number;
+  brake: boolean;
+  until: number;
+  gen: number;
+}
+let stick: Stick | null = null;
 
 // ---- Controls: keys held, SAS and steering, altitude hold, throttle, wheels ----
 
@@ -264,7 +277,8 @@ export const setCableGen = (v: typeof cableGen) => (cableGen = v);
 export function handOver(was: Snapshot | null, s: Snapshot) {
   if (wheelsUp && s.plane?.rolls) {
     setWheelsUp(false);
-    if (control.sas === "stability") setSasFor("plane");
+    // (on Hard it is flown by hand unless Fly level is asked for)
+    if (control.sas === "stability" && level !== "hard") setSasFor("plane");
   }
   if (control.sas === "plane" && !s.plane) setSasFor("stability"); // no wings (any more)
   if (
@@ -360,6 +374,27 @@ function holdOrders() {
   }
   setTaken({ ...control });
 }
+/**
+ * A plane on its wings: keys, the headset's sticks and a game controller each say how much to bank and how much rudder,
+ * left counted as 1, and they bank it alike under Fly level and by hand.
+ */
+function flyWings(
+  s: Snapshot,
+  held: { pitch: number; yaw: number; roll: number } | null,
+  pad: typeof padSticks | null,
+) {
+  // A gamepad banks with the stick that turns a rocket; a flight stick with its own sideways.
+  const flat = pad?.standard;
+  const bank =
+    control.yaw || held?.roll || (pad && (flat ? pad.yaw : -pad.roll)) || 0;
+  const rudder =
+    -control.roll || held?.yaw || (pad && (flat ? -pad.roll : pad.yaw)) || 0;
+  control.pitch ||= held?.pitch || pad?.pitch || 0;
+  const byHand = sasShown() !== "plane" && !s.ground;
+  // (by hand a roll of 1 banks left; under Fly level it is yaw that banks, and roll the rudder. On the ground, yaw steers.)
+  control.yaw = byHand ? rudder : bank || (s.ground ? held?.yaw || 0 : 0);
+  control.roll = byHand ? bank : rudder;
+}
 export function readControls(dt: number) {
   evaControls(dt);
   if (snap && !snap.computer && control.sas !== "off") {
@@ -372,23 +407,24 @@ export function readControls(dt: number) {
   control.roll = k("rollRight") - k("rollLeft");
   const held =
     vr?.on && !evaId && !onFoot && !float.id && !pod?.loose ? vr.sticks : null;
-  if (held) {
-    control.pitch ||= held.pitch;
-    control.yaw ||= held.yaw;
-    control.roll ||= held.roll;
-    if (control.sas === "plane") control.yaw ||= held.roll; // (flown level, a plane banks with yaw)
+  const pad = !evaId && !float.id ? padSticks : null;
+  if (snap?.plane && snap.density > 0.02 && wingsOf(craft))
+    flyWings(snap, held, pad);
+  else {
+    control.pitch ||= held?.pitch || pad?.pitch || 0;
+    control.yaw ||= held?.yaw || pad?.yaw || 0;
+    control.roll ||= held?.roll || pad?.roll || 0;
   }
-  // A game controller's sticks. A plane is banked with the stick that turns a rocket, as with the VR sticks.
-  if (!evaId && !float.id) {
-    const bank = padSticks.standard && !!snap?.plane;
-    control.pitch ||= padSticks.pitch;
-    control.yaw ||= bank ? -padSticks.roll : padSticks.yaw;
-    control.roll ||= bank ? -padSticks.yaw : padSticks.roll;
-    if (padSticks.lever !== null) {
-      setHold(false);
-      setThrottleTarget(null);
-      control.throttle = padSticks.lever;
-    }
+  if (pad && pad.lever !== null) {
+    setHold(false);
+    setThrottleTarget(null);
+    control.throttle = pad.lever;
+  }
+  if (stick && (snap?.gen !== stick.gen || snap.t >= stick.until)) stick = null;
+  if (stick) {
+    control.pitch ||= stick.pitch;
+    control.yaw ||= stick.yaw;
+    control.roll ||= stick.roll;
   }
   online?.steer(control);
   // The keys take over from a drag still being steered to.
@@ -442,7 +478,7 @@ export function readControls(dt: number) {
   const can = brakes(snap);
   const rolls = driving || !!snap?.plane?.rolls;
   const foot = stickBrakes(held, rolls, (...a) => vr!.tell(...a), snap);
-  control.brake = can && (B || pedal || brakeSet || foot);
+  control.brake = can && (B || pedal || brakeSet || foot || !!stick?.brake);
   if (B || !can) setBrakeSet(false);
   if (control.brake && driving) {
     control.throttle = 0;
@@ -494,6 +530,8 @@ export function startControls() {
     setSinking(false);
     setPedal(setBrakeSet(false));
     setTaken(null);
+    control.sas = "stability"; // (a key pressed on foot must not leave the next flight without it)
+    setAutoExec(false); // or the first press of Auto burn would turn it off
     setLastInput(""); // the new Flight starts with default controls: resend
   }, "here");
   wireCommands({
@@ -504,6 +542,9 @@ export function startControls() {
     sasShown: () => sasShown(),
     pickSas,
     steerTo,
+    holdStick: (s) => {
+      stick = s;
+    },
     throttleTo: (share) => {
       setHold(false);
       setThrottleTarget(share);

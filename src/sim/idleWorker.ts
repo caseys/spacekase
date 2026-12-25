@@ -38,7 +38,10 @@ self.onmessage = (ev: MessageEvent<IdleRun>) => {
   setSites(sites);
   useLevel(level);
   clearValues();
-  values?.forEach(sendValue);
+  // (faults, and rates said of a part by its place, are the flown ship's alone)
+  values
+    ?.filter((v) => v.name !== "faults" && !v.key?.includes("#"))
+    .forEach(sendValue);
   const f = new Flight(craft);
   f.modules.watched = false; // nobody flies it: modules hear nothing
   f.restore({ ...save, throttle: 0, sas: "plane" }, ""); // with wings it glides, wings level; without, this only holds it still

@@ -55,6 +55,7 @@ import { leaveCockpit } from "./cabin";
 import { stopDocking, startDocking, lineUp } from "./docking";
 import { stopSpin, pickSas, sasAgain, sasShown, brakes } from "./controls";
 import { toggleMap } from "./keyboard";
+import { canRecover, recover } from "./safe";
 
 /** What it takes of main.ts. */
 export interface CockpitControlsHooks {
@@ -189,6 +190,10 @@ export function startCockpitControls() {
         break;
       case "warp1":
         setWarp(0);
+        break;
+      case "recover":
+        if (canRecover()) void recover();
+        else showMsg("Only a ship down on Tellus can be recovered");
         break;
       case "panels":
         panels();

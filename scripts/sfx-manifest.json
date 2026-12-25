@@ -1142,6 +1142,12 @@
     "loop": true
   },
   {
+    "id": "nat_call_crack",
+    "prompt": "Lightning strikes very close: one sudden, sharp, tearing crack of thunder that breaks at once into a heavy boom. No rain, no wind. Clean field recording, no music, no voices",
+    "duration": 4,
+    "variants": 3
+  },
+  {
     "id": "nat_call_thunder",
     "prompt": "One long roll of thunder far away, a deep rumble that slowly rolls off across open country, no rain, no wind. Clean field recording, no music, no voices",
     "duration": 6,

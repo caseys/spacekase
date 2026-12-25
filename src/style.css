@@ -145,6 +145,9 @@ body.editing #mapinfo {
   height: 18px;
   display: block;
 }
+#editor button.icb[data-act="settings"] {
+  color: var(--accent);
+}
 #editor .dim {
   opacity: 0.6;
 }
@@ -1440,6 +1443,7 @@ body.ed-grabbing * {
 }
 .ed-legend {
   flex: none;
+  align-self: center;
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
@@ -1452,9 +1456,17 @@ body.ed-grabbing * {
   color: #b7c8e2;
 }
 .ed-legend:not(:has(> :not([hidden]))),
-.ed-ship[hidden] + .ed-legend,
-#editor.f-ship .ed-legend {
+.ed-right:has(> .ed-ship[hidden]) ~ .ed-mbar .ed-legend {
   display: none;
+}
+/* It stays while a part is in hand: that is when the marks move. */
+#editor.holding .ed-legend {
+  visibility: visible;
+  pointer-events: none;
+}
+/* The tip goes over it. */
+#editor:has(.ed-legend > :not([hidden])) .ed-tip {
+  bottom: 70px;
 }
 .ed-legend i {
   display: inline-block;
@@ -1576,6 +1588,13 @@ body.ed-grabbing * {
     opacity: 0;
     pointer-events: none;
   } /* out of the way of the part pulled from it */
+  #editor .ed-legend {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 8px);
+    flex-direction: column;
+    width: max-content;
+  } /* (over the buttons: beside them is the ship's) */
   #editor .ed-tools {
     max-width: calc(
       100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)

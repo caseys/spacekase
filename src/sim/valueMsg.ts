@@ -4,10 +4,14 @@ import {
   setAims,
   setAir,
   setFactor,
+  setFaults,
   setLock,
   setNumber,
   setWanted,
+  setWarpMost,
   type AirValues,
+  type WarpMost,
+  type Faults,
 } from "./values";
 
 /** Names that are a body's air (key: the body's number), numbers that replace a limit, and locks; any other name is a factor. */
@@ -36,6 +40,8 @@ export function takeValues() {
       setAir(Number(key), name as keyof AirValues, is as never);
     else if (NUMBERS.has(name)) setNumber(name, is as number | null, key);
     else if (LOCKS.has(name)) setLock(name, is as string | null);
+    else if (name === "faults") setFaults(is as Faults | null);
+    else if (name === "warpMost") setWarpMost(is as WarpMost | null);
     else if (name === "control") {
       // sticks (what the pilot's own would be) and aims (where to hold, where to point)
       const { place, point, ...sticks } = (is ?? {}) as Record<string, unknown>;

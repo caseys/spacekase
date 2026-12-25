@@ -21,7 +21,7 @@ npm run dev
 
 ## Before a pull request
 
-Run these. Every pull request is checked with them too, and a git hook runs `npm run lint` before each commit (`npm install` turns it on).
+Run these. Every pull request is checked with them too, and before each commit a git hook does the same for the files in it, and puts right what it can (`npm install` turns it on).
 
 | Command         | What it proves                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

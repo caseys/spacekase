@@ -1,7 +1,7 @@
 /**
  * The open world at a glance: its time, its launch sites, and who flies first.
  */
-import { saveWaiting, snap, craft, live } from "./ctx";
+import { saveWaiting, snap, craft, earning, live } from "./ctx";
 import { send } from "./simLink";
 import { online } from "./online";
 import { crewMember, roster } from "../crew/roster";
@@ -34,6 +34,16 @@ export function ownSites() {
 export function needSite() {
   return !ownSites().length;
 }
+
+/**
+ * Is there any choosing of a launch site? Online, where things are earned, there is one to begin with and no second
+ * before Selene (server/system.ts refuses it).
+ */
+export const siteChoice = () =>
+  !online?.playing() ||
+  !earning.on ||
+  ownSites().length > 1 ||
+  earning.program.now.done.has("selene");
 
 /** Online, the first site is on the home planet: till it is there, the map shows no way to another world. */
 export function homeOnly() {

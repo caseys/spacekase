@@ -83,6 +83,7 @@ export const FIELDS = [
   "srfTarget",
   "srfR",
   "srfY",
+  "front",
   "look",
   "engine",
   "chute",
@@ -103,6 +104,7 @@ export const FIELDS = [
   "airlock",
   "hatches",
   "ports",
+  "portSize",
   "flanks",
   "through",
   "ladder",
@@ -420,6 +422,7 @@ const MOST: Record<string, number> = {
   rBot: 60,
   srfR: 60,
   srfY: 200,
+  front: 60,
   maxTemp: 1e4,
   shieldTemp: 1e4,
   maxG: 1e3,
@@ -737,7 +740,15 @@ export function readPart(
     srfTarget: flag("srfTarget"),
     srfR: number("srfR", rBot),
   };
-  for (const k of ["srfY", "mono", "maxTemp", "shieldTemp", "maxG", "brace"])
+  for (const k of [
+    "srfY",
+    "front",
+    "mono",
+    "maxTemp",
+    "shieldTemp",
+    "maxG",
+    "brace",
+  ])
     if (raw[k] !== undefined) number(k, undefined);
   bad.push(...badFuel(raw.fuel, d.prop));
   if (raw.tough !== undefined) flag("tough");

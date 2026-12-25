@@ -6,8 +6,7 @@
  */
 import { damageOf } from "./damage";
 
-export type System =
-  "power" | "comms" | "heat" | "fuel" | "cabin" | "oxygen" | "hull";
+export type System = "power" | "comms" | "heat" | "fuel" | "cabin" | "hull";
 export type Level = 0 | 1 | 2 | 3;
 export interface Fault {
   system: System;
@@ -29,7 +28,7 @@ export interface FaultInput {
   torn?: number;
   stress?: number;
   /** Cabin air, 1 is normal (Snapshot.cabin). */
-  cabin?: { pressure: number; oxygen: number } | null;
+  cabin?: { pressure: number } | null;
 }
 
 const low = (v: number, a: number, b: number, c: number): Level =>
@@ -50,7 +49,6 @@ export function faultLevels(i: FaultInput): Levels {
   put("hull", damageOf({ kind: "air", load: i.stress ?? 0 }).level);
   if (i.cabin) {
     put("cabin", low(i.cabin.pressure, 0.95, 0.8, 0.6));
-    put("oxygen", low(i.cabin.oxygen, 0.95, 0.8, 0.6));
   }
   return out;
 }

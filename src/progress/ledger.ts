@@ -51,6 +51,7 @@ export type Entry = { t: number; m: number; s: number } & (
       kind: number;
     }
   | { /** Its engineers repaired it. */ mend: string }
+  | { /** The story is to be found again from where it begins. */ retell: true }
   | { pay: Pay } // handed to another agency: this entry is the parcel
   | { got: string; /** What was paid came back. */ back?: true } // the parcel it came in: "agency/number"
 );
@@ -73,6 +74,8 @@ export interface Standing {
   t: number;
   steps: Set<StepId>;
   done: Set<DeedId>;
+  /** Those of the story that were done before it was told again: they are paid. */
+  told: Set<DeedId>;
   /** What was paid for each ship, and those that came home. */
   paid: Map<string, number>;
   home: Set<string>;
@@ -97,6 +100,7 @@ const fresh = (): Standing => {
     t: 0,
     steps: new Set(GIVEN),
     done: new Set(),
+    told: new Set(),
     paid: new Map(),
     home: new Set(),
     bases: new Map(),
@@ -116,7 +120,12 @@ export function add(x: Standing, e: Entry) {
   x.science += e.s;
   x.t = e.t;
   if ("did" in e) x.done.add(e.did);
-  else if ("job" in e || "skip" in e) {
+  else if ("retell" in e) {
+    for (const d of retoldIn(x)) {
+      x.told.add(d);
+      x.done.delete(d);
+    }
+  } else if ("job" in e || "skip" in e) {
     const kind = ("job" in e ? e.job : e.skip).split(":")[0];
     x.jobs[kind] = (x.jobs[kind] ?? 0) + 1;
   } else if ("learn" in e) x.steps.add(e.learn);
@@ -139,6 +148,14 @@ export function add(x: Standing, e: Entry) {
     turn(x, ("job" in e ? e.job : e.skip).split(":")[0]);
   else fill(x);
 }
+/** What has been found of the story, and would be forgotten if it were told again. */
+export const retoldIn = (x: Standing) =>
+  [...x.done].filter((d) => FIRSTS[d].retold);
+/** What doing it brings: nothing the second time round. */
+export const pays = (x: Standing, did: DeedId) =>
+  x.told.has(did)
+    ? { m: 0, s: 0 }
+    : { m: FIRSTS[did].money, s: FIRSTS[did].science };
 /** The buildings of a base after this upgrade. */
 const raised = (w: Works, e: { work?: Work; to: number }): Works =>
   e.work
@@ -243,6 +260,26 @@ export function cantBuild(
   }
   if (short) say.push(`Needs ${short.toLocaleString("en")} more credits`);
   return { steps, short, say };
+}
+/** The buildings to be upgraded before these steps can be learned, and a ship of this bill rolled out at the site. */
+export function worksWanted(
+  x: Standing,
+  site: string,
+  steps: readonly string[],
+  bill?: Bill,
+): Set<Work> {
+  const want = new Set<Work>();
+  const todo = [...steps];
+  for (const id of todo) {
+    const s = STEPS[id as StepId];
+    if (!s || x.steps.has(id as StepId)) continue;
+    if (s.work && !hasWork(x, ...s.work)) want.add(s.work[0]);
+    todo.push(...s.needs);
+  }
+  const base = BASES[levelOf(x, site)];
+  if (bill && (bill.wide > base.wide || bill.mass > base.mass))
+    want.add("assembly");
+  return want;
 }
 /** What is paid for a ship: nothing for a small one that there isn't enough for. A sponsor pays, and gets what comes home. */
 export const priceFor = (x: Standing, price: number, site: string) =>
@@ -403,8 +440,10 @@ export function wrong(x: Standing, e: Entry, f: Facts): string | null {
       ? "No such deed"
       : x.done.has(e.did)
         ? "Done before"
-        : is(FIRSTS[e.did].money, FIRSTS[e.did].science);
+        : is(pays(x, e.did).m, pays(x, e.did).s);
   }
+  if ("retell" in e)
+    return retoldIn(x).length ? is(0) : "Nothing has been found";
   if ("job" in e || "skip" in e) {
     const id = "job" in e ? e.job : e.skip;
     const j = readJob(f.agency, id);

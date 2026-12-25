@@ -408,6 +408,15 @@ export interface RowData {
   kind: string;
   [field: string]: unknown;
 }
+/** Rows as a mod gives them, for a menu or a tab of the game's: one that has an `id` where a function would be is made into one that tells the mod. */
+export const asRows = (mod: string, rows: readonly unknown[]): MenuRow[] =>
+  rows.map((r) => {
+    const { kind, act, set, items } = r as Record<string, any>;
+    const quiet = ["info", "heading", "value"].includes(kind);
+    return quiet || act || set || items?.[0]?.act
+      ? (r as MenuRow)
+      : rowFrom(mod, r as RowData);
+  });
 /** A panel as a walled mod says it (the gate's `panels`). */
 export interface PanelData {
   id: string;

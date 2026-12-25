@@ -1,18 +1,27 @@
 {
   "$schema": "https://schema.tauri.app/config/3.0.0-alpha.7",
   "productName": "SpaceKase",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "app.modcard.spacekase",
-  "build": { "frontendDist": "../page" },
+  "build": { "frontendDist": "../page", "beforeBuildCommand": "node game.mjs", "beforeDevCommand": "node game.mjs --once" },
   "app": {
     "windows": [],
     "security": { "csp": "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src 'self'" }
   },
   "bundle": {
     "active": true,
+    "resources": { "../game/": "game/" },
     "targets": ["app", "dmg"],
     "category": "SimulationGame",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "macOS": { "minimumSystemVersion": "14.0" }
+    "macOS": { "minimumSystemVersion": "14.0", "entitlements": "Entitlements.plist" }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "requireSignedVersion": true,
+      "endpoints": ["https://spacekase.modcard.app/app/updates.json"],
+      "windows": { "installMode": "quiet" }
+    }
   }
 }

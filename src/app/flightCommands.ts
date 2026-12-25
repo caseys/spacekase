@@ -315,7 +315,7 @@ export function flightCommands(
     {
       name: "auto_burn",
       description:
-        'Whether the ship flies planned burns by itself: it turns, ends time warp, lights the engine and cuts it on time. Wait for "burnDone". It does not stage: if a stage runs dry, use stage, and it goes on.',
+        'Whether the ship flies planned burns by itself: it turns, ends time warp, lights the engine and cuts it on time. Wait for "burnDone". It fires the next stage by itself when one is spent, but never one that opens a parachute or drops fuel: then it stops, with the burn still planned.',
       input: { on: { type: "boolean", description: "On or off" } },
       run: ({ on }) => {
         flown();

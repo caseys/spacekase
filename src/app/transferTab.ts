@@ -24,6 +24,7 @@ import {
   deg,
   caEnd,
   brakeIn,
+  phasesNow,
 } from "./targeting";
 import { tripTo, type Windows, type Window } from "../sim/transfer";
 import { type Elements, propagate, timeToRadius } from "../sim/kepler";
@@ -196,10 +197,11 @@ export function drawPresets() {
     ["circ-pe", false],
   ] as const) {
     const c = roundAt(end.ps, ap, end.tMin);
+    const dry = !phasesNow(snap).some((p) => p.dv > 0.5);
     set(
       act,
-      !!c && !end.why,
-      c ? `${Math.abs(c.dv).toFixed(0)} m/s` : "",
+      !!c && !end.why && !dry,
+      dry ? "No fuel" : c ? `${Math.abs(c.dv).toFixed(0)} m/s` : "",
       `Plan a burn at ${ap ? "apoapsis" : "periapsis"} that makes the orbit round${c && c.patch.body !== snap.body ? `, at ${BODIES[c.patch.body].name}` : ""}`,
     );
   }

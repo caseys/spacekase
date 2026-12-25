@@ -147,6 +147,10 @@ pre code {
   padding: 0;
   overflow-wrap: normal;
 }
+/* A line to copy, all of it in view. */
+.wrap code {
+  white-space: pre-wrap;
+}
 .skill {
   white-space: pre-wrap;
   overflow-wrap: anywhere;

@@ -20,6 +20,8 @@ export function splitKey(k: string): { module: string; action: string } | null {
     ? { module, action }
     : null;
 }
+/** A mod's step (modules/acts.ts): "<mod>.<id>". */
+export const isModStep = (k: string) => /^[\w-]+\.[\w-]+$/.test(k);
 /** As the v of 'mode': the mode after the one it runs in, round and round. */
 export const NEXT_MODE = "*";
 /** In a menu of modes: none of them, but whichever suits the air. */
@@ -52,7 +54,7 @@ export function readAct(a: unknown): PartAct | null {
   ) {
     return null;
   }
-  if (!BUILT_IN.has(x.k) && !splitKey(x.k)) return null;
+  if (!BUILT_IN.has(x.k) && !splitKey(x.k) && !isModStep(x.k)) return null;
   if (
     x.v !== undefined &&
     !(typeof x.v === "number"
@@ -70,11 +72,12 @@ export function readAct(a: unknown): PartAct | null {
 }
 /** The longest a row waits, s. */
 export const MOST_WAIT = 600;
-/** What it is in A and B, and its wait, as a file may have them: what makes no sense is left out. */
+/** What it is in A and B, its wait and a mod step's label, as a file may have them: what makes no sense is left out. */
 export function twoStates(x: {
   to?: unknown;
   wait?: unknown;
-}): Pick<PartAct, "to" | "wait"> {
+  label?: unknown;
+}): Pick<PartAct, "to" | "wait" | "label"> {
   const fine = (v: unknown) =>
     typeof v === "boolean" ||
     (typeof v === "number" && Number.isFinite(v)) ||
@@ -85,6 +88,8 @@ export function twoStates(x: {
   return {
     ...(to && { to: [...(x.to as unknown[])] as PartAct["to"] }),
     ...(wait && { wait }),
+    ...(typeof x.label === "string" &&
+      x.label.length <= 40 && { label: x.label }),
   };
 }
 export const actsOf = (p: { act?: unknown }): PartAct[] =>

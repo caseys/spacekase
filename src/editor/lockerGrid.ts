@@ -107,7 +107,7 @@ export function pickers(
   const fit = PARTS.filter(
     (d) =>
       d.packs &&
-      (!d.hidden || d.thing === "loose") &&
+      (!d.hidden || d.thing === "loose" || d.item) &&
       room(lock, items, d.id) > 0,
   ).sort((a, b) => a.name.localeCompare(b.name));
   if (!fit.length) return [el("div", "lk-none", "Nothing more fits")];

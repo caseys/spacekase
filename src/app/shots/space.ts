@@ -1,6 +1,6 @@
 /**
  * A sequence of shots out in space, framed on the ship and the bodies round it, perhaps closed by a title card. Played
- * by the money shots' director as sequence.ts's are: panels away, Escape or Return skips it, by the clock.
+ * by the money shots' director as sequence.ts's are: panels away, its icon held skips it (skip.ts), by the clock.
  */
 import * as THREE from "three/webgpu";
 import {
@@ -12,6 +12,7 @@ import {
   snap,
   vr,
 } from "../ctx";
+import { camGlide } from "../viewState";
 import { BODIES, bodyPos } from "../../sim/bodies";
 import { smooth } from "../../render/scene/timeline";
 import type { Director, Shot, View } from "./director";
@@ -45,8 +46,9 @@ export interface SpaceSequence {
   ends?(skipped: boolean): void;
 }
 
-/** Where the ship is in the scene now. */
-export const shipInScene = () => rocket.group.position.clone();
+/** Where the ship is in the scene now; as a stage goes, that slides to the bottom of what is left. */
+export const shipInScene = () =>
+  rocket.group.position.clone().add(new THREE.Vector3(...camGlide.root));
 /** Where a body's middle is in the scene now. */
 export function bodyInScene(id: number) {
   const p = bodyPos(BODIES[id], renderT);
@@ -118,6 +120,7 @@ function spaceShot(seq: SpaceSequence): Shot {
     kind: "sequence",
     length: Infinity,
     cutBack: true,
+    apart: true,
     part: () => i,
     view(): View | null {
       const clock = performance.now() / 1000;

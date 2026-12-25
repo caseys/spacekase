@@ -8,6 +8,8 @@ import { register } from "./presence";
 import * as THREE from "three/webgpu";
 import { craft, evaId, mapMode, rocket, snap } from "./ctx";
 import type { EvaSnap, Snapshot } from "../sim/protocol";
+import { exitOf } from "../sim/evaPose";
+import { orient } from "../vessel/craft";
 import { partDef, type PartDef } from "../vessel/catalog";
 import type { Move } from "../render/crewModel";
 import type { CrewView, Footing } from "../render/crewView";
@@ -18,7 +20,12 @@ import {
   hatchesOn,
   hatchOpen,
   openness,
+  blowRoof,
+  faceRoof,
+  mendRoofs,
+  roofEdge,
   swingHatches,
+  swingRoofs,
   workHatch,
 } from "../render/hatchSwing";
 import type { CrewAction } from "../plugins/api";
@@ -27,13 +34,16 @@ import { Blink } from "../render/vrKeep";
 import {
   byWay,
   letGo,
+  overSide,
   step,
   through,
   turned,
   wayBy,
+  wayFrom,
   type Walker,
   type Way,
 } from "../render/scene/hatchScene";
+import { overSide as overSeat, sideWay } from "../render/scene/sideScene";
 import { BailWatch, leap } from "../render/scene/bailScene";
 import { ladderBy, upLadder, type Rungs } from "../render/scene/ladderScene";
 import { SceneCamera, sees, type Pose } from "../render/scene/sceneCamera";
@@ -52,6 +62,8 @@ const SPOTS = [
 ];
 /** How far round from behind them the view may end up, rad: the least that will do. */
 const TURNS = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5];
+/** The same for one who comes down the side of a plane: how far round from straight off it, rad. */
+const OVER = [0.8, -0.8, 1.2, -1.2, 0.3];
 /** In space there is more room, and more of the ship to see. */
 const OFF = 1.7;
 
@@ -124,6 +136,7 @@ export class Scenes {
     const aboard = new Map(now.crew.aboard.map((c) => [c.id, c.part]));
     const out = new Map(now.crew.out.map((o) => [o.id, doing(o)]));
     if (evaId) this.self = { id: evaId, at: performance.now() };
+    if (was && now.t < was.snap.t) mendRoofs(rocket.group);
     if (!was || !this.follows(was, now)) this.halt();
     else if (was.snap !== now) {
       for (const [id, move] of out)
@@ -169,13 +182,24 @@ export class Scenes {
   /** Once they are: the hatches in the hulls stand open for whoever is at them outside, on every ship drawn. */
   hatches(dt: number, cockpit: Cockpit) {
     const people = this.host.view.spots();
-    for (const { group } of shipsNear()) swingHatches(group, people, dt);
+    const out = [
+      ...snap!.crew.out.map((o) => o.id),
+      ...this.playing.keys(),
+    ].flatMap((id) => this.host.view.footing(id)?.p ?? []);
+    for (const { group } of shipsNear()) {
+      swingHatches(group, people, dt);
+      swingRoofs(group, out, dt);
+    }
     cockpit.hatch(hatchOpen(rocket.group));
   }
   /** While the view is a scene's (not in a headset): palettes away, bars top and bottom. */
   private put: (() => void) | null = null;
+  /**
+   * Getting in or out is a quick cut: no bars, the controls stay, for play to carry on through it. Only bailing out of a
+   * falling ship is framed as a scene.
+   */
   private framed() {
-    const on = !!this.cam && !this.host.vr();
+    const on = !!this.cam && !!this.bail && !this.host.vr();
     if (on && !this.put) this.put = framing();
     else if (!on && this.put) {
       this.put();
@@ -269,12 +293,22 @@ export class Scenes {
     this.end(id, true);
     this.play(id, part, inward, move);
   }
+  /** The way out of a part whose hatch doesn't swing. */
+  private doorless(part: number): Way | null {
+    const exit = exitOf(craft.parts[part]);
+    const { bottom, bottomStowed } = craft;
+    return (
+      exit &&
+      wayFrom(exit, (snap!.gear ? bottom : bottomStowed)[snap!.stageIdx])
+    );
+  }
   private jumps(id: string, part: number) {
     const { host, eye } = this;
     const last = this.isPlayer(id) ? id : host.wanted();
     const door = hatchesOn(rocket.part(part).mesh)[0];
-    if (!door) return;
-    const way = wayBy(door, rocket.group);
+    const way = door ? wayBy(door, rocket.group) : this.doorless(part);
+    if (!way) return;
+    blowRoof(rocket.part(part).mesh);
     if (!this.bail && eye && last) {
       this.halt();
       const watch = new BailWatch(way);
@@ -333,6 +367,20 @@ export class Scenes {
       }
     });
   }
+  /** The way out of a cockpit with a roof: from the middle of the edge that lies on. */
+  private underRoof(part: number): Way | null {
+    const edge = roofEdge(rocket.part(part).mesh);
+    const way = edge && this.doorless(part);
+    if (!way) return null;
+    const p = craft.parts[part];
+    const [x, y, z] = orient(p, edge);
+    way.at.add(
+      new THREE.Vector3(p.pos[0] + x, p.pos[1] + y, p.pos[2] + z).sub(
+        new THREE.Vector3(...exitOf(p)!.at),
+      ),
+    );
+    return way;
+  }
   private line(
     part: number,
     inward: boolean,
@@ -361,13 +409,26 @@ export class Scenes {
       door.way = l.way;
       return new Timeline(upLadder(l.rungs, outside, l.way, go));
     }
-    if (!from || !partDef(craft.parts[part].def).crew?.sit) return null;
-    const [a, b]: Move[] = inward ? [move, "sit"] : ["sit", move];
-    const to = () => {
-      const p = there();
-      return p && { ...p, move: b };
+    const roof = this.underRoof(part);
+    if (roof) {
+      door.way = roof;
+      // (`clear` is the part's X)
+      const x = outside.p.clone().sub(roof.at).dot(roof.clear);
+      faceRoof(rocket.part(part).mesh, x);
+      const end = inward ? () => outside : () => there()!;
+      return new Timeline(overSide(roof, inward, end, move, go));
+    }
+    if (!partDef(craft.parts[part].def).crew?.sit) return null;
+    // An open seat: over the side.
+    // (from the seat's own view nobody was drawn in it: where it is)
+    const seat = inward ? there() : (from ?? seatOf(part));
+    if (!seat) return null;
+    const ground = () => {
+      const p = inward ? (from ?? null) : there();
+      return p && { ...p, move };
     };
-    return new Timeline(step({ ...from, move: a }, to, go));
+    door.way = sideWay({ ...seat, move: "sit" }, outside.p);
+    return new Timeline(overSeat({ ...seat, move: "sit" }, ground, inward, go));
   }
   /**
    * Somebody goes into a ship that isn't the one flown here, or comes out of one: another player's while ships meet, or
@@ -491,14 +552,26 @@ export class Scenes {
         .addScaledVector(w.clear, along * far)
         .addScaledVector(up, over * far)
         .addScaledVector(w.out, out * far);
+    const chest = end.p.clone().addScaledVector(up, 1);
+    // Up and over the side: from beside whoever comes down there, and not from over their head.
+    const aside = chest.clone().sub(w.at).projectOnPlane(up).normalize();
+    const over = move === "stand" && w.out.dot(up) > 0.7;
+    const high = Math.max(1.1, w.at.clone().sub(chest).dot(up) + 0.7);
     const spots = [
+      ...(over
+        ? OVER.map((by) =>
+            chest
+              .clone()
+              .addScaledVector(aside.clone().applyAxisAngle(up, by), 5)
+              .addScaledVector(up, high),
+          )
+        : []),
       ...(move === "stand" ? [] : SPOTS.map((s) => spot(s, OFF))),
       ...SPOTS.map((s) => spot(s, 1)),
     ];
-    const chest = end.p.clone().addScaledVector(up, 1);
     if (move === "stand" && id === evaId) this.lookPast(chest, end, up);
     // Both the hatch and whoever stands before it have to be in sight.
-    const marks = [w.at.clone().addScaledVector(w.out, 0.25), chest];
+    const marks = [w.at.clone().addScaledVector(w.out, over ? 1 : 0.25), chest];
     const best = spots.find((s) => marks.every((m) => this.clear(m, s)));
     if (!best) return;
     this.lead = id;
@@ -562,6 +635,29 @@ interface Elsewhere {
 const SEAT_REACH = 3.5;
 /** m from a way in that somebody who is known to board that ship may be, for it to be seen (from a ladder's foot they are in at once). */
 const BOARDS = 4;
+/** Where whoever sits in that part of the ship flown sits (ship's axes). */
+function seatOf(part: number): Walker | null {
+  const sit = partDef(craft.parts[part].def).crew?.sit;
+  const mesh = rocket.part(part).mesh;
+  if (!sit) return null;
+  const m = new THREE.Matrix4();
+  for (
+    let x: THREE.Object3D | null = mesh;
+    x && x !== rocket.group;
+    x = x.parent
+  ) {
+    if (x.matrixAutoUpdate) x.updateMatrix();
+    m.premultiply(x.matrix);
+  }
+  const turn = new THREE.Quaternion().setFromRotationMatrix(m);
+  const up = new THREE.Vector3(...sit.up).applyQuaternion(turn);
+  const face = new THREE.Vector3(...sit.face).applyQuaternion(turn);
+  return {
+    p: new THREE.Vector3(...sit.at).applyMatrix4(m),
+    q: turned(up, face),
+    move: "sit",
+  };
+}
 /** An open seat of that ship (one with no hatch: a plane's) whose way in is close to p (ship's axes). */
 function seatNear(
   ship: THREE.Object3D,

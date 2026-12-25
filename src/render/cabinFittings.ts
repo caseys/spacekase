@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { roundBox } from "./merge";
 import type { Capsule } from "./capsuleSpec";
 
 /**
@@ -61,7 +61,7 @@ export function cabinFittings(
       ),
     );
   const soft = (w: number, h: number, d: number, r = 0.02) =>
-    new RoundedBoxGeometry(w, h, d, 1, r);
+    roundBox(w, h, d, 1, r);
   const box = (w: number, h: number, d: number) =>
     new THREE.BoxGeometry(w, h, d);
   const rod = (

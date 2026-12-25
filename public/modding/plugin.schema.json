@@ -40,7 +40,7 @@
     "can": {
       "type": "array",
       "items": { "enum": ["fly", "physics", "build", "delete", "files"] },
-      "description": "For a mod with code: what it may do beyond looking, showing and keeping its own data. The player is told when adding it."
+      "description": "For a mod with code: what it may do beyond looking, showing and keeping its own data. Anything not listed is refused. The Mods list shows it to the player."
     },
     "runs": {
       "type": "array",

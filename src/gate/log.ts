@@ -43,8 +43,6 @@ export const byMod = (who: string, n = 8): Line[] => {
     if (lines[i].who === who) out.push(lines[i]);
   return out;
 };
-/** The last call of one mod, if the log still has one. */
-export const lastBy = (who: string): Line | undefined => byMod(who, 1)[0];
 /** What one caller has had so far. */
 /** @public Not used until a later lane. */
 export const countsOf = (who: string) => ({

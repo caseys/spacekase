@@ -806,6 +806,132 @@
     "variants": 1
   },
   {
+    "id": "welcome_fast",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Howdy, flyer, Mission Control here. This one likes a long runway. Start her up, full throttle, and let her run. I'll call it when it's time to lift the nose.",
+    "variants": 1
+  },
+  {
+    "id": "welcome_space",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Howdy, flyer, Mission Control here. A spaceplane! She leaves like a plane, and gets to orbit like a rocket. Start her up, full throttle, and let her run.",
+    "variants": 1
+  },
+  {
+    "id": "wing_rotate",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "That's fast enough. Ease the nose up.",
+    "variants": 1
+  },
+  {
+    "id": "wing_gear",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "We're flying! Wheels up.",
+    "variants": 1
+  },
+  {
+    "id": "wing_wide",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "She turns wide, so start every turn early.",
+    "variants": 1
+  },
+  {
+    "id": "wing_cruise",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Nice and high. Bring the nose level, and ease the throttle back.",
+    "variants": 1
+  },
+  {
+    "id": "wing_home",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "That's half your height gone. Turn for the runway.",
+    "variants": 1
+  },
+  {
+    "id": "wing_fuel",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Fuel's getting low. Pick a runway, and head for it.",
+    "variants": 1
+  },
+  {
+    "id": "wing_glide",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "You're a glider now. Nose just below level, and pick your place to land.",
+    "variants": 1
+  },
+  {
+    "id": "wing_land",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Coming in to land? Throttle low, wheels down, and line her up straight.",
+    "variants": 1
+  },
+  {
+    "id": "wing_fast",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Too fast to land. Hold her level, and let her slow down.",
+    "variants": 1
+  },
+  {
+    "id": "wing_high",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Nose is too high! Push it down before she stalls.",
+    "variants": 1
+  },
+  {
+    "id": "wing_dive",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "You're diving! Pull the nose up.",
+    "variants": 1
+  },
+  {
+    "id": "wing_sink",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Coming down too fast. Nose up a little.",
+    "variants": 1
+  },
+  {
+    "id": "wing_over",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "She's rolling over! Switch on Fly level, and she'll right herself.",
+    "variants": 1
+  },
+  {
+    "id": "wing_bail",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "If you can't save her, bail out!",
+    "variants": 1
+  },
+  {
+    "id": "space_east",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Now swing her east, and hold the nose just above level. Speed first, height later.",
+    "variants": 1
+  },
+  {
+    "id": "space_steep",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Too steep. Bring the nose down. She needs speed before height.",
+    "variants": 1
+  },
+  {
+    "id": "space_rocket",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "She's a rocket now! Nose up, about thirty degrees.",
+    "variants": 1
+  },
+  {
+    "id": "space_entry",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "Here comes the air. Nose up high, belly first, and hold it till she slows.",
+    "variants": 1
+  },
+  {
+    "id": "space_skip",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "We're skipping back up. Bank her over, and she'll come down.",
+    "variants": 1
+  },
+  {
     "id": "hazard_part",
     "trigger": "A sea or air that does harm (src/audio/hazardVoice.ts)",
     "text": "We're losing parts! Something out there is eating the ship. Get her clear.",
@@ -941,6 +1067,96 @@
     "id": "joy_back",
     "trigger": "On the way to orbit after all",
     "text": "Well now, this is starting to look like an orbit. I'm back with you.",
+    "variants": 1
+  },
+  {
+    "id": "room_hello",
+    "trigger": "Headset lesson (src/app/lessons.ts): first time in the headset's builder",
+    "text": "Howdy, flyer, Mission Control here. Welcome to the workshop! I'll show you around, and then she's all yours.",
+    "variants": 1
+  },
+  {
+    "id": "room_turn",
+    "trigger": "Headset lesson (src/app/lessons.ts): the glass is to be turned",
+    "text": "That's your parts catalog, right there in your hand. Give it a turn and see what's on the other sides.",
+    "variants": 1
+  },
+  {
+    "id": "room_take",
+    "trigger": "Headset lesson (src/app/lessons.ts): a part is to be taken",
+    "text": "Now pick yourself a part. Point at it, hold on tight, and pull it on out.",
+    "variants": 1
+  },
+  {
+    "id": "room_click",
+    "trigger": "Headset lesson (src/app/lessons.ts): the part is to be put on",
+    "text": "Bring it up close to the ship, and let go. She'll click right into place.",
+    "variants": 1
+  },
+  {
+    "id": "room_wrist",
+    "trigger": "Headset lesson (src/app/lessons.ts): a held part is to be turned",
+    "text": "Take hold of a part again, and turn your wrist. The part turns right along with you.",
+    "variants": 1
+  },
+  {
+    "id": "room_copy",
+    "trigger": "Headset lesson (src/app/lessons.ts): a copy is to be made",
+    "text": "Need another one just like it? Keep hold of that part, and squeeze with your other finger too.",
+    "variants": 1
+  },
+  {
+    "id": "room_copy_hands",
+    "trigger": "Headset lesson (src/app/lessons.ts): a copy is to be made, bare hands",
+    "text": "Need another one just like it? Tap the part, and hit Copy.",
+    "variants": 1
+  },
+  {
+    "id": "room_set",
+    "trigger": "Headset lesson (src/app/lessons.ts): a part's settings are to be opened",
+    "text": "Now just tap a part, and don't hold on. That's where you set its size, its paint, and its fuel.",
+    "variants": 1
+  },
+  {
+    "id": "room_move",
+    "trigger": "Headset lesson (src/app/lessons.ts): the ship is to be moved",
+    "text": "Grab hold of the air beside her, and pull. Use both hands, and you can make her bigger.",
+    "variants": 1
+  },
+  {
+    "id": "room_out",
+    "trigger": "Headset lesson (src/app/lessons.ts): the last step",
+    "text": "That's all there is to it, partner. If something goes wrong, undo it. When she's ready, hit roll out.",
+    "variants": 1
+  },
+  {
+    "id": "room_skip",
+    "trigger": "Headset lesson (src/app/lessons.ts): Skip pressed",
+    "text": "Copy that. I'll leave you to it.",
+    "variants": 1
+  },
+  {
+    "id": "map_turn",
+    "trigger": "Headset lesson (src/app/lessons.ts): first time in the headset's map: the map is to be moved",
+    "text": "Here's the whole neighborhood. Grab hold and pull it around. Both hands will bring it closer.",
+    "variants": 1
+  },
+  {
+    "id": "map_pick",
+    "trigger": "Headset lesson (src/app/lessons.ts): something is to be picked on the map",
+    "text": "Point at a world and give it a tap. The glass in your hand will tell you about it.",
+    "variants": 1
+  },
+  {
+    "id": "map_burn",
+    "trigger": "Headset lesson (src/app/lessons.ts): in flight: a burn is to be planned",
+    "text": "That bright line is your path. Give it a tap, and we can plan a burn right there.",
+    "variants": 1
+  },
+  {
+    "id": "map_back",
+    "trigger": "Headset lesson (src/app/lessons.ts): the last step of the map's lesson",
+    "text": "When you've seen enough, head on back to the ship.",
     "variants": 1
   }
 ]

@@ -25,7 +25,8 @@
         the moon and back, while you watch or fly along.
       </p>
       <nav>
-        <a href="#start">Get going</a><a href="#ask">What to ask</a
+        <a href="#start">Get going</a><a href="#connect">Connect any agent</a
+        ><a href="#ask">What to ask</a><a href="#stuck">If it doesn't work</a
         ><a href="#know">Good to know</a><a href="#agent">For the agent</a>
       </nav>
     </header>
@@ -33,30 +34,132 @@
       <section id="start">
         <h2>Get going</h2>
         <p>
-          You need an agent that can run commands on your computer, such as
-          Claude Code. Send it this:
+          The game hands its controls to your agent through the page itself.
+          There is no server address to enter, no key and nothing to sign up
+          for. All you need is an agent that can open the page in a browser.
         </p>
-        <pre><code>Read https://%HOST%/agents and fly a rocket to orbit. Show me the browser while you do.</code></pre>
+        <div class="table">
+          <table>
+            <tr>
+              <th>Your agent</th>
+              <th>The browser it uses</th>
+              <th>Browser settings to change</th>
+            </tr>
+            <tr>
+              <td>Claude Code, Codex, Claude Desktop, Cursor</td>
+              <td>One of its own, which the steps here set up</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td>The ChatGPT desktop app</td>
+              <td>The one built into the app</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td>An agent inside your own Chrome</td>
+              <td>Yours, version 149 or newer</td>
+              <td>None</td>
+            </tr>
+            <tr>
+              <td>An agent inside your own Edge</td>
+              <td>Yours</td>
+              <td><a href="#chrome">One switch</a>, for now</td>
+            </tr>
+          </table>
+        </div>
+        <h3>Claude Code, Codex and others that can run commands</h3>
+        <p>Send your agent this:</p>
+        <pre
+          class="wrap"
+        ><code>Read https://%HOST%/agents and fly a rocket to orbit. Show me the browser while you do.</code></pre>
         <p>
-          It sets up a browser it can drive, opens the game there, and flies.
-          There is nothing to sign up for, no key and no server address: the
-          game gives its tools to the agent through the page itself.
+          It installs <a href="https://agent-browser.dev">agent-browser</a>, a
+          free browser that agents can drive, opens the game there and flies.
+          You need <a href="https://nodejs.org">Node.js</a> on your computer.
         </p>
+        <h3>The ChatGPT desktop app</h3>
+        <ol>
+          <li>
+            Open the app's built-in browser and go to
+            <code>https://%SANDBOX%/?start=pad</code>.
+          </li>
+          <li>
+            Look for <b>Site tools</b> in the address bar. It is there when
+            ChatGPT has found the game's controls.
+          </li>
+          <li>Ask it to fly the rocket on the pad to orbit.</li>
+        </ol>
         <p>
-          To keep the instructions, save them as a skill. Claude Code finds it
-          in <code>.claude/skills/fly-%SLUG%/SKILL.md</code>.
+          Not every account and model can use site tools:
+          <a
+            href="https://help.openai.com/en/articles/20001423-using-site-tools-in-the-chatgpt-desktop-app"
+            >OpenAI's help page</a
+          >
+          says more.
+        </p>
+      </section>
+
+      <section id="connect">
+        <h2>Connect any agent</h2>
+        <p>
+          Agents that can't run commands, but can use MCP servers, get a browser
+          that way. Those that can may like it too: there is less for them to
+          work out. The server runs on your own computer, and also needs
+          Node.js.
+        </p>
+        <h3>1. Get the browser, once</h3>
+        <pre class="wrap"><code>npx -y agent-browser install</code></pre>
+        <h3>2. Add the server</h3>
+        <p class="file">Claude Code</p>
+        <pre
+          class="wrap"
+        ><code>claude mcp add agent-browser --scope user -e AGENT_BROWSER_HEADED=true -- npx -y agent-browser mcp --tools core,webmcp</code></pre>
+        <p class="file">Codex</p>
+        <pre
+          class="wrap"
+        ><code>codex mcp add agent-browser --env AGENT_BROWSER_HEADED=true -- npx -y agent-browser mcp --tools core,webmcp</code></pre>
+        <p class="file">
+          Claude Desktop, Cursor and others with a file of MCP servers
+        </p>
+        <pre><code>{
+  "mcpServers": {
+    "agent-browser": {
+      "command": "npx",
+      "args": ["-y", "agent-browser", "mcp", "--tools", "core,webmcp"],
+      "env": { "AGENT_BROWSER_HEADED": "true" }
+    }
+  }
+}</code></pre>
+        <p>
+          <code>webmcp</code> is what lets the agent use the game's controls,
+          and <code>AGENT_BROWSER_HEADED</code> is what lets you watch.
+        </p>
+        <h3>3. Try it</h3>
+        <p>Start the agent again, then ask:</p>
+        <pre
+          class="wrap"
+        ><code>Open https://%SANDBOX%/?start=pad with agent-browser and list the page's WebMCP tools. Which ship is on the pad?</code></pre>
+        <p>
+          If it names the ship, it is connected. For longer flights, give it the
+          instructions too:
         </p>
         <p>
           <a class="get" href="/agents/SKILL.md" download="SKILL.md"
             >Download the skill</a
           >
         </p>
-        <h3>An agent in your own browser</h3>
         <p>
-          Chrome can offer the tools to agents that support WebMCP, which is
-          still on trial. Open
-          <code>chrome://flags/#enable-webmcp-testing</code>, switch it on,
-          restart Chrome and open the game.
+          Claude Code finds it in
+          <code>~/.claude/skills/fly-%SLUG%/SKILL.md</code>. With other agents,
+          attach the file or paste it in.
+        </p>
+        <h3 id="chrome">An agent in your own Chrome or Edge</h3>
+        <p>
+          The way a page offers its controls is called WebMCP. The agent has to
+          support it, and many that live in a browser don't yet. If yours does,
+          open the game in Chrome and ask: there is nothing to switch on. In
+          Edge, first open <code>edge://flags/#enable-webmcp-testing</code>,
+          switch it on and restart the browser.
         </p>
       </section>
 
@@ -70,6 +173,36 @@
           <li>Build a base with a hangar and a tower beside the pad.</li>
           <li>When is the next good time to leave for Ochre?</li>
           <li>Launch at night, and send me pictures on the way up.</li>
+        </ul>
+      </section>
+
+      <section id="stuck">
+        <h2>If it doesn't work</h2>
+        <ul>
+          <li>
+            <b>The agent finds no tools.</b> Give the game ten seconds to load
+            and have it look again. Still none? Check that
+            <code>webmcp</code> is in the server's settings, and that
+            <b>AI pilot (MCP)</b> is on in the game's menu, under <b>Mods</b>.
+          </li>
+          <li>
+            <b>It clicks around on the screen instead.</b> Tell it to use the
+            page's WebMCP tools.
+          </li>
+          <li>
+            <b>You can't see the browser.</b> Ask the agent to open it with
+            <code>--headed</code>, or check <code>AGENT_BROWSER_HEADED</code> in
+            the server's settings.
+          </li>
+          <li>
+            <b>The ship no longer listens to it.</b> You pressed a flight key,
+            so you are the pilot now. Press <b>Let the AI fly</b> at the top of
+            the game to give it back.
+          </li>
+          <li>
+            <b>It gets lost on the way.</b> Give it the skill, and one leg of
+            the trip at a time.
+          </li>
         </ul>
       </section>
 

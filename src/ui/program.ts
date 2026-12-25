@@ -7,20 +7,18 @@ import {
   type DeedId,
   type StepId,
 } from "../progress/steps";
-import { countsFor, worth } from "../progress/watch";
+import { worth } from "../progress/watch";
 import { aboutJob, askerOf, type Job } from "../progress/jobs";
 import { PARTS } from "../vessel/catalog";
 import { inWorld } from "../plugins/manifests";
 import { titled } from "./info";
 import { el } from "./worlds";
 
-/** The Program: what the agency is working towards, what pays, and what there is to learn. Only where things have to be earned. */
+/** The Program: jobs, and what there is to learn. Only where things have to be earned. (Goals are on the flight card's Mission tab.) */
 export interface ProgramHost {
   on(): boolean;
   now(): Standing;
   agency(): string;
-  /** The design worked towards, and what it still needs (nothing: it can be launched). */
-  goal(): { name: string; say: string[] } | null;
   /** Each returns why not (null: done). */
   learn(id: StepId): string | null;
   skip(job: string): string | null;
@@ -31,7 +29,7 @@ export interface ProgramHost {
   mark(j: Job, on: boolean): void;
   /** Logs of what has been found. */
   logs(): { id: string; name: string; about: string }[];
-  /** The odd thing one is on the track of (src/app/story.ts). */
+  /** The step of the story one is on (src/app/story.ts). */
   odd(): { name: string; about: string } | null;
   read(id: string): void;
   say(text: string): void;
@@ -57,11 +55,29 @@ const opens = (id: StepId) => [
   ),
 ];
 
+const lacksOf = (x: Standing, d: DeedId) =>
+  (FIRSTS[d].takes ?? []).filter((s) => !x.steps.has(s as StepId)) as StepId[];
+/** The milestones to show: those that can be done now, then those the fewest steps away, and what they still need. */
+export const nearest = (x: Standing) =>
+  (Object.keys(FIRSTS) as DeedId[])
+    .filter(
+      (d) =>
+        !x.done.has(d) &&
+        (!FIRSTS[d].after || x.done.has(FIRSTS[d].after as DeedId)),
+    )
+    .map((id) => ({ id, lacks: lacksOf(x, id) }))
+    .sort(
+      (a, b) =>
+        a.lacks.length - b.lacks.length ||
+        +!!FIRSTS[b.id].after - +!!FIRSTS[a.id].after, // what one is on the track of comes first
+    )
+    .slice(0, 3);
+
 export class ProgramPanel {
   private readonly root = el("div");
   private readonly funds: HTMLElement[] = [];
   private drawn = "";
-  constructor(private readonly h: ProgramHost) {
+  constructor(readonly h: ProgramHost) {
     this.root.id = "program";
     this.root.hidden = true;
     this.root.setAttribute("role", "dialog");
@@ -92,17 +108,22 @@ export class ProgramPanel {
   hide() {
     this.root.hidden = true;
   }
-  show() {
+  /** step: the one it is opened for, in the middle. */
+  show(step?: StepId) {
     this.root.hidden = false;
     this.drawn = "";
     this.refresh();
     this.root.querySelector(".pg-list")!.scrollTop = 0;
+    if (step)
+      this.root
+        .querySelector(`[data-step="${step}"]`)
+        ?.scrollIntoView({ block: "center" });
   }
   /** Credits and science, and the way in here. */
   button(): HTMLElement {
     const b = button("", "Program", () => this.show());
     b.className = "pg-funds";
-    b.title = "Program: goals, jobs and what to learn";
+    b.title = "Program: jobs and what to learn";
     b.hidden = true;
     this.funds.push(b);
     this.drawn = "";
@@ -112,16 +133,8 @@ export class ProgramPanel {
   refresh() {
     const on = this.h.on();
     const x = on ? this.h.now() : null;
-    const g = x && this.open ? this.h.goal() : null;
     const key = x
-      ? JSON.stringify([
-          x.money,
-          x.science,
-          x.steps.size,
-          x.done.size,
-          x.jobs,
-          this.open && g,
-        ])
+      ? JSON.stringify([x.money, x.science, x.steps.size, x.done.size, x.jobs])
       : "";
     if (key === this.drawn) return;
     this.drawn = key;
@@ -141,9 +154,9 @@ export class ProgramPanel {
       }
     }
     if (!x) return this.hide();
-    if (this.open) this.draw(x, g);
+    if (this.open) this.draw(x);
   }
-  private draw(x: Standing, goal: { name: string; say: string[] } | null) {
+  private draw(x: Standing) {
     const hd = el("div", "pg-hd");
     const list = el("div", "pg-list");
     const at = this.root.querySelector(".pg-list")?.scrollTop ?? 0;
@@ -166,55 +179,7 @@ export class ProgramPanel {
       }
     };
     const odd = this.h.odd();
-    if (odd) part("Odd", [this.row(odd.name, "odd", odd.about)]);
-    if (goal)
-      part("Goal", [
-        this.row(
-          goal.name,
-          "",
-          goal.say.length ? goal.say.join(" · ") : "Ready to launch",
-        ),
-      ]);
-    // Those that can be done now, then those the fewest steps away.
-    const lacks = (d: DeedId) =>
-      (FIRSTS[d].takes ?? []).filter(
-        (s) => !x.steps.has(s as StepId),
-      ) as StepId[];
-    const near = (Object.keys(FIRSTS) as DeedId[])
-      .filter(
-        (d) =>
-          !x.done.has(d) &&
-          (!FIRSTS[d].after || x.done.has(FIRSTS[d].after as DeedId)),
-      )
-      .sort(
-        (a, b) =>
-          lacks(a).length - lacks(b).length ||
-          +!!FIRSTS[b].after - +!!FIRSTS[a].after, // what one is on the track of comes first
-      )
-      .slice(0, 3);
-    part(
-      "Milestones",
-      near.map((d) =>
-        this.row(
-          FIRSTS[d].name,
-          `did:${d}`,
-          [
-            worth(FIRSTS[d].money, FIRSTS[d].science),
-            ...lacks(d)
-              .slice(0, 1)
-              .map(
-                () =>
-                  `Needs ${lacks(d)
-                    .map((s) => STEPS[s].name)
-                    .join(" and ")}`,
-              ),
-          ].join(" · "),
-          [countsFor(d)],
-          undefined,
-          lacks(d).length ? "dim" : "",
-        ),
-      ),
-    );
+    if (odd) part("Story", [this.row(odd.name, "odd", odd.about)]);
     part(
       "Jobs",
       offers(this.h.agency(), x).map((j) => {
@@ -308,7 +273,7 @@ export class ProgramPanel {
       half
         ? x.done.has(half)
           ? "half price"
-          : `half after: ${FIRSTS[half].name}`
+          : `half price once done: ${FIRSTS[half].name}`
         : "",
       why?.endsWith("more science") ? "" : (why ?? ""),
     ]
@@ -325,7 +290,9 @@ export class ProgramPanel {
     );
     b.disabled = !!why;
     if (why) b.title = why;
-    return this.row(s.name, `step:${id}`, sub, about, b, why ? "dim" : "");
+    const r = this.row(s.name, `step:${id}`, sub, about, b, why ? "dim" : "");
+    r.dataset.step = id;
+    return r;
   }
   private tell(why: string | null) {
     if (why) this.h.say(why);

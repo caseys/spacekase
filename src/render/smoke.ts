@@ -35,6 +35,10 @@ import { setTurn } from "./turn";
 
 type Node = any;
 
+/** How big a cloud engines of this thrust (N) throw up at the pad, as a share of a large rocket's (1 MN and over). */
+export const cloudSize = (thrust: number) =>
+  Math.max(0.25, Math.min(1, Math.cbrt(thrust / 1e6)));
+
 /**
  * Per propellant: puff opacity, how long puffs last (s), tint, and how heavy the exhaust cloud is
  * (1: sooty/particulate, slumps and rolls out along the ground; 0: steam, rises at once).
@@ -363,9 +367,9 @@ export class SmokeTrail {
   /**
    * Liftoff billows from the flame trench (both ends) and around the deck of this pad. Worked out
    * along the pad's axes (x up, the trench along y); k 0..1: how close and hard the
-   * engines are firing at the pad.
+   * engines are firing at the pad; size: cloudSize of their thrust.
    */
-  padBurst(dt: number, pad: Placed, k: number, kind: Exhaust) {
+  padBurst(dt: number, pad: Placed, k: number, kind: Exhaust, size: number) {
     dt = Math.min(dt, 0.5);
     if (k <= 0) return;
     const site = scale(pad.up, BODIES[pad.body].radius + pad.deck);
@@ -431,13 +435,16 @@ export class SmokeTrail {
         s0 *= 0.4;
         v = scale(v, 0.55);
       } // only small ones go up from a camp
+      // A small engine throws up a small cloud, thin enough that its rocket is seen through it.
+      s0 *= size;
+      v = scale(v, Math.sqrt(size));
       const at = add(site, fromPad(pad, p));
       this.pos.set(sub(at, this.anchor), i * 3);
       this.vel.set(fromPad(pad, v), i * 3);
       this.base.set(
         [
           s0,
-          Math.min(1, look.alpha * 1.25 + 0.15),
+          Math.min(1, look.alpha * 1.25 + 0.15) * (0.55 + 0.45 * size),
           lifeMax * (0.65 + 0.35 * Math.random()),
           Math.random(),
         ],

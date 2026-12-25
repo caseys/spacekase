@@ -302,3 +302,128 @@ export async function convertBuilding(
     notes: notes.filter((n) => !n.includes("attachment points")), // a building has none
   };
 }
+
+/** As wide as this, m, a part goes on no rocket of ours: wider than the widest stack. */
+const TOO_WIDE = 6.2;
+/** kg of material from each kg of ore, as our own processor's (SMELTS in plugins/isru/parts.ts): the rest is slag. */
+const SMELTS = 0.25;
+/** The most kg an hour for each tonne of the part, so none beats ours: the Mine's 100 kg for 6 t, the Fuel plant's 200 for 8 t. */
+const MOST_PER_T = { material: 17, propellant: 25 };
+/** W for each kg an hour, as ours take: the Mine 30 kW for 100, the Fuel plant 40 kW for 200. */
+const W_PER_KG = { material: 300, propellant: 200 };
+/** W for each home: our Habitat takes 5 kW for 6. */
+const W_PER_HOME = 800;
+/** What a tank holds that a ship's engines burn. */
+const PROPELLANTS = [
+  "propellant",
+  "kerolox",
+  "methalox",
+  "hydrolox",
+  "storable",
+  "kerosene",
+  "hydrogen",
+];
+const inTanks = (kg: Record<string, number> = {}) =>
+  PROPELLANTS.reduce((s, id) => s + Math.max(0, kg[id] ?? 0), 0);
+
+/**
+ * What a part makes as a building, if anything: one thing, material before propellant. A drill with nothing to make
+ * propellant of its ore melts it into material there.
+ */
+function worksAt(p: Record<string, any>): ModBuilding["works"] {
+  const m = p.modules ?? {};
+  // A converter's recipes are choices, so the best one counts, and only those that take ore.
+  const fromOre = (m.converter?.recipes ?? [])
+    .map((r: any) => r.rates)
+    .filter(
+      (r: any) => r["isru.fuel-ore"] < 0 || r["isru.oxidizer-ore"] < 0,
+    ) as Record<string, number>[];
+  const material = Math.max(0, ...fromOre.map((r) => r.material ?? 0));
+  const propellant = Math.max(
+    m["isru.processor"]?.rate ?? 0,
+    ...fromOre.map(inTanks),
+  );
+  const [makes, said] = material
+    ? (["material", material] as const)
+    : propellant
+      ? (["propellant", propellant] as const)
+      : (["material", (m["isru.drill"]?.rate ?? 0) * SMELTS] as const);
+  const most = (MOST_PER_T[makes] * p.mass) / 1000;
+  const rate = +Math.min(said, most).toPrecision(2);
+  return rate >= 1 ? { makes, rate } : undefined;
+}
+
+/** A part's own text, with what it does as a building after it: under 400 letters, the part's own cut to fit. */
+function aboutOf(desc: string, does: string[], use: number) {
+  if (use) does.push(`takes ${+(use / 1000).toFixed(1)} kW`);
+  const last = does.pop();
+  const says = last
+    ? `As a building it ${does.length ? `${does.join(", ")} and ` : ""}${last}.`
+    : "";
+  const room = 398 - says.length;
+  const own =
+    desc.length <= room
+      ? desc
+      : `${desc.slice(0, room - 3).replace(/\s+\S*$/, "")}...`;
+  return [own, says].filter(Boolean).join(" ");
+}
+
+/**
+ * A converted part that is too big to fly and is of use on the ground (rooms, stores, works, power), as a building too: it
+ * is put up at a base from material, as heavy as the part is. Its model is the part's own. There it makes material or
+ * propellant, houses people, keeps propellant and adds power, as far as the part does; what else it does stays with the
+ * part. undefined: it is no such part.
+ */
+export function builtOf(p: Record<string, any>): ModBuilding | undefined {
+  const r = Math.max(p.rTop, p.rBot);
+  if (!(2 * r > TOO_WIDE) || r > WIDE || !p.model) return;
+  if (p.engine || p.prop || p.fairing || p.tire || p.lift || p.fin) return;
+  // Any converter or drill is enough to stand, also one that makes nothing here: bases already have those.
+  const busy = Object.keys(p.modules ?? {}).some((k) =>
+    /^(converter|isru\.)/.test(k),
+  );
+  if (!p.crew && !p.holds && !p.power?.make && !busy) return;
+  const cells = Math.max(1, Math.ceil((r + 1) / CELL)) * CELL;
+  const solids: Solid[] = [[-r, r, 0, p.h, -r, r].map(round) as Solid];
+  // A mod's reactor is a recipe that makes power: day and night, as ours does.
+  const reactor = Math.max(
+    0,
+    ...((p.modules?.converter?.recipes ?? []) as { power?: number }[]).map(
+      (x) => -(x.power ?? 0),
+    ),
+  );
+  const made =
+    (p.power?.source === "fuel" ? 0 : (p.power?.make ?? 0)) || reactor;
+  const power = {
+    sun: p.power?.source === "sun" ? made : 0,
+    steady: p.power?.source === "sun" ? 0 : made,
+    store: p.power?.store ?? 0,
+  };
+  const works = worksAt(p);
+  const homes: number =
+    typeof p.crew === "number" ? p.crew : (p.crew?.seats ?? 0);
+  const tank = Math.round(inTanks(p.holds));
+  const use =
+    (works ? works.rate * W_PER_KG[works.makes] : 0) + homes * W_PER_HOME;
+  const does = [
+    works && `makes ${works.rate} kg of ${works.makes} an hour on rich ground`,
+    homes && `has homes for ${homes}`,
+    tank && `keeps ${+(tank / 1000).toFixed(1)} t of propellant`,
+  ].filter(Boolean) as string[];
+  return {
+    name: String(p.name),
+    about: aboutOf(String(p.desc ?? ""), does, use),
+    half: [cells, cells],
+    solids,
+    roofs: roofsFor(solids),
+    model: String(p.model),
+    at: [0, 0, 0],
+    weighs: Math.max(0.5, Math.round(p.mass / 100) / 10),
+    ...((power.sun || power.steady || power.store) && { power }),
+    ...(works && { works }),
+    ...(use && { use }),
+    ...(homes && { homes }),
+    ...(tank && { tank }),
+    ...(p.sources && { sources: p.sources }),
+  };
+}

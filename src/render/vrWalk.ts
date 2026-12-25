@@ -508,8 +508,12 @@ export class PadWalk {
         ? hatchesOn(this.host.ship()).find((h) => mid(h).distanceTo(p) < 0.6)
         : undefined);
     const hold = () =>
-      this.climb.grab(hand, this.solids, this.group.matrixWorld, () =>
-        this.host.place(),
+      this.climb.grab(
+        hand,
+        this.solids,
+        this.group.matrixWorld,
+        () => this.host.place(),
+        true,
       );
     const way = h && handAt(h, hand, () => this.climbIn(h));
     return way === undefined ? hold() : way;

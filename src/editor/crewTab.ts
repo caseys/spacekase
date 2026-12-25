@@ -1,3 +1,4 @@
+import { hired } from "../app/crewCommands";
 import { LEVELS } from "../crew/skill";
 import {
   GEAR,
@@ -22,7 +23,6 @@ import {
   crewMember,
   crewRecord,
   dismiss,
-  hire,
   isHired,
   roster,
   seating,
@@ -84,12 +84,18 @@ export class CrewTab {
       );
       if (!b) return;
       if (b.dataset.cr === "hire") {
-        const c = hire();
-        host.toast(`${c.name} joins as ${ROLES[c.role].name.toLowerCase()}`);
-        this.draw();
-        r.querySelector(`.cr-list [data-crew="${c.id}"]`)?.scrollIntoView({
-          block: "nearest",
-        });
+        void hired().then(
+          (c) => {
+            host.toast(
+              `${c.name} joins as ${ROLES[c.role].name.toLowerCase()}`,
+            );
+            this.draw();
+            r.querySelector(`.cr-list [data-crew="${c.id}"]`)?.scrollIntoView({
+              block: "nearest",
+            });
+          },
+          (e: Error) => host.toast(e.message),
+        );
         return;
       }
       if (b.dataset.cr === "wear") {

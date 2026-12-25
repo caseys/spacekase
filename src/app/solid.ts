@@ -296,7 +296,7 @@ export function theirShips(s: Snapshot): Theirs[] {
 }
 /** Parts of a ship nobody flies, loose from it: they fly on as any debris does. From its drawing, if it is near enough to have one. */
 export function shedParts(i: Idle, list: number[]) {
-  const meshes = fleet.partsOf(i.v.id);
+  const meshes = fleet.take(i.v.id);
   const c = i.craft;
   if (!meshes || !c || !snap) return;
   const pose = live.pose(i, snap.t);
@@ -351,12 +351,14 @@ export function splitFlown(part: number) {
     const two = v && snap && snapApart(flownSide(v), part);
     if (!v || !two) return setWarp(0);
     const { safe } = v;
+    const told = snap?.message ?? "";
     const { kept, other } = followed(two);
     live.refit(v, kept);
     const piece = live.loose(other).id;
     if (safe) v.safe = { ...safe, pieces: [...(safe.pieces ?? []), piece] }; // put back, it is whole again
     markWatch.near.add(piece);
-    refit(v, "Broken in two");
+    // (what else broke has been said with it)
+    refit(v, told.includes("broken in two") ? told : "Broken in two");
     void live.save();
   });
 }
@@ -419,7 +421,7 @@ export function wreckShip(i: Idle, why: string) {
   );
   const B = BODIES[pose.body];
   const a = spin(B, t);
-  const parts = fleet.partsOf(i.v.id);
+  const parts = fleet.take(i.v.id);
   const there = vec(add(sub(bodyPos(B, t), renderFocus), pose.r));
   const fuel = i.v.state.prop.reduce((x, y) => x + y, 0);
   const air = !!B.atmosphere && pressureRatio(B, len(pose.r) - B.radius) > 0.01;
@@ -475,7 +477,7 @@ const CRACKLES = 500_000;
 const CLOCKS = 6 * 3600;
 /** Copies of the parts of another player's ship, where they are drawn (none: it isn't). The ship itself goes when the server says so. */
 const looksOf = (key: string) =>
-  (othersFleet.partsOf(key) ?? []).filter(Boolean).map((o) => {
+  (othersFleet.take(key) ?? []).filter(Boolean).map((o) => {
     const c = o.clone(true);
     o.updateWorldMatrix(true, false);
     o.matrixWorld.decompose(c.position, c.quaternion, c.scale);
@@ -619,9 +621,9 @@ export function onHurtPad(body: number, at: Vec3) {
   return y > 0 && Math.abs(n) * R < far && Math.abs(w) * R < far;
 }
 
-/** A thud through the hull, a screech along it, or fire. Space carries nothing: only one's own hull, or air. at: from the ship flown. */
+/** A thud through the hull, a screech along it, or fire. Space carries nothing: only one's own hull, or air. from: from the ship flown; soft: it is earth that was struck, which gives no sparks. */
 let screeched = 0;
-export function meet(c: Clash, from: Vec3) {
+export function meet(c: Clash, from: Vec3, soft = false) {
   const s = snap!;
   const air =
     !!BODIES[s.body].atmosphere && len(s.r) - BODIES[s.body].radius < 40_000;
@@ -634,7 +636,7 @@ export function meet(c: Clash, from: Vec3) {
   const up = len(s.r) - B.radius;
   const thin = !air || pressureRatio(B, up) < 0.01;
   // In a vacuum the ship that comes apart shows its own fire (wreck.ts), but for others high up.
-  if (c.kind !== "blast" || !thin) sparks.add(c, mid);
+  if (c.kind !== "blast" ? !soft : !thin) sparks.add(c, mid);
   else if (!c.mine && up > 5000) sparks.bare(mid, c.fuel ?? 0);
   // (one's own is told by the ship itself. From the ship flown: the planet has moved on since the last picture.)
   if (c.kind === "blast" && !c.mine)

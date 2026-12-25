@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import type { Quat, Vec3 } from "../sim/vec";
-import { readLast } from "../gate/page";
+import { navballFace } from "../gate/page";
 import { Q } from "../quality";
 import { cross, dot, norm, qRotate, scale } from "../sim/vec";
 import { northHere } from "../sim/north";
@@ -59,7 +59,10 @@ function horizonTexture(): THREE.CanvasTexture {
       g.restore();
     }
   }
-  const t = new THREE.CanvasTexture(readLast("navball_face")?.image ?? c);
+  return asTexture(c);
+}
+function asTexture(c: HTMLCanvasElement) {
+  const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
@@ -79,6 +82,9 @@ export interface ShipAim {
  */
 export class Navball {
   readonly scene = new THREE.Scene();
+  /** What is on the ball: the game's own face, or a mod's. */
+  private own = horizonTexture();
+  private face: HTMLCanvasElement | null = null;
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
   private ball: THREE.Mesh;
   private root: HTMLDivElement;
@@ -108,7 +114,7 @@ export class Navball {
   constructor() {
     this.camera.position.z = 5;
     const mat = new THREE.MeshBasicMaterial({
-      map: horizonTexture(),
+      map: this.own,
       depthTest: false,
       depthWrite: false,
     });
@@ -146,8 +152,10 @@ export class Navball {
       alpha: true,
       reversedDepthBuffer: true,
     });
+    // (sharp on a touch screen at any level: it is steered by, and this small it costs next to nothing)
+    const touch = matchMedia("(pointer: coarse)").matches;
     this.renderer.setPixelRatio(
-      Math.min(devicePixelRatio, Q().msaa > 0 ? 2 : 1),
+      Math.min(devicePixelRatio, Q().msaa > 0 || touch ? 2 : 1),
     );
     this.renderer.setSize(SIZE, SIZE, false);
     void this.renderer.init().then(() => {
@@ -272,6 +280,7 @@ export class Navball {
       border: "1px solid rgba(120,160,210,0.22)",
       borderRadius: "999px",
     });
+    this.readout.className = "nb-read";
     // Glass sheen over the sphere (cosmetic, no pointer events).
     const sheen = document.createElement("div");
     Object.assign(sheen.style, {
@@ -292,7 +301,13 @@ export class Navball {
       cursor: "grab",
       touchAction: "none",
     });
-    let start: { d0: Vec3; ax: { X: Vec3; Y: Vec3; Z: Vec3 } } | null = null;
+    let start: {
+      id: number;
+      d0: Vec3;
+      ax: { X: Vec3; Y: Vec3; Z: Vec3 };
+      /** A finger near the middle: where it came down, px. */ from:
+        [number, number] | null;
+    } | null = null;
     const dirAt = (
       e: PointerEvent,
       ax: { X: Vec3; Y: Vec3; Z: Vec3 },
@@ -312,8 +327,34 @@ export class Navball {
         -x * ax.X[2] - y * ax.Z[2] + z * ax.Y[2],
       ]);
     };
+    /**
+     * A finger covers more of the ball than it can point at. So by touch the nose turns by how far the finger has gone, not
+     * by what is under it: gently at first (0.4° a px), more the further it goes, and on past the ball's edge. Round the
+     * rim it rolls, as with a mouse.
+     */
+    const swipe = (
+      e: PointerEvent,
+      ax: { X: Vec3; Y: Vec3; Z: Vec3 },
+      [x0, y0]: [number, number],
+    ): Vec3 => {
+      const dx = e.clientX - x0;
+      const dy = y0 - e.clientY;
+      const far = Math.hypot(dx, dy);
+      if (far < 0.5) return ax.Y;
+      const a = (Math.min(170, 0.4 * far + 0.006 * far * far) * Math.PI) / 180;
+      const x = (Math.sin(a) * dx) / far;
+      const y = (Math.sin(a) * dy) / far;
+      const z = Math.cos(a);
+      return norm([
+        -x * ax.X[0] - y * ax.Z[0] + z * ax.Y[0],
+        -x * ax.X[1] - y * ax.Z[1] + z * ax.Y[1],
+        -x * ax.X[2] - y * ax.Z[2] + z * ax.Y[2],
+      ]);
+    };
+    const now = (e: PointerEvent, s: NonNullable<typeof start>) =>
+      s.from ? swipe(e, s.ax, s.from) : dirAt(e, s.ax);
     this.root.addEventListener("pointerdown", (e) => {
-      if (!this.axes || e.button !== 0) return;
+      if (!this.axes || e.button !== 0 || start) return;
       e.preventDefault();
       e.stopPropagation();
       try {
@@ -323,17 +364,31 @@ export class Navball {
       }
       this.root.style.cursor = "grabbing";
       const ax = { ...this.axes };
-      const d0 = dirAt(e, ax);
-      start = { d0, ax };
+      const b = this.root.getBoundingClientRect();
+      const out = Math.hypot(
+        e.clientX - b.left - b.width / 2,
+        e.clientY - b.top - b.height / 2,
+      );
+      const finger = e.pointerType === "touch" && out < 0.42 * b.width;
+      const d0 = finger ? ax.Y : dirAt(e, ax);
+      start = {
+        id: e.pointerId,
+        d0,
+        ax,
+        from: finger ? [e.clientX, e.clientY] : null,
+      };
+      this.root.classList.add("held");
       this.onDrag?.(d0, d0, "start");
     });
     this.root.addEventListener("pointermove", (e) => {
-      if (start) this.onDrag?.(start.d0, dirAt(e, start.ax), "move");
+      if (e.pointerId === start?.id)
+        this.onDrag?.(start.d0, now(e, start), "move");
     });
     const end = (e: PointerEvent) => {
-      if (!start) return;
-      this.onDrag?.(start.d0, dirAt(e, start.ax), "end");
+      if (e.pointerId !== start?.id) return;
+      this.onDrag?.(start.d0, now(e, start), "end");
       start = null;
+      this.root.classList.remove("held");
       this.root.style.cursor = "grab";
     };
     this.root.addEventListener("pointerup", end);
@@ -367,8 +422,19 @@ export class Navball {
     parent.appendChild(this.root);
   }
 
+  /** Another face: a mod's picture, or the game's own again. */
+  private wear(face: HTMLCanvasElement | null) {
+    if (face === this.face) return;
+    this.face = face;
+    const mat = this.ball.material as THREE.MeshBasicMaterial;
+    if (mat.map !== this.own) mat.map?.dispose();
+    mat.map = face ? asTexture(face) : this.own;
+    this.dirty = true;
+  }
+
   /** r: position (any point near the vessel), vel: reference velocity for markers. */
   update(q: Quat, r: Vec3, vel: Vec3, maneuver: Vec3 | null) {
+    this.wear(navballFace());
     const up = norm(r);
     const north = norm(northHere(up));
     const east = cross(north, up);

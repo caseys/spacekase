@@ -57,7 +57,7 @@ const EVERY = 250;
 
 const hulled = new WeakMap<Compiled, { key: string; hulls: Hull[] }>();
 function shapes(c: Compiled, s: Look): { key: string; hulls: Hull[] } {
-  const key = `${shapesMade} ${s.stageIdx} ${(s.flats ?? []).join()} ${Object.entries(
+  const key = `${shapesMade} ${s.stageIdx} ${(s.flats ?? []).join()} ${(s.broken ?? []).join()} ${Object.entries(
     s.mods ?? {},
   )
     .map(([i, m]) =>
@@ -109,6 +109,7 @@ export class Solid {
       flats: Object.entries(snap.wheels ?? {}).flatMap(([i, w]) =>
         w.flat ? [+i] : [],
       ),
+      broken: snap.broken,
     });
     const key = `${id(craft)} ${own.key}`;
     if (key !== this.flown) {

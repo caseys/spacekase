@@ -218,8 +218,14 @@ function refresh() {
       lostAt = ctx.clock.time;
       lengthNow = null;
     }
-    // Not under fast time warp, where it comes and goes with every orbit. A pilot aboard hears no Capcom.
-    if (!crew && (heard !== null || !on) && ctx.clock.warp <= 100) {
+    // Not under fast time warp, where it comes and goes with every orbit, nor of a ship that stands on the ground. A pilot aboard hears no Capcom.
+    if (
+      !crew &&
+      fig.situation !== "on the pad" &&
+      fig.situation !== "on the ground" &&
+      (heard !== null || !on) &&
+      ctx.clock.warp <= 100
+    ) {
       if (on) capcom("Signal back. Good to hear you!");
       else if (ctx.clock.time - toldAt < 150)
         owe = false; // (said just before)

@@ -17,18 +17,26 @@ import {
   sub,
 } from "../sim/vec";
 import { partDef } from "../vessel/catalog";
-import { isComputer } from "../vessel/breaking";
 import { Compiled, attachedAt, orient } from "../vessel/craft";
 import type { Pose } from "../sim/idle";
 import { baseOf } from "../vessel/dock";
 import { FloatBags } from "./floatBags";
 import { freeObjects } from "./free";
+import {
+  apart,
+  castAsOne,
+  caster,
+  drawAsOne,
+  drawnDownTo,
+  keptAsOne,
+} from "./merge";
+import { Q } from "../quality";
 import { aimParts, type Aimed } from "./aim";
 import { onModels, poseModel, restWheel, usingModels } from "./models";
 import { baseId } from "../vessel/versions";
 import { buildFairing, buildPart, buildShroud } from "./partmesh";
 import {
-  askew,
+  breakPart,
   nearestPart,
   NearFire,
   NearLamps,
@@ -45,7 +53,18 @@ const NEAR_KEEP = 3_000;
 const SHAPE = 20_000;
 const SHAPE_KEEP = 22_000;
 const POINT = 100_000;
-const MOST_WHOLE = 8;
+/** A whole ship gives its place among the few (Q().shipsWhole) only to one nearer than this share of its distance: two as far off don't take turns. */
+const GIVES_WAY = 0.85;
+/**
+ * m from the eye past which a whole ship is drawn without the pieces too small to see, and throws one plain shadow;
+ * and nearer than which it is all there again. Pixels across (the ball round a piece) under which a piece is left
+ * out, and over which it is back: between the two it stays as it was, so nothing comes and goes on the line.
+ */
+const FAR = 150;
+const FAR_KEEP = 130;
+const SEEN = 5;
+const SEEN_KEEP = 7;
+const _eye = new THREE.Vector3();
 
 /** Any ship but the one being flown: one's own or somebody else's. state: another object whenever it looks different. */
 export interface Shown {
@@ -150,6 +169,9 @@ interface Seen<I> {
   burning: boolean;
   /** The point its motion was last judged from. */
   known: Moving | null;
+  /** Far enough to be drawn without its small pieces (null: to be seen to anew), and the shadows put away for that. */
+  far: boolean | null;
+  hid: THREE.Object3D[];
 }
 
 function whole(c: Compiled, s: State): THREE.Group {
@@ -162,15 +184,19 @@ function whole(c: Compiled, s: State): THREE.Group {
     const m = buildPart(d, p.paint, p);
     m.position.set(...p.pos);
     m.rotation.set(p.pitch, p.rot, p.roll, "YXZ");
-    if (s.broken?.includes(i) && !isComputer(d)) askew(m);
+    if (s.broken?.includes(i)) breakPart(m, p);
     if (s.mods?.[i]) poseModel(m, modulePose(d, s.mods[i]));
     if (s.press?.[i]) poseModel(m, { press: s.press[i] });
     restWheel(m, p, s.press?.[i], s.flats?.includes(i));
     m.userData.part = i;
     if (d.crew) m.userData.crew = d.crew; // (where somebody gets in: src/app/scenes.ts)
     if (d.ladder) m.userData.ladder = d.ladder; // (and up what: render/scene/ladderScene.ts)
+    castAsOne(m);
     g.add(m);
-    for (const { q } of podQuads(p)) g.add(q);
+    for (const { q } of podQuads(p)) {
+      castAsOne(q);
+      g.add(q);
+    }
   });
   for (const f of [
     ...c.fairings.filter((f) => on(f.seg)).map((f) => buildFairing(f)),
@@ -246,6 +272,7 @@ export class Fleet<I extends Shown> {
     }); // built again with them
   }
   private lastBuilt = -Infinity;
+  private looked = 0;
 
   /** Once a frame. from: the ship being flown, world; place: puts an object at a world position. */
   update(
@@ -255,8 +282,8 @@ export class Fleet<I extends Shown> {
     from: Vec3,
     place: (o: THREE.Object3D, world: Vec3) => void,
     mapMode: boolean,
-    /** For the lamps' glare. night: 0 bright day .. 1 dark. */
-    eye: { camera: THREE.PerspectiveCamera; night: number },
+    /** tall: how many dots high its picture is. night (for the lamps' glare): 0 bright day .. 1 dark. */
+    eye: { camera: THREE.PerspectiveCamera; tall: number; night: number },
   ) {
     const now = performance.now();
     for (const [id, s] of this.seen) {
@@ -290,6 +317,8 @@ export class Fleet<I extends Shown> {
             winged: false,
             burning: false,
             known: null,
+            far: false,
+            hid: [],
           }),
         );
       }
@@ -336,12 +365,22 @@ export class Fleet<I extends Shown> {
       s.next = 0;
       close.push(s);
     }
-    close.sort((a, b) => a.dist - b.dist);
+    const rank = (s: Seen<I>) =>
+      s.level === "whole" ? s.dist * GIVES_WAY : s.dist;
+    close.sort((a, b) => rank(a) - rank(b));
+    // One ship a frame: whatever hid or moved a piece of it since it was put together as one is put right.
+    const look = close[this.looked++ % Math.max(1, close.length)];
+    if (
+      look?.level === "whole" &&
+      look.view &&
+      keptAsOne(look.view.children[0])
+    )
+      look.far = null;
     close.forEach((s, n) => {
       const was = s.level;
       const whole =
         s.dist < (was === "whole" ? NEAR_KEEP : NEAR) &&
-        n < MOST_WHOLE &&
+        n < Q().shipsWhole &&
         s.i.craft!.parts.length <= this.most.parts;
       const shape =
         s.dist < (was === "shape" ? SHAPE_KEEP : SHAPE) && n < this.most.shapes;
@@ -371,6 +410,7 @@ export class Fleet<I extends Shown> {
           s.fire.update(burning, pressureRatio(B, len(p.r) - B.radius));
         }
         s.lamps?.update(eye.camera, eye.night);
+        this.thin(s, eye.camera, eye.tall);
       }
       if (s.aimed.length && !mapMode) {
         const p = s.pose!;
@@ -383,6 +423,52 @@ export class Fleet<I extends Shown> {
         );
       }
     });
+  }
+  /**
+   * Far from the eye a whole ship is drawn only as far down as its pieces can be seen, by their size on the screen
+   * (the view's angle counts: a long lens brings them back), and one plain shape throws its shadow, or on low nothing.
+   */
+  private thin(s: Seen<I>, camera: THREE.PerspectiveCamera, tall: number) {
+    const body = s.view!.children[0];
+    // (in a headset the camera hangs under the place it stands on)
+    const d = _eye
+      .setFromMatrixPosition(camera.matrixWorld)
+      .distanceTo(s.view!.position);
+    const far = d > (s.far ? FAR_KEEP : FAR);
+    // m a pixel covers out there.
+    const px =
+      (2 * Math.tan((camera.fov * Math.PI) / 360) * d) / camera.zoom / tall;
+    for (const o of body.children)
+      if (o.userData.pieces)
+        drawnDownTo(
+          o as THREE.Mesh,
+          far ? (SEEN / 2) * px : 0,
+          far ? (SEEN_KEEP / 2) * px : 0,
+        );
+    if (far === s.far) return;
+    s.far = far;
+    for (const o of s.hid) o.visible = true;
+    s.hid = [];
+    let plain = body.children.find((o) => o.userData.plain);
+    if (far && !plain && Q().cityShadows) {
+      const from = shape(s.i.craft!, s.state).children[0] as
+        THREE.Mesh | undefined;
+      if (from) {
+        plain = caster(from.geometry, THREE.FrontSide);
+        plain.userData.plain = true;
+        body.add(plain);
+      }
+    }
+    // Each shadow thrower that is drawn (one put together with others is not: its place is in theirs).
+    body.traverse((o) => {
+      const m = o as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+      if (!m.isMesh || !m.userData.casts || m === plain) return;
+      if (far && m.visible && m.material.visible) {
+        m.visible = false;
+        s.hid.push(m);
+      }
+    });
+    if (plain) plain.visible = far;
   }
   private judge(s: Seen<I>, p: Posed, t: number) {
     const play = s.i.track?.play;
@@ -428,6 +514,8 @@ export class Fleet<I extends Shown> {
     s.fire?.dispose(); // (first: its geometry is not the ship's)
     s.fire = null;
     s.lamps = null;
+    s.far = false;
+    s.hid = [];
     if (old) {
       old.removeFromParent();
       old.traverse((o) => {
@@ -483,6 +571,8 @@ export class Fleet<I extends Shown> {
         const d = i === undefined ? null : partDef(c.parts[i].def);
         return d?.point ? [{ o, d, i: i! }] : [];
       });
+      // Last, with every part where it stays: all that lies still is drawn as one (what is aimed each frame is not).
+      if (!s.i.bare) drawAsOne(body, (o) => s.aimed.some((a) => a.o === o));
     }
     this.group.add(s.view);
   }
@@ -498,7 +588,20 @@ export class Fleet<I extends Shown> {
         near: s.dist < NEAR,
       }));
   }
-  /** The parts of a ship that is near enough to be drawn whole, by index (null: it isn't). */
+  /** The same, for whoever copies one or takes it away: from here on each is drawn by itself, until the ship is built anew. */
+  take(id: string): THREE.Object3D[] | null {
+    const s = this.seen.get(id);
+    const body = s?.view?.children[0];
+    if (s && body) {
+      // (each piece throws its own shadow again, for the copy to have)
+      for (const o of s.hid) o.visible = true;
+      s.hid = [];
+      s.far = null;
+      apart(body);
+    }
+    return this.partsOf(id);
+  }
+  /** The parts of a ship that is near enough to be drawn whole, by index (null: it isn't). To look at and aim a ray at: `take` to do more. */
   partsOf(id: string): THREE.Object3D[] | null {
     const s = this.seen.get(id);
     const out: THREE.Object3D[] = [];

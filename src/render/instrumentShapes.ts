@@ -1,6 +1,6 @@
 import * as THREE from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { roundBox } from "./merge";
 import type { PartDef } from "../vessel/catalog";
 import { setPoser } from "./models";
 
@@ -184,7 +184,7 @@ export function addSampleBox(g: THREE.Group, d: PartDef, m: Mats) {
   const x = hull + 0.015 + deep / 2;
   const h = d.h * 0.7;
   const round = (sx: number, sy: number, sz: number, at: At) =>
-    new RoundedBoxGeometry(sx, sy, sz, 4, 0.022).translate(...at);
+    roundBox(sx, sy, sz, 4, 0.022).translate(...at);
   g.add(
     mesh(m.white, round(deep, h, w, [x, h / 2, 0])),
     mesh(

@@ -1,7 +1,7 @@
 import { skinsOf, type Skin } from "./looks.ts";
 import { kids, num, val, vals, type Node } from "./cfg.ts";
 
-/** A choice the player has in KSP's hangar: B9PartSwitch's, or the game's own variants. */
+/** A choice the player has in KSP's hangar: B9PartSwitch's, the game's own variants, or which set of attach points a mount has (ModuleDynamicNodes: `mounts` is what the names of the set's points start with). */
 export interface Switch {
   of: Node;
   id: string;
@@ -12,6 +12,7 @@ export interface Switch {
     name: string;
     show: string[];
     skins: Skin[];
+    mounts?: string;
   }[];
   first: number;
 }
@@ -35,7 +36,14 @@ export function switchesOf(
   for (const m of kids(part, "MODULE")) {
     const b9 = val(m, "name") === "ModuleB9PartSwitch";
     const own = val(m, "name") === "ModulePartVariants";
-    const all = b9 ? kids(m, "SUBTYPE") : own ? kids(m, "VARIANT") : [];
+    const sets = val(m, "name") === "ModuleDynamicNodes";
+    const all = b9
+      ? kids(m, "SUBTYPE")
+      : own
+        ? kids(m, "VARIANT")
+        : sets
+          ? kids(m, "NODE_SET")
+          : [];
     if (!all.length) continue;
     // KSP's own variants may leave out the usual one, which is the part as its model has it.
     const usual = val(m, "baseVariant");
@@ -88,12 +96,15 @@ export function switchesOf(
           say(val(x, "real_title")),
           say(val(x, "title")),
           say(val(x, "displayName")),
+          say(val(x, "DisplayText")),
         ].find((t) => t && !t.startsWith("#")) ??
         val(x, "name") ??
+        val(x, "SetCount") ??
         `${i + 1}`
       ).slice(0, 60);
     const name =
-      (b9 ? say(val(m, "switcherDescription")) : undefined) ?? "Variant";
+      (b9 ? say(val(m, "switcherDescription")) : undefined) ??
+      (sets ? "Mounts" : "Variant");
     out.push({
       of: m,
       id: slug(val(m, "moduleID") ?? name, ids),
@@ -104,14 +115,17 @@ export function switchesOf(
         id: slug(val(x, "name") ?? `${i + 1}`, taken),
         name: label(x, i),
         skins: skinsOf(x, b9),
+        ...(sets ? { mounts: val(x, "NodePrefix") ?? "" } : {}),
         show: b9
           ? vals(x, "transform")
-          : pieces.filter(
-              (k) =>
-                !(kids(x, "GAMEOBJECTS")[0]?.values ?? []).some(
-                  ([n, on]) => n === k && !/true/i.test(on),
-                ),
-            ),
+          : sets
+            ? vals(x, "MeshTransform")
+            : pieces.filter(
+                (k) =>
+                  !(kids(x, "GAMEOBJECTS")[0]?.values ?? []).some(
+                    ([n, on]) => n === k && !/true/i.test(on),
+                  ),
+              ),
       })),
     });
   }

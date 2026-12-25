@@ -1,4 +1,5 @@
 import { beckons } from "../ui/voiceHints";
+import { palmOf, type Hold } from "./vrHold";
 import * as THREE from "three/webgpu";
 import { outTint } from "./outTint";
 import {
@@ -12,7 +13,7 @@ import {
   vec3,
 } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { counted, roundBox } from "./merge";
 import type { Act, StagesNow } from "./cockpitPages";
 import {
   blocks,
@@ -114,12 +115,59 @@ export interface Board {
   hood?: boolean;
   rails?: boolean;
   /** on the wall itself: no arms to hold it */ flush?: boolean;
+  /** On a ball joint behind its middle: it is taken hold of and turned (screens and frames only). */ swings?: Swing;
   /** how large it is painted: its writing and lines are this many times as big */ k?: number;
   items: Item[];
 }
+/**
+ * How far a board may be turned from how it was built, degrees. yaw: about the pilot's up, positive turns its face to their
+ * left. pitch: positive turns it up. Within both nothing goes into the wall, the panel or another board.
+ */
+export interface Swing {
+  yaw: [number, number];
+  pitch: [number, number];
+}
+/** The boards that swing, in the order their angles are told to others. */
+export const SWINGERS = ["supplies", "stages"] as const;
+/** Each swinging board's [yaw, pitch]. */
+export type Swung = Map<string, [number, number]>;
+/** m from a swinging board's face back to its joint. */
+const NECK = 0.07;
+/** Degrees: nearer than this to how it was built, it goes back there. */
+const DETENT = 4;
+/** A board on its joint: how it was built, and the angles it stands at now. */
+interface Mount {
+  o: THREE.Object3D;
+  q: THREE.Quaternion;
+  joint: THREE.Vector3;
+  w: number;
+  h: number;
+  lim: Swing;
+  at: string;
+}
+const RAD = Math.PI / 180;
+const turnedBy = (q: THREE.Quaternion, yaw: number, pitch: number) =>
+  new THREE.Quaternion()
+    .setFromAxisAngle(new THREE.Vector3(0, 0, 1), yaw * RAD)
+    .multiply(q)
+    .multiply(
+      new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(1, 0, 0),
+        pitch * RAD,
+      ),
+    );
+const within = (v: number, [a, b]: [number, number]) =>
+  Math.max(a, Math.min(b, v));
+
 /** What they show, worked out ten times a second. num: 0..1 along its bar or round its dial. lit: null when the ship has no such thing. text: a number and its unit, or a key's words. */
 export interface Deck {
   /** The stage in use first. */ stages?: StagesNow;
+  /** What the whole ship carries in its tanks. */ tanks?: {
+    name: string;
+    amount: string;
+    level: number;
+    oxidizer: boolean;
+  }[];
   num: Record<string, number>;
   lit: Record<string, boolean | null>;
   text: Record<string, string>;
@@ -157,6 +205,7 @@ export interface Gear {
   legs: boolean;
   chutes: boolean;
   seats: number;
+  wings: boolean;
 }
 /** Before the ship is known. */
 export const BARE: Gear = {
@@ -171,6 +220,7 @@ export const BARE: Gear = {
   legs: false,
   chutes: false,
   seats: 1,
+  wings: false,
 };
 
 // ---- The layouts --------------------------------------------------------------------------------
@@ -393,8 +443,8 @@ const systemsBoard = (
   );
 };
 /** Which way the nose points: opposites across HOLD, as they are in flight. Then what steadies the ship, and the way to go. */
-const steering = (): Board => {
-  const H = 324;
+const steering = (has: Gear): Board => {
+  const H = 368;
   const { plate, key } = drafted(240, H);
   const col = (i: number) => 18.5 + i * 69.5;
   const sas = (i: number, y: number, label: string, mode: string, sym: Sym) =>
@@ -413,7 +463,7 @@ const steering = (): Board => {
     id: "steering",
     w: 0.24,
     h: H / 1000,
-    at: [-0.5, -0.46, 0.27],
+    at: [-0.5, -0.54, 0.27],
     rails: true,
     items: [
       plate(11, 149, "NOSE POINTS", GREEN, {
@@ -429,21 +479,34 @@ const steering = (): Board => {
       sas(0, 114, "BURN", "maneuver", "burn"),
       sas(1, 114, "ANTI", "antinormal", "antinormal"),
       sas(2, 114, "IN", "radialin", "in"),
-      plate(168, 64, "STEADY", GREEN, { sym: "steady" }),
+      plate(168, 108, "STEADY", GREEN, { sym: "steady" }),
       sas(0, 185, "LEVEL", "altitude", "level"),
       sas(1, 185, "DETRANSLATE", "detranslate", "detranslate"),
       key(col(2), 185, 64, 38, "STOP SPIN", "stopSpin", SAND, {
         lay: "stack",
         sym: "stopspin",
       }),
-      plate(242, 64, "NAVIGATE", BLUE, { sym: "nav" }),
-      key(18.5, 259, 98.75, 38, "MAP", "map", BLUE, {
+      key(
+        col(0),
+        228.5,
+        64,
+        38,
+        "LAND",
+        "sink",
+        GREEN,
+        { lay: "stack", sym: "land" },
+        "sink",
+      ),
+      sas(1, 228.5, "SAS OFF", "off", "sasoff"),
+      ...(has.wings ? [sas(2, 228.5, "FLY LEVEL", "plane", "flylevel")] : []),
+      plate(286, 64, "NAVIGATE", BLUE, { sym: "nav" }),
+      key(18.5, 303, 98.75, 38, "MAP", "map", BLUE, {
         lay: "side",
         sym: "map",
       }),
       key(
         122.75,
-        259,
+        303,
         98.75,
         38,
         "NEXT TARGET",
@@ -473,7 +536,7 @@ const mission = (has: Gear): Board => {
     id: "mission",
     w: 0.24,
     h: H / 1000,
-    at: [0.5, -0.46, 0.27],
+    at: [0.5, -0.54, 0.27],
     rails: true,
     items: [
       plate(11, 146, "TIME", VIOLET, { sym: "clock" }),
@@ -608,8 +671,9 @@ const threeSeat = (has: Gear): Board[] => [
     id: "supplies",
     w: 0.24,
     h: 0.24,
-    at: [-0.392, -0.185, 0.51],
+    at: [-0.41, -0.195, 0.41],
     hood: true,
+    swings: { yaw: [0, 75], pitch: [0, 8] },
     items: [
       { kind: "screen", x: 0, y: 0, w: 0.222, h: 0.222, show: "supplies" },
     ],
@@ -618,14 +682,15 @@ const threeSeat = (has: Gear): Board[] => [
     id: "stages",
     w: 0.24,
     h: 0.24,
-    at: [0.392, -0.185, 0.51],
+    at: [0.41, -0.195, 0.41],
     hood: true,
+    swings: { yaw: [-75, 0], pitch: [0, 8] },
     items: [{ kind: "screen", x: 0, y: 0, w: 0.222, h: 0.222, show: "stages" }],
   },
-  steering(),
+  steering(has),
   mission(has),
-  systemsBoard(has, 1, [-0.49, 0.25, 0.27]),
-  ...engines(has, 0.18, [0.49, 0.13, 0.27], 2, 0.08, 0.088),
+  systemsBoard(has, 1, [-0.53, 0.17, 0.25]),
+  ...engines(has, 0.18, [0.53, 0.11, 0.26], 2, 0.08, 0.088),
   STATION("seat1", -0.64),
   STATION("seat2", 0.64),
 ];
@@ -634,9 +699,8 @@ const STATION = (id: string, from: number): Board => ({
   id,
   w: 0.31,
   h: 0.222,
-  at: [-Math.sign(from) * 0.03, -0.205, 0.4],
+  at: [-Math.sign(from) * 0.12, -0.28, 0.28], // (clear of the screens that swing to them)
   from,
-  hood: true,
   items: [],
 });
 /** The same board k times the size, somewhere else. Switches and knobs stay as big as fingers need them. */
@@ -673,11 +737,11 @@ const oneSeat = (has: Gear): Board[] => {
   return [
     FACE,
     strip(has),
-    fit(all, "supplies", 0.68, [-0.315, -0.205, 0.39]),
-    fit(all, "stages", 0.68, [0.315, -0.205, 0.39]),
-    fit(all, "steering", 0.78, [-0.41, -0.27, 0.18]),
+    fit(all, "supplies", 0.68, [-0.305, -0.205, 0.38]),
+    fit(all, "stages", 0.68, [0.305, -0.205, 0.38]),
+    fit(all, "steering", 0.72, [-0.38, -0.265, 0.17]),
     fit(all, "mission", 0.8, [0.41, -0.265, 0.18]),
-    systemsBoard(has, 0.9, [-0.318, -0.45, 0.195]),
+    systemsBoard(has, 0.9, [-0.28, -0.47, 0.195]),
     ...engines(has, 0.18, [0.375, -0.53, 0.15], 3, 0.053, 0.062),
   ];
 };
@@ -727,7 +791,7 @@ const PLANE_AT: Record<string, [number, number, number]> = {
 const plane = (has: Gear): Board[] => [
   FACE,
   strip(has, true),
-  ...oneSeat(has)
+  ...oneSeat({ ...has, wings: false }) // (FLY LEVEL has BURN's place here)
     .filter((b) => PLANE_AT[b.id])
     .map((b): Board => ({
       ...b,
@@ -1101,7 +1165,7 @@ const SHOWS: Record<Show, Shown> = {
     };
     if (tall) {
       cell("speed", "SPEED", TEAL, 8, 5, w / 2 - 4, top * 0.46);
-      cell("height", "HEIGHT", BLUE, w / 2 + 4, 5, w / 2 - 4, top * 0.46);
+      cell("height", "ALTITUDE", BLUE, w / 2 + 4, 5, w / 2 - 4, top * 0.46);
       apsis("ap", "AP", GREEN, 8, top * 0.565, w / 2 - 2, 14);
       apsis("pe", "PE", GREEN, w / 2 + 4, top * 0.565, w / 2 - 2, 14);
       cell("climb", "CLIMB", GREEN, 8, top * 0.67, w / 2 - 4, top * 0.34, 0.5);
@@ -1116,7 +1180,7 @@ const SHOWS: Record<Show, Shown> = {
       );
     } else {
       cell("speed", "SPEED", TEAL, 7, 3, w * 0.3 - 2, top);
-      cell("height", "HEIGHT", BLUE, w * 0.3 + 4, 3, w * 0.3 - 2, top);
+      cell("height", "ALTITUDE", BLUE, w * 0.3 + 4, 3, w * 0.3 - 2, top);
       apsis("ap", "AP", GREEN, w * 0.6 + 4, top * 0.3, w * 0.4 - 4, 12);
       apsis("pe", "PE", GREEN, w * 0.6 + 4, top * 0.74, w * 0.4 - 4, 12);
     }
@@ -1184,6 +1248,7 @@ class Kit {
   readonly glow = uniform(1);
   level = 2;
   readonly past: number[] = [];
+  constructor(/** how the swinging boards were left */ readonly swung: Swung) {}
   /** Where needles and levers stood, by what they read. */
   readonly stood = new Map<string, number>();
   /** The sheet everything flat is painted on: it only grows. */
@@ -1255,6 +1320,7 @@ class Kit {
 }
 
 export class Consoles {
+  readonly kit: Kit;
   readonly group = new THREE.Group();
   /** What a ray can press. */
   readonly hits: THREE.Mesh[] = [];
@@ -1287,7 +1353,12 @@ export class Consoles {
     g: CanvasRenderingContext2D;
     tex: THREE.CanvasTexture;
     key: string;
+    /** Drawn since the flying numbers were last painted: it is in view. */
+    seen: boolean;
   }[] = [];
+  private readonly mounts = new Map<string, Mount>();
+  /** How often a board has been turned: whoever leans in to it looks again. */
+  turned = 0;
   private turn = 0;
   private pastT = 0;
   private t = 0;
@@ -1301,13 +1372,27 @@ export class Consoles {
     metal: THREE.Material,
     sharp: number,
     hull: (y: number) => number,
-    /** from the boards these replace */ readonly kit = new Kit(),
+    /** from the boards these replace; else a new one, turned as these say */
+    from: Kit | Swung = new Map(),
   ) {
+    this.kit = from instanceof Kit ? from : new Kit(from);
+    const { kit } = this;
     const { shine } = kit;
     panel.updateMatrix();
     shine.position.set(0, 0.02, -0.2).applyMatrix4(panel.matrix);
     this.group.add(shine);
-    const solid = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    type Heap = Map<THREE.Material, THREE.BufferGeometry[]>;
+    const solid: Heap = new Map();
+    /** Where the pieces of the board being built go: its own, if it swings. */
+    let heap = solid;
+    const merge = (from: Heap, to: THREE.Object3D) => {
+      for (const [m, list] of from) {
+        const s = new THREE.Mesh(mergeGeometries(list), m);
+        s.castShadow = s.receiveShadow = true;
+        to.add(s);
+        for (const x of list) x.dispose();
+      }
+    };
     const faces: THREE.BufferGeometry[] = [];
     const keys: THREE.BufferGeometry[] = [];
     const unseen = new THREE.MeshBasicMaterial({ visible: false });
@@ -1316,9 +1401,9 @@ export class Consoles {
       m: THREE.Matrix4,
       mat: THREE.Material,
     ) => {
-      const flat = (g.index ? g.toNonIndexed() : g).applyMatrix4(m);
-      if (!solid.has(mat)) solid.set(mat, []);
-      solid.get(mat)!.push(flat);
+      const placed = counted(g).applyMatrix4(m);
+      if (!heap.has(mat)) heap.set(mat, []);
+      heap.get(mat)!.push(placed);
     };
     const move = (m: THREE.Matrix4, x: number, y: number, z: number) =>
       m.clone().multiply(new THREE.Matrix4().makeTranslation(-x, y, z)); // (the pilot's right is −X on a board, and toward the pilot −Z)
@@ -1390,7 +1475,11 @@ export class Consoles {
       }
       o.updateMatrix();
       this.group.add(o);
-      const M = o.matrix;
+      // A swinging board is built round its own origin and hangs under it; the rest where they stand, to be merged.
+      const own = b.swings && b.at ? o : null;
+      const M = own ? new THREE.Matrix4() : o.matrix;
+      const under = own ?? this.group;
+      heap = own ? new Map() : solid;
       const q = rects[n];
       g.save();
       g.translate(q.x + q.w / 2, q.y + q.h / 2);
@@ -1400,23 +1489,27 @@ export class Consoles {
       g.scale(sharp / 1000, sharp / 1000);
       paintBoard(g, b, 7 + n * 91);
       g.restore();
-      faces.push(face(b.w, b.h, q).applyMatrix4(M));
+      if (own) {
+        const flat = new THREE.Mesh(face(b.w, b.h, q), kit.plate);
+        flat.receiveShadow = true;
+        own.add(flat);
+      } else faces.push(face(b.w, b.h, q).applyMatrix4(M));
       if (b.at) {
         this.frames.set(b.id, { o, w: b.w, h: b.h });
         put(
-          new RoundedBoxGeometry(b.w + 0.016, b.h + 0.016, 0.034, 2, 0.006),
+          roundBox(b.w + 0.016, b.h + 0.016, 0.034, 2, 0.006),
           move(M, 0, 0, 0.0185),
           trim,
         );
         // A raised rim, screws, a hood against the sun, and rails to hold on to.
         for (const k of [-1, 1]) {
           put(
-            new RoundedBoxGeometry(0.009, b.h + 0.018, 0.014, 1, 0.003),
+            roundBox(0.009, b.h + 0.018, 0.014, 1, 0.003),
             move(M, k * (b.w / 2 + 0.004), 0, 0),
             trim,
           );
           put(
-            new RoundedBoxGeometry(b.w + 0.018, 0.009, 0.014, 1, 0.003),
+            roundBox(b.w + 0.018, 0.009, 0.014, 1, 0.003),
             move(M, 0, k * (b.h / 2 + 0.004), 0),
             trim,
           );
@@ -1432,12 +1525,22 @@ export class Consoles {
         }
         if (b.hood) {
           put(
-            new RoundedBoxGeometry(b.w + 0.04, 0.012, 0.085, 2, 0.005),
+            roundBox(b.w + 0.04, 0.012, 0.085, 2, 0.005),
             move(M, 0, b.h / 2 + 0.013, -0.026),
             trim,
           );
         }
-        // Held to the wall behind it by two arms, with its cables hanging between.
+        // Held to the wall behind it by two arms, with its cables hanging between. A swinging one by one stout arm,
+        // which ends at a ball; the neck from the ball to the board turns with it.
+        if (own) {
+          put(
+            new THREE.CylinderGeometry(0.011, 0.011, NECK - 0.035, 10).rotateX(
+              Math.PI / 2,
+            ),
+            move(M, 0, 0, (NECK + 0.035) / 2),
+            metal,
+          );
+        }
         const out = new THREE.Vector3(0, 0, 1).applyQuaternion(o.quaternion);
         const up = new THREE.Vector3(0, 1, 0).applyQuaternion(o.quaternion);
         const side = new THREE.Vector3(1, 0, 0).applyQuaternion(o.quaternion);
@@ -1453,7 +1556,59 @@ export class Consoles {
           }
           return e;
         };
-        for (const k of b.flush ? [] : [-1, 1]) {
+        const mine = heap;
+        heap = solid;
+        if (own) {
+          const joint = o.position.clone().addScaledVector(out, NECK);
+          this.mounts.set(b.id, {
+            o,
+            q: o.quaternion.clone(),
+            joint,
+            w: b.w,
+            h: b.h,
+            lim: b.swings!,
+            at: "0,0",
+          });
+          const to = toWall(joint, out);
+          put(
+            new THREE.TubeGeometry(
+              new THREE.LineCurve3(joint, to),
+              1,
+              0.018,
+              10,
+            ),
+            none,
+            metal,
+          );
+          put(
+            new THREE.SphereGeometry(0.023, 16, 12),
+            new THREE.Matrix4().setPosition(joint),
+            metal,
+          );
+          for (const j of [-1, 1]) {
+            const c2 = to.clone().addScaledVector(up, -0.05);
+            const c0 = joint.clone().addScaledVector(up, -0.02);
+            put(
+              new THREE.TubeGeometry(
+                new THREE.CatmullRomCurve3([
+                  c0.clone().addScaledVector(side, j * 0.012),
+                  c0
+                    .clone()
+                    .lerp(c2, 0.5)
+                    .addScaledVector(up, -0.035)
+                    .addScaledVector(side, j * 0.016),
+                  c2,
+                ]),
+                12,
+                0.0042,
+                6,
+              ),
+              none,
+              trim,
+            );
+          }
+        }
+        for (const k of b.flush || own ? [] : [-1, 1]) {
           const from = o.position
             .clone()
             .addScaledVector(side, k * b.w * 0.3)
@@ -1484,6 +1639,7 @@ export class Consoles {
             );
           }
         }
+        heap = mine;
         if (b.rails) {
           const x = (b.w / 2 + 0.018) * Math.sign(b.at[0]);
           put(
@@ -1507,7 +1663,7 @@ export class Consoles {
         );
         bare.applyMatrix4(M);
         bare.userData.press = (): DeckPress => ({ on: "board", board: b.id });
-        this.group.add(bare);
+        under.add(bare);
         this.hits.push(bare);
       }
       for (const it of b.items) {
@@ -1526,13 +1682,7 @@ export class Consoles {
           );
           keys.push(p);
           put(
-            new RoundedBoxGeometry(
-              it.w + 0.003,
-              it.h + 0.003,
-              0.007,
-              1,
-              0.0015,
-            ),
+            roundBox(it.w + 0.003, it.h + 0.003, 0.007, 1, 0.0015),
             move(m, 0, 0, -0.0025),
             trim,
           );
@@ -1594,13 +1744,13 @@ export class Consoles {
             mat,
           );
           s.applyMatrix4(move(m, 0, 0, -0.0035));
-          this.group.add(s);
-          put(
-            new RoundedBoxGeometry(it.w + 0.01, it.h + 0.01, 0.006, 1, 0.002),
-            m,
-            trim,
-          );
-          this.screens.push({ it, g: on, tex, key: "" });
+          under.add(s);
+          put(roundBox(it.w + 0.01, it.h + 0.01, 0.006, 1, 0.002), m, trim);
+          const shown = { it, g: on, tex, key: "", seen: true };
+          s.onBeforeRender = () => {
+            shown.seen = true;
+          };
+          this.screens.push(shown);
         }
         if ("act" in it && it.act) {
           const [w, h] = it.kind === "key" ? [it.w, it.h] : [0.05, 0.06];
@@ -1614,11 +1764,13 @@ export class Consoles {
             i,
             board: b.id,
           });
-          this.group.add(hit);
+          under.add(hit);
           this.hits.push(hit);
         }
       }
+      if (own) merge(heap, own);
     });
+    this.hang();
     this.now = this.spots.map(
       ({ item }) =>
         ("read" in item &&
@@ -1630,12 +1782,7 @@ export class Consoles {
     this.want = this.spots.map(() => 0);
     this.pushed = this.spots.map(() => 0);
 
-    for (const [m, list] of solid) {
-      const s = new THREE.Mesh(mergeGeometries(list), m);
-      s.castShadow = s.receiveShadow = true;
-      this.group.add(s);
-      for (const x of list) x.dispose();
-    }
+    merge(solid, this.group);
     const faceMesh = new THREE.Mesh(mergeGeometries(faces), kit.plate);
     faceMesh.receiveShadow = true;
     this.group.add(faceMesh);
@@ -1762,6 +1909,141 @@ export class Consoles {
     for (const m of [this.needles, this.levers, this.knobs]) m.dispose();
   }
 
+  /** Stand the swinging boards as they were left. */
+  private hang() {
+    for (const [id, m] of this.mounts) {
+      const [y, p] = this.kit.swung.get(id) ?? [0, 0];
+      const yaw = within(y, m.lim.yaw);
+      const pitch = within(p, m.lim.pitch);
+      if (m.at === `${yaw},${pitch}`) continue;
+      m.at = `${yaw},${pitch}`;
+      m.o.quaternion.copy(turnedBy(m.q, yaw, pitch));
+      m.o.position
+        .set(0, 0, -NECK)
+        .applyQuaternion(m.o.quaternion)
+        .add(m.joint);
+      m.o.updateMatrix();
+      m.o.updateMatrixWorld(true);
+      this.turned++;
+    }
+  }
+  /**
+   * Take hold of a swinging board by the point p on it (world). to: where that point should be now; the board turns about
+   * its joint to bring it there as nearly as it can.
+   */
+  private holding(id: string, p: THREE.Vector3) {
+    const m = this.mounts.get(id)!;
+    const held = m.o.worldToLocal(p.clone());
+    const arm = held
+      .clone()
+      .sub(new THREE.Vector3(0, 0, NECK))
+      .normalize();
+    let [yaw, pitch] = m.at.split(",").map(Number);
+    return {
+      at: () => m.o.localToWorld(held.clone()),
+      to: (target: THREE.Vector3) => {
+        const want = this.group
+          .worldToLocal(target.clone())
+          .sub(m.joint)
+          .normalize();
+        const off = (y: number, x: number) =>
+          arm
+            .clone()
+            .applyQuaternion(turnedBy(m.q, y, x))
+            .sub(want);
+        // (least squares, a little damped: a grip that says nothing about an angle leaves it)
+        for (let i = 0; i < 8; i++) {
+          const e = off(yaw, pitch);
+          const a = off(yaw + 0.1, pitch)
+            .sub(e)
+            .divideScalar(0.1 * RAD);
+          const b = off(yaw, pitch + 0.1)
+            .sub(e)
+            .divideScalar(0.1 * RAD);
+          const aa = a.dot(a) + 0.002;
+          const bb = b.dot(b) + 0.002;
+          const ab = a.dot(b);
+          const det = aa * bb - ab * ab;
+          const [ea, eb] = [a.dot(e), b.dot(e)];
+          yaw = within(yaw - (bb * ea - ab * eb) / det / RAD, m.lim.yaw);
+          pitch = within(pitch - (aa * eb - ab * ea) / det / RAD, m.lim.pitch);
+        }
+        const rest = Math.hypot(yaw, pitch) < DETENT;
+        const tenth = (v: number) => (rest ? 0 : Math.round(v * 10) / 10);
+        this.kit.swung.set(id, [tenth(yaw), tenth(pitch)]);
+        this.hang();
+      },
+    };
+  }
+  /** The swinging board a ray meets first, to be dragged: what to call with the ray as it moves. */
+  take(ray: THREE.Raycaster) {
+    let first: { far: number; id: string; p: THREE.Vector3 } | null = null;
+    for (const [id, m] of this.mounts) {
+      const hit = ray.intersectObject(m.o, true)[0];
+      if (hit && (!first || hit.distance < first.far))
+        first = { far: hit.distance, id, p: hit.point.clone() };
+    }
+    if (!first) return null;
+    const grip = this.holding(first.id, first.p);
+    const joint = () =>
+      this.group.localToWorld(this.mounts.get(first.id)!.joint.clone());
+    // (round the joint, as far out as where it was taken: the point stays under the pointer)
+    const ball = new THREE.Sphere(joint(), first.p.distanceTo(joint()));
+    return {
+      far: first.far,
+      id: first.id,
+      move: ({ ray }: THREE.Raycaster) => {
+        ball.center.copy(joint());
+        const at =
+          ray.intersectSphere(ball, new THREE.Vector3()) ??
+          ray.closestPointToPoint(ball.center, new THREE.Vector3());
+        grip.to(at);
+      },
+    };
+  }
+  /** For a hand (world): the swinging board nearest its palm, how far its rim, hood or back is, and how to take it. */
+  reach(hand: THREE.Matrix4): [number, () => Hold] | null {
+    const palm = palmOf(hand);
+    let near: [number, () => Hold] | null = null;
+    for (const [id, m] of this.mounts) {
+      const p = m.o.worldToLocal(palm.clone());
+      const [w, h] = [m.w / 2, m.h / 2];
+      // (before the screen is a finger's business, not a grip's)
+      if (p.z < 0 && Math.abs(p.x) < w - 0.03 && Math.abs(p.y) < h - 0.03)
+        continue;
+      const hood = p.y > h - 0.01;
+      const on = m.o.localToWorld(
+        new THREE.Vector3(
+          within(p.x, [-w, w]),
+          within(p.y, [-h, h + 0.019]),
+          within(p.z, [hood ? -0.068 : 0, 0.035]),
+        ),
+      );
+      const far = on.distanceTo(palm);
+      if (near && near[0] <= far) continue;
+      near = [
+        far,
+        () => {
+          const grip = this.holding(id, on);
+          // (in the cabin's own axes, which go round with the ship)
+          const off = this.group
+            .worldToLocal(on.clone())
+            .sub(this.group.worldToLocal(palm.clone()));
+          return {
+            at: grip.at,
+            move: (h) =>
+              grip.to(
+                this.group.localToWorld(
+                  this.group.worldToLocal(palmOf(h)).add(off),
+                ),
+              ),
+            drop() {},
+          };
+        },
+      ];
+    }
+    return near;
+  }
   /** Where a board is. */
   place(id: string) {
     return this.frames.get(id)?.o;
@@ -1813,6 +2095,7 @@ export class Consoles {
   /** dead: no electricity, so nothing is lit and the needles lie down. */
   update(dt: number, deck: () => Deck, dead: boolean) {
     this.kit.shine.intensity = dead ? 0 : 0.05;
+    this.hang(); // (somebody else may have turned one)
     if (!this.spots.length) {
       this.glow.value = dead ? 0 : 1;
       return;
@@ -1839,7 +2122,36 @@ export class Consoles {
     if (moved) this.pose();
   }
 
+  /** The deck as last read. */
+  private last: Deck | null = null;
+  private flown = "";
+  /** The numbers flown by, more often than the boards are read: the needles that show them, and the display with them if it is in view. */
+  flies(now: () => Pick<Deck, "num" | "text">) {
+    const d = this.last;
+    if (!d) return;
+    const f = now();
+    // (as fine as the bars under the numbers are)
+    const key = JSON.stringify([
+      f.text,
+      Object.values(f.num).map((v) => Math.round(v * 56)),
+    ]);
+    if (key === this.flown) return;
+    this.flown = key;
+    Object.assign(d.num, f.num);
+    Object.assign(d.text, f.text);
+    this.spots.forEach(({ item: it }, i) => {
+      if (it.kind === "dial" && it.read in f.num)
+        this.want[i] = num(d, it.read);
+    });
+    for (const s of this.screens) {
+      if (!s.seen || (s.it.show !== "flight" && s.it.show !== "air")) continue;
+      s.seen = false;
+      this.show(s, d, false);
+    }
+  }
+
   private read(d: Deck, dead: boolean) {
+    this.last = dead ? null : d;
     let at = 0;
     let wrote = false;
     let changed = false;
@@ -1890,9 +2202,14 @@ export class Consoles {
       if (this.kit.past.length > PAST) this.kit.past.shift();
     }
     // One display a turn, so each is painted about three times a second and never two in a frame.
-    const s = this.screens[this.turn++ % Math.max(1, this.screens.length)];
-    if (!s) return;
-    const key = dead ? "" : JSON.stringify([d.num, d.text, d.clock, d.stages]);
+    const n = this.screens.length;
+    if (n) this.show(this.screens[this.turn++ % n], d, dead);
+  }
+
+  private show(s: Consoles["screens"][number], d: Deck, dead: boolean) {
+    const key = dead
+      ? ""
+      : JSON.stringify([d.num, d.text, d.clock, d.stages, d.tanks]);
     if (key === s.key) return;
     s.key = key;
     const { g, it } = s;

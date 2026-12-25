@@ -23,6 +23,11 @@ const REASON = 120;
 
 /** What a mod answers: nothing is go. */
 export type Answer = void | undefined | { refuse?: string; change?: unknown };
+/** The page says whether the shared world is on. Of the gate, only the asking goes by this yet. */
+let shared = () => false;
+export const setShared = (f: () => boolean) => {
+  shared = f;
+};
 /** Asks one mod. */
 type Asker = (args: any) => unknown;
 
@@ -84,7 +89,6 @@ export function dropAsks(id: string) {
     if (k.startsWith(`${id}\n`)) misses.delete(k);
 }
 
-/** @public Not used until a later lane. */
 /** How many are asked about this action now: the game need not wait for none. */
 export const askedAbout = (name: string) => askers.get(name)?.size ?? 0;
 
@@ -122,7 +126,7 @@ export async function before(
   const who = [...(askers.get(name)?.values() ?? [])].filter(
     (a) => a.c.id !== by,
   );
-  if (e?.kind !== "question" || !who.length || onlineNow())
+  if (e?.kind !== "question" || !who.length || onlineNow() || shared())
     return { ok: true, args };
   if (waiting.has(name)) return { ok: false, say: "" };
   waiting.add(name);

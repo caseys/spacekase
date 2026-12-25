@@ -8,9 +8,10 @@ import {
   layOut,
   lotsOf,
   plot,
+  roofsOf,
   type Built,
 } from "./base";
-import { shackSpot } from "./shack";
+import { inShack, shackSpot } from "./shack";
 import {
   APRON,
   BERTHS,
@@ -385,6 +386,55 @@ export function onStrip(
   }
   return false;
 }
+/** Where something is against the nearest runway, taken the way it is going along it. */
+export interface StripView {
+  /** m short of the near end (0 or less: past it). */ short: number;
+  /** m from the middle, forward. */ along: number;
+  /** m from the centre line, to the right. */ right: number;
+  /** Half its length and half its width, m. */ half: number;
+  wide: number;
+  /** rad between the way it goes and the way the runway lies. */ off: number;
+  /** m/s it goes toward the right. */ veer: number;
+}
+/** d: unit, planet-fixed; going: its speed over the ground, planet-fixed. */
+export function fromStrip(
+  body: number,
+  d: Vec3,
+  R: number,
+  going: Vec3,
+): StripView | null {
+  let best: StripView | null = null;
+  let near = Infinity;
+  for (const s of sitesOn(body)) {
+    const p = onLevel(s, d, R);
+    if (p[0] <= 0) continue;
+    for (const q of s.strips) {
+      const long = q.hy > q.hz;
+      const way = long ? s.north : s.z;
+      const across = long ? s.z : s.north;
+      const a = long ? p[1] - q.y : p[2] - q.z;
+      const c = long ? p[2] - q.z : p[1] - q.y;
+      const half = (long ? q.hy : q.hz) - 12;
+      const gap = Math.max(0, Math.abs(a) - half) + Math.abs(c);
+      if (gap >= near) continue;
+      near = gap;
+      const on = dot(going, way);
+      const dir = on < 0 ? -1 : 1;
+      const fast = len(sub(going, scale(s.up, dot(going, s.up))));
+      const side = dot(across, scale(cross(way, s.up), dir));
+      best = {
+        short: -half - a * dir,
+        along: a * dir,
+        right: c * side,
+        veer: dot(going, across) * side,
+        half,
+        wide: (long ? q.hz : q.hy) - (q.side ?? 0),
+        off: fast > 1 ? Math.acos(Math.min(1, Math.abs(on) / fast)) : 0,
+      };
+    }
+  }
+  return best;
+}
 /** How high a mod's pad or runway stands over the ground at y, z along the pad's axes, m (0: there is none). */
 const deckUp = (s: Placed, y: number, z: number) =>
   s.decks.reduce(
@@ -524,6 +574,13 @@ export function underShack(body: number, d: Vec3, R: number): boolean {
 /** The site whose level ground unit direction d is on. */
 export const siteOn = (body: number, d: Vec3, R: number) =>
   sitesBy(body, d).find((s) => toLevel(s, d, R) <= 0);
+/** Is it rough to roll over at unit direction d? Not on a pad, a road or a runway, of grass and gravel too. Everywhere else, beside a runway as in open country: nobody could see a difference. */
+export const roughAt = (body: number, d: Vec3, R: number) =>
+  !(
+    tarmacUp(body, d, R) > 0 ||
+    padsUp(body, d, R) > -Infinity ||
+    isBuiltOn(body, d, R)
+  );
 /** The site within reach (m, at most APRON) of unit direction d. */
 export const siteAt = (body: number, d: Vec3, R: number, reach: number) =>
   sitesBy(body, d).find(
@@ -562,3 +619,23 @@ export const toPad = (s: Placed, p: Vec3): Vec3 => [
 ];
 export const fromPad = (s: Placed, p: Vec3): Vec3 =>
   add(add(scale(s.up, p[0]), scale(s.north, p[1])), scale(s.z, p[2]));
+
+/** Whether a place is under a roof at this site: a building's, or a radio shack's. p: planet's frame. */
+export function underRoof(s: Placed, p: Vec3): boolean {
+  const [, X, z] = toPad(s, p);
+  const up = len(p) - BODIES[s.body].radius - s.ground;
+  return (
+    inShack(s, p) ||
+    !!s.built?.some((b) => {
+      const a = (b.turn * Math.PI) / 2;
+      const [dx, dz] = [X - b.n, -z - b.e];
+      const x = dx * Math.cos(a) - dz * Math.sin(a);
+      const y = dx * Math.sin(a) + dz * Math.cos(a);
+      // Something is overhead: one who stands on it is above it.
+      return roofsOf(b).some(
+        ([x0, x1, low, , z0, z1]) =>
+          x > x0 && x < x1 && y > z0 && y < z1 && up < low,
+      );
+    })
+  );
+}

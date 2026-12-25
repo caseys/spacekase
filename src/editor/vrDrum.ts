@@ -1,5 +1,13 @@
 import * as THREE from "three/webgpu";
-import { Glass, INK, LIT, MUTE, type GlassSpot } from "../render/vrGlass";
+import { did } from "../app/lessons";
+import {
+  Glass,
+  INK,
+  LIT,
+  MUTE,
+  SMALL,
+  type GlassSpot,
+} from "../render/vrGlass";
 import type { Aim, Target } from "../render/vrPanel";
 
 /** A pane, m, and how far its middle is from the axis the three turn round. */
@@ -10,7 +18,7 @@ export const OUT = (W + 0.02) / (2 * Math.sqrt(3));
 const UP = 0.225;
 const LEAN = 0.35;
 export const DOTS = 1280;
-export const RAIL = 184;
+export const RAIL = 262;
 
 /** One of the groups on a pane's rail. */
 export interface RailItem {
@@ -29,8 +37,17 @@ export interface TileLook {
 }
 
 /** What can be worked on, on the row under the panes. */
-export const MODES = ["Build", "Cargo", "Auto", "Crew", "Base"] as const;
+export const MODES = [
+  "Build",
+  "Stages",
+  "Cargo",
+  "Auto",
+  "Crew",
+  "Base",
+] as const;
 export type Mode = (typeof MODES)[number];
+
+const NONE: readonly number[] = [];
 
 /** Pictures to draw from, by a name for what they are of (null: on its way, or it can't be made). */
 const pictures = new Map<string, ImageBitmap | null>();
@@ -105,7 +122,8 @@ export abstract class VrDrum {
     return MODES.map((name) => ({
       name,
       on: name === this.mode,
-      act: () => this.shell.go(name),
+      // (hands have no stick: the key that is lit already turns to the next pane)
+      act: () => (name === this.mode ? this.turn(1) : this.shell.go(name)),
     }));
   }
   protected paintRow() {
@@ -145,6 +163,11 @@ export abstract class VrDrum {
   /** The stick: a push to a side turns the next pane here, up or down turns the page. */
   turn(way: number) {
     this.side += way;
+    did("turn");
+  }
+  /** Parts of the ship to put a box round, by id. */
+  toBox(): readonly number[] {
+    return NONE;
   }
   abstract leaf(way: number): void;
   /** Each frame. */
@@ -196,6 +219,7 @@ export abstract class VrDrum {
           const h = pane.hit(r);
           if (h) to(h.x, h.y);
         },
+        drop: () => spot.slid?.(),
       };
     }
     return (
@@ -253,10 +277,11 @@ export abstract class VrDrum {
       const y = 14 + at * h;
       const spot = { x: 12, y: y + 3, w: RAIL - 24, h: h - 6, act };
       if (on) p.card(spot.x, spot.y, spot.w, spot.h, true);
-      const k = h - 56;
+      const k = h - 66;
       if (img) p.g.drawImage(img, RAIL / 2 - k / 2, y + 8, k, k);
       const c = on ? LIT : INK;
-      p.text(name, RAIL / 2, y + h - 28, 27, c, "center", true, RAIL - 36);
+      const low = img ? y + h - 32 : y + h / 2;
+      p.text(name, RAIL / 2, low, SMALL, c, "center", true, RAIL - 28);
       p.spots.push(spot);
     });
   }
@@ -269,11 +294,20 @@ export abstract class VrDrum {
       const y = 108 + Math.floor(i / 3) * (h + 18);
       p.card(x, y, w, h);
       p.g.globalAlpha = dim ? 0.35 : 1;
-      const k = Math.min(w - 8, h - 116);
+      const k = Math.min(w - 8, h - 124);
       if (img) p.g.drawImage(img, x + (w - k) / 2, y + 8, k, k);
-      p.text(name, x + w / 2, y + h - 66, 38, INK, "center", true, w - 24);
+      p.text(name, x + w / 2, y + h - 86, SMALL, INK, "center", true, w - 16);
       p.g.globalAlpha = dim ? 0.7 : 1;
-      p.text(under, x + w / 2, y + h - 28, 28, MUTE, "center", false, w - 20);
+      p.text(
+        under,
+        x + w / 2,
+        y + h - 34,
+        SMALL,
+        MUTE,
+        "center",
+        false,
+        w - 16,
+      );
       p.g.globalAlpha = 1;
       p.spots.push({ x, y, w, h, id });
     });
@@ -303,6 +337,6 @@ export abstract class VrDrum {
   /** The title of a pane, and a few words at its right. */
   protected title(p: Glass, text: string, right = "") {
     p.text(text, 36, 58, 50, INK, "left", true, 860);
-    if (right) p.text(right, DOTS - 34, 60, 32, MUTE, "right");
+    if (right) p.text(right, DOTS - 34, 60, SMALL, MUTE, "right");
   }
 }

@@ -56,6 +56,10 @@ import { TELLUS, WORLDS, BODIES, bodyPos } from "../sim/bodies";
 import { siteById, sites } from "../terrain/sites";
 import { showMsg } from "./simLink";
 import { story } from "./story";
+import { savedCrafts } from "../editor/designs";
+import { ships as shipChoice } from "../ui/shipPicker";
+import { clubGlider } from "../vessel/stock";
+import type { Craft } from "../vessel/craft";
 import {
   shipAim,
   portPair,
@@ -71,7 +75,7 @@ import { setAccent } from "../render/partmesh";
 import { isBehind } from "../render/bodyOrbits";
 import { fmtDist } from "../ui/hud";
 import { relW, toScreen } from "./nodePanel";
-import { removeLabel } from "./safe";
+import { recover, removeLabel } from "./safe";
 import { renameMark } from "../vessel/dock";
 import { isBeacon } from "../world/castaways";
 import { recovered, ended } from "../gate/asks";
@@ -88,7 +92,13 @@ import { barText, openMap, openInfra, closeInfra } from "./builderMap";
 import { tellSites, look } from "./openWorld";
 import { toggleMenu } from "./gameMenu";
 import { marker } from "./frameHud";
-import { worldTime, ownSites, siteName, keepSite } from "./worldNow";
+import {
+  worldTime,
+  ownSites,
+  siteName,
+  keepSite,
+  siteChoice,
+} from "./worldNow";
 
 // ---- One's own ships: rename, remove, aim at, the ships menu and list ----
 export const aboard = (v: Vessel) => {
@@ -108,19 +118,16 @@ async function removeShip(v: Vessel) {
   const home = v.state.mode === "landed" && v.state.body === TELLUS.id;
   const craft = live.craftOf(v);
   const stranded = !!craft && isBeacon(craft);
-  const verb = stranded ? "Send for them" : home ? "Recover" : "Remove";
+  if (home && !stranded && !v.guest) return recover(v);
+  const verb = stranded ? "Send for them" : "Remove";
   const n = await ask(
-    stranded
-      ? `Send for ${v.name}?`
-      : home
-        ? `Recover ${v.name}?`
-        : `Remove ${v.name} from the world?`,
-    `${stranded ? "A rescue party brings them back to the space centre." : home ? "Its crew come home." : "The ship is gone for good, and its crew are back at the space centre."} This can't be undone.`,
+    stranded ? `Send for ${v.name}?` : `Remove ${v.name} from the world?`,
+    `${stranded ? "A rescue party brings them back to the space centre." : "The ship is gone for good, and its crew are back at the space centre."} This can't be undone.`,
     [verb, "Cancel"],
   );
   if (n !== 0 || (live.active === v && appMode === "flight")) return;
   // Fetched people bring nothing back: crashing on purpose must not pay.
-  await dropShip(v, home && !stranded);
+  await dropShip(v, false);
   if (appMode === "editor") editor.show();
 }
 
@@ -259,6 +266,25 @@ export function shipsMenu(
       },
     ],
   }));
+}
+/** One of the game's ready-made ships is for this agency to have. In the shared world, only what one has learned and the base takes (money aside), and the club's glider; while a story is told, the one for its next step. */
+export function gameShip(c: Craft): boolean {
+  if (story?.home.on()) return c.name === story.home.forStep().name;
+  if (!online?.playing() || !earning.on || c.name === clubGlider().name)
+    return true;
+  const { say, short } = earning.needs(c);
+  return say.length <= (short ? 1 : 0);
+}
+/** The ships to choose from where the page's picker isn't: the player's own, and those of the game's. */
+export function shipsOffered() {
+  const all = savedCrafts();
+  return shipChoice(
+    Object.keys(all)
+      .sort()
+      .map((n) => all[n]),
+    (c) => (earning.on ? earning.needs(c) : null),
+    earning.on,
+  ).filter((s) => s.own || gameShip(s.craft));
 }
 export function shipList() {
   list(`Ships in ${live.world.name}`, NO_SHIPS, ...shipRows(shipList));
@@ -435,8 +461,8 @@ export function drawStory(t: number, from: Vec3) {
 export function sitesChanged() {
   tellSites();
   live.keep();
-  picker?.showSite(siteName());
-  editor.showSite(siteName());
+  picker?.showSite(siteName(), siteChoice());
+  editor.showSite(siteName(), siteChoice());
   if (browsing) barText();
 }
 export function chooseSite(id: string) {
@@ -565,7 +591,7 @@ export function siteMenu(id: string, x: number, y: number) {
         ? [
             {
               kind: "button" as const,
-              label: "Automated flights",
+              label: "Supply runs",
               act: then(() => flightList()),
             },
           ]
@@ -613,7 +639,7 @@ export function siteList() {
         },
       },
       ...(flyAgain()
-        ? [{ label: "Automated flights", act: () => flightList() }]
+        ? [{ label: "Supply runs", act: () => flightList() }]
         : []),
       { label: "Agency", act: () => void editAgency().then(siteList) },
     ],

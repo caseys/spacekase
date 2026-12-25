@@ -85,6 +85,7 @@ const FIXED: Partial<Record<Tab, [string, string][]>> = {
   "View & map": [
     ["Turn view", "Drag"],
     ["Zoom", "Scroll · pinch"],
+    ["Swing a side screen (3 seats)", "Alt drag"],
     ["Map: pick a planet, a moon", "0 … 9 · ⇧ 0 … 9"],
     ["Target a ship", "Right-click · hold"],
   ],

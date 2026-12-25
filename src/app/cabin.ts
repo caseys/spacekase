@@ -49,6 +49,7 @@ import {
   storesNow,
   modRows,
   deckNow,
+  flownNow,
 } from "./cockpitReadouts";
 import {
   BODIES,
@@ -65,6 +66,7 @@ import { evaSelect } from "./evaControls";
 import { uiHooks } from "../plugins/ui";
 import { read as readValues } from "../gate/page";
 import { type Snapshot } from "../sim/protocol";
+import { cockpitStep, goesBy } from "./nextStep";
 import { remainingNow } from "./targeting";
 import { partMenuFor, onShip } from "./partMenus";
 import { type Readings, warnings } from "../render/cockpitPages";
@@ -82,6 +84,7 @@ import { cabinRate } from "../science/cabin";
 import { mateNow } from "./mate";
 import { vesselNow } from "./vesselChart";
 import { quickSettings } from "../ui/quickSettings";
+import { settings } from "../quality";
 import { modPages } from "../plugins/cockpitPages";
 import { PodStance } from "./vrPod";
 import { shipWorld, shipName, shipPath } from "./othersView";
@@ -240,7 +243,7 @@ export function cabinFrame(
       retro: control.sas === "retrograde",
       rcs: s.rcs ? s.rcs.on : null,
       gear: craft.legs[s.stageIdx] ? s.gear : null,
-      stage: false,
+      stage: craft.nStages > 0 || goesBy(s) === "winch" ? false : null,
     },
     engines: craft.engines.some((e) => attachedAt(craft, e.seg, s.stageIdx)),
     dead: !!s.power?.dead,
@@ -282,10 +285,20 @@ export function cabinFrame(
     ground: () => groundNow(s),
     outside: () => outsideNow(s),
     stages: () => stagesNow(s),
+    next: cockpitStep(s),
     vessel: () => vesselNow(partMenuFor, s),
     stores: () => storesNow(s),
     mods: () => modRows,
     settings: quickSettings,
+    // Every other frame (every frame would cost too much); Low and in a headset, every third.
+    every: vr?.on || settings.preset === "low" ? 3 : 2,
+    flown: () =>
+      flownNow(
+        s,
+        len(vel),
+        dot(s.v, scale(s.r, 1 / rm)),
+        alt < 12_000 ? Math.max(0, radar) : alt,
+      ),
     deck: () =>
       deckNow(
         s,

@@ -149,6 +149,9 @@ body.compact #crewStrip:has(> .cs-one:nth-child(7)) .cs-one > i {
 .cs-one[data-sick="hot"] {
   --sick: #ff5236;
 }
+.cs-one[data-sick="cold"] {
+  --sick: #00e5ff;
+}
 .cs-one[data-sick="nuked"] {
   --sick: #4dff6a;
 }
@@ -405,7 +408,6 @@ body.eva #navCluster,
 body.eva #stages,
 body.eva #environment .env-body,
 body.eva #shipWheel,
-body.eva .m-tr,
 body.eva.crewed #node,
 body.eva.crewed .m-node {
   display: none !important;
@@ -424,8 +426,8 @@ body.touch.eva #evaPad:not([hidden]) {
 }
 .evp-stick {
   position: absolute;
-  left: calc(22px + env(safe-area-inset-left));
-  bottom: calc(26px + env(safe-area-inset-bottom));
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(12px + env(safe-area-inset-bottom));
   width: 116px;
   height: 116px;
   border-radius: 50%;
@@ -448,9 +450,8 @@ body.touch.eva #evaPad:not([hidden]) {
 .evp-ud {
   display: none;
   position: absolute;
-  left: calc(150px + env(safe-area-inset-left));
-  bottom: calc(32px + env(safe-area-inset-bottom));
-  display: grid;
+  left: calc(144px + env(safe-area-inset-left));
+  bottom: calc(18px + env(safe-area-inset-bottom));
   gap: 8px;
 }
 #evaPad.climb .evp-ud {
@@ -623,4 +624,56 @@ body.compact #crewStrip:has(> .cs-one:nth-child(7)) .cs-one[data-sick] > i {
 }
 .cs-dose::after {
   left: 75%;
+}
+
+/* By a seat, and in one that stands still: the way in or out, in the middle, where it is looked for. */
+.eva-say {
+  position: fixed;
+  left: 50%;
+  bottom: calc(108px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.72);
+  color: var(--accent);
+  font: var(--font-ui);
+  font-size: 15px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* (nothing is offered while a scene plays) */
+body.shot-bars .eva-say {
+  display: none;
+}
+.eva-say kbd {
+  min-width: 17px;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+}
+body.editing .eva-say,
+.eva-say[hidden],
+.eva-say kbd[hidden],
+body.touch .eva-say kbd {
+  display: none;
+}
+body.mobile.touch .eva-say {
+  bottom: calc(170px + env(safe-area-inset-bottom));
+}
+#evaEdge {
+  margin-bottom: 52px;
+}
+/* From the pilot's seat the foot of the screen is all instruments: at the top, over the window. */
+body.in-cabin #evaSeat,
+body.mobile.touch.in-cabin #evaSeat {
+  top: calc(12px + var(--news-h, 0px) + env(safe-area-inset-top));
+  bottom: auto;
 }

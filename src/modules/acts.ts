@@ -1,7 +1,8 @@
 import type { ActValue } from "../sim/buttonRuns";
 import type { PartDef } from "../vessel/catalog";
+import type { PartAct } from "../vessel/craft";
 import { actionsOf, looked, rangeOf } from "./index";
-import { moduleKey } from "./buttons";
+import { isModStep, moduleKey } from "./buttons";
 import type { ModuleStates } from "./types";
 
 /** Something a part can do on an action button. */
@@ -17,7 +18,49 @@ export interface Can {
   now?: ActValue;
   /** s it takes; a slider that takes time: how much of it goes by in one (takes is 0). */ takes: number;
   rate?: number;
+  /** A mod's step: its own label, which the ship keeps. */ step?: string;
+  /** A step whose mod isn't here. */ missing?: boolean;
 }
+
+/** A step a mod gives the buttons (gate/auto.ts). key: "<mod>.<id>". */
+export interface ModStep {
+  key: string;
+  /** The mod's name. */ from: string;
+  label: string;
+  value?: { min: number; max: number; start: number; unit?: string };
+}
+let modSteps = (): ModStep[] => [];
+export const stepsFrom = (f: () => ModStep[]) => {
+  modSteps = f;
+};
+export const hasStep = (k: string) => modSteps().some((s) => s.key === k);
+/** The mods' steps, which any part can carry. */
+const theirs = (): Can[] =>
+  modSteps().map(({ key, from, label, value }) => ({
+    k: key,
+    label: `${from}: ${label}`,
+    step: label,
+    takes: 0,
+    ...(value
+      ? {
+          kind: "slider",
+          slider: { min: value.min, max: value.max, unit: value.unit },
+          now: value.start,
+        }
+      : { kind: "once" }),
+  }));
+/** What a part's acts name that no mod gives now: shown, and passed over. */
+export const missingSteps = (acts: PartAct[], can: Can[]): Can[] =>
+  [...new Map(acts.map((a) => [a.k, a])).values()]
+    .filter((a) => isModStep(a.k) && !can.some((c) => c.k === a.k))
+    .map((a) => ({
+      k: a.k,
+      label: a.label ?? a.k,
+      step: a.label,
+      kind: "once",
+      takes: 0,
+      missing: true,
+    }));
 
 const DOORS: [string, string] = ["Closed", "Open"];
 const SWITCH: [string, string] = ["Off", "On"];
@@ -118,6 +161,7 @@ export function canDo(
     );
     out.push(...found);
   }
+  out.push(...theirs());
   return out;
 }
 

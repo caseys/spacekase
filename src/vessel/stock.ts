@@ -620,7 +620,7 @@ function gull(): Craft {
 function finch(): Craft {
   const c: Craft = { name: "Finch", parts: [], told: true };
   const seat = stackOn(c, null, "cockpit.open");
-  stackOn(c, stackOn(c, seat, "adapt.XSXM", "top"), "nose.XS", "top");
+  stackOn(c, seat, "nose.XM", "top");
   const cone = stackOn(c, seat, "fuse.tail");
   for (const a of [0, Math.PI]) onSide(c, seat, "wing.straight.S", a, 0.7, 1);
   for (const a of [0, Math.PI]) onSide(c, cone, "tail.plane.S", a, 0.3, 2);
@@ -772,6 +772,8 @@ export interface StockShip {
   group: (typeof GROUPS)[number];
   /** In one line-up only: where progress is earned, or in a world of one's own. Without it, in both. */
   only?: "earned" | "own";
+  /** The world the place dialog opens on, in orbit, by name (left out: the first). */
+  placeAt?: string;
 }
 
 export const STOCK: StockShip[] = [
@@ -798,12 +800,14 @@ export const STOCK: StockShip[] = [
   {
     craft: lander(),
     group: "Moons",
+    placeAt: "Selene",
     about:
       "For landing on Selene or Cinder. It rides up folded inside a fairing on a 2.4 m rocket, sets one person down on four legs, and brings them home.",
   },
   {
     craft: mule(),
     group: "Cargo",
+    placeAt: "Selene",
     about:
       "Brings three tonnes of building material to a base on Selene, with nobody aboard. Land it by the pad, then unload the crate from its menu. It stays there.",
   },
@@ -824,8 +828,9 @@ export const STOCK: StockShip[] = [
     craft: colossus(),
     group: "Planets",
     only: "own",
+    placeAt: "Ochre",
     about:
-      "For the inner planets. Three people and a living module, into orbit round Nimbus or Ochre and home again, on three nuclear engines. They push gently: a long burn, begun early. Keep walkers away from them while they run. Come home in the capsule.",
+      "For the inner planets. Three people and a living module, into orbit round Ochre and home again, on three nuclear engines. They push gently: a long burn, begun early. Keep walkers away from them while they run. Come home in the capsule. Placed in orbit, it starts round Ochre.",
   },
   {
     craft: tern(),
@@ -873,7 +878,7 @@ export const STOCK: StockShip[] = [
     group: "Orbit",
     only: "earned",
     about:
-      "A field station's ship: a satellite with a dish, at any tilt or height, or into orbit round either moon, one way. Nobody aboard.",
+      "A field station's ship: a satellite with a dish, at any tilt or height, or into orbit round either moon, one way. Nobody aboard, and battery for about 60 hours.",
   },
   {
     craft: robin(),
@@ -974,7 +979,7 @@ export const STOCK: StockShip[] = [
     group: "Planes and rovers",
     only: "own",
     about:
-      "A spaceplane to orbit and back. Take off on the jet, lifting the nose at about 100 m/s. Turn east, then hold the nose about 8 degrees up at full throttle and let it gather speed: near 29 km, past 1,100 m/s, the engine turns rocket by itself. Steeper than 12 degrees and it will not get there. Then climb at about 30 degrees and level off toward 80 km. In orbit, slow down until the low point is 30 km, then hold the nose 45 degrees above your path, belly down, until you are slow; banking to 60 degrees brings you down sooner. It glides home: land at about 80 m/s.",
+      "A spaceplane to orbit and back. Take off on the jet, lifting the nose at about 100 m/s. Turn east, then hold the nose about 8 degrees up at full throttle and let it gather speed: near 29 km, past 1,100 m/s, the engine turns rocket by itself. Steeper than 12 degrees and it will not get there. Then climb at about 30 degrees and level off toward 80 km. In orbit, slow down until the low point is 30 km, fold the wheels, and hold the nose 45 degrees above your path, belly down, until you are slow. When it starts to climb again, bank to 60 degrees, or it skips along the top of the air for an hour. It glides home: land at about 80 m/s.",
   },
   {
     craft: roost(),

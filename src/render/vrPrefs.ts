@@ -41,6 +41,8 @@ export const vrPrefs = {
   /** Played from a chair: on foot they are as tall as if they stood. */
   sitting: false,
   rumble: true,
+  /** How often a part was taken or its settings opened with the trigger in the builder, up to when nothing need be said about holding on to take it. */
+  tapped: 0,
   /** How far the map leans toward them, degrees. */
   mapLean: 0,
   /** Both eyes drawn at once (multiview.ts), a trial. From the next time the page is loaded. */

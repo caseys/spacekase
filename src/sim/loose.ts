@@ -1,3 +1,4 @@
+import { plainly } from "../vessel/breaking";
 import { partDef } from "../vessel/catalog";
 import type { Compiled } from "../vessel/craft";
 import { qAbout, spinVec, turnedAbout, atBody, qBodyTurn } from "./axis";
@@ -41,6 +42,8 @@ import { groundHeight } from "../terrain/height";
 
 /** J: the floor above. */
 const FLOOR = 500;
+/** s after it came off that a piece does no harm: the blow that tore it off has done its work. */
+const FRESH = 1;
 /** kg: under this a part is chaff from the start, not a piece. */
 const MIN_KG = 5;
 /** m/s a piece leaves the ship with, away from its middle. */
@@ -76,6 +79,8 @@ export interface Piece3 extends Body3 {
   ground: Contact;
   asleep: boolean;
   calm: number;
+  /** It lies on something fixed (statics.ts), which lets it sleep as the ground does. */
+  onFixed?: boolean;
   /** Litter: when it lay down, and where, in the planet's frame at spin angle a0 (as a landed ship's pose). */
   sleptAt: number;
   r0: Vec3;
@@ -84,6 +89,8 @@ export interface Piece3 extends Body3 {
   /** Past the shatter level: turned to chaff after this step. */
   shatter: boolean;
   dead: boolean;
+  /** When it came off, s of game time. */
+  born: number;
   /** Clear of everything, in vacuum: not stepped, flown by its orbit from here. */
   coast: { r: Vec3; v: Vec3; w: Vec3; q: Quat; t: number } | null;
   /** The step it last fell in. */
@@ -103,6 +110,8 @@ export interface Spawn {
   /** Where craft-space (0, 0, 0) is in the world, and the ship's attitude. */
   base: Vec3;
   q: Quat;
+  /** When, s of game time. */
+  t: number;
   /** The ship's middle, velocity and spin (world axes). */
   com: Vec3;
   v: Vec3;
@@ -141,6 +150,11 @@ export class Loose {
   /** A blow of E joules with a loose piece on either side, under the floor: it pushes and does nothing else (no damage, no event, no sound). */
   quiet(a: Body3, b: Body3, E: number) {
     return (isLoose(a) || isLoose(b)) && E < FLOOR;
+  }
+  /** One of them has only just come off, among what it came off: they pass through each other. The ground and what is built still stop it. */
+  passes(a: Body3, b: Body3, t: number) {
+    const fresh = (x: Body3) => isLoose(x) && t - x.born < FRESH;
+    return !!a.invM && !!b.invM && (fresh(a) || fresh(b));
   }
   /** What a step has spent on pieces: GJK pairs and contact points, against the caps. */
   private spent = { pairs: 0, points: 0 };
@@ -272,7 +286,7 @@ export class Loose {
       id,
       ship: {
         id: `p${id}`,
-        name: `a torn-off ${partDef(s.def.parts[heavy].def).name.toLowerCase()}`,
+        name: `a torn-off ${plainly(partDef(s.def.parts[heavy].def).name).toLowerCase()}`,
         how: "mine",
       } as NearShip,
       parts: [...s.parts],
@@ -288,6 +302,7 @@ export class Loose {
       a0: 0,
       shatter: false,
       dead: false,
+      born: s.t,
       coast: null,
       fellAt: NaN,
       com,
@@ -617,7 +632,7 @@ export class Loose {
         continue;
       }
       const slow =
-        p.ground.touching &&
+        (p.ground.touching || p.onFixed) &&
         len(sub(p.v, surfaceVelocity(B, p.com))) +
           len(sub(p.w, spinVec(B))) * p.radius <
           SLOW;

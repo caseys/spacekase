@@ -18,7 +18,12 @@ const YS = +process.env.YS || 1; // stick back is a negative pitch
 /** The Ships folder of a Kerbal Space Program installation: the one that holds SPH and VAB. */
 const ROOT = process.env.KSP_SHIPS;
 /** file: a .craft file's path, or a ship of ours. */
-export function fly(file: any, log = false) {
+export function fly(
+  file: any,
+  log = false,
+  /** s to hold level and then stop; 0: go round and land */ only = 0,
+  /** the runway it starts on */ spot?: string,
+) {
   const o =
     typeof file === "string"
       ? fromCraftFile(fs.readFileSync(file, "utf8"))
@@ -26,6 +31,7 @@ export function fly(file: any, log = false) {
   const c = compile(o.craft);
   const pf = planeFacts(c);
   const f = new Flight(c);
+  if (spot) f.reset("pad", 0, undefined, spot);
   const say = (m) => log && console.log(m);
   const st = () => {
     const up = norm(f.r);
@@ -156,8 +162,8 @@ export function fly(file: any, log = false) {
       maxRoll = Math.max(maxRoll, Math.abs(s.roll));
       maxPitch = Math.max(maxPitch, Math.abs(s.pitch));
       res.levelSpeed = s.v;
-      if (t - hold > 12) {
-        phase = "turn";
+      if (t - hold > (only || 12)) {
+        phase = only ? "held" : "turn";
         res.held = {
           min: +minAlt.toFixed(0),
           max: +maxAlt.toFixed(0),
@@ -165,6 +171,7 @@ export function fly(file: any, log = false) {
           pitch: +(maxPitch * 57.3).toFixed(0),
           v: +s.v.toFixed(0),
         };
+        if (only) break;
       }
     }
     /** Aim at the extended runway line 3.5 km out, then at the touchdown point 1.6 km along it. */

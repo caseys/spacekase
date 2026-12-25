@@ -2,6 +2,8 @@ import { footOf, partDef } from "../vessel/catalog";
 import { orient, type CPart, type Compiled } from "../vessel/craft";
 import { cities, type City } from "../terrain/height";
 import {
+  buildingOf,
+  deckOf,
   isRunway,
   roofsOf,
   wallsOf,
@@ -24,6 +26,7 @@ import {
 } from "../terrain/sites";
 import { cityLayout, givesWay } from "../terrain/cityLayout";
 import { townsBy } from "../terrain/towns";
+import { STUMP, type Hurt } from "../world/padHurt";
 import { BODIES, type Body } from "./bodies";
 import {
   ARM_W,
@@ -182,6 +185,135 @@ export interface Box {
   pz: number;
   yaw: number;
   arm: boolean;
+  /** A stair's handrail: only people feel it. */ rail?: true;
+}
+/**
+ * What is solid to ships and pieces (statics.ts): a box's corners, or what is under a hangar's arch, in the planet's
+ * frame. x, y: two of its own axes.
+ */
+export interface Block {
+  name: string;
+  x: Vec3;
+  y: Vec3;
+  pts: Vec3[];
+}
+/** Its corners from a box (or a profile of floor and top along x), turned by yaw about (px, pz), in the gear's frame at s. */
+function block(
+  name: string,
+  s: Placed,
+  b: Pick<Box, "z" | "px" | "pz" | "yaw">,
+  profile: [x: number, y0: number, y1: number][],
+): Block {
+  const c = Math.cos(b.yaw);
+  const sn = Math.sin(b.yaw);
+  const base = scale(s.up, deckR(s));
+  return {
+    name,
+    x: fromGear(s, [c, 0, -sn]),
+    y: s.up,
+    pts: profile.flatMap(([x, y0, y1]) =>
+      b.z.flatMap((z) =>
+        [y0, y1].map((y) =>
+          add(
+            base,
+            fromGear(s, [x * c + z * sn + b.px, y, z * c - x * sn + b.pz]),
+          ),
+        ),
+      ),
+    ),
+  };
+}
+const asBlock = (name: string, s: Placed, b: Box) =>
+  block(
+    name,
+    s,
+    b,
+    b.x.map((x) => [x, ...b.y]),
+  );
+/** The kinds whose roof is an arch, given as boxes that step down (terrain/base.ts). */
+const ARCHED = ["canvas", "hangar", "longhangar"];
+/** The arch's height at x, through the middles of its steps and on past the last. */
+function archOf(roofs: Solid[]) {
+  const at = roofs.map(([x0, x1, , top]): [number, number] => [
+    (x0 + x1) / 2,
+    top,
+  ]);
+  return (x: number) => {
+    let i = 1;
+    while (i < at.length - 1 && at[i][0] < x) i++;
+    const [[a, p], [b, q]] = [at[i - 1], at[i]];
+    return p + ((q - p) * (x - a)) / (b - a);
+  };
+}
+/** What the page says is broken (app/padRepair.ts), by site. */
+let broken: Record<string, Hurt> = {};
+export function setTowers(towers: Record<string, Hurt>) {
+  broken = towers;
+}
+/** How much of the tower at pad `at` still stands: its level of damage, 0 whole. */
+function hurtTower(at: Placed): number {
+  const h = broken[at.id];
+  // (only one pad of a base is broken at a time, and which goes by its kind)
+  return h && h.kind > 2 === !!at.pad.heavy ? h.tower : 0;
+}
+const blocked = new WeakMap<Placed, Block[]>();
+/**
+ * The buildings of site s as ships and pieces meet them: walls, doors as they stand, roofs, the radio shacks. An arched
+ * roof slopes, and no wall stands out through it. A mod pad's deck is left to the ground.
+ */
+export function buildingBlocks(s: Placed): Block[] {
+  let out = blocked.get(s);
+  if (out) return out;
+  const R = BODIES[s.body].radius;
+  out = [];
+  for (const b of s.built ?? []) {
+    const low = s.pad.raise + R - Math.sqrt(R * R - b.n * b.n - b.e * b.e);
+    const at = { px: b.n, pz: b.e, yaw: (b.turn * Math.PI) / 2 };
+    const roofs = roofsOf(b);
+    const arch = ARCHED.includes(b.kind) ? archOf(roofs) : null;
+    const put = (
+      [x0, x1, y0, y1, z0, z1]: Solid,
+      under?: "wall" | "roof",
+      name = "a building",
+    ) => {
+      const xs =
+        arch && under === "wall"
+          ? [
+              x0,
+              ...roofs
+                .map((r) => (r[0] + r[1]) / 2)
+                .filter((x) => x > x0 && x < x1),
+              x1,
+            ]
+          : [x0, x1];
+      out.push(
+        block(
+          name,
+          s,
+          { ...at, z: [z0, z1] },
+          xs.map((x) => {
+            const top = !arch || !under ? y1 : Math.min(y1, arch(x));
+            const foot =
+              arch && under === "roof" ? top - 0.5 : Math.min(y0, top);
+            return [x, foot - low, top - low];
+          }),
+        ),
+      );
+    };
+    const deck = deckOf(b.kind);
+    const { solids } = buildingOf(b.kind);
+    for (const w of wallsOf(b))
+      // (The doors hang in front of the arch, flat.)
+      if (!deck.includes(w)) put(w, solids.includes(w) ? "wall" : undefined);
+    for (const r of roofs) put(r, "roof");
+    if (isRunway(b)) {
+      const shack = shackSolids(shackOf(s, b), !!b.open);
+      for (const w of [...shack.walls, ...shack.floors])
+        put(w, undefined, "the radio shack");
+    }
+  }
+  blocked.set(s, out);
+  return out;
 }
 /** The deck's distance from the planet's centre. */
 const deckR = (s: Placed) => BODIES[s.body].radius + s.deck;
@@ -506,6 +638,7 @@ export function gearOf(c: Compiled, pad: PadKind): Gear {
     }
   }
   // The stairs' handrails, in short lengths that climb with them.
+  const rails = walls.length;
   if (stairs) {
     for (let i = 0, long = 2 * stairs.run + stairs.rest, n = 7; i < n; i++) {
       for (const s of [-1, 1]) {
@@ -523,6 +656,7 @@ export function gearOf(c: Compiled, pad: PadKind): Gear {
       }
     }
   }
+  for (const b of walls.slice(rails)) b.rail = true;
   for (let i = 0; i < 4; i++) {
     const a = Math.PI / 4 + (i * Math.PI) / 2;
     const R = hold.r + CLAMP_OUT;
@@ -551,8 +685,8 @@ const NEAR_SITE = 2500;
 /** The pad and tower, as they stand at every site (the tower is built to the ship that is flown). */
 export class Pad {
   private readonly made: Gear[];
-  constructor(c: Compiled) {
-    this.made = PAD_KINDS.map((k) => gearOf(c, k));
+  constructor(private readonly craft: Compiled) {
+    this.made = PAD_KINDS.map((k) => gearOf(craft, k));
   }
   /** The lift of the tower at the ship's pad; every other one stands at the top, open. */
   lift = new PadLift();
@@ -712,11 +846,43 @@ export class Pad {
       const q = localTo(frame, g);
       // q's height in the runway's axes: from the deck down to where the frame's ground is.
       const r = shackReach(at, [q[0], q[1] - frame.y[0], q[2]]);
-      if (r.door || r.radio) return { id: b.id, open: !!b.open, ...r };
+      if (r.door || r.inside) return { id: b.id, open: !!b.open, ...r };
     }
     return null;
   }
   private postsAt: { s: Placed; list: Post[] } | null = null;
+  private readonly towers = new WeakMap<
+    Placed,
+    { hurt: string; blocks: Block[] }
+  >();
+  /**
+   * The towers of site s as ships and pieces meet them: not what swings away, the lift or a stair's handrail. Of a
+   * broken one, what still stands.
+   */
+  towerBlocks(s: Placed): Block[] {
+    const hurt = padsOf(s).map(hurtTower);
+    let out = this.towers.get(s);
+    if (out?.hurt !== hurt.join()) {
+      const plan = towerPlan(this.craft);
+      out = {
+        hurt: hurt.join(),
+        blocks: padsOf(s).flatMap((at, i) => {
+          const top = at.pad.heavy ? heavyFrame(plan).top : plan.H + 6;
+          const cut = hurt[i] ? top * STUMP[hurt[i]] : Infinity;
+          return this.made[at.pad.level].walls
+            .filter((b) => !b.arm && !b.rail && b.y[0] < cut)
+            .map((b) =>
+              asBlock("the launch tower", at, {
+                ...b,
+                y: [b.y[0], Math.min(b.y[1], cut)],
+              }),
+            );
+        }),
+      };
+      this.towers.set(s, out);
+    }
+    return out.blocks;
+  }
   /** The way out of a tower or a building for a ball at p. arms: the pad whose walkway is in place. */
   hit(s: Placed, p: Vec3, r: number, arms: Placed | null): Out | null {
     let best = this.into(s, this.buildings(s), p, r, false);
@@ -821,6 +987,20 @@ export class Pad {
   }
 }
 
+/** Where the tower of each pad of site s can be, whatever ship it is built to: for looking ahead. */
+export function towerRooms(s: Placed): Block[] {
+  let out = rooms.get(s);
+  if (!out)
+    rooms.set(
+      s,
+      (out = padsOf(s)
+        .filter((at) => !at.pad.slab)
+        .map((at) => asBlock("", at, bx([-20, 20], [-1, 110], [-50, 10])))),
+    );
+  return out;
+}
+const rooms = new WeakMap<Placed, Block[]>();
+
 // ---- Trees, rocks, clamps -----------------------------------------------------------------------------------
 const STEP = 0.35; // m: lower than this is stepped over
 export function postHit(
@@ -864,6 +1044,8 @@ export class Town {
   private find(p: Vec3) {
     const R = BODIES[0].radius;
     const here = (c: City) => len(sub(p, scale(c.dir, R + c.h))) < c.r + 300;
+    // (The one found last first: asked for every ship and piece, every step.)
+    if (this.city && here(this.city)) return this.city;
     const c =
       cities().find(here) ??
       townsBy(norm(p)).find((c) => here(c) && !givesWay(c));
@@ -877,6 +1059,7 @@ export class Town {
     this.ca = Math.cos(a);
     this.sa = Math.sin(a);
     this.b = cityLayout(c).buildings;
+    this.made.clear();
     for (let o = 0; o < this.b.length; o += 6) {
       const reach = Math.hypot(this.b[o + 2], this.b[o + 3]) / 2 + 1;
       for (
@@ -897,6 +1080,54 @@ export class Town {
       }
     }
     return c;
+  }
+  private made = new Map<number, Block>();
+  /** The houses whose cells are within reach of p, as ships and pieces meet them: up to the eaves. */
+  blocks(p: Vec3, reach: number): Block[] {
+    const city = this.find(p);
+    if (!city) return [];
+    const d = sub(p, this.at);
+    const [x, z] = [dot(d, this.e), dot(d, this.n)];
+    const cells = (v: number) => {
+      const a = Math.floor((v - reach) / CELL);
+      return Array.from(
+        { length: Math.floor((v + reach) / CELL) - a + 1 },
+        (_, i) => a + i,
+      );
+    };
+    const found = new Set<number>();
+    for (const i of cells(x))
+      for (const j of cells(z))
+        for (const o of this.cells.get(`${i},${j}`) ?? []) found.add(o);
+    return [...found].map((o) => this.house(o));
+  }
+  private house(o: number): Block {
+    let out = this.made.get(o);
+    if (out) return out;
+    const [b, up] = [this.b, this.city!.dir];
+    const { ca, sa, e, n } = this;
+    out = {
+      name: "a city block",
+      x: add(scale(e, ca), scale(n, sa)),
+      y: up,
+      pts: [],
+    };
+    for (const [su, sw] of [
+      [-1, -1],
+      [-1, 1],
+      [1, -1],
+      [1, 1],
+    ]) {
+      const [u, w] = [(su * b[o + 2]) / 2, (sw * b[o + 3]) / 2];
+      const x = b[o] + u * ca - w * sa;
+      const z = b[o + 1] + u * sa + w * ca;
+      const drop = (x * x + z * z) / (2 * BODIES[0].radius);
+      const foot = add(this.at, add(scale(e, x), scale(n, z)));
+      for (const y of [-1, b[o + 4]])
+        out.pts.push(add(foot, scale(up, y - drop)));
+    }
+    this.made.set(o, out);
+    return out;
   }
   hit(p: Vec3, r: number): Out | null {
     if (!this.find(p)) return null;

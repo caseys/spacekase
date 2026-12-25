@@ -114,7 +114,7 @@ class Tubes {
 }
 
 /** A world's ground from afar, north up, longitude 0 in the middle: worked out some rows at a time. */
-class Ground {
+export class Ground {
   static readonly W = 768;
   readonly tex: THREE.CanvasTexture;
   private row = 0;

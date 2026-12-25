@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { mirrorsCrew } from "./crewMirror";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { PartDef } from "../vessel/catalog";
 import { endFace } from "./endCaps";
@@ -398,9 +399,11 @@ export function looks() {
     return m;
   };
   return (LOOK = {
-    white: std(
-      { map: tile, color: 0xe6e7e9, roughness: 0.48, metalness: 0.06 },
-      "skin",
+    white: mirrorsCrew(
+      std(
+        { map: tile, color: 0xe6e7e9, roughness: 0.48, metalness: 0.06 },
+        "skin",
+      ),
     ),
     black: std(
       { map: tile, color: 0x1d1f23, roughness: 0.8, metalness: 0.06 },

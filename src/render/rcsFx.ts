@@ -20,7 +20,16 @@ interface Jet {
   fire: Fire;
   /** The part it is on (its index), for the glow that follows its thrusters. */
   part?: number;
+  /** How much of a burst it owes, 0..1, and until when it is open (s). */
+  owed: number;
+  until: number;
 }
+/** s a burst lasts. A valve is open or shut: a gentle turn is a burst now and then, not a faint flame nobody sees. */
+const BURST = 0.12;
+/** What the sim calls a turn of 1 is far more than a ship of some size gets from its thrusters: from here on they stay open. */
+const HARD_TURN = 0.2;
+/** A turn gentler than this is only the ship being held still. */
+const HELD = 0.015;
 const DOWN = new THREE.Vector3(0, -1, 0);
 const _v = new THREE.Vector3();
 const jetOf = (
@@ -42,6 +51,7 @@ export class RcsFx {
   /** Parts whose glow follows how hard their thrusters fire, by part index. */
   private readonly glowing = new Map<number, Glower>();
   private readonly level = new Map<number, number>();
+  private last = 0;
   /** Those firing now, for the gas they leave behind (render/gasHaze.ts). */
   readonly firing: Firing[] = [];
 
@@ -61,6 +71,8 @@ export class RcsFx {
       on,
       fire,
       part: along?.part,
+      owed: 1,
+      until: 0,
     };
     const aim = () => {
       const arm = jet.turns.set(p.x, p.y - middle, p.z);
@@ -75,6 +87,15 @@ export class RcsFx {
     along.on.way(along.part, out);
     along.on.place(along.part, fire.place);
     along.on.then(along.part, aim);
+  }
+  /** A nozzle that is on no part: a jetpack's. */
+  addNozzle(
+    mouth: THREE.Vector3,
+    out: THREE.Vector3,
+    fires: Flames,
+    flames: Flame[],
+  ) {
+    this.add(mouth, out, 0, () => true, jetOf(fires, flames, mouth, out));
   }
   /** The thrusters of a part. */
   addPart(
@@ -142,17 +163,32 @@ export class RcsFx {
       drive(gl, "rcs", this.level.get(part) ?? 0);
   }
   private fires(fire: readonly number[] | null) {
+    const now = performance.now() / 1000;
+    const dt = Math.min(0.1, now - this.last);
+    this.last = now;
     if (!fire) return;
     const [pi, ro, ya, x, y, z] = fire;
     const turn = Math.hypot(pi, ro, ya);
     const push = Math.hypot(x, y, z);
-    if (turn + push < 0.05) return;
+    const turns = turn > HELD;
+    if (!turns) for (const j of this.jets) j.owed = Math.min(1, j.owed + dt);
+    if (!turns && push < 0.05) return;
     for (const j of this.jets) {
       // Those that are well on the way of it; the others stay shut.
       const round = j.turns.x * pi + j.turns.y * ro + j.turns.z * ya;
       const along = -(j.out.x * x + j.out.y * y + j.out.z * z);
-      const k =
-        (round > 0.5 * turn ? round : 0) + (along > 0.5 * push ? along : 0);
+      const pushes = along > 0.5 * push ? along : 0;
+      const open =
+        turns && round > 0.5 * turn ? Math.min(1, round / HARD_TURN) : 0;
+      if (open > 0) {
+        // (the first burst comes at once)
+        j.owed = Math.min(1, j.owed + (open * dt) / BURST);
+        if (j.owed >= 1 && now >= j.until) {
+          j.owed = 0;
+          j.until = now + BURST;
+        }
+      }
+      const k = Math.max(pushes, open > 0 && now < j.until ? 1 : 0);
       if (k < 0.05 || !j.on()) continue;
       j.fire.on = true;
       j.fire.throttle = Math.min(1, k);

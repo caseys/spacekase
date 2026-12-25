@@ -70,3 +70,142 @@ export const animationOf = (m: Node) =>
   val(m, "deployAnimationName") ??
   val(m, "DeployAnimationName") ??
   val(m, "EngineAnimationName");
+
+/** Making nodes, for what says a mod's module another way. */
+export type Values = Record<string, string | number | undefined>;
+export const node = (
+  name: string,
+  values: Values,
+  nodes: Node[] = [],
+): Node => ({
+  name,
+  values: Object.entries(values).flatMap(([k, v]): [string, string][] =>
+    v === undefined ? [] : [[k, String(v)]],
+  ),
+  nodes,
+});
+export const mod = (name: string, values: Values, nodes: Node[] = []) =>
+  node("MODULE", { name, ...values }, nodes);
+export const list = (s: string | undefined, by: string | RegExp = ";") =>
+  (s ?? "")
+    .split(by)
+    .map((x) => x.trim())
+    .filter(Boolean);
+const path = (s: string) =>
+  s
+    .replace(/\\/g, "/")
+    .replace(/^\/+/, "")
+    .replace(/\.(dds|png|tga|mbm)$/i, "");
+
+/** Switches of tanks, pieces and pictures that go by lists, one entry for each option, as one switch of B9's. */
+export function choice(own: Node[]): Node | null {
+  const of = (re: RegExp) => own.filter((m) => re.test(val(m, "name") ?? ""));
+  const fuel = of(/FuelSwitch$/i)[0];
+  const mesh = of(/MeshSwitch$/i)[0];
+  const skin = of(/TextureSwitch2?$/i)[0];
+  // FSfuelSwitch is told which tank it is by the switch of pieces or pictures beside it.
+  const setups = [mesh, skin]
+    .filter((m) => /true/i.test(val(m, "useFuelSwitchModule") ?? ""))
+    .map((m) => list(val(m, "fuelTankSetups")).map(Number))[0];
+  const tanks = list(val(fuel, "resourceNames"));
+  const amounts = list(val(fuel, "resourceAmounts"));
+  const weights = list(val(fuel, "tankMass")).map(Number);
+  const titles = list(val(fuel, "tankSwitchNames") ?? val(fuel, "resourceGui"));
+  const pieces = list(val(mesh, "objects"));
+  const called = [
+    list(val(mesh, "objectDisplayNames")),
+    list(val(skin, "textureDisplayNames")),
+  ].find((x) => x.length);
+  const root = path(val(skin, "textureRootFolder") ?? "");
+  const pictures = [
+    ...list(val(skin, "textureNames")),
+    ...(kids(skin, "textures")[0]?.values ?? []).map(([, v]) => v),
+  ].map(path);
+  const bumps = list(val(skin, "mapNames")).map(path);
+  const on = [
+    ...list(val(skin, "objectNames")),
+    ...(kids(skin, "objects")[0]?.values ?? []).map(([, v]) => v),
+  ];
+  const n = Math.max(
+    setups?.length ?? 0,
+    pieces.length,
+    pictures.length,
+    setups ? 0 : tanks.length,
+  );
+  if (n < 2) return null;
+  const at = (p: string) => (p.includes("/") || !root ? p : `${root}/${p}`);
+  const names = new Set<string>();
+  const options = Array.from({ length: n }, (_, i): Node => {
+    const t = setups ? setups[i] : i;
+    const held = list(tanks[t], ",");
+    const much = list(amounts[t], ",").map(Number);
+    let name = called?.[i] ?? titles[t] ?? (held.join(" and ") || `${i + 1}`);
+    while (names.has(name)) name += " 2";
+    names.add(name);
+    const show = list(pieces[i], ",");
+    return {
+      ...node("SUBTYPE", {
+        name,
+        title: name,
+        addedMass: weights[t] || undefined,
+      }),
+      values: [
+        ["name", name],
+        ["title", name],
+        ...(weights[t] ? ([["addedMass", `${weights[t]}`]] as const) : []),
+        ...show.map((p): [string, string] => ["transform", p]),
+      ] as [string, string][],
+      nodes: [
+        ...held.flatMap((r, k) =>
+          /^(Structural|None|Empty)$/i.test(r) || !much[k]
+            ? []
+            : [node("RESOURCE", { name: r, unitsPerVolume: much[k] })],
+        ),
+        ...[
+          [pictures[i], "_MainTex"],
+          [bumps[i], "_BumpMap"],
+        ].flatMap(([p, property]) =>
+          p
+            ? [
+                {
+                  ...node("TEXTURE", {
+                    texture: at(p),
+                    shaderProperty: property,
+                  }),
+                  values: [
+                    ["texture", at(p)],
+                    ["shaderProperty", property],
+                    ...on.map((x): [string, string] => ["transform", x]),
+                  ] as [string, string][],
+                },
+              ]
+            : [],
+        ),
+      ],
+    };
+  });
+  return mod(
+    "ModuleB9PartSwitch",
+    {
+      moduleID: "switch",
+      switcherDescription: fuel ? "Contents" : "Version",
+      baseVolume: 1,
+    },
+    options,
+  );
+}
+/** Pieces of which one lot shows at a time, as B9's switch. shows: each lot's names. */
+export const pieces = (called: string, shows: [string, string[]][]) =>
+  mod(
+    "ModuleB9PartSwitch",
+    { moduleID: called, switcherDescription: called },
+    shows.map(([title, show], i): Node => ({
+      name: "SUBTYPE",
+      values: [
+        ["name", `${i + 1}`],
+        ["title", title],
+        ...show.map((x): [string, string] => ["transform", x]),
+      ],
+      nodes: [],
+    })),
+  );

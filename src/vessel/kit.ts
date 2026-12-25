@@ -311,6 +311,68 @@ export function hand(b: Bearer, give: (s: Sample) => boolean) {
   k.items = left;
   keep(b, k);
 }
+/** Why n more of a thing don't go in (null: they do). */
+function short(lock: Locker, items: Item[], id: string, n: number) {
+  if (room(lock, items, id) >= n) return null;
+  const d = defOf(id)!;
+  const u = usedOf(items);
+  if (d.packs!.volume * n > lock.volume - u.volume + 1e-9)
+    return "Not enough liters free";
+  if (lock.mass !== undefined && fullKg(d) * n > lock.mass - u.kg + 1e-9)
+    return "Too heavy for it";
+  return "No places free";
+}
+/** A list with n of a thing put in (below 0: taken out), all of them or none: the new list, or why not. */
+export function changedList(
+  lock: Locker,
+  items: Item[],
+  id: string,
+  n: number,
+): Item[] | string {
+  if (n > 0) {
+    if (!packsOf(id)) return "It can't be packed";
+    const r = add(lock, items, id, n);
+    return r.added < n ? (short(lock, items, id, n) ?? "No room") : r.items;
+  }
+  let list = items;
+  let left = -n;
+  for (let i = items.length - 1; i >= 0 && left; i--) {
+    if (items[i].id !== id) continue;
+    const k = Math.min(left, items[i].n);
+    list = take(list, i, k);
+    left -= k;
+  }
+  return left ? `Only ${-n - left} of it there` : list;
+}
+/** A mod gives a person n of a thing for their free places, or takes it from those and their hands: why not, or null. */
+export function grant(b: Bearer, id: string, n: number): string | null {
+  const k = kitOf(b);
+  if (n > 0 && (packsOf(id)?.volume ?? 0) > MOST_FREE)
+    return `Too big for a free place (${MOST_FREE} L at most)`;
+  // (what is in the hands goes last, as one more entry)
+  const all = n < 0 && k.hands ? [k.hands, ...k.items] : k.items;
+  const r = changedList(POCKETS, all, id, n);
+  if (typeof r === "string") return r;
+  if (n < 0 && k.hands) {
+    const had = k.hands;
+    const before = k.items.reduce((s, i) => s + (i.id === id ? i.n : 0), 0);
+    const fromHands = had.id === id ? Math.max(0, -n - before) : 0;
+    k.items = changedList(POCKETS, k.items, id, n + fromHands) as Item[];
+    if (fromHands >= had.n) delete k.hands;
+    else k.hands = { ...had, n: had.n - fromHands };
+  } else k.items = r;
+  keep(b, k);
+  return null;
+}
+/** One of what is in their hands is used up. */
+export function spendHeld(b: Bearer, id: string): boolean {
+  const k = kitOf(b);
+  if (k.hands?.id !== id) return false;
+  if (k.hands.n > 1) k.hands.n--;
+  else delete k.hands;
+  keep(b, k);
+  return true;
+}
 /** Uses up one repair kit from the pockets, if there is one. */
 export function useKit(b: Bearer): boolean {
   const at = b.kit?.items.findIndex((i) => i.id === REPAIR) ?? -1;

@@ -1,6 +1,7 @@
 /**
  * The map and the launch site, from the builder. main.ts hands in what it takes (wireBuilderMap).
  */
+import { askedAbout, before } from "../gate/before";
 import { register } from "./presence";
 import {
   type Craft,
@@ -54,7 +55,10 @@ import { BODIES, bodyPos } from "../sim/bodies";
 import { focusBody } from "./targeting";
 import { shipList, siteList, setPlacing, noSiteOn } from "./ownShips";
 import { type Vec3, norm, add } from "../sim/vec";
-import { worksOf, raiseFor, raiseEntry } from "../progress/ledger";
+import { worksOf, raiseFor, raiseEntry, worksWanted } from "../progress/ledger";
+import { billToPay } from "../progress/parts";
+import { FIRSTS } from "../progress/steps";
+import { story } from "./story";
 import { viewOver, cantLevel } from "../world/sites";
 import { onAnyPad } from "./launching";
 import { EXAMPLES } from "../vessel/stock";
@@ -62,7 +66,7 @@ import { atWorld } from "../sim/axis";
 import { setCamQSet } from "./viewState";
 import { type Built } from "../terrain/base";
 import { type Means } from "../world/building";
-import { takesMaterial, engineerAt } from "./othersView";
+import { takesMaterial, engineerAt, booksAt, balanceAt } from "./othersView";
 import { left } from "../world/stock";
 import { type BaseHost } from "../editor/baseRules";
 import { InfraTab } from "../editor/infraTab";
@@ -95,7 +99,7 @@ export function barText(say?: string) {
     say ??
     (placing
       ? needSite()
-        ? "Where will your first launch site be? Tap the ground"
+        ? "Your first launch site: tap flat ground. Near the sea is nice, any will do"
         : "Tap the ground where you want the pad"
       : live.idle.size
         ? "Pick a ship to fly, or a launch site"
@@ -242,6 +246,7 @@ export function closeInfra() {
   main.setApp("editor");
 }
 export function buildAt(id: string, list: Built[]) {
+  booksAt(id); // what stood there has worked up to now
   live.world.sites.find((s) => s.id === id)!.built = list;
   tellSites();
   live.keep();
@@ -298,15 +303,35 @@ export function startBuilderMap() {
   setBaseHost({
     built: () => siteById(live.world.site).built ?? [],
     build: (list) => buildAt(live.world.site, list),
+    mayBuild: (kind) =>
+      askedAbout("before_build")
+        ? before("before_build", {
+            site: siteById(live.world.site).name,
+            kinds: [kind],
+          }).then((r) => (r.ok ? null : r.say))
+        : null,
     cantLevel: (b, list) => cantLevel(siteById(live.world.site), b, list),
     material: () => meansAt(live.world.site),
     base: () => {
       if (!earning.on) return null;
       const x = earning.program.now;
       const id = live.world.site;
+      const goal = earning.goal;
+      const bill =
+        goal && !missingParts(goal).length ? billToPay(goal) : undefined;
+      const aim = story?.aim();
+      const want = worksWanted(
+        x,
+        id,
+        [...(bill?.steps ?? []), ...((aim ? FIRSTS[aim].takes : null) ?? [])],
+        bill,
+      );
       return {
         works: worksOf(x, id),
-        next: (work) => raiseFor(x, id, work),
+        next: (work) => {
+          const to = raiseFor(x, id, work);
+          return to && { ...to, need: want.has(work) };
+        },
       };
     },
     raise: (work) => {
@@ -328,6 +353,7 @@ export function startBuilderMap() {
     new InfraTab(
       {
         ...baseHost,
+        balance: () => balanceAt(live.world.site),
         canvas,
         camera,
         toast: (m) => editor.say(m),

@@ -1,7 +1,7 @@
 import { massOfShip } from "./shipMass";
 import { partDef, folds } from "../vessel/catalog";
 import { Domes, SKIN, THROW } from "./dome";
-import { breakName, canBreak } from "../vessel/breaking";
+import { breakName, canBreak, foldedAt, isGear } from "../vessel/breaking";
 import type { Compiled } from "../vessel/craft";
 import { baseOf } from "../vessel/dock";
 import { groundHeight } from "../terrain/height";
@@ -13,7 +13,8 @@ import { hitOn, judge, type Hit, type Struck, type Verdict } from "./impact";
 import { gap, shapeOf, type Hull, type Shape } from "./hull";
 import { poseAt, type Track } from "./idle";
 import { propagate } from "./kepler";
-import { blow, stillOn, hanging, joint } from "./knock";
+import { OneBlow, leaving, stillOn, strike } from "./knock";
+import { against } from "./landingLimits";
 import { aboard, blastSpeed, bursts, cracks, reach, thrown } from "./boom";
 import type { FlightSave } from "./protocol";
 import { wheelsOf } from "./wheels";
@@ -99,6 +100,7 @@ export interface Clash {
   speed: number;
   mine: boolean;
   fuel?: number;
+  /** The ground did it: `at` is from the ship. */ ground?: true;
 }
 /** A ship going up, not yet felt by the others. */
 interface Blast {
@@ -136,7 +138,10 @@ interface Mate extends Body3 {
   shaped: string;
   lost: Set<number>;
   broken: Set<number>;
+  flats: Set<number>;
   strength: number;
+  /** What the ground has done to it lately. */
+  blow: OneBlow;
   dead: string;
   split?: number;
   /** The time it is at. */
@@ -181,19 +186,44 @@ const toWorld = (b: Body3, p: Vec3): Vec3 =>
 /** How far each of its folding wheels is open, as it was saved. */
 const wheelsOpen = (s: FlightSave) => (i: number) =>
   s.mods?.[i]?.deploy?.at ?? 1;
-/** on: the parts that are still there. */
+/**
+ * How far the furthest point of a ship is from `mid`. on: the parts that are still there. Asked several times a step:
+ * a piece whose ball does not reach as far as the furthest point found so far is not gone through point by point.
+ */
 export const radiusOf = (
   hulls: Hull[],
   mid: Vec3,
   on: (part: number) => boolean,
-) =>
-  hulls.reduce(
-    (m, h) =>
-      h.part >= 0 && !on(h.part)
-        ? m
-        : h.pts.reduce((n, p) => Math.max(n, len(sub(p, mid))), m),
-    0,
-  );
+) => {
+  let m = 0;
+  let first: Hull | null = null;
+  let most = 0;
+  const reach = (h: Hull) => {
+    let l = localShape.get(h);
+    if (!l) localShape.set(h, (l = shapeOf(h.part, h.pts)));
+    return len(sub(l.c, mid)) + l.r;
+  };
+  const whole = (h: Hull) => {
+    for (const p of h.pts) m = Math.max(m, len(sub(p, mid)));
+  };
+  // The piece that could reach furthest first: after it few others need a look.
+  for (const h of hulls) {
+    if (h.part >= 0 && !on(h.part)) continue;
+    const far = reach(h);
+    if (far > most || !first) {
+      most = far;
+      first = h;
+    }
+  }
+  if (!first) return 0;
+  whole(first);
+  for (const h of hulls) {
+    if (h === first || (h.part >= 0 && !on(h.part))) continue;
+    // (the 1e-9: a ball's reach is rounded, and the answer must be the same to the last digit as going through them all)
+    if (reach(h) + 1e-9 > m) whole(h);
+  }
+  return m;
+};
 
 interface Point {
   a: Body3;
@@ -211,6 +241,7 @@ interface Point {
   least: number;
   p: number;
   f: [number, number];
+  /** The most it can push, N·s: what it pushes gives way. */ most: number;
 }
 
 export class Crowd {
@@ -257,6 +288,8 @@ export class Crowd {
   /** Where the flown ship bears on others, from its center of mass; and whether anything does. */
   holds: Vec3[] = [];
   touching = false;
+  /** Something holds it up from below: it can come to rest there (a wall it has run into doesn't). */
+  bears = false;
 
   get size() {
     return this.mates.size + this.loose.count;
@@ -293,6 +326,7 @@ export class Crowd {
         if (other) {
           was.lost = new Set(s.state.lost);
           was.broken = new Set(s.state.broken ?? []);
+          was.flats = new Set(s.state.flats ?? []);
           was.strength = s.state.strength;
         }
         delete was.split; // the page has had its say: a joint still to part is found again
@@ -308,7 +342,9 @@ export class Crowd {
         shaped: "",
         lost: new Set(),
         broken: new Set(),
+        flats: new Set(),
         strength: 1,
+        blow: new OneBlow(),
         dead: "",
         t,
         com: [0, 0, 0],
@@ -327,6 +363,7 @@ export class Crowd {
       delete x.split;
       x.lost = new Set(s.state.lost);
       x.broken = new Set(s.state.broken ?? []);
+      x.flats = new Set(s.state.flats ?? []);
       x.strength = s.state.strength;
       this.shape(x);
       if (s.how === "linked" && s.mass! > 0 && s.mass! < 1e8) {
@@ -355,7 +392,7 @@ export class Crowd {
     this.out = [];
     this.bumps = [];
     this.holds = [];
-    this.touching = false;
+    this.touching = this.bears = false;
   }
 
   /** A shield is between them: they never touch, and nothing here damages either. */
@@ -579,7 +616,7 @@ export class Crowd {
   }
 
   // ---- A step -------------------------------------------------------------------------------------------------
-  /** A ship's pieces where it is now: their middles at once, their points only when one is measured. Kept while it hasn't moved. */
+  /** A ship's pieces where it is now, those within reach of `near`: placed when first within reach, their points only when one is measured. Kept while it hasn't moved. */
   private shapes(
     b: Body3,
     near: Vec3,
@@ -599,21 +636,44 @@ export class Crowd {
         2 * (y * z + w * x),
         1 - 2 * (x * x + y * y),
       ];
+      // (as it is now: a piece placed later is placed as these were)
+      const { com, mid } = b;
       const at = (p: Vec3): Vec3 => {
-        const u = p[0] - b.mid[0];
-        const v = p[1] - b.mid[1];
-        const t = p[2] - b.mid[2];
+        const u = p[0] - mid[0];
+        const v = p[1] - mid[1];
+        const t = p[2] - mid[2];
         return [
-          b.com[0] + m[0] * u + m[1] * v + m[2] * t,
-          b.com[1] + m[3] * u + m[4] * v + m[5] * t,
-          b.com[2] + m[6] * u + m[7] * v + m[8] * t,
+          com[0] + m[0] * u + m[1] * v + m[2] * t,
+          com[1] + m[3] * u + m[4] * v + m[5] * t,
+          com[2] + m[6] * u + m[7] * v + m[8] * t,
         ];
       };
-      const all = b.hulls.map((h, i) => {
-        let l = localShape.get(h);
-        if (!l) localShape.set(h, (l = shapeOf(h.part, h.pts)));
+      placed.set(
+        b,
+        (have = { com, q: b.q, hulls: b.hulls, mid, m, at, all: [] }),
+      );
+    }
+    // Where `near` is in the ship's own axes: a piece too far from it there is too far from it here, and is not placed.
+    const { m, at, all, mid, com } = have;
+    const u = near[0] - com[0];
+    const v = near[1] - com[1];
+    const w = near[2] - com[2];
+    const own: Vec3 = [
+      mid[0] + m[0] * u + m[3] * v + m[6] * w,
+      mid[1] + m[1] * u + m[4] * v + m[7] * w,
+      mid[2] + m[2] * u + m[5] * v + m[8] * w,
+    ];
+    const out: { s: Shape; i: number }[] = [];
+    for (let i = 0; i < b.hulls.length; i++) {
+      const h = b.hulls[i];
+      if (h.part >= 0 && !b.on(h.part)) continue;
+      let l = localShape.get(h);
+      if (!l) localShape.set(h, (l = shapeOf(h.part, h.pts)));
+      if (!within(l.c, own, reach + l.r + ROUNDED)) continue;
+      let e = all[i];
+      if (!e) {
         let pts: Vec3[] | null = null;
-        return {
+        e = all[i] = {
           s: {
             part: h.part,
             c: at(l.c),
@@ -624,12 +684,10 @@ export class Crowd {
           },
           i,
         };
-      });
-      placed.set(b, (have = { com: b.com, q: b.q, hulls: b.hulls, all }));
+      }
+      if (within(e.s.c, near, reach + e.s.r)) out.push(e);
     }
-    return have.all.filter(
-      ({ s }) => (s.part < 0 || b.on(s.part)) && within(s.c, near, reach + s.r),
-    );
+    return out;
   }
   /**
    * How far apart two pieces were when last measured, and how far their ships had moved against each other by then: they
@@ -742,7 +800,7 @@ export class Crowd {
   ): boolean {
     const t0 = performance.now();
     this.holds = [];
-    this.touching = false;
+    this.touching = this.bears = false;
     const turn: Vec3 = spinVec(B);
     const grounds: Session[] = ground ? [ground] : [];
     const here = [...this.mates.values()].filter(
@@ -777,7 +835,7 @@ export class Crowd {
     grounds.push(...this.loose.fall(pieces, B, t, h, turn));
     let all: Body3[] = [me, ...list, ...pieces];
     all.push(...this.statics.near(B, t, all));
-    let points = this.contacts(all, h);
+    let points = this.contacts(all, h, t);
     // What a ship at rest feels wakes it, and it is moved like any other from this step on.
     let woke = false;
     for (const c of points) {
@@ -813,7 +871,7 @@ export class Crowd {
       // Waking may have put another out, for the cap.
       all = all.filter((b) => !isLoose(b) || !b.dead);
       this.loose.again();
-      points = this.contacts(all, h);
+      points = this.contacts(all, h, t);
     }
     let alive = this.hit(points, t, me, struck);
     this.shields(h, B, me, list);
@@ -843,7 +901,7 @@ export class Crowd {
         u = sub(speedAt(c.a, c.ra), speedAt(c.b, c.rb));
         const vn = dot(u, c.n);
         const least = out ? c.least : Math.min(0, c.least);
-        const p = Math.max(0, c.p + (least - vn) * c.kn);
+        const p = Math.min(c.most, Math.max(0, c.p + (least - vn) * c.kn));
         const J = scale(c.n, p - c.p);
         c.p = p;
         push(c.a, c.ra, J);
@@ -878,12 +936,21 @@ export class Crowd {
           : { dv, t0: t, from: x.ship.pose! };
       }
     }
+    // What pushes in the next step to begin with is no more than the weight of the heaviest: a blow is over with its step.
+    // (Carried on, it goes through something light between a ship and the ground, and throws the ship up.)
+    const rest =
+      ((h * B.mu) / dot(me.com, me.com)) *
+      Math.max(me.m, ...list.map((x) => x.m));
+    for (const p of pieces) p.ground.ease(rest);
     this.held.clear();
     for (const c of points) {
-      this.held.set(c.key, { p: c.p, f: c.f });
+      const k = Math.min(1, rest / (c.p || 1));
+      this.held.set(c.key, { p: c.p * k, f: [c.f[0] * k, c.f[1] * k] });
       if (c.p > 0 && (c.a === me || c.b === me)) {
         this.touching = true;
         this.holds.push(c.a === me ? c.ra : c.rb);
+        // (n: the way it pushes a)
+        this.bears ||= dot(c.n, norm(me.com)) * (c.a === me ? 1 : -1) > 0.7;
       }
     }
     this.scrapes(points, t, me);
@@ -977,10 +1044,10 @@ export class Crowd {
       return;
     }
     const gear = gearDown(c, s);
-    const key = `${s.stageIdx} ${x.lost.size} ${gear}`;
+    const key = `${s.stageIdx} ${x.lost.size} ${x.broken.size} ${x.flats.size} ${gear}`;
     if (key !== x.shaped) {
       x.shaped = key;
-      x.ground.shape(outline(c, s.stageIdx, gear, x.on, wheelsOpen(s)), x.mid);
+      x.ground.shape(outlineOf(x, gear), x.mid);
     }
     // Left with its brakes on.
     const drives = new Map(
@@ -989,7 +1056,7 @@ export class Crowd {
         {
           turn: 0,
           v: 0,
-          most: s.flats?.includes(w.part) ? w.tire.brake / 4 : w.tire.brake,
+          most: x.flats.has(w.part) ? w.tire.brake / 4 : w.tire.brake,
           grip: 1,
         },
       ]),
@@ -1002,23 +1069,40 @@ export class Crowd {
       len(turn),
       h,
       drives,
-      (point, into, along) => {
-        const speed = Math.hypot(into, along / 2);
+      (point, raw, along, n, falls) => {
+        const into = Math.min(raw, Math.max(0, falls));
         if (into < 0.5 && along < 2) return null;
-        const r = blow(c, s.stageIdx, point.part, speed, gear, x.on);
-        if (r.what === "off" && point.part >= 0) {
-          x.lost.add(point.part);
-          return r.safe * 0.6;
-        }
-        if (r.what === "snap") {
-          x.broken.add(point.part);
-          return null;
-        }
-        if (r.what === "destroy" || r.what === "split") {
-          this.kill(x, `hit the ground at ${speed.toFixed(1)} m/s`);
-          return Infinity;
-        }
-        return null;
+        if (point.part >= 0 && !x.on(point.part)) return 0; // another corner of what has just come off
+        const nose = Math.max(-1, Math.min(1, dot(qRotate(x.q, [0, 1, 0]), n)));
+        const { speed, as, own } = against(
+          {
+            legs: gear && ![...x.lost, ...x.broken].some((i) => isLeg(c, i)),
+            tough: c.tough[s.stageIdx],
+            pod: null,
+            drives: !!wheelsOf(c.parts)?.motor,
+            flat: x.blow.on(t) ? new Set() : x.flats, // (the damper this blow spends is still good for the rest of it)
+          },
+          B.id,
+          point,
+          into,
+          along,
+          (Math.acos(nose) * 180) / Math.PI,
+          dot(n, norm(x.com)) > 0.95,
+        );
+        const r = strike(c, point.part, speed, as, x.on, seatsOf(s));
+        if (r.what === "bump") return null;
+        const gives =
+          r.part === point.part && (r.what === "off" || r.what === "fold");
+        if (x.blow.same(t, r.what) && !gives) return null;
+        const burst = bursts(c, s.prop, point.part, speed, as);
+        this.take(
+          x,
+          burst
+            ? { what: "destroy", part: point.part, speed, safe: as, burst }
+            : { ...r, speed, safe: as },
+          `hit the ground at ${speed.toFixed(1)} m/s`,
+        );
+        return x.dead ? Infinity : gives ? own : null;
       },
     );
     if (!session) return;
@@ -1026,14 +1110,19 @@ export class Crowd {
     this.sessions.set(x, session);
   }
 
-  private contacts(all: Body3[], h: number): Point[] {
+  private contacts(all: Body3[], h: number, t: number): Point[] {
     const points: Point[] = [];
     const seen = new Set<string>();
     for (let i = 0; i < all.length; i++) {
       for (let k = i + 1; k < all.length; k++) {
         const a = all[i];
         const b = all[k];
-        if ((!a.invM && !b.invM) || this.bubbled(all[0], a, b)) continue;
+        if (
+          (!a.invM && !b.invM) ||
+          this.bubbled(all[0], a, b) ||
+          this.loose.passes(a, b, t)
+        )
+          continue;
         const names = pairName(a, b);
         // All that any point of one can have moved against the other in this step.
         const gone =
@@ -1098,6 +1187,7 @@ export class Crowd {
               least,
               p: warm.p,
               f: warm.f,
+              most: Infinity,
             });
             parts.set(points[points.length - 1], [x.s.part, y.s.part]);
           });
@@ -1121,11 +1211,17 @@ export class Crowd {
       c.least = Math.max(c.least, BOUNCE * u);
     }
     let alive = true;
+    /** What was struck there is no longer on its ship. */
+    const gone = (c: Point) => {
+      const [pa, pb] = parts.get(c)!;
+      return (pa >= 0 && !c.a.on(pa)) || (pb >= 0 && !c.b.on(pb));
+    };
     for (const [names, { c, u }] of worst) {
       if (t - (this.struck.get(names) ?? -Infinity) < 0.3) continue;
       const mu = c.kn;
       // Under the floor, a loose piece pushes and does nothing else: no damage, no event.
       if (this.loose.quiet(c.a, c.b, 0.5 * mu * u * u)) continue;
+      if (gone(c)) continue; // an earlier of these blows has taken it off
       this.struck.set(names, t);
       const [pa, pb] = parts.get(c)!;
       this.took.set(names, mu * u * (1 + BOUNCE));
@@ -1168,7 +1264,21 @@ export class Crowd {
           this.damage(x as Mate, blows[i]);
         }
       }
+      // What it struck gave way: no more than that took is felt by either.
+      const [ga, gb] = blows.map((b) => b.gave);
+      if (ga === undefined && gb === undefined) continue;
+      const all = points.filter((o) => {
+        const [oa, ob] = parts.get(o)!;
+        return (
+          o.key.startsWith(`${names} `) &&
+          ((ga !== undefined && oa === pa) || (gb !== undefined && ob === pb))
+        );
+      });
+      const gave = Math.min(ga ?? Infinity, gb ?? Infinity);
+      for (const o of all) o.most = (o.kn * gave) / all.length;
+      this.struck.delete(names); // (what comes behind it may strike at once)
     }
+    for (const c of points) if (c.most === Infinity && gone(c)) c.most = 0;
     return alive;
   }
   /** Sliding along each other with weight on it. */
@@ -1265,6 +1375,10 @@ export class Crowd {
   boiled(at: Vec3, out: Vec3) {
     this.clashes.push({ kind: "vent", at, n: out, speed: 2, mine: true });
   }
+  /** The ground strikes the ship flown, or its hull slides over it: seen, heard and felt as with another ship. at: from the ship, as with boil-off. */
+  ground(kind: "thud" | "scrape", at: Vec3, n: Vec3, speed: number) {
+    this.clashes.push({ kind, at, n, speed, mine: true, ground: true });
+  }
   /** Gas out of a hole in the ship flown, for whoever draws it. */
   vented(at: Vec3, out: Vec3, small = false) {
     this.clashes.push({
@@ -1290,44 +1404,55 @@ export class Crowd {
       gear: gearDown(c, s),
       fitted: x.on,
       prop: s.prop,
+      seats: seatsOf(s),
     };
-    for (const r of judge(target, hit)) this.take(x, r);
+    const verdicts = judge(target, hit);
+    hit.gave = verdicts[0].gave;
+    for (const r of verdicts)
+      this.take(x, r, `run into at ${r.speed.toFixed(1)} m/s`);
   }
-  private take(x: Mate, r: Verdict) {
-    if (x.dead) return;
+  private take(x: Mate, r: Verdict, why: string) {
+    if (x.dead || r.what === "bump") return;
     const s = x.ship.state;
     const c = x.ship.craft;
     const { part, speed } = r;
-    if (
-      r.what !== "destroy" &&
-      !bursts(c, s.prop, part, speed, r.safe) &&
-      cracks(c, s.prop, part, speed, r.safe)
-    ) {
-      x.broken.add(part);
-      return;
-    }
-    const at = r.what === "split" ? joint(c, part, x.on) : -1;
-    // Somebody aboard what would come away: it holds together no better, and is lost.
-    const held =
-      at >= 0 && !!s.crew?.aboard.some((p) => hanging(c, at).has(p.part));
-    if (
-      r.what === "destroy" ||
-      held ||
-      bursts(c, s.prop, part, speed, r.safe)
-    ) {
-      return this.kill(x, `run into at ${speed.toFixed(1)} m/s`);
-    }
-    if (at >= 0) {
-      x.split ??= at;
-      return;
-    }
-    if (r.what === "off" && part >= 0) {
-      x.lost.add(part);
+    if (r.what === "destroy") return this.kill(x, why);
+    if (r.what === "off") {
+      if (part >= 0)
+        for (const i of leaving(c, part, x.on) ?? [part]) x.lost.add(i);
       x.on = stillOn(c, s.stageIdx, x.lost);
-    } else if (r.what === "snap") x.broken.add(part);
-    else if (r.what === "dent") {
-      x.strength = Math.max(0.4, x.strength - 0.15);
-      if (part >= 0 && canBreak(partDef(c.parts[part].def))) x.broken.add(part);
+    } else if (r.what === "flat") x.flats.add(part);
+    else if (r.what === "snap") x.broken.add(part);
+    else if (r.what === "fold") {
+      x.broken.add(part);
+      const was = s.mods?.[part];
+      if (was?.deploy)
+        x.ship.state = {
+          ...s,
+          mods: {
+            ...s.mods,
+            [part]: {
+              ...was,
+              deploy: {
+                ...was.deploy,
+                at: Math.min(
+                  was.deploy.at,
+                  foldedAt(partDef(c.parts[part].def)),
+                ),
+              },
+            },
+          },
+        };
+    } else {
+      // Its hull: as Wear.dents has it for the ship flown.
+      x.strength = Math.max(0.4, x.strength - (r.what === "dent" ? 0.15 : 0.3));
+      if (
+        cracks(c, s.prop, part, speed, r.safe) ||
+        (part >= 0 && canBreak(partDef(c.parts[part].def)))
+      )
+        x.broken.add(part);
+      // (Held to another ship, it holds together too.)
+      if (r.what === "split" && !s.dock) x.split ??= part;
     }
   }
   private kill(x: Mate, why: string) {
@@ -1409,7 +1534,7 @@ export class Crowd {
     if (s.mode !== "landed") return false;
     const g = new Contact();
     const body: Rigid = { com: x.com, v: x.v, w: x.w, q: x.q, m: x.m, I: x.I };
-    g.shape(outline(c, s.stageIdx, gearDown(c, s), x.on, wheelsOpen(s)), x.mid);
+    g.shape(outlineOf(x, gearDown(c, s)), x.mid);
     g.look(B, t, body, x.mid);
     return g.clear > 0.3;
   }
@@ -1483,6 +1608,7 @@ export class Crowd {
       lost: [...x.lost],
       strength: x.strength,
       ...(x.broken.size ? { broken: [...x.broken] } : {}),
+      ...(x.flats.size ? { flats: [...x.flats] } : {}),
       pad: null,
       throttle: 0,
     };
@@ -1585,8 +1711,20 @@ function deeper(
 }
 const placed = new WeakMap<
   Body3,
-  { com: Vec3; q: Quat; hulls: Hull[]; all: { s: Shape; i: number }[] }
+  {
+    com: Vec3;
+    q: Quat;
+    hulls: Hull[];
+    mid: Vec3;
+    /** Its turn as nine numbers, and a point of its own put where it is. */
+    m: number[];
+    at: (p: Vec3) => Vec3;
+    /** By piece, those placed so far. */
+    all: { s: Shape; i: number }[];
+  }
 >();
+/** m by which a piece is taken to be nearer than reckoned in its ship's own axes: turning rounds. */
+const ROUNDED = 1e-6;
 /** No further apart than d (without the root, which is most of the work of a length). */
 const within = (a: Vec3, b: Vec3, d: number) => {
   const x = a[0] - b[0];
@@ -1603,5 +1741,20 @@ function advance(b: Body3, h: number) {
   if (wm > 1e-12)
     b.q = qNorm(qmul(qAxisAngle(scale(b.w, 1 / wm), wm * h), b.q));
 }
+const seatsOf = (s: FlightSave) => s.crew?.aboard.map((p) => p.part) ?? [];
+const isLeg = (c: Compiled, i: number) =>
+  partDef(c.parts[i].def).kind === "leg";
+/** What of a ship can touch the ground: not what has folded under it. */
+const outlineOf = (x: Mate, gear: boolean) => {
+  const { craft: c, state: s } = x.ship;
+  return outline(
+    c,
+    s.stageIdx,
+    gear,
+    (i) => x.on(i) && !(x.broken.has(i) && isGear(partDef(c.parts[i].def))),
+    wheelsOpen(s),
+    x.flats,
+  );
+};
 const gearDown = (c: Compiled, s: FlightSave) =>
   c.parts.some((p, i) => folds(partDef(p.def)) && s.mods?.[i]?.deploy?.open);

@@ -28,6 +28,12 @@ interface Act {
   look: [number, number, number][];
   nod: number;
   shake: number;
+  /** The mouth opening over and over (a pant, chattering teeth): how far, and how many times in the film. */
+  mouth?: [number, number];
+  /** A shiver; the head hung; and a slow swaying. */
+  quiver?: number;
+  droop?: number;
+  sway?: number;
 }
 const ACTS: Record<Mood, (rest: Expression) => Act> = {
   calm: (r) => ({
@@ -131,6 +137,122 @@ const ACTS: Record<Mood, (rest: Expression) => Act> = {
     nod: 0,
     shake: 0,
   }),
+  // Panting, heavy-lidded, the head nodding.
+  hot: () => ({
+    be: {
+      smile: -0.25,
+      open: 0.3,
+      lids: 0.7,
+      squint: 0.1,
+      brow: 0.5,
+      knit: -0.6,
+      smirk: 0,
+    },
+    then: { open: 0.55, lids: 0.45, knit: -0.9 },
+    at: [0.55, 0.8],
+    look: [
+      [0, 0, 0.1],
+      [0.3, 0.3, 0.7],
+      [0.7, -0.2, 0],
+    ],
+    nod: 0.035,
+    shake: 0,
+    mouth: [0.35, 6],
+    droop: 0.07,
+  }),
+  // Shivering, teeth chattering.
+  cold: () => ({
+    be: {
+      smile: -0.35,
+      open: 0.05,
+      lids: 0.85,
+      squint: 0.6,
+      brow: 0.5,
+      knit: -0.8,
+      smirk: 0,
+    },
+    then: { lids: 0.6, squint: 0.9, smile: -0.5 },
+    at: [0.35, 0.65],
+    look: [
+      [0, 0, -0.2],
+      [0.45, 0.5, -0.1],
+      [0.75, -0.3, -0.3],
+    ],
+    nod: 0,
+    shake: 0,
+    mouth: [0.25, 16],
+    quiver: 0.05,
+    droop: 0.06,
+  }),
+  // Dazed: the eyes go round, the head after them.
+  nuked: () => ({
+    be: {
+      smile: 0.1,
+      open: 0.25,
+      lids: 0.8,
+      squint: 0,
+      brow: 0.5,
+      knit: -0.2,
+      smirk: 0.7,
+    },
+    then: { smirk: -0.7, lids: 1.25, open: 0.45 },
+    at: [0.3, 0.7],
+    look: [
+      [0, 0.8, 0],
+      [0.12, 0.5, 0.7],
+      [0.25, -0.3, 0.8],
+      [0.38, -0.8, 0.1],
+      [0.5, -0.5, -0.7],
+      [0.62, 0.3, -0.8],
+      [0.75, 0.8, 0],
+      [0.9, 0, 0],
+    ],
+    nod: 0,
+    shake: 0,
+    sway: 0.13,
+  }),
+  // Queasy, and once a heave.
+  ill: () => ({
+    be: {
+      smile: -0.65,
+      open: 0,
+      lids: 0.55,
+      squint: 0.15,
+      brow: 0.1,
+      knit: -0.5,
+      smirk: 0.35,
+    },
+    then: { open: 0.65, lids: 0.2, smile: -0.85, brow: 0.6 },
+    at: [0.55, 0.76],
+    look: [
+      [0, 0, -0.3],
+      [0.4, 0.3, -0.6],
+      [0.8, -0.2, -0.3],
+    ],
+    nod: 0.015,
+    shake: 0,
+    droop: 0.13,
+    sway: 0.08,
+  }),
+  // Pressed hard: eyes screwed up, teeth gritted, the head forced down.
+  strain: () => ({
+    be: {
+      smile: -0.2,
+      open: 0.2,
+      lids: 0.42,
+      squint: 1,
+      brow: -0.5,
+      knit: 1,
+      smirk: 0.15,
+    },
+    then: { lids: 0.18, open: 0.4, smile: -0.45 },
+    at: [0.3, 0.7],
+    look: [[0, 0, 0]],
+    nod: 0,
+    shake: 0,
+    quiver: 0.014,
+    droop: 0.15,
+  }),
 };
 const smooth = (t: number) => {
   const x = Math.min(1, Math.max(0, t));
@@ -191,13 +313,25 @@ export function filmed(
   for (const at of [0.17, 0.49 + (h % 7) * 0.01, 0.95])
     face.lids *= 1 - Math.max(0, 1 - Math.abs(u - at) / 0.028); // blinks, as they look elsewhere
   const turn = u * Math.PI * 2;
+  if (act.mouth)
+    face.open +=
+      (act.mouth[0] *
+        Math.round(Math.max(0, Math.sin(turn * act.mouth[1])) * steps)) /
+      steps;
+  const shiver = Math.sin(turn * 18) * (act.quiver ?? 0);
   return {
     face,
     smile: k,
     head: [
-      -ty * 0.16 + Math.sin(turn * 4) * act.nod + Math.sin(turn) * 0.015,
-      flip * tx * 0.28 + Math.sin(turn * 11) * act.shake,
-      flip * -tx * 0.05 + Math.sin(turn + 1) * 0.025,
+      -ty * 0.16 +
+        Math.sin(turn * 4) * act.nod +
+        Math.sin(turn) * 0.015 +
+        (act.droop ?? 0),
+      flip * tx * 0.28 + Math.sin(turn * 11) * act.shake + shiver * 0.6,
+      flip * -tx * 0.05 +
+        Math.sin(turn + 1) * 0.025 +
+        Math.sin(turn) * (act.sway ?? 0) +
+        shiver,
     ],
   };
 }

@@ -189,3 +189,25 @@ export function strap(fine: number, e: number, wide: number, thick: number) {
     return onShell(dirAt(a, lift + (sin(b) * wide) / 0.23), cos(b) * thick);
   });
 }
+/** Sticking plaster on the brow, over their left temple: a strip long × wide m, turned by so much, out from the shell. */
+export function plaster(turn: number, long: number, wide: number, out: number) {
+  const mid = dirAt(0.72, 0.86);
+  const u = new THREE.Vector3(0, 1, 0).cross(mid).normalize();
+  const v = mid.clone().cross(u);
+  const [c, k] = [cos(turn), sin(turn)];
+  const R = shellR(mid);
+  return sweep(
+    10,
+    4,
+    (i, j) => {
+      const a = ((i - 0.5) * long) / R;
+      const b = ((j / 4 - 0.5) * wide) / R;
+      const d = mid
+        .clone()
+        .addScaledVector(u, a * c - b * k)
+        .addScaledVector(v, a * k + b * c);
+      return onShell(d.normalize(), out);
+    },
+    false,
+  );
+}

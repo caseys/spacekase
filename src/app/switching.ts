@@ -51,8 +51,10 @@ import {
   fleet,
   infraOn,
   zoomIn,
+  shots,
 } from "./ctx";
-import { send, showMsg, type Begins } from "./simLink";
+import { lockedWhy } from "../gate/page";
+import { send, showMsg, tellHere, tellDepots, type Begins } from "./simLink";
 import { theFrame } from "./framePose";
 import {
   backToSafe,
@@ -64,7 +66,19 @@ import {
 } from "./safe";
 import { startsSeated } from "./vrSeat";
 import { inside, setWarp, setCamQSet, camGlide, camSlide } from "./viewState";
-import { whereIs, pushed, shipName, engineerAt } from "./othersView";
+import {
+  whereIs,
+  pushed,
+  shipName,
+  engineerAt,
+  baseUnder,
+  booksAt,
+  balanceAt,
+  bringTo,
+} from "./othersView";
+import { pump } from "../world/stock";
+import { fmtKg } from "../vessel/resources";
+import { canBuild, givenBack, type Takes } from "../world/yard";
 import { online } from "./online";
 import { titleScreen } from "../plugins/title";
 import { savedCrafts } from "../editor/designs";
@@ -88,7 +102,12 @@ import { type Track, carryOn } from "../sim/idle";
 import { type Vec3, add, scale, sub } from "../sim/vec";
 import { type When, launchTime } from "./launching";
 import { voice } from "../audio/voice";
-import { type Vessel, type Before, type Mark } from "../world/store";
+import {
+  type Vessel,
+  type Before,
+  type Mark,
+  type Revert,
+} from "../world/store";
 import { atBody } from "../sim/axis";
 import { fmtTime } from "../ui/hud";
 import {
@@ -115,6 +134,7 @@ import { closeView } from "./builderMap";
 import { tellSites, look, alone, pauseWorld, noteFlight } from "./openWorld";
 import { toggleMenu } from "./gameMenu";
 import { toggleMap } from "./keyboard";
+import { closeMap } from "./builderMap";
 import { saveOf, worldTime, needSite } from "./worldNow";
 
 /** What it takes of main.ts. */
@@ -124,7 +144,13 @@ export interface SwitchingHooks {
     c: Craft,
     made: Compiled,
     from:
-      | { start: StartAt; t: number; site: string; spot?: string | undefined }
+      | {
+          start: StartAt;
+          t: number;
+          site: string;
+          spot?: string | undefined;
+          fill?: number | undefined;
+        }
       | {
           save: FlightSave;
           say: string;
@@ -272,6 +298,7 @@ const inSight = (body: number) =>
 
 /** The view goes over to the ship in state s from where the last picture had it. Not in a headset, whose view is the player's own. */
 function takeView(s: FlightSave) {
+  shots.director.changing();
   camGlide.cut();
   if (vr?.on || inside() || float.id) return;
   const f = theFrame;
@@ -359,7 +386,8 @@ export function resume(
 /** On with the ship last flown. */
 export function flyOn() {
   const to = takeLate(live.active);
-  if (to) return to === "safe" ? backToSafe() : goBack(to);
+  if (to === "safe") return backToSafe();
+  if (to && !lockedWhy("no_revert")) return goBack(to); // (locked: flown on as it is)
   return alone(async () => {
     const v = live.active;
     if (!v) return;
@@ -445,22 +473,77 @@ const toShip = (go: () => Promise<void>) => {
   return done;
 };
 
+// ---- What a ship built at a base is built of (world/yard.ts) ----
+
+/** A ship on the pad that never left, at a base that works: what goes back to it when another takes its place. */
+function neverLeft(v: Vessel | null) {
+  const base = v && !v.flown ? baseUnder(v) : undefined;
+  const c = base && live.craftOf(v!);
+  return c ? { id: base.id, ...givenBack(compile(c), v!.state) } : undefined;
+}
+/** What building it at this base takes, or why it can't be. undefined: nothing is taken there. */
+async function yardFor(id: string, was: Craft, back?: Takes) {
+  const b = booksAt(id);
+  if (!b) return;
+  const { craft } = asBuilt(fitted(was));
+  await ready(craft);
+  const { name, built } = b.site;
+  return canBuild(name, built, compile(craft), b.stock, back);
+}
+/** What a ship is built of goes out of a base's books (-1), or back into them (1). */
+function book(id: string, x: Takes, way: 1 | -1) {
+  bringTo(id, way * x.material);
+  const b = booksAt(id);
+  if (!b) return;
+  pump(b.stock, worldTime(), way * x.propellant);
+  live.keep();
+  const now = balanceAt(id)!;
+  tellDepots({ [id]: { fuel: now.fuel, room: now.tank - now.fuel } }, true);
+}
+
+/** A ship that never left goes: what it was built of goes back to the base. took: what a launch that is undone took. */
+export function giveBack(v: Vessel | null, took = neverLeft(v)) {
+  if (took && booksAt(took.id)) book(took.id, took, 1);
+}
+
 /** when: the time of day, if it is chosen already. */
-export function rollOut(c: Craft, when?: When) {
+/** from: the launch site to go from, if not the chosen one. lent: the club puts it there, so no mod is asked. */
+export function rollOut(c: Craft, when?: When, from?: string, lent = false) {
   c = renamed(cloneCraft(c));
   if (needSite()) return newSite();
   vr?.go();
   return toShip(async () => {
     const no = online?.cantLaunch(c);
-    if (no) return showMsg(no);
+    if (no) return tellHere(no);
     const paid = earning.on ? earning.needs(c) : null;
     if (paid?.say.length)
-      return showMsg(`${c.name} can't be launched. ${paid.say.join(". ")}`);
-    if (await askLaunch(c, when, paid?.price ?? 0)) return;
+      return tellHere(`${c.name} can't be launched. ${paid.say.join(". ")}`);
+    if (!lent && (await askLaunch(c, when, paid?.price ?? 0))) return;
+    // Refused before the ship it takes the place of is gone.
+    const at = siteById(from ?? live.world.site).id;
+    const old = neverLeft(live.active);
+    const cant = lent
+      ? undefined
+      : await yardFor(at, c, old?.id === at ? old : undefined);
+    if (cant && "why" in cant) return tellHere(cant.why);
+    let agreed = 1; // the share of its propellant the player has said will do
+    /** True: the depot can't fill it, and they would rather not. */
+    const tooLittle = async (x: Takes | undefined) => {
+      if ((x?.fill ?? 1) >= agreed - 1e-3) return false;
+      agreed = x!.fill!;
+      const n = await ask(
+        "Not enough propellant",
+        `The depot at ${siteById(at).name} has ${fmtKg(x!.propellant)} of the ${fmtKg(x!.of!)} of propellant it takes. Launch with tanks that full?`,
+        ["Launch", "Cancel"],
+      );
+      return n !== 0;
+    };
+    if (await tooLittle(cant)) return;
     const instead = swapping && !!live.active && !live.active.flown;
     if (live.active && !live.active.flown) {
       await pauseWorld();
       earning.home(live.active);
+      giveBack(live.active);
       live.drop(live.active.id);
     } // it never left: this one takes its place
     const was = live.active;
@@ -474,7 +557,7 @@ export function rollOut(c: Craft, when?: When) {
       if (last) live.begin(last);
       if (appMode !== "editor") main.setApp("editor");
     };
-    const site = siteById(live.world.site);
+    const site = siteById(from ?? live.world.site);
     if (!(await readyAt(site, c, engineerAt(site), (t) => news.push(t))))
       return off();
     await look();
@@ -486,7 +569,20 @@ export function rollOut(c: Craft, when?: When) {
       await look();
     }
     vr?.go(); // again, if a question brought the player back to the page
-    if (await begin(c, "pad", site.id, chosenSpot(site, c)))
+    const takes = lent ? undefined : await yardFor(site.id, c); // the books have moved on
+    if (takes && "why" in takes) {
+      tellHere(takes.why);
+      return off();
+    }
+    if (await tooLittle(takes)) return off();
+    if (takes) book(site.id, takes, -1);
+    const took = takes && {
+      id: site.id,
+      material: takes.material,
+      propellant: takes.propellant,
+      ...(takes.fill !== undefined && { fill: takes.fill }),
+    };
+    if (await begin(c, "pad", site.id, chosenSpot(site, c), took))
       showMsg(`A sponsor pays for ${c.name}`);
   });
 }
@@ -497,6 +593,7 @@ export async function begin(
   start: StartAt,
   site: string,
   spot?: Spot,
+  took?: Revert["took"],
 ) {
   const { craft: c, say } = asBuilt(fitted(was));
   if (say) showMsg(say);
@@ -506,7 +603,7 @@ export async function begin(
   main.launch(
     it,
     main.withCrew(it, seatAll(it)),
-    { start, t: live.world.t, site, spot },
+    { start, t: live.world.t, site, spot, fill: took?.fill },
     start === "pad",
   );
   setStayInside(startsSeated(vr));
@@ -521,8 +618,13 @@ export async function begin(
     ...(spot !== undefined && { spot }),
     craft: honest(it),
     launch: before,
+    ...(took && { took }),
     marks: [],
-    ...(typeof start === "object" ? { placed: start } : {}),
+    ...(typeof start !== "object"
+      ? {}
+      : "ground" in start
+        ? { placedOn: start }
+        : { placed: start }),
   });
   await keepSafe(v);
   void look();
@@ -600,8 +702,13 @@ let placeHooks!: {
   ) => Promise<boolean>;
   saved: () => Record<string, Craft>;
   showMsg: (said: string) => void;
+  launchAt: (c: Craft, site: string) => unknown;
+  leaveMap: () => void;
 };
 export const place = (first?: string) => placeShip(placeHooks, first);
+/** "Place a ship here", on the map. */
+export const placeHere = (body: number, at: Vec3) =>
+  placeShip(placeHooks, undefined, { body, at });
 
 /** As a passenger in another agency's ship: a copy of it here, with one of ours in that seat, never paid for or kept. */
 export async function rideIn(
@@ -632,6 +739,8 @@ function worldBack(b: Before) {
   } // a base may be what it was before it was raised
 }
 export function goBack(to: "launch" | Mark) {
+  const held = lockedWhy("no_revert");
+  if (held) return Promise.resolve(showMsg(held));
   return alone(async () => {
     const r = live.world.revert;
     const b = r && (to === "launch" ? r.launch : to);
@@ -640,14 +749,17 @@ export function goBack(to: "launch" | Mark) {
     if (to === "launch") {
       await begin(
         r.craft,
-        r.placed ?? startAt,
+        r.placed ?? r.placedOn ?? startAt,
         r.site ?? live.world.sites[0].id,
         r.spot,
+        r.took,
       );
       showMsg(
-        startAt === "pad" && !r.placed
-          ? "Back on the launch pad"
-          : "Back to the orbit start",
+        r.placedOn
+          ? "Back to where it was placed"
+          : startAt === "pad" && !r.placed
+            ? "Back on the launch pad"
+            : "Back to the orbit start",
       );
       return;
     }
@@ -666,16 +778,20 @@ export function wireSwitching(hooks: SwitchingHooks) {
 /** What of it runs once, as the page loads: main.ts calls it at its place in the order there. */
 export function startSwitching() {
   wireSafe({
+    shutMenu: () => toggleMenu(false),
     path: pathFrom,
     alone: alone,
     pauseWorld: pauseWorld,
     ready,
     resume,
     toBuilder: main.goHangar,
-    recover: (v, left) => {
+    recover: async (v, left, ending = true) => {
       const home = !left && removeLabel(v) === "Recover";
-      return dropShip(v, home, true);
+      const done = await dropShip(v, home, ending);
+      if (appMode === "editor") editor.show();
+      return done;
     },
+    undo: () => void goBack("launch"),
     launch: (c) => {
       if (c) editor.load(c);
       editor.launchNow();
@@ -710,6 +826,11 @@ export function startSwitching2() {
     begin,
     saved: savedCrafts,
     showMsg,
+    launchAt: (c, site) => rollOut(c, undefined, site),
+    leaveMap: () => {
+      if (browsing) closeMap(false);
+      else if (mapMode) toggleMap();
+    },
   };
   addPlaceSettings(placeHooks, () => toggleMenu(false));
 }

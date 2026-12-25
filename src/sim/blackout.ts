@@ -13,7 +13,7 @@ import type { ToSim } from "./protocol";
 export const locksControl = (blackout: boolean, crewed: boolean) =>
   blackout && !crewed;
 
-/** Messages that are orders to the ship (the rest are the game's own bookkeeping). Cutting a chute is always allowed. */
+/** Messages that are orders to the ship (the rest are the game's own bookkeeping). Cutting a chute is always allowed, and a burn already programmed drops its own empty stages. */
 export const ORDERS = new Set<ToSim["type"]>([
   "stage",
   "gear",
@@ -29,7 +29,9 @@ export const ORDERS = new Set<ToSim["type"]>([
   "fill",
 ]);
 export const isOrder = (m: ToSim) =>
-  ORDERS.has(m.type) && !(m.type === "chute" && m.cut);
+  ORDERS.has(m.type) &&
+  !(m.type === "chute" && m.cut) &&
+  !(m.type === "stage" && m.auto);
 
 /** Said to the player when an order is refused: how long it lasts, if the add-on knows (s). */
 export function blackoutWhy(length: number | null | undefined): string {

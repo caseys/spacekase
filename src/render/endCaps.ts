@@ -1,12 +1,18 @@
 import * as THREE from "three/webgpu";
 import {
+  float,
   floor,
+  fract,
+  fwidth,
   materialColor,
   materialRoughness,
+  max,
+  mix,
   mod,
   normalMap,
   normalView,
   select,
+  smoothstep,
   texture,
   uv,
   vec2,
@@ -54,6 +60,27 @@ export function endFace<G extends THREE.BufferGeometry>(
   }
   return g;
 }
+
+/**
+ * A row of bolt heads round a ring about the part's axis, y the height of their middles: drawn in its surface, as an
+ * end's are. About 20 cm apart, and as big as that asks.
+ */
+export function bolted<G extends THREE.LatheGeometry>(
+  g: G,
+  r: number,
+  y: number,
+): G {
+  const p = g.getAttribute("position");
+  const t = g.getAttribute("uv") as THREE.BufferAttribute;
+  const n = Math.max(12, Math.round((r * TAU) / 0.2));
+  const apart = (r * TAU) / n;
+  // (The other way from the ends' places: under none, so that no other surface comes there either.)
+  for (let i = 0; i < p.count; i++)
+    t.setXY(i, -BASE - t.getX(i) * n, (p.getY(i) - y) / apart);
+  return g;
+}
+/** The radius of a bolt head, where they are 1 apart. */
+const HEAD = 0.09;
 
 /** What one point of an end is like: height (m), how light (1: as the material) and how rough (1: as it). */
 interface Spot {
@@ -335,8 +362,29 @@ function sampled() {
   return { on, tex };
 }
 
+/** How much of this point is a bolt head's, and which way the head's edge slopes there. */
+function boltHere() {
+  const raw = uv();
+  const on = raw.x.lessThan(1 - BASE);
+  const p = vec2(fract(raw.x).sub(0.5), raw.y);
+  const off = p.length();
+  const px = max(fwidth(raw.x), fwidth(raw.y));
+  const near = float(1).sub(smoothstep(0.1, 0.4, px));
+  const head = float(1).sub(
+    smoothstep(px.mul(-0.7), px.mul(0.7), off.sub(HEAD)),
+  );
+  // (From afar they run together: their share of the ring.)
+  const much = select(on, mix(0.07, head, near), 0);
+  const slope = p.div(off.max(1e-4)).mul(
+    smoothstep(HEAD * 0.55, HEAD * 0.95, off)
+      .mul(head)
+      .mul(near),
+  );
+  return { on, much, slope };
+}
+
 /**
- * A material that draws the ends given to it by endFace, and everything else of it as before. Its shader is put together
+ * A material that draws the ends given to it by endFace and the rings of bolted, and everything else of it as before. Its shader is put together
  * as it is built and no node is left on it: a material holding one has every mesh it is on worked out afresh each frame.
  */
 class EndMaterial extends THREE.MeshStandardNodeMaterial {
@@ -346,6 +394,10 @@ class EndMaterial extends THREE.MeshStandardNodeMaterial {
   /** A shape without UVs has no ends. */
   private bare = false;
 
+  copy(from: this) {
+    this.dim = from.dim;
+    return super.copy(from);
+  }
   setup(builder: THREE.NodeBuilder) {
     this.bare = !builder.geometry?.hasAttribute("uv");
     super.setup(builder);
@@ -358,7 +410,9 @@ class EndMaterial extends THREE.MeshStandardNodeMaterial {
     const { on, tex } = sampled();
     const shade = tex.z.mul(1.6);
     const seen = this.dim ? shade.sub(1).mul(2.5).add(1.9).max(0.3) : shade;
-    this.colorNode = materialColor.mul(select(on, seen, 1));
+    // Dark bolts, or on dark metal bright ones.
+    const bolt = mix(1, this.dim ? 9 : 0.12, boltHere().much);
+    this.colorNode = materialColor.mul(select(on, seen, bolt));
     super.setupDiffuseColor(builder);
     this.colorNode = null;
   }
@@ -372,7 +426,13 @@ class EndMaterial extends THREE.MeshStandardNodeMaterial {
   setupNormal() {
     if (this.bare) return super.setupNormal();
     const { on, tex } = sampled();
-    this.normalNode = select(on, normalMap(vec3(tex.x, tex.y, 1)), normalView);
+    const bolt = boltHere();
+    const at = select(on, vec2(tex.x, tex.y), bolt.slope.mul(0.4).add(0.5));
+    this.normalNode = select(
+      on.or(bolt.on),
+      normalMap(vec3(at, 1)),
+      normalView,
+    );
     const normal = super.setupNormal();
     this.normalNode = null;
     return normal;

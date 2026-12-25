@@ -70,3 +70,33 @@ const DUST: Record<Look, number> = {
   dark: 0x8a8078,
 };
 export const dustOf = (b: Body): number => b.paint?.light ?? DUST[b.look];
+
+/** The seas of our other worlds, from the deep in to the beach (terrain.ts waterColor; Tellus's change with the latitude). */
+export const WATERS: Record<
+  string,
+  | {
+      deep: number;
+      blue: number;
+      shelf: number;
+      edge: number;
+      /** How far down the shallows' colours reach, next to home's (1). */ reach: number;
+    }
+  | undefined
+> = {
+  // Violet shoals: mats of purple life that live on Magnus's light.
+  Thalassa: {
+    deep: 0x070c34,
+    blue: 0x2a3a86,
+    shelf: 0x6a4a9c,
+    edge: 0xb8689a,
+    reach: 1.6,
+  },
+  // Salts and ground rock from under the ice: milky green.
+  Glacies: {
+    deep: 0x041c26,
+    blue: 0x1c5560,
+    shelf: 0x3a8482,
+    edge: 0x7fbcae,
+    reach: 3,
+  },
+};

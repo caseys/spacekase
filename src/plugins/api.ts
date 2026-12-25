@@ -84,6 +84,91 @@ export interface SiteView {
   name: string;
   body: number;
   position: Vec3;
+  /** What stands there. */
+  buildings: BuildingView[];
+}
+/** A building at a launch site. */
+export interface BuildingView {
+  id: string;
+  kind: string;
+  name: string;
+  /** m from the middle of the pad to its own. */
+  north: number;
+  east: number;
+  /** Where its front is. */
+  faces: string;
+  /** Its doors stand open. */
+  open?: boolean;
+  /** A ship can start from it. */
+  pad?: boolean;
+  /** It is a runway, so long and wide, m. */
+  runway?: { long: number; wide: number };
+}
+/** Somebody hired. */
+export interface CrewView {
+  id: string;
+  name: string;
+  role: string;
+  /** 1 to 5. */
+  level: number;
+  state: "free" | "resting" | "aboard" | "outside" | "away";
+  /** The ship they are on. */
+  ship?: string;
+  /** Where they sit, on the ship flown. */
+  part?: number;
+  seat?: number;
+}
+/** What holds the ship flown to another that is docked into it. */
+export interface DockedView {
+  part: number;
+  parent: number;
+  ships: string[];
+  /** By a grabber, not by ports. */
+  grabbed: boolean;
+}
+/** The electricity of the ship flown: Wh and W. */
+export interface PowerView {
+  charge: number;
+  cap: number;
+  make: number;
+  use: number;
+  sun: number;
+  level: 0 | 1 | 2 | 3;
+}
+/** A part of the ship flown. */
+export interface PartView {
+  /** Its number, as news, commands and `faults` have it. */
+  part: number;
+  /** In the catalog. */
+  id: string;
+  name: string;
+  /** "tank", "engine", "chute"… */
+  kind: string;
+  /** The `faults` it can have. */
+  faults: string[];
+}
+/** A robotic joint of the ship flown: degrees, a piston m. */
+export interface JointView {
+  part: number;
+  kind: string;
+  at: number;
+  to: number;
+  /** speed, min, max and control: left out for a piece of an arm that a formula moves, not a slider. */
+  speed?: number;
+  min?: number;
+  max?: number;
+  unit: string;
+  moving: boolean;
+  /** What hangs on it is too heavy to move that way. */
+  stuck: boolean;
+  /** What `use_part` calls it. */
+  control?: string;
+}
+/** An action button of the ship flown. */
+export interface ButtonView {
+  n: number;
+  name: string;
+  on: boolean;
 }
 /** The star, planets and moons. */
 export interface BodyView {
@@ -146,6 +231,9 @@ export type FlightState = {
   time: number;
   /** To ignition, while it counts down. */
   countdown: number | null;
+  /** The place under it, degrees: north and east are positive. */
+  latitude: number;
+  longitude: number;
   altitude: number;
   /** Height above the ground or the sea. */
   ground: number;

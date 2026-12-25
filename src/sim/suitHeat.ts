@@ -1,15 +1,17 @@
 /**
- * Suit heat on spacewalks: how hot each spacewalker is, 0 to 100. A thruster jet or an engine's
- * plume on them, the flash of an explosion and a fouled suit in the sun heat them; shade cools fastest, and coming inside
- * cools them at once. Warm: the cooling uses oxygen twice as fast. Too hot: a level worse at repairs. Overheated: no work
- * until cool again. It never kills by itself. On Easy it only shows, and costs nothing (difficulty.ts). First guesses, to
- * tune by playing.
+ * Suit heat on spacewalks: how hot or cold each spacewalker is, 100 (overheated) to -100 (frozen through), 0 comfortable.
+ * A thruster jet or an engine's plume on them, the flash of an explosion, a fouled suit in the sun and hot air heat them;
+ * cold air and the dark chill them. Shade cools an overheated one fastest, sunlight warms a chilled one, and coming inside
+ * sets them right at once. At 50 either way: the suit uses oxygen twice as fast. At 75: a level worse at repairs. At 100:
+ * no work until back under 50. It never kills by itself. On Easy it only shows, and costs nothing (difficulty.ts). First
+ * guesses, to tune by playing.
  */
 import { partDef } from "../vessel/catalog";
 import { orient } from "../vessel/craft";
 import { BODIES } from "./bodies";
 import { difficulty } from "./difficulty";
 import { sunlight } from "./power";
+import { around } from "./temperature";
 import { conj, cross, dot, len, qRotate, scale, sub, type Vec3 } from "./vec";
 import type { Out } from "./eva";
 import type { Flight } from "./flight";
@@ -26,7 +28,8 @@ const JET_HEAT = 12;
 /** An engine's plume: this long (m), at most this much a second. */
 const PLUME = 30;
 const PLUME_HEAT = 30;
-/** A flash gives this times the cube root of the fuel (kg) over the distance (m), and at most this. */
+/** A flash gives this times the cube root of the fuel (kg) over the distance (m), and at most this; a moment's flash warms,
+ * it doesn't overheat (nobody is sent to find shade after a crash). */
 const FLASH = 40;
 const FLASH_MOST = 80;
 /** A fouled suit in sunlight gains this a second, up to HOT. */
@@ -34,10 +37,18 @@ const DIRT = 1;
 /** Lost a second in sunlight, and in shadow. */
 const COOL = 1 / 3;
 const SHADE = 1;
+/** K: air a suit takes in its stride. Colder or hotter, it loses or gains a second by how far out, and at most MOST. */
+const COLD_AIR = 255;
+const HOT_AIR = 330;
+const PER_COLD = 1 / 100;
+const PER_HOT = 1 / 400;
+const MOST = 0.35;
+/** Lost a second in the dark with no air round them. */
+const DARK = 0.05;
 
 /** How fast their oxygen goes: a warm suit's cooling works harder. */
 export const oxygenUse = (o: { heat?: number }) =>
-  difficulty().costs && (o.heat ?? 0) >= WARM ? 2 : 1;
+  difficulty().costs && Math.abs(o.heat ?? 0) >= WARM ? 2 : 1;
 
 type Ship = Pick<
   Flight,
@@ -58,6 +69,17 @@ type Ship = Pick<
   | "clearAlarm"
 >;
 
+/** What is said at each stage. */
+function said(name: string, stage: number, cold: boolean) {
+  const costs = difficulty().costs;
+  const out = cold ? "Get into the sun or go inside" : "Find shade";
+  if (stage === 1)
+    return `${name} is getting ${cold ? "cold" : "hot"}${costs ? `: the suit's ${cold ? "heater" : "cooling"} uses oxygen twice as fast` : ""}`;
+  if (stage === 2)
+    return `${name} is too ${cold ? "cold" : "hot"}${costs ? ": clumsy at repairs" : ""}. ${out}`;
+  return `${name} ${cold ? "is frozen through" : "has overheated"}${costs ? `: no work until they ${cold ? "warm up" : "cool"}` : ""}. ${cold ? out : "Find shade or go inside"}`;
+}
+
 export class SuitHeat {
   /** The stage each has been told of: 1 warm, 2 too hot, 3 overheated. */
   private readonly told = new Map<string, number>();
@@ -75,10 +97,31 @@ export class SuitHeat {
     let heat = o.heat ?? 0;
     const blown = near ? this.blown(o) : 0;
     const dirt = (o.foul ?? 0) >= 0.5 && sun ? DIRT : 0;
+    const air = this.weather(o, sun);
+    // What sets them back to comfortable: shade for the hot, sunlight for the chilled.
+    const eases = heat > 0 === sun ? COOL : SHADE;
     if (blown > 0) heat += blown * dt;
-    else if (dirt && heat < HOT) heat = Math.min(HOT, heat + dirt * dt);
-    else if (!dirt) heat -= (sun ? COOL : SHADE) * dt;
+    else if (dirt && air >= 0 && heat < HOT)
+      heat = Math.min(HOT, heat + dirt * dt);
+    else if (air) heat += (air * heat < 0 ? Math.sign(air) * eases : air) * dt;
+    else if (!dirt)
+      heat -= Math.sign(heat) * Math.min(Math.abs(heat), eases * dt);
     this.set(o, heat);
+  }
+
+  /** Heat a second from where they are: the air, and the dark where there is little of it. Under 0: they are chilled. */
+  private weather(o: Out, sun: boolean) {
+    const { K, air } = around(BODIES[o.body], o.r, this.ship.t);
+    const dark = sun ? 0 : -DARK * (1 - air);
+    if (!air) return dark;
+    // (around() has already taken the air's share of how far it is from a mild day)
+    const off =
+      K < COLD_AIR
+        ? (K - COLD_AIR) * PER_COLD
+        : K > HOT_AIR
+          ? (K - HOT_AIR) * PER_HOT
+          : 0;
+    return Math.max(-MOST, Math.min(MOST, off)) + dark;
   }
 
   /** Heat a second from the ship's jets and plumes where they are. */
@@ -138,38 +181,39 @@ export class SuitHeat {
       if (o.body !== this.ship.body.id) continue;
       const d = Math.max(5, len(sub(o.r, at)));
       const gain = Math.min(FLASH_MOST, (FLASH * Math.cbrt(fuel)) / d);
-      if (gain > 1) this.set(o, (o.heat ?? 0) + gain);
+      const was = o.heat ?? 0;
+      if (gain > 1) this.set(o, Math.max(was, Math.min(HOT - 1, was + gain)));
     }
   }
 
   private set(o: Out, to: number) {
-    const heat = Math.min(OVER, Math.max(0, to));
-    if (heat > 0) o.heat = heat;
+    const heat = Math.min(OVER, Math.max(-OVER, to));
+    if (heat) o.heat = heat;
     else delete o.heat;
-    if (heat >= OVER) o.cooked = true;
-    else if (heat < WARM) delete o.cooked;
+    if (Math.abs(heat) >= OVER) o.cooked = true;
+    else if (Math.abs(heat) < WARM) delete o.cooked;
     this.tell(o, heat);
   }
 
   private tell(o: Out, heat: number) {
+    const far = Math.abs(heat);
     const was = this.told.get(o.id) ?? 0;
-    const now = o.cooked ? 3 : heat >= HOT ? 2 : heat >= WARM ? 1 : 0;
-    if (now === 0 && heat >= CALM) return;
+    const now = o.cooked ? 3 : far >= HOT ? 2 : far >= WARM ? 1 : 0;
+    if (now === 0 && far >= CALM) return;
     if (now === 0) {
       if (was) this.over(o.id);
       return;
     }
     if (now <= was) return;
     this.told.set(o.id, now);
-    if (!was) this.ship.alarm("heat", `suit:${o.id}`, `${o.name} is hot`);
-    const costs = difficulty().costs;
-    this.ship.say(
-      now === 1
-        ? `${o.name} is getting hot${costs ? ": the suit's cooling uses oxygen twice as fast" : ""}`
-        : now === 2
-          ? `${o.name} is too hot${costs ? ": clumsy at repairs" : ""}. Find shade`
-          : `${o.name} has overheated${costs ? ": no work until they cool" : ""}. Find shade or go inside`,
-    );
+    const cold = heat < 0;
+    if (!was)
+      this.ship.alarm(
+        "heat",
+        `suit:${o.id}`,
+        `${o.name} is ${cold ? "cold" : "hot"}`,
+      );
+    this.ship.say(said(o.name, now, cold));
   }
 
   private over(id: string) {
@@ -185,10 +229,11 @@ export class SuitHeat {
   restore(): [key: string, text: string][] {
     this.told.clear();
     return this.ship.crew.out
-      .filter((o) => (o.heat ?? 0) >= WARM || o.cooked)
+      .filter((o) => Math.abs(o.heat ?? 0) >= WARM || o.cooked)
       .map((o) => {
-        this.told.set(o.id, o.cooked ? 3 : (o.heat ?? 0) >= HOT ? 2 : 1);
-        return [`suit:${o.id}`, `${o.name} is hot`];
+        const heat = o.heat ?? 0;
+        this.told.set(o.id, o.cooked ? 3 : Math.abs(heat) >= HOT ? 2 : 1);
+        return [`suit:${o.id}`, `${o.name} is ${heat < 0 ? "cold" : "hot"}`];
       });
   }
 }

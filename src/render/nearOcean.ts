@@ -27,6 +27,7 @@
 
 import type { Waves } from "../sim/float";
 import { worldsName } from "../sim/added";
+import { hasBeaches } from "../terrain/height";
 import { pictureFor } from "../terrain/pictures";
 import * as THREE from "three/webgpu";
 import {
@@ -62,6 +63,7 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
+import { noCrewShadow } from "./crewShadow";
 import { groundLit } from "./sharedLights";
 import { broad, pixelSize } from "./groundNoise";
 import {
@@ -79,15 +81,16 @@ import {
 import {
   OCEAN_HOLE,
   waterSpec,
-  WATER_SPEC_COLOR,
+  glintColor,
   nightGlow,
   overReef,
   seabed,
   waterColor,
   waterLook,
-  iceLook,
+  seaIce,
   polarIce,
   waterRoughness,
+  openSea,
   waterSkyLight,
 } from "./terrain";
 import { Q } from "../quality";
@@ -111,6 +114,7 @@ import {
 import type { FftRequest, FftResult } from "./nearOceanFftWorker";
 import { vrStep } from "./vrLog";
 import { atBody, fixedToWorld } from "../sim/axis";
+import { skies } from "../sim/weather";
 import { quatOf } from "./turn";
 
 /** Patch sizes per cascade count. Uneven ratios, so the tiles never line up into a visible repeat. */
@@ -147,6 +151,8 @@ class Sim {
   readonly uBlend = uniform(0);
   readonly nodes: Node[] = [];
   readonly uTime = uniform(0);
+  /** How bad the weather is, 0..1 (inStorm). */
+  readonly uRough = uniform(0);
   readonly sigma2: number[];
   /** Its waves as the sim needs them, to lift ships. */
   readonly high: number[][];
@@ -166,6 +172,11 @@ class Sim {
       lod ? b.level(float(0)) : b,
       this.uBlend,
     );
+  }
+
+  /** How many times its usual height a wave of this length has in the weather there is (inStorm). */
+  higher(length: Node): Node {
+    return smoothstep(12, 50, length).mul(0.9).add(0.3).mul(this.uRough).add(1);
   }
 
   constructor(
@@ -237,7 +248,9 @@ class Sim {
         const kv = kB.element(i).toVar();
         const H0 = h0B.element(i).toVar();
         const ph = kv.z.mul(this.uTime);
-        const e = vec2(cos(ph), sin(ph)).toVar();
+        const e = vec2(cos(ph), sin(ph))
+          .mul(this.higher(float(2 * Math.PI).mul(kv.w)))
+          .toVar();
         const h = cmul(H0.xy, vec2(e.x, e.y.negate()))
           .add(cmul(H0.zw, e))
           .toVar();
@@ -533,11 +546,12 @@ export class NearOcean {
   }
 
   /** The sea it draws is that of this world: a change starts the chart, the bake and the water over. */
-  /** The sea of the world the ship is at (else home's), followed and drawn for this frame. rel: a world position seen from the camera. */
+  /** The sea of the world the ship is at (else home's), followed and drawn for this frame. look: the time its weather is of. rel: a world position seen from the camera. */
   follow(
     at: Body,
     home: Body,
     t: number,
+    look: number,
     camWorld: Vec3,
     rel: (p: Vec3) => Vec3,
     camera: THREE.Camera,
@@ -546,13 +560,15 @@ export class NearOcean {
     const sea = at.ocean ? at : home;
     this.setBody(sea);
     const p = bodyPos(sea, t);
-    this.update(
-      atBody(sea, t, sub(camWorld, p)),
-      rel(p),
-      spin(sea, t),
-      camera,
-      ripples(sea.id),
-    );
+    const eye = atBody(sea, t, sub(camWorld, p));
+    // The sea takes some seconds to rise and settle, in time warp too.
+    const now = performance.now();
+    if (len(eye) - sea.radius < MAX_ALT) {
+      const { front } = skies(look, sea, norm(eye), 0);
+      const step = this.active ? (now - this.last) / 8000 : 1;
+      this.rough += Math.max(-step, Math.min(step, front - this.rough));
+    }
+    this.update(eye, rel(p), spin(sea, t), camera, ripples(sea.id));
   }
   /** The waves that are drawn, for ships to ride (null: none are). t: the game's time that is shown. */
   waves(t: number): Waves | null {
@@ -565,8 +581,10 @@ export class NearOcean {
       ez: f.ez,
       at: this.t - t,
       list: sim.high,
+      rough: this.rough,
     };
   }
+  private rough = 0;
   setBody(b: Body) {
     if (b === this.body) return;
     this.body = b;
@@ -616,7 +634,7 @@ export class NearOcean {
   private material(sim: Sim, spacingK: number): THREE.MeshPhysicalNodeMaterial {
     const R = this.body.radius;
     const Rn = OCEAN_RADIUS;
-    const mat = groundLit(new THREE.MeshPhysicalNodeMaterial());
+    const mat = noCrewShadow(groundLit(new THREE.MeshPhysicalNodeMaterial()));
     const L = sim.L;
 
     // Vertex: sample the displacement of each cascade fine enough for this ring's spacing.
@@ -696,8 +714,9 @@ export class NearOcean {
           .mul(mix(float(1), gustV, float(1).sub(smoothstep(8, 16, b.z))))
           .toVar();
         const cd = mix(calm, float(1), deepV);
-        const wd = fade.mul(dW).mul(a.w);
-        const wf = fade.mul(eV).mul(cd).mul(a.w);
+        const amp = a.w.mul(sim.higher(b.z)).toVar();
+        const wd = fade.mul(dW).mul(amp);
+        const wf = fade.mul(eV).mul(cd).mul(amp);
         const hx = a.x.div(b.y);
         const hz = a.y.div(b.y);
         disp = disp.add(
@@ -819,8 +838,8 @@ export class NearOcean {
     const roughFFT = clamp(pow(slopeVar.mul(2), 0.25), 0.1, 1);
 
     // Seabed depth from the bake, for the terrain's colour bands and surf.
-    const h = shelfDepth(mix(float(-200), bed.x, this.uHasBake), sF);
     const d1 = broad(dirF.mul(R / 900), pixelSize().div(900));
+    const h = shelfDepth(mix(float(-200), bed.x, this.uHasBake), sF, d1);
     const fringe = smoothstep(-45, -2, sF)
       .mul(0.22)
       .mul(smoothstep(2_500, 5_000, dist)); // as the terrain's
@@ -839,7 +858,7 @@ export class NearOcean {
     const J = jxx.add(1).mul(jzz.add(1)).sub(jxz.mul(jxz));
     const whitecap = foamLace(
       chartF,
-      clamp(float(0.76).sub(J).mul(3), 0, 1),
+      clamp(sim.uRough.mul(0.1).add(0.76).sub(J).mul(3), 0, 1),
       fp,
     ).mul(wEdge);
     const thrown = foamLace(
@@ -848,19 +867,25 @@ export class NearOcean {
       fp,
     );
     const foam = max(max(wl.foam, whitecap), thrown);
-    const look = { ...wl, foam };
+    // The sea freezes at the poles (terrain.ts polarIce), as the far sea does.
+    const cap = (
+      this.body.look === "terra" ? polarIce(this.body, dirF, d1) : float(0)
+    ).toVar();
+    const matt = max(foam, cap).toVar(); // (ice has no waves and no sky in it)
+    const look = { ...wl, foam: matt };
     const n = normalize(
-      nFFT
-        .add(wl.wave.mul(float(1).sub(wEdge)).mul(float(1).sub(foam)))
-        .add(wl.stir.mul(wEdge)),
+      mix(
+        nFFT
+          .add(wl.wave.mul(float(1).sub(wEdge)).mul(float(1).sub(foam)))
+          .add(wl.stir.mul(wEdge)),
+        transformNormalToView(vec3(gF.x.div(R), 1, gF.y.div(R))),
+        cap,
+      ),
     );
 
-    const bars = seabed(h, dirF.mul(R), pixelSize()).toVar();
-    const open = overReef(waterColor(bars.x, d1, this.body.sea), bars.y);
-    // The sea freezes at the poles (terrain.ts polarIce), as the far sea does.
-    const cap =
-      this.body.look === "terra" ? polarIce(this.body, dirF.y, d1) : float(0);
-    const water = mix(open, iceLook(d1, float(0)), cap);
+    const bars = seabed(h, dirF.mul(R), pixelSize(), bool(true), sF).toVar();
+    const open = overReef(waterColor(this.body, bars.x, d1, dirF), bars.y);
+    const water = seaIce(open, cap, float(0), dirF.mul(R), pixelSize()).toVar();
     mat.colorNode = mix(
       mix(
         overSand(water, sF.negate().max(0)),
@@ -871,16 +896,24 @@ export class NearOcean {
       foam.mul(float(1).sub(cap)),
     );
     mat.normalNode = n;
-    mat.emissiveNode = waterSkyLight(n, look, !!this.body.atmosphere).add(
-      nightGlow(),
-    );
+    // As rough as the far sea at the edge, by as much as the waves are too small to see before it.
+    const total = sim.sigma2.reduce((a, b) => a + b, 0) || 0.011; // (the sum of waves keeps none)
+    const rough = openSea(d1)
+      .mul(clamp(unres.div(total), 0, 1))
+      .toVar();
+    mat.emissiveNode = waterSkyLight(
+      n,
+      look,
+      !!this.body.atmosphere,
+      rough,
+    ).add(nightGlow());
     mat.roughnessNode = mix(
-      waterRoughness(foam),
-      mix(roughFFT, float(0.85), foam),
+      waterRoughness(matt, rough),
+      mix(roughFFT, float(0.85), matt),
       wEdge,
     );
     mat.specularIntensityNode = float(waterSpec(this.body.sea));
-    mat.specularColorNode = WATER_SPEC_COLOR;
+    mat.specularColorNode = glintColor(rough);
     mat.metalnessNode = float(0);
     return mat;
   }
@@ -969,7 +1002,12 @@ export class NearOcean {
           roundTripMs: performance.now() - sent,
         };
       };
-      w.postMessage({ type: "frame", id: 0, t: t % LOOP } satisfies FftRequest);
+      w.postMessage({
+        type: "frame",
+        id: 0,
+        t: t % LOOP,
+        rough: this.rough,
+      } satisfies FftRequest);
     }
     // Shown a little behind, so two frames bracket it. The worker's t is mod LOOP: track it unwrapped.
     if (sim.frames) sim.uBlend.value = sim.blendAt(this.run - 0.09);
@@ -1029,9 +1067,9 @@ export class NearOcean {
     const ex = norm(sub(f.ex, scale(up, dot(f.ex, up))));
     const ez = cross(ex, up);
     const p = add(bodyRel, fixedToWorld(this.body, foot, spin));
-    // Beaches with surf and tide are home's: other seas have the waves alone.
-    const home = this.body.id === 0;
-    SHORE.on.value = this.beaches && home ? 1 : 0;
+    // Surf and tide where there are beaches: other seas have the waves alone.
+    const sandy = hasBeaches(this.body.id);
+    SHORE.on.value = this.beaches && sandy ? 1 : 0;
     // Simple beach waves on the lowest level and on WebGL (a headset), live like other settings.
     SHORE.simple.value =
       Q().shore === "simple" ||
@@ -1039,8 +1077,8 @@ export class NearOcean {
         ? 1
         : 0;
     SHORE.detail.value =
-      this.nearBeach && home ? [0, 0, 130, 260][Q().ocean] : 0;
-    SHORE.tide.value = home
+      this.nearBeach && sandy ? [0, 0, 130, 260][Q().ocean] : 0;
+    SHORE.tide.value = sandy
       ? TIDE_RANGE * Math.sin((now / 1000 / TIDE_PERIOD) * 2 * Math.PI)
       : 0;
     SHORE.center.value.set(...p);
@@ -1109,6 +1147,7 @@ export class NearOcean {
     this.uEx.value.set(...f.ex);
     this.uEz.value.set(...f.ez);
     sim.uTime.value = this.t;
+    sim.uRough.value = this.rough;
     const newest = [...fell].sort((a, b) => a.age - b.age);
     this.uFell.forEach((u, i) => {
       const x = newest[i];

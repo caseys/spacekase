@@ -12,7 +12,11 @@ export interface GlassSpot {
   id?: string;
   /** It is a track: where along it was pressed or dragged to, 0..1; v: and how far down. */
   slide?: (u: number, v: number) => void;
+  /** With slide: it was let go of. */
+  slid?: () => void;
 }
+/** The least that can be read on the glass in the hand (1280 dots across 35 cm, half a metre away): 1.3 degrees. */
+export const SMALL = 46;
 export const INK = "#e8eef6";
 export const MUTE = "#93a1b1";
 export const LIT = "#ffb44d";
@@ -170,6 +174,7 @@ export class Glass {
     ].forEach(([a, b], i) => at.setXYZ(i, m.x + a, m.y + b, 0.003));
     at.needsUpdate = true;
   }
+  /** No smaller than can be read: words that don't fit then are cut off. */
   text(
     s: string,
     x: number,
@@ -179,11 +184,19 @@ export class Glass {
     align: CanvasTextAlign = "left",
     bold = false,
     most = Infinity,
+    least = SMALL,
   ) {
     const { g } = this;
     g.font = `${bold ? 700 : 500} ${size}px ${FONT}`;
     const w = g.measureText(s).width;
-    if (w > most) g.font = `${bold ? 700 : 500} ${(size * most) / w}px ${FONT}`;
+    if (w > most) {
+      const k = Math.max((size * most) / w, Math.min(size, least));
+      g.font = `${bold ? 700 : 500} ${k}px ${FONT}`;
+      if (g.measureText(s).width > most + 1) {
+        while (s && g.measureText(`${s}…`).width > most) s = s.slice(0, -1);
+        s = `${s.trimEnd()}…`;
+      }
+    }
     g.fillStyle = color;
     g.textAlign = align;
     g.fillText(s, x, y);
@@ -209,11 +222,11 @@ export class Glass {
     const { x, y, w, h } = s;
     this.card(x, y, w, h, look === "on", look === "main" ? "#f08a24" : CARD);
     const c = look === "main" ? "#1a1206" : look === "on" ? LIT : INK;
-    const size = Math.min(48, h * 0.42);
+    const size = Math.min(48, Math.max(h * 0.42, Math.min(SMALL, h * 0.7)));
     this.text(
       label,
       x + w / 2,
-      y + h / 2 - (under ? size * 0.5 : 0),
+      y + h / 2 - (under ? size * 0.52 : 0),
       size,
       s.act ? c : "#5d6b7d",
       "center",
@@ -224,8 +237,8 @@ export class Glass {
       this.text(
         under,
         x + w / 2,
-        y + h / 2 + size * 0.7,
-        size * 0.68,
+        y + h / 2 + size * 0.76,
+        Math.min(SMALL, h * 0.36),
         look === "main" ? c : MUTE,
         "center",
         false,

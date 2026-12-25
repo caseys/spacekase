@@ -3,7 +3,7 @@ import { attachedAt, chuteAt, type Compiled } from "../vessel/craft";
 import { partDef } from "../vessel/catalog";
 import { norm, dot, len } from "./vec";
 import { groundAt } from "./groundAt";
-import { numberOr } from "./values";
+import { faulted, numberOr } from "./values";
 import { chuteOpen } from "./limits";
 import { waveDrag } from "./aero";
 import type { Flight } from "./flight";
@@ -41,6 +41,8 @@ export class Chutes {
           : "Parachute already open",
       );
     }
+    if (faulted(this.ship.def.parts, part, "chute"))
+      return this.ship.say("Parachute not working");
     this.chuteT[i] = this.ship.t;
     this.ship.say("Parachute deployed");
   }
@@ -49,7 +51,10 @@ export class Chutes {
     if (this.ship.mode !== "flight") return;
     const armed = this.ship.def.chutes.flatMap((c, i) => {
       const m = this.ship.mods.get(c.part)?.autoOpen;
-      return m?.on && isNaN(this.chuteT[i]) && this.ship.fitted(c.part)
+      return m?.on &&
+        isNaN(this.chuteT[i]) &&
+        this.ship.fitted(c.part) &&
+        !faulted(this.ship.def.parts, c.part, "chute")
         ? [
             {
               c,

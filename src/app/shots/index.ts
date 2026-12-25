@@ -36,7 +36,13 @@ export function moneyShots(host: Omit<Host, "on"> & { crew: CrewView }) {
   // (to look at while trying it)
   if (import.meta.env.DEV)
     Object.assign(window, {
-      shots: { director, moments, playSequence, spotsOf },
+      shots: {
+        director,
+        moments,
+        playSequence,
+        spotsOf,
+        scene: (name: string) => moments.scene(name),
+      },
     });
   return {
     director,

@@ -1,5 +1,5 @@
 import { KspZip, MOST_PARTS, type Outcome } from "../plugins/kspPack";
-import { online } from "../app/online";
+import { online, type KspMod } from "../app/online";
 import type { Found, Pack } from "../ksp/pack";
 import { added } from "../plugins/choices";
 import { addFolder, addMod, addZip, getZip, zipAt } from "../plugins/install";
@@ -8,7 +8,6 @@ import { isMobile } from "./mobile";
 import { bigPackOk } from "./bigPack";
 import { button, el } from "./worlds";
 import { partsMyShipsUse } from "./kspUsed";
-import { ckanBrowse, needsOf } from "./ckanBrowse";
 import { ckanMatch, kspMods } from "../ksp/ckan";
 
 /** More parts than this and none is ticked to begin with. */
@@ -68,7 +67,7 @@ async function walk(e: FileSystemEntry, out: Picked = []): Promise<Picked> {
 /**
  * "Add a mod", in the list of mods: one field for a web address, a zip or a folder, each of which may hold a mod for
  * this game or one for KSP. Ours is added as it is; of a KSP mod, tick the parts, and they are converted here.
- * zone: where a zip or folder may be dropped; used: one was, or a mod was picked from the shelf. changed: a mod was added; fresh: its id, if it wasn't here before.
+ * zone: where a zip or folder may be dropped; used: one was. changed: a mod was added; fresh: its id, if it wasn't here before.
  */
 export function addPanel(
   zone: HTMLElement,
@@ -135,11 +134,11 @@ export function addPanel(
   Object.assign(help, { href: "/modding", target: "_blank", rel: "noopener" });
   const last = el("div", "mod-last");
   last.append(el("span", "", "KSP 1 mods work too"), help);
-  const shelf = el("div", "mod-shelf");
   root.append(dock, last, below);
 
   let zip: KspZip | null = null;
   let opened: File | null = null; // what it was opened from
+  let helped: File[] = []; // the zips it takes things from
   /** Zips opened since the page loaded: what a mod takes from another may be in one of them. */
   const seen = new Set<File>();
   const lentOnce = new Set<string>();
@@ -408,11 +407,13 @@ export function addPanel(
         for (const n of there) {
           const x = await get(n.url!, n.name, stop).catch(() => null);
           if (stop.signal.aborted || zip !== mine) return;
+          if (x) seen.add(x);
           now.set(n.url!.href, x);
         }
         return void open(f, now);
       }
       opened = read = f;
+      helped = lent;
       if (left.length) waits = f;
       else void online?.kspMods.tried(f, pack);
       // Without our cache: a zip CKAN knows is named after its mod, and what it still needs is offered.
@@ -420,8 +421,6 @@ export function addPanel(
       if (zip !== mine) return;
       if (known) pack.name = known.name;
       choose(pack, left);
-      const more = known && !needs.length && needsOf(known);
-      if (more) below.prepend(more);
     } catch (e) {
       const why = (e as Error).message;
       if (why === "Stopped" || (zip !== mine && zip)) return;
@@ -430,14 +429,15 @@ export function addPanel(
         const next = near[near.indexOf(f) + 1];
         if (near.includes(f) && next) return void open(next);
         const back = waits ?? (FLAMES.test(f.name) ? read : null);
-        if (back && back !== f) return void open(back); // it was waiting for this one
+        // It was waiting for this one, or for the same pictures in another size.
+        if (back && back !== f) return void open(back, new Map([[f.name, f]]));
         void online?.kspMods.tried(f, null);
       }
       start(`${why}.`);
     }
   }
   /** left: mods it takes things from that aren't there yet. */
-  function choose(pack: Pack, left: { name: string; page: string }[]) {
+  function choose(pack: Pack, left: KspMod[]) {
     const mine = zip!;
     const can = pack.parts.filter((p) => !p.why);
     const good = can.filter((p) => p.worth !== "shape");
@@ -588,12 +588,19 @@ export function addPanel(
       const say = el(
         "span",
         "",
-        "Some of it comes from other mods. Get their zips too, and drop them here: ",
+        pack.parts.length
+          ? "Some of it comes from other mods. Get their zips too, and drop them here: "
+          : "The pictures of its worlds are a download of their own, and without them they are plain. Get that zip too, and drop it here: ",
       );
       for (const [i, n] of left.entries()) {
-        const a = el("a", "", `${n.name} ↗`) as HTMLAnchorElement;
+        const over = online && n.size > online.kspMods.limit;
+        const a = el(
+          "a",
+          "",
+          `${n.name}${over ? ` (${Math.round(n.size / 1e6)} MB, over the ${limit()} we can fetch)` : ""} ↗`,
+        ) as HTMLAnchorElement;
         Object.assign(a, {
-          href: n.page,
+          href: n.from ?? n.page,
           target: "_blank",
           rel: "noopener noreferrer",
         });
@@ -694,7 +701,7 @@ export function addPanel(
       );
       const from = opened;
       const id = mine.pack!.id;
-      if (zip === mine) told(o);
+      if (zip === mine) told(o, from ? [from, ...helped] : []);
       changed(!before[id] && added()[id] ? id : undefined);
       if ((!o.kept.length && !o.flames && !o.worlds.length) || !from) return;
       await kspMods().added(from, id);
@@ -703,7 +710,8 @@ export function addPanel(
       if (zip === mine) start(`${(e as Error).message}.`);
     }
   }
-  function told(o: Outcome) {
+  const limit = () => `${Math.round(online!.kspMods.limit / 1e6)} MB`;
+  function told(o: Outcome, from: File[]) {
     end();
     root.classList.remove("at-it");
     const kids: Node[] = [];
@@ -728,6 +736,18 @@ export function addPanel(
               `${o.name}: ${counted(o.kept)} added, ${Math.max(1, Math.round(o.size / MB))} MB.${online ? " They work in worlds in this browser, not online." : ""}`,
             )
           : el("span", "mod-bad", `Nothing from ${o.name} could be converted.`),
+      );
+    const big =
+      online?.kspMods.keeps() && (o.kept.length || o.worlds.length)
+        ? from.filter((f) => f.size > online!.kspMods.limit)
+        : [];
+    if (big.length)
+      kids.push(
+        el(
+          "span",
+          "mod-bad",
+          `${big.map((f) => f.name).join(" and ")} ${big.length > 1 ? "are" : "is"} over the ${limit()} your account can keep. What was made of it stays in this browser: on another device, drop it in again.`,
+        ),
       );
     const noted = o.kept.filter((k) => k.notes.length);
     if (o.failed.length) {
@@ -762,17 +782,11 @@ export function addPanel(
     root,
     /** Fetch this zip, and show what is in it. */
     take: (z: { url: URL; name: string }) => void fetchZip(z.url, z.name),
-    /** The KSP mods to pick from, for the list's Add mod tab: fetched as it is first looked at. null: there are none here. */
-    shelf() {
-      if (!shelf.childElementCount) {
-        const all =
-          online?.kspMods.browse?.((z) => {
-            used();
-            if (!dock.inert) void fetchZip(z.url, z.name); // else one is still being added: it is shown
-          }) ?? (online ? undefined : ckanBrowse());
-        if (all) shelf.append(all);
-      }
-      return shelf.querySelector(".ksp-find") && shelf;
+    /** Choose a zip on this device. */
+    pick: () => file.click(),
+    /** The field for an address, a zip or a folder, shown or put away. */
+    ask: () => {
+      if (root.classList.toggle("asks")) address.focus();
     },
   };
 }

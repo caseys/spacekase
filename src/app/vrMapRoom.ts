@@ -19,8 +19,10 @@ import { REACH, VrMap, type Arm, type MapBurn } from "../render/vrMap";
 import type { Aim, Target } from "../render/vrPanel";
 import { keepVr, vrPrefs } from "../render/vrPrefs";
 import { queue, type ManeuverNode } from "./ctx";
+import { did } from "./lessons";
 import { inAu, SYSTEMS } from "../ui/starArrows";
 import { VrStars } from "../render/vrStars";
+import { VrLesson } from "../render/vrLesson";
 import { VrMapPlan, type PlanDo, type PlanNow } from "./vrMapPlan";
 
 /**
@@ -58,6 +60,9 @@ const NEAR = 0.028;
 const FLOOR = 0x2c3036;
 /** How far the map can lean, degrees: from lying flat to nearly upright. */
 const LEAN = 75;
+/** The map has been taken hold of and moved, as far as the lesson goes: this far by the hands, m, or so fast by the stick. */
+const MOVED = 0.05;
+const PUSHED = 0.3;
 /** The world is looked after this often meanwhile, ms; so are the map's lines, in between. */
 const EACH = 100;
 
@@ -111,6 +116,9 @@ export class VrMapRoom {
   private readonly glide = new THREE.Vector3();
   private lean = vrPrefs.mapLean;
   private told = false;
+  private readonly lesson = new VrLesson("map");
+  /** How far the hands have taken it since they took hold, m. */
+  private moved = 0;
 
   constructor(
     private readonly vr: VrView,
@@ -143,6 +151,7 @@ export class VrMapRoom {
       new THREE.HemisphereLight(0xb9ccff, 0x2a2622, 1.1),
       this.table,
       this.shell.group,
+      this.lesson.group,
     );
   }
 
@@ -172,6 +181,7 @@ export class VrMapRoom {
     this.build();
     this.level.copy(this.levelled());
     this.fit(1.6);
+    this.lesson.begin(this.place, this.host.paths().length > 0);
     if (!this.told)
       this.vr.tell(
         "Right stick: zoom to where you point, and turn. Press it: fly there. A: all of it",
@@ -182,6 +192,7 @@ export class VrMapRoom {
   close() {
     if (!this.on) return;
     this.on = false;
+    this.lesson.end();
     this.pull = null;
     this.grips.clear();
     this.still();
@@ -450,7 +461,13 @@ export class VrMapRoom {
       if (!at) return null;
       const b = this.stars.at!;
       if (b !== HOLE) this.hot = at; // (its picture is plain enough)
-      return { far: far(at), press: () => this.visit(b) };
+      return {
+        far: far(at),
+        press: () => {
+          this.visit(b);
+          did("pick");
+        },
+      };
     }
     const flat = this.onTable(ray);
     this.over = flat && { at: flat, spot: null };
@@ -485,7 +502,7 @@ export class VrMapRoom {
       const { s, at } = spot;
       this.over = { at, spot: s };
       show(at);
-      if (s.id) return { far: far(at), press: () => this.now?.aim(s.id!) };
+      if (s.id) return { far: far(at), press: () => this.picks(s.id!) };
     }
     const on = this.onPath(ray, NEAR * 0.7);
     // A launch site, unless a path is nearer: low orbits go right over them.
@@ -503,7 +520,7 @@ export class VrMapRoom {
       const { s, at } = site;
       this.over = { at, spot: s };
       show(at);
-      return { far: far(at), press: () => this.now?.aim(s.id!) };
+      return { far: far(at), press: () => this.picks(s.id!) };
     }
     // (right by the handles it was them that were meant)
     if (!on || this.map.arms().some((a) => a.at.distanceTo(on.at) < 0.06))
@@ -511,11 +528,19 @@ export class VrMapRoom {
     show(on.at);
     return {
       far: far(on.at),
-      press: () => this.host.addNode(on.t, on.i),
+      press: () => {
+        this.host.addNode(on.t, on.i);
+        did("burn");
+      },
     };
   };
+  /** Something on the map is picked. */
+  private picks(id: string) {
+    this.now?.aim(id);
+    did("pick");
+  }
   get targets(): Target[] {
-    return this.on ? [this.plan.aim, this.aim] : [];
+    return this.on ? [this.plan.aim, this.lesson.aim, this.aim] : [];
   }
   private take(a: { arm: Arm | null; way: THREE.Vector3 }) {
     const h = this.vr.hand(this.busy);
@@ -545,6 +570,7 @@ export class VrMapRoom {
       }
     }
     this.grips.set(side, palmOf(at));
+    this.moved = 0;
     this.was = [];
     this.still();
     return {
@@ -580,6 +606,8 @@ export class VrMapRoom {
     const mid = (h: THREE.Vector3[]) =>
       h.length > 1 ? h[0].clone().add(h[1]).multiplyScalar(0.5) : h[0].clone();
     const [a, b] = [mid(was).setY(0), mid(hands).setY(0)];
+    this.moved += a.distanceTo(b);
+    if (this.moved > MOVED) did("move");
     let by = 1;
     let turn = 0;
     if (hands.length > 1) {
@@ -640,6 +668,7 @@ export class VrMapRoom {
     speed.turn += ((across ? turn : 0) * 1.8 - speed.turn) * soon;
     speed.zoom += ((across ? 0 : near) * 2.4 - speed.zoom) * soon;
     if (Math.abs(speed.turn) > 0.005) this.yaw += speed.turn * dt;
+    if (Math.abs(speed.turn) + Math.abs(speed.zoom) > PUSHED) did("move");
     if (Math.abs(speed.zoom) < 0.005) return;
     if (this.stars.on) {
       // Nearer: to the star that is pointed at, or where the map was.
@@ -738,21 +767,14 @@ export class VrMapRoom {
     this.hot = null;
     this.held();
     this.plan.update(dt);
-    this.wearer.wear(
-      dt,
-      this.host.crew(),
-      "stand",
-      0,
-      undefined,
-      false,
-      (w) => {
-        w.curls[this.idle === "left" ? 0 : 1] = {
-          grip: 0.85,
-          point: 0,
-          thumb: 2,
-        };
-      },
-    );
+    this.lesson.update(dt, head, vr.bare, !menu);
+    this.wearer.wear(dt, this.host.crew(), "stand", 0, undefined, null, (w) => {
+      w.curls[this.idle === "left" ? 0 : 1] = {
+        grip: 0.85,
+        point: 0,
+        thumb: 2,
+      };
+    });
     vr.render(this.scene, now);
   }
   /** The palette goes where the hand is that has it. */

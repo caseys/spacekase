@@ -16,6 +16,7 @@ import { tooEarly, type Means } from "../world/building";
 import { findRoom, latLon } from "../world/sites";
 import { weighs } from "../world/stock";
 import { siteNamed } from "./crewCommands";
+import { before } from "../gate/before";
 import type { DataOn } from "../gate/own";
 import { deleteAsked } from "./shipCommands";
 import { live } from "./ctx";
@@ -137,6 +138,14 @@ Example: {"buildings": [{"id": "gravel"}, {"kind": "hangar"}, {"kind": "tower", 
             `The list leaves out: ${called(removed)}. Put them in, or "remove": true to take them away`,
           );
         afford(h, id, added, removed);
+        if (added.length) {
+          const kinds = added.map((b) => b.kind);
+          const r = await before("before_build", {
+            site: siteById(id).name,
+            kinds,
+          });
+          if (!r.ok) throw new Error(r.say || "It is being asked already");
+        }
         if (siteById(id).built?.length)
           await deleteAsked(who, siteById(id).name, "replace");
         h.build(id, list);

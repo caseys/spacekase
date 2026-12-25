@@ -7,15 +7,11 @@ import type { Readout } from "../ui/hud";
 /** The air in the cabin for its gauges, 1 is normal; null: nobody aboard to breathe it. A cabin let out (cabinAir.ts) reads empty. */
 export const cabinAirNow = (s: Snapshot) =>
   s.crew.aboard.length
-    ? (s.cabin ??
-      (s.crew.helmets
-        ? { pressure: 0, oxygen: 0 }
-        : { pressure: 1, oxygen: 1 }))
+    ? (s.cabin ?? (s.crew.helmets ? { pressure: 0 } : { pressure: 1 }))
     : null;
 const kPa = (p: number) => `${Math.round(p * 101)} kPa`;
-const o2 = (o: number) => `${Math.round(o * 21)}%`;
 
-/** Cabin pressure and oxygen, for the STORES page (nothing: nobody aboard). */
+/** Cabin pressure, for the STORES page (nothing: nobody aboard). */
 export function cabinRows(s: Snapshot): Readout[] {
   const air = cabinAirNow(s);
   if (!air) return [];
@@ -28,27 +24,14 @@ export function cabinRows(s: Snapshot): Readout[] {
       system: "cabin",
       title: "Cabin pressure. A leak makes it fall, and this meter flash.",
     },
-    {
-      label: "CABIN O2",
-      value: o2(air.oxygen),
-      level: air.oxygen,
-      low: air.oxygen < 0.8,
-      system: "oxygen",
-      title: "Oxygen in the cabin air. Flashing: it is going.",
-    },
   ];
 }
 /** The same for the cabin's boards (Deck.num and Deck.text); nothing to add without crew. */
 export function cabinDeck(s: Snapshot) {
   const air = cabinAirNow(s);
   return {
-    num: (air ? { cabin: air.pressure, oxygen: air.oxygen } : {}) as Record<
-      string,
-      number
-    >,
-    text: (air
-      ? { cabin: kPa(air.pressure), oxygen: o2(air.oxygen) }
-      : {}) as Record<string, string>,
+    num: (air ? { cabin: air.pressure } : {}) as Record<string, number>,
+    text: (air ? { cabin: kPa(air.pressure) } : {}) as Record<string, string>,
   };
 }
 

@@ -496,7 +496,7 @@ export const PLANE_PARTS = new Map<string, string>(
         ["MK1Fuselage", "MK1IntakeFuselage", "radialEngineBody", "nacelleBody"],
         "fuse.tank.S",
       ],
-      [["miniFuselage"], "tank.kXM2"],
+      [["miniFuselage"], "fuse.tank.S*0.667"],
       [["Mk1FuselageStructural"], "fuse.tank.S"],
       [["MK1CrewCabin"], "cabin.S"],
       [["airplaneTail"], "fuse.tail.S"],
@@ -630,7 +630,7 @@ export const oursFor = (
             ? ROCKET_FINS.ctrl
             : undefined)));
 
-/** The model files of KSP's own that a mod's part may still use (the name a MODEL ends in), and the part of ours that takes their place. */
+/** The model files of KSP's own that a mod's part may still use (the name a MODEL ends in, or its folder's), and the part of ours that takes their place, or KSP's part of that model where we have one for it. */
 const MODEL_PARTS = new Map<string, string>(
   (
     [
@@ -638,9 +638,77 @@ const MODEL_PARTS = new Map<string, string>(
       ["RE-I2", "eng.rs27"],
       ["turboRamJet", "jet.after.S"],
       ["turboFanSize1", "jet.small.S"],
+      ["smallJet", "miniJetEngine"],
       ["probeRoverBody_v2", "pod.probeXM"],
+      ["hecs2", "HECS2.ProbeCore"],
       ["Size1_5_Decoupler", "dec.M"],
+      ["decouplerRadialHDM", "radialDecoupler"],
       ["commsDish16", "comms.dish"],
+      ["shuttleDeltaWing", "wing.delta.L"],
+      ["shuttleStrake", "wing.delta.S"],
+      ["elevon4", "fin.steer"],
+      ["airbrake", "airbrake1"],
+      ["structuralHollow", "Mk1FuselageStructural"],
+      ["nacelle1", "nacelleBody"],
+      ["nacelle2", "radialEngineBody"],
+      ["fuselage", "MK1Fuselage"],
+      ["intakeFuselage", "MK1IntakeFuselage"],
+      ["radialIntake", "airScoop"],
+      ["tinyCone", "noseconeTiny"],
+      ["fuselageShortLiquid", "mk2FuselageShortLiquid"],
+      ["fuselageShortLFO", "mk2FuselageShortLFO"],
+      ["fuselageShortMono", "mk2FuselageShortMono"],
+      ["fuselageLongLiquid", "mk2Fuselage"],
+      ["fuselageLongLFO", "mk2FuselageLongLFO"],
+      ["LF_25", "mk3FuselageLF.25"],
+      ["LF_50", "mk3FuselageLF.50"],
+      ["LF_100", "mk3FuselageLF.100"],
+      ["Size3-Mk3", "adapterSize3-Mk3"],
+      ["RCSTankRadial", "radialRCSTank"],
+      ["radialTank_Capsule", "externalTankCapsule"],
+      ["radialTank_Round", "externalTankRound"],
+      ["Size1Tank_02", "fuelTankSmall"],
+      ["Size1Tank_03", "fuelTank"],
+      ["Rockomax16", "Rockomax16.BW"],
+      ["LqdEnginePoodle_v2", "liquidEngine2-2"],
+      ["liquidEnginePoodle", "liquidEngine2-2"],
+      ["liquidEngineLV-N", "nuclearEngine"],
+      ["liquidEngineLV-909", "liquidEngine3"],
+      ["TerrierV2", "liquidEngine3"],
+      ["Ant", "microEngine"],
+      ["Spider", "radialEngineMini"],
+      ["SparkV2", "liquidEngineMini"],
+      ["liquidEngine48-7S", "liquidEngineMini"],
+      ["SRB_RT5", "solidBooster.sm"],
+      ["SRB5", "solidBooster.sm"],
+      ["SRB10", "solidBooster"],
+      ["solidBoosterRT-10", "solidBooster"],
+      ["MassiveSRB", "MassiveBooster"],
+      ["VernorEngine", "vernierEngine"],
+      ["RCSBlockRV-105", "RCSBlock"],
+      ["RCSBlock105", "RCSBlock"],
+      ["z-100Battery", "batteryPack"],
+      ["z-400Battery", "ksp.r.largeBatteryPack"],
+      ["z-1kBattery", "batteryBank"],
+      ["1x6SolarPanels", "solarPanels4"],
+      ["1x6ShroudSolarPanels", "solarPanels2"],
+      ["mk2LanderCan", "mk2LanderCabin"],
+      ["externalCommandSeat", "seatExternalCmd"],
+      ["probeStackSphere_v2", "probeCoreSphere"],
+      ["hitchhikerStorageContainer", "crewCabin"],
+      ["roverWheelTR-2L", "wheelMed"],
+      ["roverWheelM1", "roverWheel1"],
+      ["GearExtraLarge", "GearLarge"],
+      ["parachuteMk1", "parachuteSingle"],
+      ["parachuteMk12-R", "radialDrogue"],
+      ["dockingPortSr", "dockingPortLarge"],
+      ["dockingPortShielded", "dock.shielded"],
+      ["spotLightMk1", "spotLight1"],
+      ["trussGirderAdapter", "trussAdapter"],
+      ["strutCubicOcto", "strutCube"],
+      ["adapterSmallMiniTall_v2", "adapterSmallMiniTall"],
+      ["adapterSmallMiniShort_v2", "adapterSmallMiniShort"],
+      ["science_module_small", "science.module"],
     ] as [string, string][]
   ).map(([n, id]) => [squash(n), id]),
 );
@@ -650,8 +718,9 @@ export const forModels = (models: readonly string[]): string | undefined => {
     // (a file called model is named by its folder)
     const at = m.split(/[\\/]/);
     for (const name of [at.at(-1)!, at.at(-2) ?? ""]) {
-      const k = squash(name);
-      const id = MODEL_PARTS.get(k) ?? STOCK_PARTS.get(k) ?? PLANE_PARTS.get(k);
+      const as = MODEL_PARTS.get(squash(name));
+      const k = squash(as ?? name);
+      const id = STOCK_PARTS.get(k) ?? PLANE_PARTS.get(k) ?? as;
       if (id) return id;
     }
   }

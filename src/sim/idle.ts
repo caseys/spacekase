@@ -12,12 +12,13 @@ import {
 } from "./bodies";
 import { propagate, timeToRadius } from "./kepler";
 import { predict, type Patch } from "./predict";
-import { runPower } from "./power";
+import { runPower, shared } from "./power";
 import type { FlightSave } from "./protocol";
 import { played, type Sample } from "../world/routes";
 import { fromOrbit, orbitPoint } from "../vessel/moor";
 import { Quat, Vec3, add, len, norm, qmul, scale, sub } from "./vec";
-import { atWorld, qFixedTurn } from "./axis";
+import { surfaceHeight } from "../terrain/height";
+import { atBody, atWorld, qFixedTurn } from "./axis";
 
 /**
  * Ships nobody is flying. They aren't simulated: one on the ground turns with its planet, one coasting follows its
@@ -63,6 +64,13 @@ export function trackOf(s: FlightSave): Track {
   return { patches, stop: null, until: forever ? Infinity : last.t1 };
 }
 
+/** Within 10 m of the ground: where it is, turning with the world (null: it isn't). On its cable the sim has a glider as flying. */
+export function low(s: FlightSave): Vec3 | null {
+  const B = BODIES[s.body];
+  const pf = atBody(B, s.t, s.r);
+  const up = len(pf) - B.radius - surfaceHeight(B.id, norm(pf), B.radius);
+  return up < 10 ? pf : null;
+}
 /** Left alone, it stays as it is for good: it stands somewhere, or its orbit meets no air, no ground and no other world. */
 export const lasting = (s: FlightSave, track: Track | null) =>
   s.mode === "landed" ||
@@ -148,9 +156,9 @@ export function charged(
     return { ...p, body: BODIES[p.body] };
   };
   const { charge, prop, dry, stores } = runPower(
-    s.power.load,
+    shared(s.power.load, s.power.grid),
     s.power.charge,
-    s.power.cap,
+    s.power.cap + (s.power.grid?.cap ?? 0),
     s.prop,
     s.t,
     t,

@@ -1,10 +1,14 @@
 import { inTip, whenBound } from "./bindings";
-import { GEAR } from "./gear";
+import { MENU_ICON } from "./menuIcon";
 import { ROCKET } from "./icons";
+import { Dock, type DockActions } from "./dock";
+import type { EnvironmentPanel } from "./environment";
+import type { StagingPanel } from "./hud";
+import type { NavCluster } from "./navCluster";
 
-// Phone layout (touch + small screen): each corner palette shrinks to a pill until tapped, then
-// expands; it folds away again after a few idle seconds or a tap anywhere else. The same compact form
-// (body.compact) is used on every device while in the cockpit; otherwise desktop is untouched.
+// Small screens and the cockpit. A phone (touch + small screen, body.mobile) flies by the dock (dock.ts). In the cockpit on
+// anything bigger (body.compact without body.mobile) each corner palette shrinks to a pill until tapped, then expands; it
+// folds away again after a few idle seconds or a tap anywhere else. Otherwise desktop is untouched.
 
 const QUERY =
   "(pointer: coarse) and (max-width: 900px), (pointer: coarse) and (max-height: 500px)";
@@ -32,69 +36,63 @@ interface Pal {
   held: Set<number>;
 }
 
-export interface MobileActions {
+export interface MobileActions extends DockActions {
   toggleMap(): void;
   toggleMenu(): void;
-  voiceOn(): boolean;
-  setVoice(on: boolean): void;
-  /** Into the cockpit and out again. */
-  toggleInside(): void;
-  /** The camera button: next view (held: the default one). */
-  cycleView(): void;
-  resetView(): void;
-  openChutes(): void;
 }
 
 export class MobileUI {
   private pals: Pal[] = [];
   private nav: HTMLElement;
   private cockpit = false;
-  /** Palettes folded: a phone, or the view from the cockpit. */
-  private get compact() {
-    return mq.matches || this.cockpit;
+  /** Palettes folded to pills: the view from the cockpit, but on a phone. */
+  private get folds() {
+    return this.cockpit && !mq.matches;
   }
   private tl = el("button", "m-pill m-only m-tl");
-  private tr = el("button", "m-pill m-only m-tr");
   private nodeMini = el("button", "m-pill m-only m-node");
-  /** Button rail: menu, map, voice hints, trajectory line, cockpit, camera (every device; see mobile.css). */
+  /** Button rail: menu, map, voice hints, cockpit, camera (every device; see mobile.css). */
   private rail = el("div", "m-rail");
-  private chuteB = el(
-    "button",
-    "m-sbtn m-chute",
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11a9 8 0 0 1 18 0zM3 11l9 10 9-10M9 11l3 10 3-10"/></svg>',
-  );
+  /** Flight on a phone. */
+  readonly dock: Dock;
   /** Open this palette where palettes are folded: it has something to show. */
   unfold(root: HTMLElement) {
     const pal = this.pals.find((p) => p.parts().includes(root));
-    if (this.compact && pal && !pal.open) this.openOnly(pal);
-  }
-  /** There is a parachute to open, here and now. */
-  chutes(on: boolean) {
-    const hide = !on || !mq.matches;
-    if (this.chuteB.hidden !== hide) this.chuteB.hidden = hide;
+    if (this.folds && pal && !pal.open) this.openOnly(pal);
   }
   private insideB = el(
     "button",
-    "m-sbtn",
+    "m-sbtn m-inside",
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10a8 8 0 0 1 16 0v10z"/><path d="M8 12.5l1.5-4h5l1.5 4zM12 8.5v4"/></svg>',
   );
 
   constructor(
-    nav: HTMLElement,
-    environment: HTMLElement,
-    stages: HTMLElement,
+    navCluster: NavCluster,
+    environmentPanel: EnvironmentPanel,
+    staging: StagingPanel,
     node: HTMLElement,
-    trajBtn: HTMLElement,
     a: MobileActions,
   ) {
-    this.nav = nav;
+    const nav = (this.nav = navCluster.root);
+    const environment = environmentPanel.root;
+    const stages = staging.root;
+    this.dock = new Dock(
+      navCluster,
+      environmentPanel,
+      staging,
+      this.nodeMini,
+      a,
+    );
     const mapB = el(
       "button",
       "m-sbtn",
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>' +
         // Shown instead while in the map: the way back to the ship.
-        `<svg class="m-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ROCKET}</svg>`,
+        `<svg class="m-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ROCKET}</svg>` +
+        // (on a phone an arrow: the ship's menu, beside it, has the rocket)
+        '<svg class="m-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
     );
+    mapB.dataset.name = "Map";
     this.mapB = mapB;
     mapB.classList.add("m-map");
     mapB.setAttribute("aria-label", "Map");
@@ -105,16 +103,16 @@ export class MobileUI {
     const menuB = el(
       "button",
       "m-sbtn m-menu",
-      `<svg class="m-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GEAR}</svg>` +
+      `<svg class="m-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${MENU_ICON}</svg>` +
         '<svg class="m-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     );
-    menuB.setAttribute("aria-label", "Settings");
-    menuB.title = "Settings (Esc)";
+    menuB.setAttribute("aria-label", "Menu");
+    menuB.title = "Menu (Esc)";
     menuB.onclick = () => a.toggleMenu();
     // Voice hints (Mission Control lines) on/off; the same setting as the menu's Voice hints.
     const voiceB = el(
       "button",
-      "m-sbtn",
+      "m-sbtn m-voice",
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path class="m-slash" d="M3 3l18 18"/></svg>',
     );
     voiceB.setAttribute("aria-label", "Voice hints");
@@ -130,7 +128,7 @@ export class MobileUI {
     this.insideB.onclick = () => a.toggleInside();
     const camB = el(
       "button",
-      "m-sbtn",
+      "m-sbtn m-cam",
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h3.2l1.6-2.5h7.4L17.3 8h3.2v11.5h-17z"/><circle cx="12" cy="13.3" r="3.6"/></svg>',
     );
     camB.setAttribute("aria-label", "Camera");
@@ -151,24 +149,24 @@ export class MobileUI {
     camB.addEventListener("contextmenu", (e) => e.preventDefault());
     camB.onclick = () => {
       if (held) held = false;
-      else a.cycleView();
+      else a.nextView();
     };
-    // The controls are folded away here, and a parachute can't wait for them.
-    this.chuteB.setAttribute("aria-label", "Open the parachutes");
-    this.chuteB.hidden = true;
-    this.chuteB.onclick = () => a.openChutes();
     this.rail.append(
       menuB,
       mapB,
       voiceB,
-      trajBtn,
       this.insideB,
       camB,
-      this.chuteB,
+      this.dock.more,
+      this.dock.clock,
     );
     document.body.append(this.tl, this.nodeMini, this.rail);
 
     this.add([environment], this.tl, 8_000);
+    // How tall staging is (0: not shown): a narrow window has the Environment card under it (mobile.css).
+    new ResizeObserver(() =>
+      document.body.style.setProperty("--stg-h", `${stages.offsetHeight}px`),
+    ).observe(stages);
     // Staging: no pill. Two sizes: compact (the stage burning and the next, always shown) and the
     // full list; a tap on its header toggles, and it folds back like the others.
     const stgPal: Pal = {
@@ -185,8 +183,8 @@ export class MobileUI {
     stages.querySelector(".pal-hd")!.addEventListener(
       "click",
       (e) => {
-        if (!this.compact || (e.target as Element).closest(".stage-btn"))
-          return;
+        const on = e.target as Element;
+        if (!this.folds || (stgPal.open && on.closest(".env-tab"))) return;
         e.stopPropagation();
         if (stgPal.open) stgPal.set(false);
         else this.openOnly(stgPal);
@@ -211,7 +209,7 @@ export class MobileUI {
       "pointerdown",
       (e) => {
         if (
-          !this.compact ||
+          !this.folds ||
           navPal.open ||
           (e.target as Element).closest(".nc-thr-knobhit")
         )
@@ -230,7 +228,7 @@ export class MobileUI {
     document.addEventListener(
       "pointerdown",
       (e) => {
-        if (!this.compact) return;
+        if (!this.folds) return;
         const t = e.target as Node;
         for (const p of this.pals) {
           if (e.isPrimary) p.held.clear(); // the only finger: none is left from before
@@ -345,14 +343,16 @@ export class MobileUI {
 
     // Any touch screen (an iPad in the wide layout too) gets the menu and map buttons: no Escape or M key.
     const touchMq = matchMedia("(pointer: coarse)");
+    let phone = false;
     const sync = () => {
       document.body.classList.toggle("mobile", mq.matches);
-      document.body.classList.toggle("compact", this.compact);
+      document.body.classList.toggle("compact", mq.matches || this.cockpit);
       document.body.classList.toggle(
         "touch",
         touchMq.matches || navigator.maxTouchPoints > 0,
       );
-      if (!mq.matches) for (const p of this.pals) p.set(false);
+      this.fold();
+      if (mq.matches !== phone) this.dock.use((phone = mq.matches));
       this.fitNav(nav);
     };
     mq.addEventListener("change", sync);
@@ -361,9 +361,14 @@ export class MobileUI {
     sync();
   }
 
+  /** Every palette as it starts out: folded, but on a phone, where the dock's sheet shows them whole. */
+  private fold() {
+    for (const p of this.pals) p.set(mq.matches);
+  }
+
   private fitNav(nav: HTMLElement) {
     // Full size: as big as fits the width (ball 176 + readouts 188 + gaps), at most 1.
-    if (this.compact)
+    if (this.folds)
       nav.style.setProperty(
         "--m-full",
         String(Math.min(1, (innerWidth - 20) / 372).toFixed(3)),
@@ -385,7 +390,9 @@ export class MobileUI {
       },
     };
     p.set(false);
-    mini.addEventListener("click", () => this.openOnly(p));
+    mini.addEventListener("click", () => {
+      if (this.folds) this.openOnly(p);
+    });
     this.pals.push(p);
   }
 
@@ -405,8 +412,8 @@ export class MobileUI {
   inside(on: boolean | null) {
     if ((on === true) !== this.cockpit) {
       this.cockpit = on === true;
-      document.body.classList.toggle("compact", this.compact);
-      for (const p of this.pals) p.set(false);
+      document.body.classList.toggle("compact", mq.matches || this.cockpit);
+      this.fold();
       this.fitNav(this.nav);
     }
     this.insideB.hidden = on === null;
@@ -420,15 +427,16 @@ export class MobileUI {
   /** In the map the map button is a rocket: press it to get back to flight. */
   mapShown(on: boolean) {
     this.mapB.classList.toggle("in-map", on);
+    this.mapB.dataset.name = on ? "Back" : "Map";
     this.mapB.title = `${on ? "Flight view" : "Map"}${inTip("map")}`;
     this.mapB.setAttribute("aria-label", on ? "Flight view" : "Map");
   }
 
   /** Pill texts, every frame (cheap: only writes on change). node: null hides the maneuver pill (not in map view). */
-  update(tl: string, tr: string, node: string | null) {
+  update(tl: string, node: string | null) {
     this.voiceSync();
     put(this.tl, tl);
-    put(this.tr, tr);
+    if (mq.matches) return; // (there the dock has the line)
     if (node !== null) put(this.nodeMini, node);
     this.nodeMini.classList.toggle("m-off", node === null);
   }

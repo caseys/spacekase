@@ -18,12 +18,15 @@ import { claimPages, areRows, type CockpitPage } from "../plugins/cockpitPages";
 import { inWorld } from "../plugins/manifests";
 import { isNum } from "../plugins/registry";
 import { areTabs, type MapTab } from "../ui/modTabs";
-import { add, valuesOf, type Caller } from "./door";
+import { add, heardBy, tell, valuesOf, type Caller } from "./door";
+import { pricesFrom } from "../progress/parts";
+import { PARTS } from "../vessel/catalog";
 import { areLines } from "./lines";
-import { overlayImage } from "./picture";
+import { canvasOf, overlayImage } from "./picture";
 import "./scene";
 import type { Group } from "./table";
 import {
+  maybe,
   numbers,
   strings,
   typed,
@@ -38,6 +41,7 @@ import type { Quat, Vec3 } from "../sim/vec";
 import type { Craft } from "../vessel/craft";
 import type { PartDef } from "../vessel/catalog";
 import type { MusicState } from "../music/score";
+import { asRows } from "../ui/modPanels";
 import type { MenuRow } from "../ui/partMenu";
 import type { Song } from "../music/score";
 import type { MapOverlay } from "../render/mapOverlay";
@@ -56,11 +60,53 @@ export function read<N extends keyof Values>(name: N): Values[N][] {
 /** The newest mod's value for a name, or undefined. */
 export const readLast = <N extends keyof Values>(name: N) => read(name).at(-1);
 
+/** The least weather there is where the ship is, by every mod that says: the most any asks for, part by part. */
+export function leastWeather() {
+  const least = { rain: 0, snow: 0, ground: 0 };
+  for (const w of read("weather"))
+    for (const k of Object.keys(least) as (keyof typeof least)[])
+      least[k] = Math.max(least[k], w[k] ?? 0);
+  return least;
+}
+
 /** Why the player can't give orders, named by the mod that says so ("comms: No signal"), or null. The newest mod's wins. */
 export function cutOff(): string | null {
   const all = [...valuesOf("no_control")].filter(([id]) => inWorld(id));
   const last = all.at(-1);
   return last ? `${last[0]}: ${(last[1] as { why: string }).why}` : null;
+}
+
+/** Why a mod's lock holds ("tour: No going back"), or null when none does. Any mod's locks; the newest mod's reason is said. */
+export function lockedWhy(name: "dock_lock" | "no_revert"): string | null {
+  const last = [...valuesOf(name)].filter(([id]) => inWorld(id)).at(-1);
+  return last ? `${last[0]}: ${(last[1] as { reason: string }).reason}` : null;
+}
+
+// What parts cost, by the mods' factors (by part id, or by kind of part). Factors multiply.
+pricesFrom((id) => {
+  const all = read("prices");
+  if (!all.length) return 1;
+  const kind = PARTS.find((p) => p.id === id)?.kind ?? "";
+  return all.reduce(
+    (f, { parts }) =>
+      f *
+      (Object.hasOwn(parts, id)
+        ? parts[id]
+        : Object.hasOwn(parts, kind)
+          ? parts[kind]
+          : (parts.all ?? 1)),
+    1,
+  );
+});
+
+let saidLast = { text: "", at: -Infinity };
+/** News `said`: the game has shown the player a message. The same one over and over is told once. */
+export function saidNews(text: string, from?: string) {
+  if (!heardBy("said")) return;
+  const at = performance.now();
+  const again = text === saidLast.text && at - saidLast.at < 1000;
+  saidLast = { text, at };
+  if (!again) tell("said", from ? { text, from } : { text });
 }
 
 /** Why the ship takes no orders (a mod's `no_control`, or a comms blackout with nobody aboard: src/sim/blackout.ts), and whether it is in blackout at all. */
@@ -74,6 +120,14 @@ export function ordersNow(
     dark,
     why: dark ? `comms: ${blackoutWhy(b?.length)}` : cutOff(),
   };
+}
+
+/** The navball's face a mod drew, or null for the game's own (or while its picture isn't decoded yet). */
+export function navballFace(): HTMLCanvasElement | null {
+  const last = [...valuesOf("navball_face")].at(-1);
+  return last
+    ? canvasOf(last[0], (last[1] as { picture: string }).picture)
+    : null;
 }
 
 /** Does a mod take this key (`keys`)? Then the game leaves it alone. */
@@ -104,6 +158,10 @@ const record = (v: unknown, what: string) =>
   (typeof v === "object" && v !== null && !Array.isArray(v)) ||
   bad(`${what} must be an object`);
 const text = (v: unknown) => typeof v === "string";
+
+/** 0 to 1, and left out for what the game has. */
+const share = (description: string) =>
+  maybe({ type: "number", min: 0, max: 1, description });
 
 type Check = (is: any, c: Caller) => void;
 /** Adds the value; what comes back is its name and shape, for the types (`Values`). */
@@ -148,10 +206,11 @@ export const pageValues = [
   value(
     "weather",
     "show",
-    "The least weather where the ship is: how hard it snows and how much snow lies on the ground, 0 to 1 each. The game's own, if more, wins.",
+    "The least weather where the ship is, 0 to 1 each: give those you want (API 6; before it, snow and ground both). The game's own, or another mod's, wins where it is more. Clouds gather for the rain. It is for the eye and ear: it doesn't change how a ship flies.",
     {
-      snow: { type: "number", min: 0, max: 1 },
-      ground: { type: "number", min: 0, max: 1 },
+      rain: share("How hard it rains (API 6)"),
+      snow: share("How hard it snows"),
+      ground: share("How much snow lies on the ground"),
     },
     () => {},
     "change",
@@ -201,9 +260,12 @@ export const pageValues = [
   value(
     "map_tabs",
     "show",
-    "Tabs in the map's palette, beside Maneuver and Transfer, each with rows as in a part's menu.",
+    "Tabs in the map's palette, beside Maneuver and Transfer: { title, rows, about? }. The rows are a panel's; one with an id comes back as news `press`.",
     { tabs: typedList<MapTab>("A list of tabs") },
-    (v) => areTabs(v.tabs) || bad("A tab needs a title and rows"),
+    (v, c) => {
+      must(areTabs(v.tabs), "A tab needs a title and rows");
+      for (const t of v.tabs) t.rows = asRows(c.id, t.rows);
+    },
   ),
   value(
     "readouts",
@@ -253,9 +315,9 @@ export const pageValues = [
   value(
     "part_menu",
     "show",
-    "Rows added below the game's own in a part's right-click menu in flight, by the part's index, set when news \"partMenuFor\" says it opens.",
+    "Rows added below the game's own in a part's right-click menu in flight, by the part's index, set when news \"partMenuFor\" says it opens. The rows are a panel's; one with an id comes back as news `press`.",
     { rows: typed<Record<number, MenuRow[]>>("{ index: rows }") },
-    (v) => {
+    (v, c) => {
       record(v.rows, "rows");
       must(
         Object.values(v.rows).every(
@@ -265,6 +327,7 @@ export const pageValues = [
         ),
         "A menu row has a kind",
       );
+      for (const i in v.rows) v.rows[i] = asRows(c.id, v.rows[i]);
     },
   ),
   value(
@@ -294,6 +357,60 @@ export const pageValues = [
     "Why the player can't give the ship orders now; the player is told which mod and why. It holds what it was last told, and flies a burn already planned with Auto on.",
     { why: { type: "string", description: "Said to the player" } },
     () => {},
+    "change",
+  ),
+  ...(
+    [
+      [
+        "dock_lock",
+        "No docking, and no grabbing with a claw; the player is told which mod and why. None lets go.",
+      ],
+      [
+        "no_revert",
+        "No going back to the launch or an earlier moment of the flight; the player is told which mod and why. Leaving the flight is never blocked. None lets go.",
+      ],
+    ] as const
+  ).map(([name, about]) =>
+    value(
+      name,
+      "fly",
+      about,
+      {
+        reason: {
+          type: "string",
+          description: "Said to the player: one line, up to 120 letters",
+        },
+      },
+      (v) =>
+        must(
+          /^.{1,120}$/.test(v.reason),
+          "reason must be one line of 1 to 120 letters",
+        ),
+      "change",
+    ),
+  ),
+  value(
+    "prices",
+    "build",
+    "What parts cost where progress is earned: a factor from 0 to 10 by part id or kind of part or `all` (a part's own counts over its kind's, and that over `all`). What a recovery pays is not changed. None takes it back.",
+    {
+      parts: typed<Record<string, number>>("{ part id, kind or all: factor }"),
+    },
+    (v) => {
+      record(v.parts, "parts");
+      const all = Object.entries<unknown>(v.parts);
+      must(all.length <= 500, "500 prices at most");
+      for (const [k, f] of all) {
+        must(
+          k === "all" || PARTS.some((p) => p.id === k || p.kind === k),
+          `There is no part or kind "${k}"`,
+        );
+        must(
+          isNum(f) && (f as number) >= 0 && (f as number) <= 10,
+          "A factor is 0 to 10",
+        );
+      }
+    },
     "change",
   ),
   value(
@@ -360,19 +477,21 @@ export const pageValues = [
   value(
     "crew_actions",
     "fly",
-    'More for a crew member outside to do, set when news "crewActionsFor" asks: { key: "A" to "Z", label, act() }.',
+    'More for a crew member outside to do, set when news "crewActionsFor" asks: { key: "A" to "Z", label, id, gesture? }. Done, it comes back as news `press` with the id.',
     { actions: typedList<CrewAction>("A list of actions") },
-    (v) => {
+    (v, c) => {
       array(v.actions, "actions");
       must(
         v.actions.every(
           (a: any) =>
             /^[A-Z]$/.test(a?.key) &&
             text(a.label) &&
-            typeof a.act === "function",
+            (typeof a.act === "function" || /^[\w-]{1,40}$/.test(a.id)),
         ),
-        "An action needs a key (a capital letter), a label and act()",
+        "An action needs a key (a capital letter), a label and an id",
       );
+      for (const a of v.actions)
+        a.act ??= () => tell("press", { id: a.id }, c.id);
     },
   ),
   value(
@@ -394,14 +513,14 @@ export const pageValues = [
   value(
     "navball_face",
     "show",
-    "The navball's face: a 2:1 canvas wrapped round the ball, read once as the game loads.",
-    { image: typed<HTMLCanvasElement>("A canvas") },
-    (v) => v.image instanceof HTMLCanvasElement || bad("The image is a canvas"),
+    "The navball's face, 2:1, wrapped round the ball: the name of one of the mod's `pictures`. The sky is its top half and the ground its bottom half. North is in the middle, east a quarter to the left, and the letters are mirrored: the ball is seen from inside. None: the game's own.",
+    { picture: { type: "string" } },
+    () => {},
   ),
   value(
     "part_models",
     "show",
-    "The 3D model of a part, by part id: a three.js group. Materials are shared between parts: clone one before changing it.",
+    "Only for mods that come with the game (a player's mod changes a part's model with a file in `changes/`). The 3D model of a part, by part id: a three.js group. Materials are shared between parts: clone one before changing it.",
     { models: typed<Record<string, THREE.Group>>("{ part id: group }") },
     (v) => {
       record(v.models, "models");
@@ -453,6 +572,26 @@ const DOCK = {
   },
 } as const;
 const NEWS = [
+  [
+    "saved",
+    "A ship was saved in the builder.",
+    {
+      name: field("string", "Its name"),
+      replaced: field("boolean", "A design of that name was there before"),
+    },
+  ],
+  [
+    "said",
+    "The game showed the player a message (not a mod's own).",
+    {
+      text: field("string", "The message"),
+      from: field(
+        "string",
+        '"builder" for the builder\'s; else left out',
+        true,
+      ),
+    },
+  ],
   ["title", "The title screen is ready, with the mods' models loaded."],
   [
     "begin",
@@ -552,6 +691,19 @@ const NEWS = [
   // what the sim reports (SimEvent in src/sim/protocol.ts: a field is optional where the event's is)
   ["airIn", "The ship has gone into the air."],
   ["airOut", "The ship has gone out of the air."],
+  [
+    "autoStep",
+    "An action button came to one of its steps.",
+    {
+      button: field("number", "The button, 1 to 10"),
+      part: field("number", "The part it works"),
+      action: field("string", "What it does, as read_buttons has it"),
+      value: field(
+        "string",
+        'What it is set to, as use_part takes it: "on", "off", a number or a name',
+      ),
+    },
+  ],
   ["batteryBack", "The battery has some charge again."],
   ["batteryEmpty", "The battery has run out."],
   [

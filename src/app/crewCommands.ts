@@ -18,6 +18,7 @@ import {
 import { BODIES } from "../sim/bodies";
 import { siteById } from "../terrain/sites";
 import type { Craft } from "../vessel/craft";
+import { before } from "../gate/before";
 import { live } from "./ctx";
 import { onPad, standsAt, sunAtPad } from "./launching";
 
@@ -71,6 +72,13 @@ export function siteNamed(name: string): string {
   return s.id;
 }
 
+/** Hires a recruit; throws the reason if a mod refuses. */
+export async function hired(): Promise<CrewMember> {
+  const r = await before("before_hire_crew", { crew: roster().length });
+  if (!r.ok) throw new Error(r.say || "One is being hired already");
+  return hire();
+}
+
 const crewLine = (c: CrewMember) =>
   `${c.name}: ${c.role}, level ${crewLevel(c.id)}, ${busy(c) ?? "free"}`;
 function siteLine(id: string): string {
@@ -106,7 +114,7 @@ export const crewCommands: Command[] = [
     group: "build",
     description:
       "Hire a recruit, who stays with the player's crew. Who comes is chance. Seldom needed: seats nobody is chosen for are filled.",
-    run: () => `Hired ${crewLine(hire())}`,
+    run: async () => `Hired ${crewLine(await hired())}`,
   },
   {
     name: "list_sites",

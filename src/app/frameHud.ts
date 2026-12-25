@@ -37,6 +37,7 @@ import {
   speedMode,
   setSurfaceRefNow,
   mobileUI,
+  staging,
 } from "./ctx";
 import * as THREE from "three/webgpu";
 import { inside, centreOnVessel, mapInfo, feltG } from "./viewState";
@@ -64,6 +65,7 @@ import {
   qRotate,
 } from "../sim/vec";
 import { shipAim, portShown } from "./docking";
+import { powerNow, stepNow } from "./nextStep";
 import { noteFlight } from "./openWorld";
 import {
   shipName,
@@ -75,6 +77,9 @@ import {
   drawOthers,
 } from "./othersView";
 import { fmtTime, fmtDist } from "../ui/hud";
+import { isMobile } from "../ui/mobile";
+import type { NavData } from "../ui/navCluster";
+import { dockNow } from "./dockNow";
 import {
   siteMenu,
   shipsMenu,
@@ -112,11 +117,12 @@ import { drawErrands } from "./jobs";
 import { onWings, driversView, sasShown, aimReadout } from "./controls";
 import { type Patch, stateAt } from "../sim/predict";
 import { RING_UP } from "../sim/galaxy";
-import { poleOf, atWorld } from "../sim/axis";
+import { poleOf, atWorld, atBody } from "../sim/axis";
 import { panelsOpen, doorsOpen, chutesShut } from "./partMenus";
 import { antennasOpen } from "./cockpitControls";
 import { drawHud } from "./gameMenu";
 import { ownSites } from "./worldNow";
+import { siteById, underRoof } from "../terrain/sites";
 import { flying } from "./frameTools";
 
 export const markerPool = new Map<string, HTMLDivElement>();
@@ -125,6 +131,8 @@ export const markerShown = new WeakMap<
   { cls: string; text: string; disp: string; l: string; t: string }
 >();
 
+/** Whoever is on foot is inside a building: nothing outside is marked through its walls. The cockpit keeps its marks. */
+let roofed = false;
 /** The turn last written for the black hole's marker. */
 let galaxyLean = "";
 /** html: markup instead of text (an icon); toward: a point it should point at (rotates the icon). */
@@ -201,7 +209,10 @@ export function marker(
     el.style.transform = `translate(-50%, -50%) rotate(${Math.atan2((q2.x - p.x) * innerWidth, (q2.y - p.y) * innerHeight).toFixed(3)}rad)`;
   }
   const visible =
-    inFront(camera, rel) && Math.abs(p.x) < 1.2 && Math.abs(p.y) < 1.2;
+    !roofed &&
+    inFront(camera, rel) &&
+    Math.abs(p.x) < 1.2 &&
+    Math.abs(p.y) < 1.2;
   const disp = visible ? "" : "none";
   if (sh.disp !== disp) {
     sh.disp = disp;
@@ -373,7 +384,14 @@ function mapInfoData(t: number): MapInfoData | null {
  */
 export function frameMarkers(f: Frame) {
   flying(snap);
-  const { now, t, vesselRoot, rel, trajOn, camWorld } = f;
+  const { now, t, vesselRoot, rel, trajOn, camWorld, evaO, evaS } = f;
+  const stands =
+    !mapMode && evaO && evaS ? atBody(BODIES[evaO.body], t, evaS.r) : null;
+  roofed =
+    !!stands &&
+    live.world.sites.some(
+      (s) => s.body === evaO!.body && underRoof(siteById(s.id), stands),
+    );
   // Markers.
   const rem = remainingNow();
   if (mapMode) {
@@ -610,6 +628,8 @@ export function frameMarkers(f: Frame) {
   f.rem = rem;
 }
 
+let dockAt = 0;
+
 /**
  * A phase of the frame. Navball, the nav cluster, the HUD panels and the node panel.
  */
@@ -652,6 +672,7 @@ export function frameHud(f: Frame) {
       : null,
   );
   navball.update(qBall, r, surfaceRef ? vSurf : v, rem);
+  let nav: NavData;
   {
     const rm = len(r);
     const radar = rm - B.radius - hUnder();
@@ -661,7 +682,7 @@ export function frameHud(f: Frame) {
     const hot = topF >= botF;
     mobileUI.inside(rocket.cabin() ? inside() : null);
     document.body.classList.toggle("in-cabin", inside());
-    navCluster.update({
+    nav = {
       gforce: feltG(snap, B),
       drive: snap.drive ? { ...snap.drive, brake: !!control.brake } : null,
       plane: snap.plane ? { ...snap.plane, brake: !!control.brake } : null,
@@ -701,8 +722,16 @@ export function frameHud(f: Frame) {
       chutes: chutesShut(snap).length ? false : null,
       rcs: snap.rcs ? snap.rcs.on : null,
       lights: rocket.hasLights ? lightsOn : null,
-    });
+    };
+    navCluster.update(nav);
   }
-  drawHud(snap, r, v, t);
+  const env = drawHud(snap, r, v, t);
+  // (figures to be read: ten times a second will do)
+  if (f.now - dockAt > 100) {
+    dockAt = f.now;
+    const step = stepNow(snap, nav, env, snap.crew.aboard.length);
+    staging.goesBy(step, powerNow(snap));
+    if (isMobile()) mobileUI.dock.update(dockNow(snap, nav, env, step));
+  }
   drawNodePanel();
 }

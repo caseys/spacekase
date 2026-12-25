@@ -21,7 +21,7 @@ import {
 import { SHIP_LIMITS } from "../vessel/limits";
 import { cleanText } from "../vessel/shipFile";
 import { aboutShip, fromPlan, toPlan } from "../vessel/shipPlan";
-import { EXAMPLES, stockFor } from "../vessel/stock";
+import { EXAMPLES, STOCK, stockFor } from "../vessel/stock";
 import { earns } from "../progress/program";
 import { siteById } from "../terrain/sites";
 import type { Caller } from "../gate/door";
@@ -282,6 +282,10 @@ export function shipCommands(h: ShipHooks): Command[] {
           ...craftNames().sort(),
           "With the game:",
           ...stockFor(earns(live.world)).map(
+            (s) => `${s.craft.name}: ${s.about}`,
+          ),
+          "Also with the game, not in the player's own list here:",
+          ...STOCK.filter((s) => !stockFor(earns(live.world)).includes(s)).map(
             (s) => `${s.craft.name}: ${s.about}`,
           ),
         ].join("\n"),

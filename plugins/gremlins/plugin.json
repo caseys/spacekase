@@ -1,0 +1,9 @@
+{
+  "id": "gremlins",
+  "name": "Gremlins",
+  "version": "1.0.0",
+  "api": 5,
+  "enabled": false,
+  "description": "Now and then something stops working.",
+  "can": ["fly", "physics"]
+}

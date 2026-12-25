@@ -4,7 +4,7 @@ import { atRadio, roomFor } from "../terrain/shack";
 import type { Vector3 } from "three/webgpu";
 import { atBody } from "../sim/axis";
 import { BODIES, bodyPos } from "../sim/bodies";
-import type { Sight } from "./story";
+import { story, type Sight } from "./story";
 import { add, len, norm, scale, sub, type Vec3 } from "../sim/vec";
 import { siteById, type Placed } from "../terrain/sites";
 import { craft, live, snap } from "./ctx";
@@ -92,7 +92,18 @@ export function radioShack(h: {
     buttons(o: EvaSnap | null): CrewAction[] {
       const k = o?.shack;
       if (!o || !k) return [];
-      if (k.radio) return [{ key: "O", label: "Radio", act: out.radio }];
+      const next = story?.home.on() ? story.home.choices() : [];
+      const here = (at: "radio" | "door" | "bench", key: string) =>
+        next
+          .filter((c) => c.at === at)
+          .slice(0, 1)
+          .map(({ label, act }) => ({ key, label, act }));
+      if (k.bench) return here("bench", "G");
+      if (k.radio)
+        return [
+          { key: "O", label: "Radio", act: out.radio },
+          ...here("radio", "G"),
+        ];
       return k.door
         ? [
             {
@@ -100,6 +111,7 @@ export function radioShack(h: {
               label: k.open ? "Shut door" : "Open door",
               act: () => out.door(o),
             },
+            ...here("door", "G"),
           ]
         : [];
     },

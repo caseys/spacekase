@@ -3,6 +3,8 @@ import { PROPELLANT, RESOURCES, type Work } from "../vessel/resources";
 import { kindOk } from "../vessel/propellants";
 import { facing, lookFrom, type Panel } from "./aims";
 import { Quat, Vec3, add, dot, len, scale, sub } from "./vec";
+import { rateSaid, shipMark, type Parts } from "./values";
+import { partDef } from "../vessel/catalog";
 
 // Electricity. A ship has one battery (all its parts' together), and what fills and drains it is constant except for
 // sunlight, so any stretch of time, a tick or a year, is worked out from where the ship was rather than ticked.
@@ -19,6 +21,29 @@ export interface PowerLoad {
   bins?: Record<string, number>; // kg, by kind of store
   tanks?: { seg: number; cap: number; fuel?: string }[]; // kg, the pools propellant can be made into (seg: the pool's index, as saved; fuel: its kind)
 }
+/** What a ship at a base has besides its own while it shares power there (src/world/grid.ts): its share of all, less its own. So any of these can be below 0. */
+export interface Grid {
+  cap: number; // Wh
+  use: number;
+  steady: number;
+  sun: number;
+  panels?: Panel[];
+  /** The base, how many ships share, and the Wh of all their batteries. */
+  name: string;
+  ships: number;
+  all: number;
+}
+/** Its load with its share of a base's power. */
+export const shared = (p: PowerLoad, g: Grid | undefined): PowerLoad =>
+  g
+    ? {
+        ...p,
+        use: Math.max(0, p.use + g.use),
+        steady: Math.max(0, p.steady + g.steady),
+        sun: Math.max(0, p.sun + g.sun),
+        ...(g.panels && { panels: [...(p.panels ?? []), ...g.panels] }),
+      }
+    : p;
 /** Where the ship is over the time in question. cycle: s until sun and shadow come round again (Infinity: they don't). */
 export interface PowerPath {
   cycle: number;
@@ -303,9 +328,12 @@ export function runPower(
       solar =
         light > 0
           ? light *
-            (p.panels ?? []).reduce(
-              (w, x) => w + x.make * facing(x, look),
-              p.sun,
+            Math.max(
+              0,
+              (p.panels ?? []).reduce(
+                (w, x) => w + x.make * facing(x, look),
+                p.sun,
+              ),
             )
           : 0;
     }
@@ -401,4 +429,21 @@ export function runPower(
     workUse,
     workMake,
   };
+}
+
+export type RateOf = "power" | "drain" | "make";
+/**
+ * A mod's `partRate` for part i (no part: what is said of all): the narrowest said of its place, its id, its kind, then
+ * all. Keys are "what|whose", with no what for all three. own: only what was said of this `what` by name.
+ */
+export function partRate(what: RateOf, parts?: Parts, i?: number, own = false) {
+  const def = parts && i !== undefined ? parts[i].def : null;
+  for (const who of def === null
+    ? [""]
+    : [`#${i}/${shipMark(parts!)}`, def, partDef(def).kind, ""]) {
+    const v =
+      rateSaid(`${what}|${who}`) ?? (own ? undefined : rateSaid(`|${who}`));
+    if (v !== undefined) return v;
+  }
+  return 1;
 }

@@ -45,16 +45,16 @@ export function sizeOf(p: Planet, stand?: Body) {
   ];
   return {
     radius,
+    /** m/s², as the pack has it. */ pull,
     notes,
     km: sig(radius / 1000, 7),
     gravity: sig(Math.max(0.01, pull), 5),
     spin: yes(props, "tidallyLocked")
       ? { locked: true }
       : {
-          day:
-            turn && turn > 0
-              ? sig(Math.min(100_000, Math.max(0.1, turn / 3600)))
-              : 24,
+          day: turn // (below 0 it turns the other way, which ours can't)
+            ? sig(Math.min(100_000, Math.max(0.1, Math.abs(turn) / 3600)))
+            : 24,
           ...(facing && { facing: sig(((facing % 360) + 360) % 360, 5) }),
         },
   };

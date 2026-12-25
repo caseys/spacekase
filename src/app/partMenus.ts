@@ -39,6 +39,7 @@ import { BODIES } from "../sim/bodies";
 import { onSimEvent } from "../sim/events";
 import { uiHooks } from "../plugins/ui";
 import { read as readValues } from "../gate/page";
+import { faultRows } from "../gate/physics";
 import { startFloat } from "./afloat";
 import { type Snapshot } from "../sim/protocol";
 import {
@@ -60,6 +61,7 @@ import {
   cleanLabel,
 } from "../modules/buttons";
 import { hasModuleAct, moduleRows } from "../modules";
+import { hasStep } from "../modules/acts";
 import { setPhCache } from "./targeting";
 import { feedMenu } from "./feedMenu";
 import { fuelUseMenu } from "./fuelUseMenu";
@@ -387,11 +389,13 @@ function powerRows(i: number, b: NonNullable<Snapshot["power"]>): MenuRow[] {
     const net = b.make - b.use;
     rows.push({
       kind: "info",
-      text: `Ship's battery ${Math.round((b.charge / b.cap) * 100)}% of ${fmtWh(b.cap)}${b.dead ? ", flat" : net < -0.5 ? `, ${fmtLast(b.charge / -net)} left` : ""}`,
+      text: b.grid
+        ? `Shared battery at ${b.grid.name} ${Math.round((b.charge / b.cap) * 100)}% of ${fmtWh(b.grid.all)}, with ${b.grid.ships} ship${b.grid.ships > 1 ? "s" : ""} on it`
+        : `Ship's battery ${Math.round((b.charge / b.cap) * 100)}% of ${fmtWh(b.cap)}${b.dead ? ", flat" : net < -0.5 ? `, ${fmtLast(b.charge / -net)} left` : ""}`,
     });
     rows.push({
       kind: "info",
-      text: `Making ${fmtW(b.make)}, using ${fmtW(b.use)}`,
+      text: `${b.grid ? "Its share: making" : "Making"} ${fmtW(b.make)}, using ${fmtW(b.use)}`,
     });
   }
   return rows;
@@ -420,7 +424,10 @@ export const usable = (i: number, a: PartAct) => {
         craft.segments[p.seg].detach >= snap.stageIdx
       );
     default:
-      return hasModuleAct(d, a) && !!snap.mods?.[i]?.[splitKey(a.k)!.module];
+      return (
+        hasStep(a.k) ||
+        (hasModuleAct(d, a) && !!snap.mods?.[i]?.[splitKey(a.k)!.module])
+      );
   }
 };
 
@@ -984,6 +991,9 @@ export function partMenuFor(i: number, hatch = false) {
     );
   }
   if (s.depot) {
+    const held = s.depotHas;
+    if (held)
+      rows.push({ kind: "info", text: `The depot has ${fmtKg(held.fuel)}` });
     rows.push(
       s.depot === "full"
         ? { kind: "info", text: "Fuel depot: all full" }
@@ -994,7 +1004,15 @@ export function partMenuFor(i: number, hatch = false) {
             act: () => send({ type: "fill", on: s.depot !== "filling" }),
           },
     );
+    if (held)
+      rows.push({
+        kind: "toggle",
+        label: "Pump into the depot",
+        on: held.into,
+        act: () => send({ type: "fill", on: !held.into, into: true }),
+      });
   }
+  rows.unshift(...faultRows(craft.parts, i));
   rows.push(...seeThroughRow(rocket, i, d));
   rows.push(...inventoryRow(s, null, i)); // (only where somebody can reach a locker)
   rows.push(...buttonNames(i));

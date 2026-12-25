@@ -2,6 +2,7 @@ import { Followers } from "./followers";
 import { poseShip } from "../vessel/pose";
 import { FloatBags } from "./floatBags";
 import { setGhost } from "./seeThrough";
+import { apart, castAsOne, drawAsOne, keptAsOne } from "./merge";
 import { strong } from "./vivid";
 import { LampHalo } from "./lampHalo";
 import { LOST_BLUE, lost } from "./lostTint";
@@ -21,7 +22,7 @@ import { RcsFx } from "./rcsFx";
 
 /** RCS quad housing: a small dark block on the pod's side (shared by all vessels). */
 import { isProbe, soundIn, partDef, tempLimit } from "../vessel/catalog";
-import { isComputer } from "../vessel/breaking";
+import { isComputer, isGear } from "../vessel/breaking";
 import {
   CPart,
   Compiled,
@@ -49,7 +50,7 @@ import { comesLater } from "./ahead";
 import { DISH } from "./partshapes";
 import { fxMaterial, toFx } from "./fx";
 import { freeObjects } from "./free";
-import { poseModel, rollModel, spinRotors } from "./models";
+import { foldWheel, poseModel, rollModel, spinRotors } from "./models";
 import { drive, glowerOf, type Glower } from "./glow";
 import { turnOf, wheelsOf } from "../sim/wheels";
 import { ventsOf } from "../sim/boiloff";
@@ -151,11 +152,15 @@ function aimAtPort(g: THREE.Object3D, p: CPart, c: Compiled) {
   lens.quaternion.premultiply(turn);
 }
 
-/** Knocked out of line: a broken part, seen from outside. */
-export const askew = (o: THREE.Object3D) => {
-  o.rotateZ(0.17);
-  o.rotateX(0.14);
-};
+/** A broken part, seen from outside: knocked out of line, or a wheel folded away. (A leg folds by its own joint: its deploy module says how far.) A computer shows nothing. */
+export function breakPart(o: THREE.Object3D, p: CPart) {
+  const d = partDef(p.def);
+  if (d.tire) foldWheel(o, p);
+  else if (!isComputer(d) && !(isGear(d) && d.modules?.deploy)) {
+    o.rotateZ(0.17);
+    o.rotateX(0.14);
+  }
+}
 
 /** A compiled craft in flight. Origin at the bottom of the attached stack. */
 export interface PartHit {
@@ -379,6 +384,15 @@ export class NearLamps {
   }
 }
 
+/** Frames a stage has to lie still before it is drawn as one again. */
+const STILL = 30;
+/** Where a stage's parts are and how they are turned, as one number: another, and one of them has moved. */
+function poseOf(g: THREE.Object3D) {
+  let x = 0;
+  for (const { position: p, quaternion: q } of g.children)
+    x += p.x + 2 * p.y + 3 * p.z + 5 * q.x + 7 * q.y + 11 * q.z + 13 * q.w;
+  return x;
+}
 export class RocketView {
   readonly group = new THREE.Group();
   /** Where a point of craft space is in the group. */
@@ -494,6 +508,7 @@ export class RocketView {
       if (lit?.drives.has("heat"))
         this.heating.push({ gl: lit, y: p.pos[1], limit: tempLimit(d, "top") });
       this.partMeshes.push(m);
+      this.own.add(m);
       const shown = () => this.segGroups[p.seg].visible && m.visible;
       const along = { on: this.along, part: this.partMeshes.length - 1 };
       if (d.rcs) this.rcsFx.addPart(p, midY, this.fires, shown, along, lit);
@@ -518,9 +533,12 @@ export class RocketView {
       });
       for (const { q, at, u } of podQuads(p)) {
         this.segGroups[p.seg].add(q);
+        this.own.add(q);
         this.along.object(along.part, q);
         this.rcsFx.addQuad(at, u, midY, this.fires, shown, along);
+        castAsOne(q);
       }
+      castAsOne(m);
     }
     c.engines.forEach((e, i) => {
       const p = c.parts[e.part];
@@ -565,11 +583,13 @@ export class RocketView {
     for (const f of c.fairings) {
       const g = buildFairing(f);
       this.covers.push({ mesh: g, seg: f.seg, kind: "fairing" });
+      this.own.add(g);
       this.segGroups[f.seg].add(g);
     }
     for (const sh of c.shrouds) {
       const g = buildShroud(sh);
       this.covers.push({ mesh: g, seg: sh.seg, kind: "shroud" });
+      this.own.add(g);
       this.segGroups[sh.seg].add(g);
     }
     for (const ch of c.chutes) {
@@ -838,8 +858,73 @@ export class RocketView {
     seg: number;
     kind: "fairing" | "shroud";
   }[] = [];
+  /**
+   * Each stage is drawn as one shape a material (merge.ts drawAsOne): a ship of two hundred parts is a thousand draws
+   * otherwise. false: every piece by itself, to compare the two.
+   */
+  asOne = true;
+  /** By stage: put together, or looked at and found to have nothing to put together. */
+  private readonly one: boolean[] = [];
+  /** By stage: frames to wait before putting it together again, after something in it moved. */
+  private readonly wait: number[] = [];
+  /** By stage, while it waits: where its parts were a frame ago, as one number. */
+  private readonly pose: number[] = [];
+  /** What hangs on a stage's group and is this view's own: parts, their thrusters' blocks, shells. */
+  private readonly own = new Set<THREE.Object3D>();
+  /**
+   * Left as it is, drawn by itself: what another hung on a stage (a room's inside, its doors), a canopy, a part
+   * somebody sits in (the cockpit hides it by layer), one that is see-through; and inside a part all but its own
+   * plain pieces, for a group there may turn or fold.
+   */
+  private readonly alone = (o: THREE.Object3D) => {
+    if (!this.own.has(o))
+      return !(o as THREE.Mesh).isMesh || !this.own.has(o.parent!);
+    const i = this.partMeshes.indexOf(o);
+    if (i >= 0)
+      return this.partGhost.has(i) || !!partDef(this.c.parts[i].def).crew;
+    const ci = this.covers.findIndex((c) => c.mesh === o);
+    return ci >= 0 && this.coverGhost.has(ci);
+  };
+  /**
+   * Once a frame, after everything has been posed (where each piece is, is worked out here for that: a frame late, the
+   * stage would be drawn once as it was). A stage in which something moved since is taken apart and left so until it
+   * has lain still for half a second, so that a joint at work does not have it put together again and again.
+   */
+  together() {
+    if (this.broken || !this.asOne) return;
+    let made = false;
+    this.segGroups.forEach((g, s) => {
+      if (!g.visible) return;
+      if (this.wait[s] > 0) {
+        // (still moving: the half second begins again, or a joint at work would have it put together twice a second)
+        const now = poseOf(g);
+        if (now === this.pose[s]) this.wait[s]--;
+        else this.wait[s] = STILL;
+        this.pose[s] = now;
+      } else if (!this.one[s]) {
+        // (one stage a frame: each is some work)
+        if (made) return;
+        drawAsOne(g, this.alone);
+        this.one[s] = made = true;
+      } else if ((g.updateMatrixWorld(), keptAsOne(g))) {
+        apart(g);
+        this.one[s] = false;
+        this.wait[s] = STILL;
+        this.pose[s] = poseOf(g);
+      }
+    });
+  }
+  /** Every piece by itself again, before one is copied, taken away or given another look; put together anew the next frame. */
+  apart(s?: number) {
+    this.segGroups.forEach((g, k) => {
+      if (s !== undefined && s !== k) return;
+      apart(g);
+      this.one[k] = false;
+    });
+  }
   readonly coverGhost = new Set<number>();
   setCoverGhost(ci: number, on: boolean) {
+    this.apart(this.covers[ci]?.seg);
     if (on) this.coverGhost.add(ci);
     else this.coverGhost.delete(ci);
     setGhost(this.covers[ci]?.mesh, on);
@@ -847,6 +932,7 @@ export class RocketView {
   /** Parts whose wall is see-through (their own menu's switch). */
   readonly partGhost = new Set<number>();
   setPartGhost(i: number, on: boolean) {
+    this.apart(this.c.parts[i]?.seg);
     if (on) this.partGhost.add(i);
     else this.partGhost.delete(i);
     setGhost(this.partMeshes[i], on);
@@ -1121,7 +1207,7 @@ export class RocketView {
     if (this.along.follow(this.partMeshes)) {
       for (const [i, q] of this.bent) {
         q.copy(this.partMeshes[i].quaternion);
-        askew(this.partMeshes[i]);
+        breakPart(this.partMeshes[i], this.c.parts[i]);
       }
     }
     for (const i of this.legs)
@@ -1366,6 +1452,7 @@ export class RocketView {
    * leaves this view, keeping its world transform; plumes, canopies and the vapor stay behind.
    */
   breakApart(): THREE.Object3D[] {
+    this.apart();
     this.group.updateMatrixWorld(true);
     const skip = this.effects();
     const out: THREE.Object3D[] = [];
@@ -1399,6 +1486,7 @@ export class RocketView {
    * the staging.
    */
   takeSegment(s: number): THREE.Group {
+    this.apart(s);
     const skip = this.effects();
     const out = new THREE.Group();
     out.add(...this.segGroups[s].children.filter((o) => !skip.has(o)));
@@ -1438,7 +1526,7 @@ export class RocketView {
         !isComputer(partDef(this.c.parts[i].def))
       ) {
         this.bent.set(i, this.partMeshes[i].quaternion.clone());
-        askew(this.partMeshes[i]);
+        breakPart(this.partMeshes[i], this.c.parts[i]);
       }
     }
     this.deadLamps = new Set(
@@ -1454,6 +1542,7 @@ export class RocketView {
   tearOff(i: number): THREE.Object3D | null {
     const src = this.partMeshes[i];
     if (!src?.visible) return null;
+    this.apart(this.c.parts[i].seg);
     src.visible = false;
     this.torn.add(i);
     this.chunks.burnApart(this.c.parts[i]);
@@ -1471,6 +1560,7 @@ export class RocketView {
   }
 
   dispose() {
+    this.apart();
     this.group.removeFromParent();
     // Pooled effects leave with their geometry and materials intact (the next vessel reuses them).
     for (const f of this.flames) releasePlume(f.plume);

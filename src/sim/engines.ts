@@ -13,6 +13,7 @@ import { len, scale, dot, Vec3, sub, add } from "./vec";
 import { ownThrottle } from "../modules/tuning";
 import { AIR_OUT } from "../vessel/engineAir";
 import { leanFor } from "./turning";
+import { faulted } from "./values";
 import type { Flight } from "./flight";
 
 /** The share of its push at home above which an engine that changes by itself goes back to the air. */
@@ -60,11 +61,17 @@ export class Engines {
           this.ship.prop,
         );
   }
+  /** It is there, whole, and no mod's fault holds it. */
+  private sound(e: CEngine) {
+    return (
+      this.ship.works(e.part) && !faulted(this.ship.def.parts, e.part, "engine")
+    );
+  }
   litOn(e: CEngine) {
     return (
       e.stage >= 0 &&
       e.stage < this.ship.stageIdx &&
-      this.ship.works(e.part) &&
+      this.sound(e) &&
       (!burns(e) || this.stocked(e)) &&
       !this.engOff.has(e.part)
     );
@@ -74,7 +81,7 @@ export class Engines {
     return (
       e.stage >= 0 &&
       e.stage < this.ship.stageIdx &&
-      this.ship.works(e.part) &&
+      this.sound(e) &&
       (!burns(e) || this.stocked(e)) &&
       this.fed(e)
     );
@@ -234,9 +241,7 @@ export class Engines {
     }
   }
   private isLit(e: CEngine) {
-    return (
-      e.stage >= 0 && e.stage < this.ship.stageIdx && this.ship.works(e.part)
-    );
+    return e.stage >= 0 && e.stage < this.ship.stageIdx && this.sound(e);
   }
   /** What the air gives the first of the lit engines that can also run without it. */
   airPush() {

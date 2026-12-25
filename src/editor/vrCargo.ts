@@ -2,7 +2,7 @@ import * as THREE from "three/webgpu";
 import { audio } from "../audio/engine";
 import { freeObjects } from "../render/free";
 import { buildPart } from "../render/partmesh";
-import { INK, LIT, MUTE } from "../render/vrGlass";
+import { INK, LIT, MUTE, SMALL, type Glass } from "../render/vrGlass";
 import type { Aim } from "../render/vrPanel";
 import { PARTS, partDef, type PartDef } from "../vessel/catalog";
 import type { CraftPart } from "../vessel/craft";
@@ -24,7 +24,7 @@ import { VrScreen, type ScreenHost } from "./vrScreen";
 
 /** To a page: things to pack, entries in a locker, lockers. */
 const PER = 6;
-const HERE = 8;
+const HERE = 6;
 const ROWS = 7;
 const num = (x: number) => `${+x.toFixed(x < 10 ? 1 : 0)}`;
 const img = (d: PartDef | null) => d && pictured(d.id, () => partPicture(d));
@@ -200,7 +200,7 @@ export class VrCargo extends VrScreen {
     if (this.listed !== version) {
       this.listed = version;
       this.things = PARTS.filter(
-        (d) => d.packs && (!d.hidden || d.thing === "loose"),
+        (d) => d.packs && (!d.hidden || d.thing === "loose" || d.item),
       ).sort((a, b) => a.name.localeCompare(b.name));
     }
     this.drawOpen();
@@ -219,9 +219,9 @@ export class VrCargo extends VrScreen {
         : null;
     if (about)
       strip.paint(about.id, () => {
-        strip.text(about.name, 40, 46, 42, INK, "left", true, 944);
+        strip.text(about.name, 40, 40, SMALL, INK, "left", true, 944);
         const kg = `${num(about.packs!.volume)} L   ${num(fullKg(about))} kg`;
-        strip.text(kg, 40, 104, 34, MUTE);
+        strip.text(kg, 40, 104, SMALL, MUTE);
       });
     strip.group.visible = says || !!about;
     const hand = this.host.hand();
@@ -246,7 +246,7 @@ export class VrCargo extends VrScreen {
           "No part of this ship has a locker",
           DOTS / 2,
           p.H / 2,
-          40,
+          SMALL,
           MUTE,
           "center",
         );
@@ -265,44 +265,45 @@ export class VrCargo extends VrScreen {
         p.text(
           `${num(x)}${of ? ` of ${num(of)}` : ""} ${unit}`,
           at + 4,
-          122,
-          32,
+          126,
+          SMALL,
           MUTE,
         );
         if (!of) return;
         p.g.fillStyle = "rgba(255,255,255,.1)";
-        p.g.fillRect(at, 150, wide, 14);
+        p.g.fillRect(at, 160, wide, 14);
         p.g.fillStyle = x > of + 1e-9 ? "#ff6b55" : LIT;
-        p.g.fillRect(at, 150, wide * Math.min(1, x / of), 14);
+        p.g.fillRect(at, 160, wide * Math.min(1, x / of), 14);
       };
       bar(0, used.volume, lock.volume, "L");
       bar(1, used.kg, lock.mass, "kg");
       if (!items.length)
         p.text(
-          "Nothing in it. Turn to the next pane for things to pack",
+          "Empty. Pack it from the next pane",
           DOTS / 2,
           p.H / 2,
-          38,
+          SMALL,
           MUTE,
           "center",
         );
-      const w = (DOTS - 56 - 54) / 4;
-      const h = (p.H - 186 - 28 - 18) / 2;
+      const w = (DOTS - 56 - 36) / 3;
+      const h = (p.H - 196 - 28 - 18) / 2;
       some.forEach((it, i) => {
         const at = page * HERE + i;
-        const x = 28 + (i % 4) * (w + 18);
-        const y = 186 + Math.floor(i / 4) * (h + 18);
+        const x = 28 + (i % 3) * (w + 18);
+        const y = 196 + Math.floor(i / 3) * (h + 18);
         const d = defOf(it.id);
         const pic = img(d);
         p.card(x, y, w, h);
-        const k = h - 190;
-        if (pic) p.g.drawImage(pic, x + (w - k) / 2, y + 6, k, k);
-        const label = `${d?.short ?? "Unknown"}${it.n > 1 ? ` ×${it.n}` : ""}`;
-        p.text(label, x + w / 2, y + k + 28, 32, INK, "center", true, w - 20);
-        const kg = `${num(kgOf([it]))} kg`;
-        p.text(kg, x + w / 2, y + k + 66, 26, MUTE, "center");
+        const k = h - 227;
+        if (pic) p.g.drawImage(pic, x + (w - k) / 2, y + 4, k, k);
+        const cx = x + w / 2;
+        this.named(p, d?.short ?? "Unknown", cx, y + h - 196, w - 16);
+        const many = it.n > 1 ? `×${it.n} · ` : "";
+        const kg = `${many}${num(kgOf([it]))} kg`;
+        p.text(kg, cx, y + h - 146, SMALL, MUTE, "center", false, w - 16);
         const b = (w - 42) / 2;
-        const key = { y: y + h - 92, w: b, h: 78 };
+        const key = { y: y + h - 118, w: b, h: 110 };
         p.button(
           {
             ...key,
@@ -326,6 +327,15 @@ export class VrCargo extends VrScreen {
       });
     });
   }
+  /** A thing's name, its lowest line at y; what it has in brackets goes on a line of its own. */
+  private named(p: Glass, name: string, x: number, y: number, most: number) {
+    name
+      .split(/ (?=\()/)
+      .reverse()
+      .forEach((line, i) =>
+        p.text(line, x, y - i * 48, SMALL, INK, "center", true, most),
+      );
+  }
   private drawThings() {
     const p = this.panes[1];
     const o = this.open;
@@ -342,7 +352,7 @@ export class VrCargo extends VrScreen {
       this.tiles(
         p,
         some.map((d, i) => ({
-          name: d.short,
+          name: "",
           under: `${num(d.packs!.volume)} L · ${num(fullKg(d))} kg`,
           img: img(d),
           dim: !fits[i],
@@ -350,6 +360,12 @@ export class VrCargo extends VrScreen {
         })),
         28,
       );
+      // (the names are put on after: a long one takes two lines)
+      p.spots.slice(-some.length).forEach(({ x, y, w, h }, i) => {
+        p.g.globalAlpha = fits[i] ? 1 : 0.35;
+        this.named(p, some[i].short, x + w / 2, y + h - 86, w - 16);
+        p.g.globalAlpha = 1;
+      });
     });
   }
   private drawAll() {
@@ -378,11 +394,11 @@ export class VrCargo extends VrScreen {
           };
           p.card(spot.x, y, spot.w, spot.h, q.id === now);
           const mid = y + spot.h / 2;
-          p.text(this.nameOf(q), 64, mid, 40, INK, "left", true, 760);
+          p.text(this.nameOf(q), 64, mid, 48, INK, "left", true, 620);
           const say = n
             ? `${n} thing${n > 1 ? "s" : ""} · ${num(kgOf(list))} kg`
             : "Empty";
-          p.text(say, DOTS - 64, mid, 32, MUTE, "right");
+          p.text(say, DOTS - 64, mid, SMALL, MUTE, "right");
           p.spots.push(spot);
         });
       },

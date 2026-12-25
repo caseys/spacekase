@@ -133,5 +133,14 @@ export function portsFor(
     const to = r && names.get(renamed.get(r) ?? r);
     return to ? [to] : [];
   });
-  return all.length ? { ports: [...new Set(all)] } : {};
+  // A port of one of KSP's standard sizes is one of ours (vessel/parts/dock.*.json), whatever the part measures: so it takes ours, and any mod's of that size.
+  const size = docks
+    .flatMap((m) => (val(m, "nodeType") ?? "").split(/[\s,]+/))
+    .map((t) => PORTS[t])
+    .find((x) => x);
+  return {
+    ...(all.length && { ports: [...new Set(all)] }),
+    ...(size && { portSize: size }),
+  };
 }
+const PORTS: Record<string, number> = { size0: 0.36, size1: 0.6, size2: 1.2 };

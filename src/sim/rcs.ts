@@ -5,6 +5,7 @@ import { RCS_POD, G0 } from "../config";
 import { partDef } from "../vessel/catalog";
 import { type Thruster } from "./massprops";
 import { gimbalShare } from "../modules/tuning";
+import { faulted } from "./values";
 import type { Flight } from "./flight";
 
 const RCS_ISP = 220;
@@ -76,10 +77,13 @@ export class Rcs {
   }
   /** The thruster of part i has what it burns. */
   private rcsOk(i: number) {
-    return haveShip(
-      this.rcsK.fuels[this.rcsK.of[i]],
-      this.ship.rcsProp,
-      this.ship.stores,
+    return (
+      !faulted(this.ship.def.parts, i, "rcs") &&
+      haveShip(
+        this.rcsK.fuels[this.rcsK.of[i]],
+        this.ship.rcsProp,
+        this.ship.stores,
+      )
     );
   }
   private get podF() {

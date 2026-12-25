@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Mission Control voice lines: scripts/voice-manifest.json -> public/voice/<id>[_n].mp3 (TTS + radio effect).
 // Usage: node scripts/gen-voice.mjs [--dry-run] [--only id,id] [--skip id,id] [--force id,id]
-//        [--manifest file --out folder]: other lines in the same voice, without an index.
+//        [--manifest file --out folder]: other lines, without an index. One with a `voice` (an ElevenLabs id) is somebody else's.
 // Existing files are never regenerated without --force. Key from ELEVENLABS_API_KEY or .env.local.
 import fs from "node:fs";
 import os from "node:os";
@@ -66,7 +66,7 @@ let cost = 0;
 async function gen({ e, f }) {
   for (let a = 0; a < 4; a++) {
     const r = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${VOICE}?output_format=mp3_44100_128`,
+      `https://api.elevenlabs.io/v1/text-to-speech/${e.voice ?? VOICE}?output_format=mp3_44100_128`,
       {
         method: "POST",
         headers: { "xi-api-key": key, "Content-Type": "application/json" },

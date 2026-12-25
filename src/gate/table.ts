@@ -48,14 +48,18 @@ export interface Entry {
   about: string;
 }
 
-/** Who asks. `can`: the groups a player's mod said it needs, beyond look, own and show. */
+/** Who asks. `can`: the groups a mod said it needs, beyond look, own and show. A built-in without it is the game itself: it may all. */
 export interface Caller {
   who: "builtin" | "mod" | "agent" | "sandbox";
   /** The mod's id, or "agent", or "sandbox". */
   id: string;
   can?: Group[];
 }
-export const builtin = (id: string): Caller => ({ who: "builtin", id });
+export const builtin = (id: string, can?: Group[]): Caller => ({
+  who: "builtin",
+  id,
+  ...(can && { can }),
+});
 export const mod = (id: string, can: Group[] = []): Caller => ({
   who: "mod",
   id,
@@ -75,6 +79,8 @@ export function refusal(c: Caller, e: Entry, online: boolean): string | null {
       if (g === "account") return "Only the sandbox page may do that";
       if (online && !(e.online && g === "look"))
         return "Not allowed in the shared world";
+      if (c.can && !FREE.includes(g) && !c.can.includes(g))
+        return `The mod didn't ask for "${g}"`;
       return null;
     case "mod":
       if (online) return "Mods don't run in the shared world";

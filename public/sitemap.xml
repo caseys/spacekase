@@ -1,7 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url><loc>https://%HOST%/</loc></url>
   <url><loc>https://%HOST%/about</loc></url>
   <url><loc>https://%HOST%/agents</loc></url>
   <url><loc>https://%HOST%/modding</loc></url>
+  <!-- trailer --><url>
+    <loc>https://%HOST%/trailer</loc>
+    <video:video>
+      <video:thumbnail_loc>https://%HOST%%POSTER%</video:thumbnail_loc>
+      <video:title>%NAME%: the trailer</video:title>
+      <video:description>Something came down out on the flats, and it's ticking.</video:description>
+      <video:content_loc>https://%HOST%%HD%</video:content_loc>
+      <video:duration>%SECONDS%</video:duration>
+      <video:publication_date>%DAY%</video:publication_date>
+    </video:video>
+  </url><!-- /trailer -->
 </urlset>

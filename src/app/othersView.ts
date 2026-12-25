@@ -19,18 +19,43 @@ import {
   pickedShip,
   shipLines,
   setLoading,
+  changing,
 } from "./ctx";
 import { online } from "./online";
 import { crewMember } from "../crew/roster";
 import { ask } from "../ui/worlds";
 import { siteById, HOME } from "../terrain/sites";
-import { BODIES, bodyPos, surfaceVelocity, bodyVel } from "../sim/bodies";
+import {
+  BODIES,
+  bodyPos,
+  surfaceVelocity,
+  bodyVel,
+  sunAt,
+} from "../sim/bodies";
+import { standing } from "./leaving";
 import { type Other } from "../world/others";
 import { onSimEvent } from "../sim/events";
 import { focusBody, fillLine } from "./targeting";
-import { type Snapshot } from "../sim/protocol";
+import { type FlightSave, type Snapshot, type Depot } from "../sim/protocol";
 import { type MenuRow } from "../ui/partMenu";
-import { MATERIAL, bring, newStock } from "../world/stock";
+import {
+  canShare,
+  deal,
+  marks,
+  onGrid,
+  spared,
+  type Powered,
+} from "../world/grid";
+import { MATERIAL, bring, newStock, peopleOf, pump } from "../world/stock";
+import {
+  SUN_AVG,
+  balance,
+  settle,
+  writeUp,
+  type Ground,
+} from "../world/colony";
+import { powerOfBase } from "../terrain/base";
+import { depositAt } from "../../plugins/isru/deposits";
 import { fmtKg } from "../vessel/resources";
 import { atBody, atWorld } from "../sim/axis";
 import { elements } from "../sim/kepler";
@@ -42,6 +67,7 @@ import { safeText } from "../vessel/partFile";
 import { stretchAt } from "../world/course";
 import { deckAt } from "../render/pads";
 import { padOf } from "./launching";
+import { send, tellDepots } from "./simLink";
 import { cargoMoved } from "./safe";
 import { attachedAt } from "../vessel/craft";
 import { aimAt, html } from "./ownShips";
@@ -391,6 +417,7 @@ export function whereIs(v: Vessel): string {
     const s = padOf(v);
     return s ? `On the pad at ${s.name}` : `Landed on ${B.name}`;
   }
+  if (standing(v.state)) return `On the ground on ${B.name}`;
   if (v.state.mode === "flight" && (!i || i.held))
     return `Flying over ${B.name}`;
   const p = i?.track?.patches.reduce((b, x) => (t >= x.t0 ? x : b));
@@ -426,8 +453,43 @@ export const baseUnder = (v: Vessel) =>
     ? baseBy(v.state.body, norm(v.state.pf))
     : undefined;
 
-/** Is there an engineer, in a ship that stands there or outside one? */
+// ---- What a base does with time (world/colony.ts) ----
+
+/** The place a base stands in: its ore, as the isru mod has it (none with the mod off), and its sun. */
+export function groundOf(s: WorldSite): Ground {
+  const B = BODIES[s.body];
+  const d = norm(s.dir);
+  return {
+    rich: live.world.mods?.isru !== false ? depositAt(B, d, B.radius).rich : 0,
+    sun: sunAt(B, scale(d, B.radius), worldTime()).strength,
+  };
+}
+/** Its books, written up to this moment: before anything there changes or is read. undefined: it is no base that works (home, or where material isn't taken). */
+export function booksAt(id: string) {
+  const s = live.world.sites.find((x) => x.id === id);
+  if (!s || !takesMaterial(s)) return;
+  const k = ((live.world.stock ??= {})[id] ??= newStock());
+  writeUp(k, s.built, worldTime(), groundOf(s));
+  return { site: s, stock: k };
+}
+/** How a base stands now: what it makes, has and lacks. null: it is no base that works. */
+export function balanceAt(id: string) {
+  const b = booksAt(id);
+  return b ? balance(b.site.built, b.stock, groundOf(b.site)) : null;
+}
+
+/** So many people move in at a base (fewer than 0: out), as far as there is room. Returns how many did; 0 where no base works. */
+export function settleAt(id: string, n: number): number {
+  const b = booksAt(id);
+  if (!b) return 0;
+  const did = settle(b.stock, b.site.built, worldTime(), groundOf(b.site), n);
+  if (did) live.keep();
+  return did;
+}
+
+/** Is there an engineer, in a ship that stands there or outside one, or does somebody live there? */
 export const engineerAt = (s: { id: string }) =>
+  peopleOf(live.world.stock?.[s.id]) > 0 ||
   live.all.some((v) => {
     const now =
       v === live.active && appMode === "flight" && !browsing ? snap : null;
@@ -448,9 +510,124 @@ export const engineerAt = (s: { id: string }) =>
     );
   });
 export const bringTo = (id: string, kg: number) => {
+  booksAt(id);
   bring(((live.world.stock ??= {})[id] ??= newStock()), worldTime(), kg);
   live.keep();
 };
+
+// ---- Power, which all that stands at a base shares (world/grid.ts) ----
+
+/** The ships that stand at a base, into its books: what they can spare its buildings, and who is aboard to lend a hand. */
+function standAt(base: WorldSite, ships: FlightSave[]) {
+  const was = live.world.stock?.[base.id]?.ships;
+  const w =
+    Math.round(
+      spared(ships as Powered[], SUN_AVG * Math.max(0, groundOf(base).sun)) /
+        100,
+    ) * 100;
+  const crew = ships.reduce((m, s) => m + (s.crew?.aboard?.length ?? 0), 0);
+  if ((was?.w ?? 0) === w && (was?.crew ?? 0) === crew) return;
+  const b = booksAt(base.id); // (as they stood until now)
+  if (!b) return;
+  if (w || crew) b.stock.ships = { w, crew };
+  else delete b.stock.ships;
+  live.keep();
+}
+
+/** By base: what was dealt out last, to whom, and when. */
+const dealt = new Map<string, { key: string; t: number }>();
+const REDEAL = 6 * 3600; // s: tanks have run dry or filled up since
+/** The ship flown has its share since this one was sent. */
+let given: string | null = null;
+/** Every couple of seconds: has anything come to a base, left it or changed there? */
+export function shareAtBases() {
+  if (!live || online?.playing() || changing) return;
+  if ([...live.idle.values()].some((i) => i.held)) return; // only looked at from the builder
+  const t = worldTime();
+  const flown = appMode === "flight" ? live.active : null;
+  const s = flown && snap?.mode === "landed" ? flown.state : null;
+  const on = new Set<string>();
+  for (const base of ownSites()) {
+    const near = (x: FlightSave) =>
+      x.body === base.body &&
+      !!x.pf &&
+      len(sub(norm(base.dir), norm(x.pf))) * BODIES[x.body].radius < BY_BASE;
+    const idle = [...live.idle.values()].filter(
+      ({ v }) => !v.auto && !on.has(v.id) && canShare(v.state) && near(v.state),
+    );
+    const me = s && !on.has(flown!.id) && canShare(s) && near(s) ? s : null;
+    standAt(base, [...(me ? [me] : []), ...idle.map(({ v }) => v.state)]);
+    // Where a base doesn't work with time (home), its buildings take none of its power either.
+    const b = balanceAt(base.id);
+    const { sun, steady, store } = b?.left ?? powerOfBase(base.built);
+    const use = Math.round((b?.draws ?? 0) / 100) * 100;
+    // (rounded: the sun's share moves with the world, and must not deal the power out anew each time)
+    const works = {
+      sun: Math.round(sun / 100) * 100,
+      steady: Math.round(steady / 100) * 100,
+      store,
+      ...(use && { use }),
+    };
+    if (idle.length + (me ? 1 : 0) + (works.store || use ? 1 : 0) < 2) continue;
+    if (!idle.length && !me) continue;
+    for (const { v } of idle) on.add(v.id);
+    if (me) on.add(flown!.id);
+    const key = JSON.stringify([
+      works,
+      me && [flown!.id, marks(me)],
+      ...idle.map(({ v }) => [v.id, marks(v.state as Powered)]),
+    ]);
+    const was = dealt.get(base.id);
+    if (
+      was?.key === key &&
+      t >= was.t &&
+      t < was.t + REDEAL &&
+      (!me || given === flown!.id)
+    )
+      continue;
+    dealt.set(base.id, { key, t });
+    // The one flown as it is this moment, the others worked out up to now.
+    const now = me && {
+      ...me,
+      power: onGrid(
+        me.power,
+        me.power.grid,
+        snap!.power ? snap!.power.charge / snap!.power.cap : undefined,
+      ),
+    };
+    const all = [
+      ...(now ? [now] : []),
+      ...idle.map((i) => live.standing(i, t) as Powered),
+    ];
+    const { part, grids } = deal(all, works, base.name);
+    if (now) {
+      send({ type: "grid", grid: grids[0], part });
+      flown!.state.power = onGrid(now.power, grids[0], part);
+      given = flown!.id;
+    }
+    idle.forEach((i, k) =>
+      live.dealt(
+        i,
+        onGrid(all[k + (now ? 1 : 0)].power, grids[k + (now ? 1 : 0)], part),
+      ),
+    );
+  }
+  // Those that share no longer: it left, the base went, or it is the only one there.
+  for (const i of live.idle.values())
+    if (i.v.state.power?.grid && !on.has(i.v.id)) {
+      const x = i.v.state.mode === "landed" ? live.standing(i, t) : i.v.state;
+      live.dealt(i, onGrid(x.power!, undefined));
+    }
+  if (flown && !on.has(flown.id)) {
+    if (snap?.power?.grid && snap.mode === "landed")
+      send({
+        type: "grid",
+        grid: null,
+        part: snap.power.charge / snap.power.cap,
+      });
+    given = null;
+  }
+}
 
 /** A ship nobody flies hands over what it brought. */
 export function unloadIdle(v: Vessel, base: { id: string }) {
@@ -511,11 +688,36 @@ export async function scrap(v: Vessel) {
   if (appMode === "editor") editor.show();
 }
 
+/** What the sim is to know of the depots that aren't bottomless. */
+function sayDepots() {
+  const all: Record<string, Depot> = {};
+  for (const s of ownSites()) {
+    const b = balanceAt(s.id);
+    if (b) all[s.id] = { fuel: b.fuel, room: b.tank - b.fuel };
+  }
+  tellDepots(all);
+}
+/** What a ship pumped to (less than 0: from) a base's depot goes into its books. */
+export function bookDepot({ site, kg }: { site: string; kg: number }) {
+  const b = booksAt(site);
+  if (!b) return;
+  pump(b.stock, worldTime(), kg);
+  live.keep();
+  sayDepots();
+}
+
 /** What of it runs once, as the page loads: main.ts calls it at its place in the order there. */
 export function startOthersView() {
+  setInterval(() => {
+    if (live && !changing) sayDepots(); // (the books are written up as each is read)
+    shareAtBases();
+  }, 2000);
   onSimEvent((e) => {
     cargoMoved(e);
-    if (e.type === "unloaded" && e.resource === MATERIAL) {
+    if (e.type === "depot") {
+      bookDepot(e);
+      void noteFlight();
+    } else if (e.type === "unloaded" && e.resource === MATERIAL) {
       bringTo(e.to, e.kg);
       void noteFlight();
     } else if (e.type === "loaded" && e.resource === MATERIAL) {

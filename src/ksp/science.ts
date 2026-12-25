@@ -36,6 +36,7 @@ export function scienceOf(
   const reads = new Set<string>();
   const out: Record<string, Record<string, unknown>> = {};
   const notes: string[] = [];
+  const lost: string[] = [];
   let power = 0;
   for (const m of modules.filter(isScience)) {
     const id =
@@ -45,6 +46,8 @@ export function scienceOf(
       "";
     const to = BY.find(([r]) => r.test(id));
     if (!to && !id) continue;
+    if (!to || (to[1] === null && !/Report|evaScience|ROC/i.test(id)))
+      lost.push(val(m, "name") ?? "");
     if (!to) notes.push(`Its experiment "${id}" has no match here`);
     else if (to[1] === null) {
       if (/scope|imag|camera|recon|laser|photo/i.test(id))
@@ -70,5 +73,6 @@ export function scienceOf(
         : Math.max(2, Math.min(100, Math.round(power))),
       ...(door ? { door: true } : {}),
     };
-  return { modules: out, notes };
+  // One of its experiments that works is enough: the rest are more of the same.
+  return { modules: out, notes, lost: Object.keys(out).length ? [] : lost };
 }

@@ -576,6 +576,11 @@ export class AudioEngine {
     const { x, y, z } = this.ear;
     return { x: x + d.x / l, y: y + d.y / l, z: z + d.z / l };
   }
+  /** A place a metre from the ear, that way (scene axes, length 1). */
+  heading(way: Point): Point {
+    const { x, y, z } = this.ear;
+    return { x: x + way.x, y: y + way.y, z: z + way.z };
+  }
   /** Somewhere round about, level with the head as it is held. */
   around(): Point {
     const a = Math.random() * 2 * Math.PI;

@@ -22,14 +22,16 @@ export interface Body {
   foul?: number;
 }
 
-const heatStage = (o: Body) =>
-  o.cooked ? 3 : (o.heat ?? 0) >= 75 ? 2 : (o.heat ?? 0) >= 50 ? 1 : 0;
+const heatStage = (o: Body) => {
+  const far = Math.abs(o.heat ?? 0); // (hot or cold)
+  return o.cooked ? 3 : far >= 75 ? 2 : far >= 50 ? 1 : 0;
+};
 const illStage = (o: Body) =>
   (o.foul ?? 0) >= 0.75 ? 2 : (o.foul ?? 0) >= 0.5 ? 1 : 0;
 
-/** What ails somebody, for whoever draws them (red, green, purple). */
+/** What ails somebody, for whoever draws them (red, cyan, green, purple). */
 export interface Sick {
-  why: "hot" | "nuked" | "ill";
+  why: "hot" | "cold" | "nuked" | "ill";
   stage: number;
 }
 
@@ -70,7 +72,9 @@ export class Unwell {
     if (!stage) return null;
     const why =
       heatStage(o) === stage
-        ? "hot"
+        ? (o.heat ?? 0) < 0
+          ? "cold"
+          : "hot"
         : (this.rad.get(o.id) ?? 0) === stage
           ? "nuked"
           : "ill";

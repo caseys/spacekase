@@ -11,7 +11,9 @@ import { compile, type Compiled } from "../vessel/craft";
 import type { Vessel } from "../world/store";
 import { appMode, browsing, craft, earning, live, snap } from "./ctx";
 import { onPad } from "./launching";
-import { home, leave } from "./safe";
+import { inStory, leave, recover } from "./safe";
+import { again } from "./landed";
+import { giveBack } from "./switching";
 import { wingsOf } from "./vrSeat";
 
 /**
@@ -78,6 +80,7 @@ export async function clearFor(
       ["Recover it and launch", "Cancel"],
     );
     if (n !== 0) return false;
+    giveBack(other);
     fetchHome(other);
   }
   if (!earning.on) return true;
@@ -132,15 +135,17 @@ export function lookAtWreck() {
   if (asked === v!.id || s!.t - since < LIES) return;
   asked = v!.id;
   shown = true;
+  const retry = again(v!.id);
   const done = (go: () => void) => () => {
     shown = false;
     go();
   };
   showCard("wreck", {
     title: `${v!.name} can't go on`,
-    text: why,
+    text: inStory() ? `${why} Recovering it costs nothing.` : why,
     buttons: [
-      { label: "Recover it", act: done(() => void home()) },
+      ...(retry ? [{ label: retry.label, act: done(() => retry.act()) }] : []),
+      { label: "Recover it", act: done(() => void recover()) },
       { label: "Leave it for good", act: done(() => void leave()) },
       { label: "Not now", act: done(() => {}) },
     ],

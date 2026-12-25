@@ -5,6 +5,7 @@ import { log as gateLog, tell as tellGate } from "./gate/door";
 import "./gate/physics";
 import { lookFrom as startLook } from "./gate/look";
 import { ownFrom } from "./gate/own";
+import { carriedNow, itemsFrom } from "./gate/items";
 import { shipDataOf } from "./app/shipCommands";
 import { baseDataOf } from "./app/baseCommands";
 import { launched } from "./gate/asks";
@@ -96,6 +97,7 @@ import {
   sharedPoint,
 } from "./render/sharedLights";
 import { onLampLights } from "./render/lampPool";
+import { seesCasts } from "./render/merge";
 import { BODIES, WORLDS, TELLUS, useLevel, type Body } from "./sim/bodies";
 import type {
   AdriftMsg,
@@ -127,7 +129,9 @@ import { padOf, padShip } from "./app/launching";
 import { builderLines, judgeLeft, leftLines, leaveFor } from "./app/leaving";
 import {
   safeWays,
-  recoverHere,
+  inStory,
+  toShack,
+  recover,
   backToSafe,
   restartLabel,
   lostShip,
@@ -184,7 +188,12 @@ import {
   modsInUse,
   reloadKeeping,
 } from "./editor/editor";
-import { deleteCraft, keepCrafts, savedCrafts } from "./editor/designs";
+import {
+  copyCraft,
+  deleteCraft,
+  keepCrafts,
+  savedCrafts,
+} from "./editor/designs";
 import { liveMods, tellMended } from "./app/liveMods";
 import { createLaunchPad } from "./render/planet";
 import { SparePads } from "./render/pads";
@@ -224,13 +233,18 @@ import {
   shipViews,
   sitesAt,
   bodiesNews,
+  crewNow,
+  dockedNow,
+  jointsNow,
+  partsNow,
+  powerNow,
   shipsNews,
 } from "./app/worldViews";
 import { Dust } from "./render/dust";
 import { Specks } from "./render/specks";
 import { SmokeTrail } from "./render/smoke";
 import { Splashes } from "./render/splash";
-import { watchLandings } from "./app/landed";
+import { watchLandings, retryMark, retryLabel } from "./app/landed";
 import { StagePuff } from "./render/stagePuff";
 import { Wreck, Wrecks, scorchWarmers } from "./render/wreck";
 import { Debris, castAsDebris } from "./render/debris";
@@ -242,7 +256,7 @@ import { VrInventory } from "./render/vrInventory";
 import { syncLying } from "./world/lyingSync";
 import { setUiHost, uiHooks } from "./plugins/ui";
 import { makeWhere } from "./wall/where";
-import { ordersNow, read as readValues } from "./gate/page";
+import { lockedWhy, ordersNow, read as readValues } from "./gate/page";
 import { setAlarmHost } from "./plugins/alarms";
 import { Ahead } from "./render/ahead";
 import { Sky } from "./render/sky";
@@ -250,6 +264,9 @@ import { Cockpit } from "./render/cockpit";
 import { Float } from "./ui/float";
 import { CAPSULES } from "./render/capsuleSpec";
 import { CrewView } from "./render/crewView";
+import { crewShadows } from "./render/crewShadow";
+import { crewMirrorFrame } from "./render/crewMirror";
+import { CONTACT } from "./render/terrain";
 import { Footmarks } from "./render/footmarks";
 import { Auroras } from "./render/aurora";
 import { Belts } from "./render/belts";
@@ -584,6 +601,7 @@ import {
   setStarArrows,
   saveWaiting,
   setSaveWaiting,
+  mobileUI,
 } from "./app/ctx";
 import { LS_WORLD, online } from "./app/online";
 import { story } from "./app/story";
@@ -642,6 +660,7 @@ import {
   wireFramePose,
 } from "./app/framePose";
 import { startTransferTab } from "./app/transferTab";
+import { buttonsNow } from "./app/pressing";
 import { queueView, startNodePanel, startNodePanel2 } from "./app/nodePanel";
 import {
   closeTanks,
@@ -652,6 +671,7 @@ import {
   pressButton,
   partMenuFor,
   startPartMenus,
+  usable,
   wirePartMenus,
   cargoDoors,
 } from "./app/partMenus";
@@ -686,6 +706,7 @@ import {
   setLetBeNow,
   portPair,
   tiltOf,
+  dockAhead,
   shipAim,
   stopDocking,
   startDocking,
@@ -706,6 +727,7 @@ import {
   baseBy,
   unloadIdle,
   startOthersView,
+  bookDepot,
 } from "./app/othersView";
 import {
   shipList,
@@ -714,6 +736,7 @@ import {
   sitesChanged,
   siteList,
   newSite,
+  gameShip,
 } from "./app/ownShips";
 import {
   routeOf,
@@ -755,6 +778,7 @@ import {
   startSwitching,
   startSwitching2,
   wireSwitching,
+  giveBack,
 } from "./app/switching";
 import {
   openMap,
@@ -787,7 +811,13 @@ import {
   startControls2,
   wireControls,
 } from "./app/controls";
-import { toggleMenu, startGameMenu, wireGameMenu } from "./app/gameMenu";
+import {
+  toggleMenu,
+  startGameMenu,
+  wireGameMenu,
+  storyFound,
+  retellStory,
+} from "./app/gameMenu";
 import {
   doAction,
   toggleMap,
@@ -818,6 +848,7 @@ import {
   homeOnly,
   siteName,
   keepSite,
+  siteChoice,
 } from "./app/worldNow";
 import {
   showLoading,
@@ -1244,6 +1275,7 @@ scene.add(dust.mesh);
 story?.wire({
   site: () => (needSite() ? null : siteById(live.world.site)),
   tellNews: () => tellNews(),
+  toBuilder: () => goHangar(),
 });
 setWinchCable(new CableView());
 scene.add(winchCable.group);
@@ -1315,7 +1347,9 @@ sun.shadow.mapSize.set(Q().shadowMap, Q().shadowMap);
 sun.shadow.normalBias = 0.02;
 // Softer edges for free: the default filter already takes 5 jittered samples; this spreads them (in texels).
 sun.shadow.radius = 4;
+seesCasts(sun);
 setSHADOW_LAYERS(sun.shadow.camera.layers.mask);
+crewShadows(sun);
 scene.add(sun.target);
 addSharedLights(scene);
 const makeLine = () => {
@@ -1599,6 +1633,34 @@ startLook({
   },
   season: () => seasonNow() ?? {},
   now: nowInfo,
+  crew: () => ({ crew: crewNow() }),
+  docked: () => ({ docked: dockedNow() }),
+  power: () => {
+    const p = powerNow();
+    return p ? { power: p } : {};
+  },
+  parts: () => ({ parts: partsNow() }),
+  joints: () => ({ joints: jointsNow() }),
+  buttons: () => ({
+    buttons:
+      appMode === "flight" && snap
+        ? buttonsNow(usable).map((b) => ({ n: b.n, name: b.label, on: b.on }))
+        : [],
+  }),
+  carried: () => carriedNow(),
+});
+itemsFrom({
+  flight: () => (appMode === "flight" ? snap : null),
+  craft: () => craft,
+  send,
+  earned: () => !!earnedNow(),
+  gesture: (id, what) => crewView.play(id, what),
+  used: (info) =>
+    (uiHooks.emit as (n: string, i: unknown) => void).call(
+      uiHooks,
+      "itemUsed",
+      info,
+    ),
 });
 ownFrom({
   world: (id) => ((live.world.data ??= {})[id] ??= {}),
@@ -1625,7 +1687,13 @@ function launch(
   c: Craft,
   made: Compiled,
   from:
-    | { start: StartAt; t: number; site: string; spot?: string }
+    | {
+        start: StartAt;
+        t: number;
+        site: string;
+        spot?: string;
+        fill?: number;
+      }
     | {
         save: FlightSave;
         say: string;
@@ -1778,6 +1846,20 @@ function warmVessel(build?: () => void) {
     cockpit.use(rocket.cabinDef(), rocket.cabin());
     cockpit.warm();
     cockpit.warmCamera(scene, sun, camera.matrixWorld);
+    // (How they are drawn for what mirrors them: a stall else as the first one steps out.)
+    const people = crewView.about();
+    const by = people[0]?.position.clone().addScalar(1);
+    if (by)
+      crewMirrorFrame({
+        renderer,
+        sun,
+        sky: skyLight,
+        people,
+        ship: { a: by, b: by, r: 0 },
+        camera: camera.position,
+        up: by,
+        wet: false,
+      });
     sky.render();
   }
   scene.remove(warm);
@@ -2012,6 +2094,7 @@ function setApp(m: "editor" | "flight") {
   if (m === "editor") {
     releasePicture();
     partMenu.hide(); // the flight's menus are no use there
+    mobileUI.dock.open(null);
     closeTanks();
     editor.show();
   } else editor.hide();
@@ -2084,6 +2167,7 @@ online?.wire({
 sim.onmessage = (ev: MessageEvent<Snapshot | SavedMsg | AdriftMsg>) => {
   if (ev.data.type === "adrift") return online?.adrift();
   if (ev.data.type === "saved") {
+    if (ev.data.depot) bookDepot(ev.data.depot);
     saveWaiting.get(ev.data.id)?.(ev.data.save);
     saveWaiting.delete(ev.data.id);
     return;
@@ -2209,13 +2293,7 @@ startDockingPiece();
 startControls2();
 
 // ---- HUD -------------------------------------------------------------------
-setEnvironment(
-  new EnvironmentPanel(
-    (i) => setWarp(i),
-    () => setTrajectory(!showTrajectory),
-    navCluster.aeroPanel,
-  ),
-);
+setEnvironment(new EnvironmentPanel((i) => setWarp(i), navCluster.aeroPanel));
 setChosen(
   partChoice(
     environment.root,
@@ -2327,20 +2405,33 @@ function stageMenu(src: DragSrc) {
 }
 setActions(new ActionBar((n) => pressButton(n)));
 setStaging(
-  new StagingPanel(() => send({ type: "stage" }), {
-    drop: (src, dst) => {
-      if (snap && src.e >= snap.stageIdx)
-        restage((c) => applyDrop(c, src, dst));
+  new StagingPanel(
+    {
+      stage: () => send({ type: "stage" }),
+      gear: () => navCluster.actions.toggleShip("gear"),
+      rcs: () => navCluster.actions.toggleShip("rcs"),
+      chute: () => navCluster.actions.toggleShip("chutes"),
+      brake: (on) => navCluster.actions.brake(on),
+      dock: dockAhead,
+      crew: () => {
+        const who = snap?.crew.aboard[0];
+        if (who) evaSelect(who.id);
+      },
     },
-    menu: (x, y, src) => partMenu.show(x, y, () => stageMenu(src)),
-  }),
+    {
+      drop: (src, dst) => {
+        if (snap && src.e >= snap.stageIdx)
+          restage((c) => applyDrop(c, src, dst));
+      },
+      menu: (x, y, src) => partMenu.show(x, y, () => stageMenu(src)),
+    },
+  ),
 );
 setShowTrajectory(localStorage.getItem("spacerace.trajectory") === "on");
 function setTrajectory(on: boolean) {
   setShowTrajectory(on);
   localStorage.setItem("spacerace.trajectory", on ? "on" : "off");
   menu.sync();
-  environment.setTrajectory(on);
 }
 // ---- Crash prompt: after the vessel is destroyed, offer the pad or the builder ----
 setCrashBox(document.createElement("div"));
@@ -2356,12 +2447,17 @@ function hideCrash() {
 }
 const startOver = () =>
   live.world.revert ? void goBack("launch") : editor.launchNow();
-function crashButton(label: string, fn: () => void, primary = false) {
+function crashButton(
+  label: string,
+  fn: () => void,
+  primary = false,
+  back = false,
+) {
   const b = document.createElement("button");
   b.textContent = label;
   if (primary) b.className = "primary";
   b.onclick = () => {
-    hideCrash();
+    if (!(back && lockedWhy("no_revert"))) hideCrash(); // (locked: fn says why, and the box stays)
     fn();
   };
   return b;
@@ -2375,15 +2471,54 @@ onSimEvent((e) => {
   // Let the explosion play out first, and whoever is out there come down.
   crashOff = onceDown(2500, () => {
     if (appMode !== "flight" || snap?.mode !== "destroyed") return;
+    if (story?.home.wakes()) return; // on the way there by itself
     const btns = crashBox.querySelector(".crash-btns")!;
-    btns.replaceChildren(
+    const marks = marksOf(live.world.revert);
+    // The try just made comes first: going again is what it is most likely wanted for.
+    const again = safeShip() ? null : retryMark();
+    // In the story there is one way on: back to the radio.
+    const ways = [
       ...safeWays(crashButton),
-      crashButton(restartLabel(), startOver, !safeShip()),
-      ...marksOf(live.world.revert)
+      ...(again
+        ? [
+            crashButton(
+              retryLabel(again.label),
+              () => void goBack(again),
+              true,
+              true,
+            ),
+          ]
+        : []),
+      crashButton(
+        restartLabel(),
+        startOver,
+        !safeShip() && !again,
+        !!live.world.revert,
+      ),
+      ...marks
+        .filter((m) => m !== again)
         .slice(-2)
         .reverse()
-        .map((m) => crashButton(`Return to: ${m.label}`, () => void goBack(m))),
+        .map((m) =>
+          crashButton(
+            `Return to: ${m.label}`,
+            () => void goBack(m),
+            false,
+            true,
+          ),
+        ),
       crashButton("Builder", () => void goHangar()),
+    ];
+    btns.replaceChildren(
+      ...(inStory()
+        ? [
+            crashButton(
+              "Recover, back to the Radio Shack",
+              () => void toShack(),
+              true,
+            ),
+          ]
+        : ways),
     );
     if (menu.open) toggleMenu(false);
     crashBox.classList.add("open");
@@ -2397,6 +2532,7 @@ onSimEvent((e) => {
  * another ship ends it: going back would undo what was done with that one too.
  */
 function startLabel() {
+  if (live.world.revert?.placedOn) return "Ground start";
   return startAt === "pad" && !live.world.revert?.placed
     ? "Launch pad"
     : "Orbit start";
@@ -2414,6 +2550,7 @@ function goHangar() {
     const v = live.active;
     if (v && !v.flown) {
       earning.home(v);
+      giveBack(v);
       live.drop(v.id);
     }
     setWindowShine(new THREE.Vector3(0, 1, 0), 1);
@@ -2583,9 +2720,11 @@ setMenuNow(
     },
     trajectory: () => showTrajectory,
     setTrajectory,
+    storyFound,
+    retellStory,
     recover: () => {
       toggleMenu(false);
-      void recoverHere();
+      void recover();
     },
   }),
 );
@@ -2880,7 +3019,6 @@ setProgramPanel(
     on: () => earning.on,
     now: () => earning.now,
     agency: () => live.world.agency.id,
-    goal: () => earning.goalNeeds,
     say,
     learn: (id) =>
       earning.add({
@@ -2963,7 +3101,7 @@ const leaveWorld = () =>
 async function leavePage(then = () => {}) {
   if (live) await leaveWorld(); // (not yet, on the title before a world)
   then();
-  location.href = "/";
+  if (!online?.toList()) location.href = "/";
 }
 async function openAs(id: string) {
   // Its own mods are on for the load that follows.
@@ -3008,7 +3146,7 @@ async function titleWorlds(into: HTMLElement) {
     // The browser's own at once; the online one when the server has answered.
     const again = () => void titleWorlds(into);
     const [rows, foot] = await ownRows(again);
-    await title.worlds(into, rows, foot, again, tellAccount);
+    await title.worlds(into, rows, foot, again);
   } else
     inlineList(
       into,
@@ -3037,6 +3175,24 @@ function steer() {
   readControls(Math.min(0.1, (now - lastSteer) / 1000));
   lastSteer = now;
 }
+/** Those outside, for what mirrors them: the ship beside them, the sea and the puddles they stand by. */
+function mirrorCrew({ evaS, evaB, r, B }: Frame) {
+  const at = evaS ? evaS.r : r;
+  const b = evaS ? evaB : B;
+  const sea = !!b.ocean && len(at) - b.radius < 15;
+  crewMirrorFrame({
+    renderer,
+    sun,
+    sky: skyLight,
+    people: mapMode ? [] : crewView.about(),
+    ship: CONTACT.on.value
+      ? { a: CONTACT.a.value, b: CONTACT.b.value, r: CONTACT.r.value }
+      : null,
+    camera: camera.position,
+    up: new THREE.Vector3(...norm(at)),
+    wet: sea || WET.value > 0.02,
+  });
+}
 /**
  * A phase of the frame. Markers not used this frame hidden; the cockpit's screens and windows; the
  * picture itself (or VR's).
@@ -3051,6 +3207,7 @@ function frameRender(f: Frame) {
     el.style.display = "none";
   });
   applySharedLights();
+  if (!vr?.on && !inside()) mirrorCrew(f);
   // (In a headset not before the player has a place: what is drawn till then is stars, which warms nothing.)
   const due = warmPending && !!snap && vr?.canWarm !== false;
   if (due && (vr?.on ? vr.warmed(scene, warmVessel) : flatReady()))
@@ -3284,7 +3441,7 @@ editor.root
   .querySelector(".ed-top [data-act=map]")!
   .after(programPanel.button());
 editor.spots = spotsFor;
-editor.showSite(siteName());
+editor.showSite(siteName(), siteChoice());
 editor.onSettings = () => toggleMenu(true);
 modsScreen.reload = reloadMods;
 modsScreen.live = liveMods(editor, idleRun.renew);
@@ -3315,6 +3472,7 @@ setPicker(
   new ShipPicker({
     needs: (c) => (earning.on ? earning.needs(c) : null),
     earns: () => earning.on,
+    theirs: gameShip,
     saved: () => {
       const all = savedCrafts();
       return Object.keys(all)
@@ -3331,6 +3489,7 @@ setPicker(
     canPlace,
     place: (c) => void place(c.name),
     remove: deleteCraft,
+    copy: copyCraft,
     keep: keepCrafts,
     menu: () => toggleMenu(true),
     painted: (hex) => editor.showAccent(hex),
@@ -3338,7 +3497,7 @@ setPicker(
     firstSite: () => void newSite(),
   }),
 );
-picker!.showSite(siteName());
+picker!.showSite(siteName(), siteChoice());
 tellMended();
 void openWaiting(keepCrafts);
 // ---- Start-up: the title's buttons, warming the shaders, the first flight of ?start=, the splash ----

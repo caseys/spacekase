@@ -185,17 +185,20 @@ export const kindOk = (id: string, onShip?: (kind: string) => boolean) =>
 /** The fuel share of what a pool holds, else of the flame of the engine on it. */
 export const poolShare = (kind: string, exhaust?: string) =>
   fuelShareOfKind(kind) ?? fuelShareOf(exhaust);
-/** What a stage burns, and what is in its tanks, a mixture as what it is mixed from: for the cockpit's board. */
-export const burnt = (held: Held[]) => ({
-  burns: held.map((x) => fuelName(x.fuel)).join(" + "),
-  tanks: held.flatMap((x) =>
-    Object.entries(PROPELLANTS[x.fuel]?.mix ?? { [fuelName(x.fuel)]: 1 }).map(
-      ([id, share]) => ({
-        name: id === "oxygen" ? "LIQUID OXYGEN" : id.toUpperCase(),
-        amount: fmtKg(x.kg * share),
-        level: x.cap ? x.kg / x.cap : 0,
-        oxidizer: id === "oxygen" || id === "oxidizer",
-      }),
-    ),
-  ),
-});
+/** What is in the tanks, a mixture as what it is mixed from (two that share one, as one): for the cockpit's board and the Supplies tab. level: 0..1. */
+export function burnt(held: Held[]) {
+  const out = new Map<string, { kg: number; cap: number }>();
+  for (const x of held)
+    for (const [id, share] of Object.entries(
+      PROPELLANTS[x.fuel]?.mix ?? { [fuelName(x.fuel)]: 1 },
+    )) {
+      const y = out.get(id) ?? { kg: 0, cap: 0 };
+      out.set(id, { kg: y.kg + x.kg * share, cap: y.cap + x.cap * share });
+    }
+  return [...out].map(([id, x]) => ({
+    name: id === "oxygen" ? "LIQUID OXYGEN" : id.toUpperCase(),
+    amount: fmtKg(x.kg),
+    level: x.cap ? x.kg / x.cap : 0,
+    oxidizer: id === "oxygen" || id === "oxidizer",
+  }));
+}

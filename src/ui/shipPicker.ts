@@ -25,6 +25,8 @@ import { openShips } from "./shipFolder";
 import { PAGE, pager, pagesOf } from "./pages";
 import { ShipPreviews } from "./shipPreview";
 import { launchFace, launchTap, type SpotsNow } from "./spots";
+import { holdMenu } from "./holdMenu";
+import { PartMenu, type MenuRow } from "./partMenu";
 
 /**
  * Every ship there is, the player's own first, with who flies it: the way to the pad when nothing stands on it, and
@@ -35,15 +37,19 @@ interface Host {
   saved(): Craft[];
   /** Is progress earned here? It decides which of the game's ships are offered. */
   earns(): boolean;
+  /** One of the game's ships is for this agency to have. False: it isn't shown. */
+  theirs(c: Craft): boolean;
   /** What a ship costs, and why it can't be launched yet, where that has to be earned (null: it hasn't). */
   needs: (c: Craft) => { price: number; say: string[] } | null;
   launch(c: Craft): void;
   /** The pads and runways of the launch site, with the one this ship would start from (null: there is only one). */
   spots(c: Craft): SpotsNow | null;
-  /** Put it in orbit as it is: only in a world of one's own. */
+  /** Put it somewhere as it is: in orbit, on the ground or at a base. */
   canPlace(): boolean;
   place(c: Craft): void;
   build(c: Craft): void;
+  /** A copy to work on, under a name of its own: the game's own ships are never saved over. */
+  copy(c: Craft): Craft;
   /** Give up one of the player's own. */
   remove(name: string): void;
   /** Keep ships that came from files among the player's own, each under a name no other has; gives them back as kept. Throws if there is no room. */
@@ -161,6 +167,8 @@ export function ships(
   ]; // by group; in each, first what can be launched, then by Δv, with rovers and planes, which have none, last
 }
 
+const WHICH = ["All", "Yours", "Presets"] as const;
+
 export class ShipPicker {
   open = false;
   private readonly root = el("div");
@@ -171,8 +179,13 @@ export class ShipPicker {
   private readonly site = el("b");
   private readonly from: HTMLButtonElement;
   private readonly go: HTMLButtonElement;
+  /** Place, beside the rocket. */
+  private readonly put: HTMLButtonElement;
   private readonly build: HTMLButtonElement;
   private readonly tabs: HTMLButtonElement[];
+  /** Which ships are shown: all, the player's own, or the game's. Only there while the player has some. */
+  private readonly which = el("div", "pk-tabs pk-which");
+  private only: (typeof WHICH)[number] = "All";
   private readonly crew: CrewTab;
   private readonly save: HTMLButtonElement;
   private all: Ship[] = [];
@@ -229,12 +242,22 @@ export class ShipPicker {
     const gear = button("", () => host.menu(), "sp-gear");
     gear.title = "Menu";
     gear.setAttribute("aria-label", "Menu");
-    gear.append(document.querySelector(".sp-gear svg")?.cloneNode(true) ?? "⚙");
+    gear.append(
+      document.querySelector(".sp-gear svg")?.cloneNode(true) ?? "☰",
+    );
     const back = button("‹", () => this.close(), "pk-back");
     back.title = "Builder";
     back.setAttribute("aria-label", "Builder");
-    head.append(back, el("h2", "", "Choose a ship"), tabs);
-    this.build = button("Builder", () => host.build(this.all[this.at].craft));
+    this.which.append(
+      ...WHICH.map((w) =>
+        button(w, () => {
+          this.only = w;
+          this.turnToShip();
+        }),
+      ),
+    );
+    head.append(back, el("h2", "", "Choose a ship"), tabs, this.which);
+    this.build = button("Builder", () => this.work(this.at));
     this.go = button("", (e) => {
       const { craft } = this.all[this.at];
       const more = host.spots(craft);
@@ -245,7 +268,12 @@ export class ShipPicker {
     const from = (this.from = button("", () => host.sites(), "pk-site"));
     from.title = "Choose where to launch from";
     from.append(el("span", "", "Launch site"), this.site);
-    acts.append(this.build, from, this.go);
+    this.put = button(
+      "Place",
+      () => host.place(this.all[this.at].craft),
+      "pk-place",
+    );
+    acts.append(this.build, from, this.put, this.go);
     // The livery: one colour for every ship and the launch tower, kept with the world.
     const paint = el("label", "pk-color", "Color");
     paint.title =
@@ -274,7 +302,7 @@ export class ShipPicker {
     addEventListener(
       "keydown",
       (e: KeyboardEvent) => {
-        if (!this.open || dialogOpen()) return;
+        if (!this.open || dialogOpen() || PartMenu.shared.isOpen) return;
         const back = this.building && !document.querySelector("#menu.open");
         if (e.code === "Escape" && !back) return;
         e.stopImmediatePropagation();
@@ -288,11 +316,18 @@ export class ShipPicker {
     document.body.append(this.root);
   }
 
+  /** The player's own, and of the game's those for this agency. */
+  private offered(): Ship[] {
+    return ships(this.host.saved(), this.host.needs, this.host.earns()).filter(
+      (s) => s.own || this.host.theirs(s.craft),
+    );
+  }
+
   /** Where Go to pad goes (null: there is no launch site yet, and choosing one comes first). */
-  showSite(name: string | null) {
+  showSite(name: string | null, choice = true) {
     this.homeless = name === null;
     this.site.textContent = name ?? "";
-    this.from.hidden = this.homeless;
+    this.from.hidden = this.homeless || !choice;
     this.goes();
   }
   /** To open one in the builder, not to launch it. */
@@ -300,7 +335,7 @@ export class ShipPicker {
     return this.building;
   }
   private homeless = false;
-  /** The one chosen has nothing to launch with, but can be put in orbit. */
+  /** The one chosen has nothing to launch with, but can be placed. */
   private get placing() {
     const s = this.all[this.at];
     return !!s?.off && !s.gone && this.host.canPlace();
@@ -309,10 +344,19 @@ export class ShipPicker {
     const placing = this.placing;
     const launching = !placing && !this.homeless;
     const s = this.all[this.at];
+    // In a world of one's own, a second way to begin, unless the rocket button is that already.
+    this.put.hidden = !(
+      s &&
+      !s.gone &&
+      !placing &&
+      !this.building &&
+      !this.host.earns() &&
+      this.host.canPlace()
+    );
     const more = launching && !!s && !s.gone && !!this.host.spots(s.craft);
     launchFace(
       this.go,
-      launching ? null : placing ? "Place in orbit" : FIRST_SITE,
+      launching ? null : placing ? "Place" : FIRST_SITE,
       more,
     );
     this.go.disabled = !placing && !this.homeless && !!this.all[this.at]?.off;
@@ -321,7 +365,7 @@ export class ShipPicker {
   show(building?: string) {
     if (this.open) return;
     this.building = building !== undefined;
-    this.all = ships(this.host.saved(), this.host.needs, this.host.earns());
+    this.all = this.offered();
     const same = this.all.findIndex(
       (s) => !s.gone && s.craft.name === building,
     );
@@ -339,7 +383,7 @@ export class ShipPicker {
     if (this.open) return;
     // Judged anew: there may be a launch site now that there wasn't, or the first credits.
     const was = this.all[this.at];
-    this.all = ships(this.host.saved(), this.host.needs, this.host.earns());
+    this.all = this.offered();
     this.at = Math.max(
       0,
       this.all.findIndex(
@@ -351,13 +395,71 @@ export class ShipPicker {
   private draw() {
     this.open = true;
     this.root.classList.toggle("building", this.building);
-    this.build.textContent = this.building ? "Edit" : "Builder";
     this.build.classList.toggle("primary", this.building);
     this.go.classList.toggle("primary", !this.building);
     this.color.value = getAccent();
     this.root.hidden = false;
     this.tab(false);
-    this.turnTo(Math.floor(this.at / PAGE));
+    this.turnToShip();
+  }
+  /** The numbers of the ships that are shown. */
+  private get shown() {
+    const all = this.all.map((_, i) => i);
+    return this.only === "All"
+      ? all
+      : all.filter((i) => this.all[i].own === (this.only === "Yours"));
+  }
+  /** Show the page with this ship on it, chosen; if the filter leaves it out, the first that it shows. */
+  private turnToShip(i = this.at) {
+    const own = this.all.some((s) => s.own);
+    this.which.hidden = !own;
+    if (!own) this.only = "All";
+    this.which.childNodes.forEach((b, k) => {
+      const on = WHICH[k] === this.only;
+      (b as HTMLElement).classList.toggle("on", on);
+      (b as HTMLElement).setAttribute("aria-pressed", String(on));
+    });
+    const { shown } = this;
+    const at = shown.includes(i)
+      ? i
+      : (shown.find((k) => !this.all[k].off && !this.all[k].gone) ?? shown[0]);
+    this.turnTo(Math.floor(shown.indexOf(at) / PAGE), at);
+  }
+  /** Into the builder with it: the player's own as it is, one of the game's as a copy. */
+  private work(i: number) {
+    const { craft, own } = this.all[i];
+    this.host.build(own ? craft : this.host.copy(craft));
+  }
+  /** What can be done with a ship, from its card. */
+  private menu(i: number, x: number, y: number) {
+    const { craft, own, gone } = this.all[i];
+    const row = (label: string, act: () => void): MenuRow => ({
+      kind: "button",
+      label,
+      act: () => {
+        PartMenu.shared.hide();
+        act();
+      },
+    });
+    PartMenu.shared.show(x, y, () => ({
+      title: craft.name,
+      sub: own ? "Yours" : "Preset",
+      rows: [
+        ...(gone
+          ? []
+          : [
+              row(own ? "Edit" : "Edit a copy", () => this.work(i)),
+              row(
+                own ? "Duplicate" : "Save a copy",
+                () =>
+                  void this.take(
+                    Promise.resolve([{ craft: cloneCraft(craft) }]),
+                  ),
+              ),
+            ]),
+        ...(own ? [row("Delete", () => void this.remove(craft.name))] : []),
+      ],
+    }));
   }
   /** Show that page of ships. to: the one to choose, if another than now. */
   private turnTo(page: number, to = this.at) {
@@ -365,9 +467,9 @@ export class ShipPicker {
     this.hover = -1;
     this.previews?.dispose();
     const pics = new Map<number, HTMLCanvasElement>();
-    const here = this.all
-      .map((s, i) => [s, i] as const)
-      .slice(page * PAGE, (page + 1) * PAGE);
+    const here = this.shown
+      .slice(page * PAGE, (page + 1) * PAGE)
+      .map((i) => [this.all[i], i] as const);
     this.cards.clear();
     for (const [s, i] of here) {
       const b = button("", () => this.pick(i), "pk-card");
@@ -399,6 +501,7 @@ export class ShipPicker {
           this.spin();
         }
       };
+      holdMenu(b, (x, y) => this.menu(i, x, y));
       this.cards.set(i, b);
     }
     this.grid.replaceChildren(
@@ -406,15 +509,20 @@ export class ShipPicker {
         const b = this.cards.get(i)!;
         const cell = el("div", "pk-cell");
         cell.append(b);
-        if (s.own) {
-          const x = button("×", () => void this.remove(s.craft.name), "pk-del");
-          x.title = "Delete";
-          x.setAttribute("aria-label", `Delete ${s.craft.name}`);
-          cell.append(x);
-        }
+        const more = button(
+          "⋯",
+          () => {
+            const { left, bottom } = more.getBoundingClientRect();
+            this.menu(i, left, bottom);
+          },
+          "pk-more",
+        );
+        more.title = "Edit, copy";
+        more.setAttribute("aria-label", `Menu of ${s.craft.name}`);
+        cell.append(more);
         return cell;
       }),
-      ...pager(page, pagesOf(this.all.length), (p) => this.turnTo(p)),
+      ...pager(page, pagesOf(this.shown.length), (p) => this.turnTo(p)),
     );
     const can = here.flatMap(([s, i]) =>
       s.gone || !s.craft.parts.length ? [] : [i],
@@ -461,7 +569,10 @@ export class ShipPicker {
     this.close();
     this.show(was ? name : undefined);
     const at = this.all.findIndex((s) => s.own && s.craft.name === name);
-    if (at >= 0) this.turnTo(Math.floor(at / PAGE), at);
+    if (at >= 0) {
+      if (this.only === "Presets") this.only = "All";
+      this.turnToShip(at);
+    }
     tellOpened(
       got.map((g, i) => ({
         ...g,
@@ -486,7 +597,7 @@ export class ShipPicker {
     const was = this.building ? this.all[this.at].craft.name : undefined;
     this.close();
     this.show(was);
-    this.turnTo(Math.min(page, pagesOf(this.all.length) - 1));
+    this.turnTo(Math.min(page, pagesOf(this.shown.length) - 1));
     this.grid.scrollTop = top;
   }
   /** The one chosen turns, and the one under the mouse. */
@@ -520,6 +631,11 @@ export class ShipPicker {
   }
   private foot() {
     this.goes();
+    this.build.textContent = !this.building
+      ? "Builder"
+      : this.all[this.at].own
+        ? "Edit"
+        : "Edit a copy";
     this.save.disabled = this.all[this.at]?.gone ?? true;
     const { craft: c, off } = this.all[this.at];
     const pods = seating(c);

@@ -150,6 +150,24 @@ export class ShipPanel {
     return out;
   }
 
+  /** What each stage gives where the figures are for, and all of them together. */
+  figures(c = compile(this.craft)) {
+    const at = this.placeAt();
+    const here = phases(
+      c,
+      0,
+      c.pools.map((s) => s.cap),
+      undefined,
+      at,
+    );
+    const first = here.find((x) => x.mdot > 0 || x.twrSL > 0);
+    return {
+      at,
+      here,
+      twr: first?.twrSL ?? null,
+      dv: here.reduce((a, x) => a + x.dvSL, 0),
+    };
+  }
   drawStages() {
     const name = this.q<HTMLInputElement>(".ed-name");
     if (document.activeElement !== name) name.value = this.craft.name;
@@ -180,14 +198,7 @@ export class ShipPanel {
     const hd = document.createElement("div");
     hd.className = "hd";
     const world = BODIES[this.where.body];
-    const at = this.placeAt();
-    const here = phases(
-      c,
-      0,
-      c.pools.map((s) => s.cap),
-      undefined,
-      at,
-    );
+    const { at, here } = this.figures(c);
     hd.innerHTML = `${foldButton("stages", "STAGING")}<button data-act="where" title="The world these figures are for" aria-haspopup="true">${world.name} · ${at.air > 0 ? "Sea level" : "Vacuum"}${CHEVRON}</button>`;
     const nodes: HTMLElement[] = [hd];
     const items = stageItems(this.craft);

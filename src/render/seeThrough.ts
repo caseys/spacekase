@@ -21,7 +21,8 @@ export function setGhost(root: THREE.Object3D | undefined, on: boolean) {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     m.userData.mat0 ??= m.material;
+    m.userData.cast0 ??= m.castShadow;
     m.material = on ? ghostOf(m.userData.mat0) : m.userData.mat0;
-    m.castShadow = !on;
+    m.castShadow = !on && m.userData.cast0;
   });
 }

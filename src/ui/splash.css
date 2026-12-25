@@ -96,14 +96,18 @@
 #splash > .sp-layer {
   overflow: clip;
 }
+/* The name at the top, and under it the panel, which has all the height there is above the links at the foot. */
 .sp-main {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: calc(max(56px, 9vh) + env(safe-area-inset-top)) 12px
+    calc(76px + env(safe-area-inset-bottom));
   text-align: center;
-  margin-top: -12vh;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
 }
 .sp-kicker {
   font-size: 12px;
@@ -116,7 +120,7 @@
 .sp-title {
   position: relative;
   margin: 0;
-  font-size: clamp(54px, 10vw, 128px);
+  font-size: clamp(48px, min(8vw, 13vh), 104px);
   line-height: 0.9;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -135,76 +139,93 @@
   -webkit-background-clip: text;
   background-clip: text;
 }
-.sp-start {
-  margin-top: 14px;
-  min-width: 190px;
-  padding: 14px 34px;
-  border-radius: 999px;
-  cursor: pointer;
-  font: 700 14px/1 inherit;
-  font-family: inherit;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  padding-left: calc(34px + 0.3em);
-  color: #1a1206;
-  background: linear-gradient(180deg, #ffc56b, #ff9d2e);
-  border: 0;
-  box-shadow:
-    0 0 0 1px rgba(255, 200, 120, 0.6),
-    0 8px 30px rgba(255, 150, 40, 0.35);
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    filter 0.15s;
+/* The ways to start, in what they start, and over them what there is to go on with. */
+.sp-starts {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+  padding: 0 14px 14px;
 }
-.sp-start:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow:
-    0 0 0 1px rgba(255, 220, 150, 0.9),
-    0 10px 38px rgba(255, 150, 40, 0.55);
+.sp-from {
+  display: grid;
+  gap: 4px;
+  margin-top: -4px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #b9c9e6;
+  overflow-wrap: anywhere;
 }
-.sp-start:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
+.sp-from b {
+  color: #eef4ff;
 }
-.sp-start:disabled {
-  cursor: default;
-  color: #8a9bb5;
-  background: rgba(120, 160, 210, 0.12);
-  box-shadow: 0 0 0 1px rgba(120, 160, 210, 0.25);
-}
-
 .sp-btns {
   display: flex;
-  gap: 14px;
-  justify-content: center;
   flex-wrap: wrap;
-}
-.sp-start.sp-alt {
-  background: rgba(120, 160, 210, 0.14);
-  color: #dbe7ff;
-  box-shadow: 0 0 0 1px rgba(150, 185, 235, 0.45);
-}
-.sp-start.sp-alt:hover:not(:disabled) {
-  box-shadow:
-    0 0 0 1px rgba(190, 215, 255, 0.8),
-    0 10px 30px rgba(90, 150, 230, 0.35);
+  gap: 8px;
 }
 .sp-btns[hidden] {
   display: none;
 }
-.sp-from {
-  margin: 10px 0 -8px;
-  font-size: 14px;
-  line-height: 1.3;
-  color: #b9c9e6;
-  max-width: min(90vw, 560px);
-  text-wrap: balance;
-  overflow-wrap: anywhere;
+#splash .sp-start {
+  flex: 1 1 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font: 700 14px/1 var(--font-family);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #1a1206;
+  background: linear-gradient(180deg, #ffc56b, #ff9d2e);
+  box-shadow:
+    0 0 0 1px rgba(255, 200, 120, 0.6),
+    0 6px 22px rgba(255, 150, 40, 0.3);
+  transition: box-shadow 0.15s ease;
 }
-.sp-from b {
-  font-size: 17px;
+#splash .sp-start[hidden] {
+  display: none;
+}
+#splash .sp-start:hover {
+  color: #1a1206;
+  box-shadow:
+    0 0 0 1px rgba(255, 220, 150, 0.9),
+    0 8px 28px rgba(255, 150, 40, 0.5);
+}
+#splash .sp-start.sp-alt {
+  color: #dbe7ff;
+  background: rgba(120, 160, 210, 0.14);
+  box-shadow: 0 0 0 1px rgba(150, 185, 235, 0.45);
+}
+#splash .sp-start.sp-alt:hover {
+  color: #fff;
+  background: rgba(120, 160, 210, 0.24);
+}
+#splash .sp-start:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* No world yet: in the middle. */
+.sp-starts.none {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 26px 24px 28px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #b9c9e6;
+}
+.sp-starts.none .sp-from {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
   color: #eef4ff;
+}
+.sp-starts.none .sp-start {
+  flex: none !important;
+  min-width: 220px;
+  margin-top: 12px;
 }
 .sp-loading {
   min-height: 46px;
@@ -219,35 +240,102 @@
   color: #8a9bb5;
 }
 
-/* The worlds, under the buttons: the open one is lit, press another to open it. */
+/* The panel: a tab for each place to play, and the mods. */
+.sp-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: min(560px, 100%);
+  margin-top: 14px;
+  text-align: left;
+  border: 1px solid rgba(140, 170, 210, 0.22);
+  border-radius: 16px;
+  background: rgba(10, 18, 32, 0.93);
+}
+.sp-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid rgba(140, 170, 210, 0.16);
+}
+.sp-tabs button {
+  flex: 1 1 0;
+  height: 44px;
+  padding: 0 6px;
+  font: 600 14px/1 var(--font-family);
+  white-space: nowrap;
+  color: #8fb4dc;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.sp-tabs button[hidden] {
+  display: none;
+}
+.sp-tabs button:hover {
+  color: #fff;
+}
+.sp-tabs button[aria-selected="true"] {
+  color: #fff;
+  background: rgba(120, 160, 210, 0.26);
+}
+.sp-tabs button:focus-visible,
+.sp-mods button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.sp-tabs button:has(.mod-count:not(:empty)) {
+  flex-grow: 1.5;
+}
+
+/* A list of worlds, here and in the menu: the one that is on is lit, press another to open it. */
 .sp-worlds {
-  width: min(420px, 88vw);
-  margin-top: 6px;
   display: grid;
   gap: 8px;
   text-align: left;
 }
+.sp-panel > .sp-worlds {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+}
+.sp-panel > .sp-worlds[hidden],
+.sp-mods[hidden] {
+  display: none;
+}
 .sp-rows {
   display: grid;
-  gap: 6px;
-  max-height: max(112px, 26vh);
+  gap: 4px;
+  align-content: start;
+}
+.sp-panel .sp-rows {
+  min-height: 0;
+  max-height: 372px;
+  padding: 8px;
   overflow: hidden auto;
   overscroll-behavior: contain;
 }
+.sp-panel .sp-rows.more {
+  -webkit-mask: linear-gradient(#000 calc(100% - 44px), transparent);
+  mask: linear-gradient(#000 calc(100% - 44px), transparent);
+}
 .sp-row {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  border: 1px solid transparent;
   border-radius: 12px;
-  background: rgba(10, 18, 32, 0.62);
-  border: 1px solid rgba(140, 170, 210, 0.22);
 }
 .sp-row.on {
   border-color: rgba(255, 190, 100, 0.65);
+  background: rgba(120, 160, 210, 0.08);
 }
 .sp-worlds button {
-  font: 600 13px/1 inherit;
-  font-family: inherit;
+  font: 600 13px/1 var(--font-family);
   color: #cfe0ff;
   background: none;
   border: 0;
@@ -267,11 +355,19 @@
   cursor: default;
 }
 .sp-worlds .sp-row-main {
+  box-sizing: border-box;
   min-width: 0;
-  padding: 10px 14px;
+  min-height: 46px;
+  padding: 8px 6px 8px 14px;
   display: grid;
   gap: 4px;
+  align-content: center;
   text-align: left;
+}
+.sp-panel .sp-row-main {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
 }
 .sp-row-main b {
   font-size: 14px;
@@ -281,108 +377,75 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.sp-panel .sp-row.on .sp-row-main b {
+  font-size: 16px;
+}
 .sp-row-main span {
   font-size: 12px;
   line-height: 1.2;
   font-weight: 500;
   color: #8fb4dc;
 }
+.sp-row-main span.warn {
+  color: #ffc98a;
+}
 .sp-worlds .sp-row-more {
   width: 44px;
   height: 44px;
   font-size: 18px;
 }
-.sp-row-acts {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 4px;
-  padding: 0 6px 6px;
-}
-.sp-row-acts[hidden] {
-  display: none;
-}
-.sp-row-acts button,
-.sp-foot button {
-  padding: 12px;
-}
 .sp-foot {
+  flex: none;
   display: flex;
   justify-content: center;
-  gap: 6px;
-}
-.sp-worlds .sp-foot button {
-  background: rgba(10, 18, 32, 0.62);
-}
-.sp-worlds .sp-foot button:hover {
-  background: rgba(40, 62, 92, 0.8);
-}
-/* Worlds and Mods share the space under the buttons. */
-.sp-worlds[hidden],
-.sp-mods[hidden] {
-  display: none;
-}
-.sp-tabs {
-  display: flex;
   gap: 4px;
-  margin-top: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: rgba(10, 18, 32, 0.62);
-  border: 1px solid rgba(140, 170, 210, 0.22);
 }
-.sp-tabs button {
-  min-width: 104px;
-  padding: 10px 14px;
-  font: 600 13px/1 inherit;
-  font-family: inherit;
+.sp-panel .sp-foot {
+  padding: 6px;
+  border-top: 1px solid rgba(140, 170, 210, 0.16);
+}
+.sp-foot button {
+  flex: 1 1 0;
+  height: 44px;
+  padding: 0 4px;
+}
+/* Where they are kept, once for all of them: small, under the panel. */
+.sp-kept {
+  display: flex;
+  justify-content: center;
+  gap: 0 6px;
+  font-size: 12px;
+  line-height: 24px;
   color: #8fb4dc;
-  background: none;
-  border: 0;
-  border-radius: 9px;
-  cursor: pointer;
 }
-.sp-tabs button:hover {
-  color: #fff;
+.sp-panel .sp-kept {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
 }
-.sp-tabs button[aria-selected="true"] {
-  color: #fff;
-  background: rgba(120, 160, 210, 0.26);
-}
-.sp-tabs button:focus-visible,
-.sp-mods button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -2px;
+.sp-worlds .sp-kept button {
+  font-size: 12px;
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .sp-mods {
-  width: min(600px, 90vw);
-  text-align: left;
-  flex: 1 1 0;
-  min-height: 150px;
-}
-/* The list of mods takes all the height there is under the buttons. */
-.sp-main:has(> .sp-mods:not([hidden])) {
-  height: 100dvh;
-  box-sizing: border-box;
-  margin-top: 0;
-  padding: 44px 0 max(20px, env(safe-area-inset-bottom));
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
 }
 .sp-mods .menu-mods {
   display: grid;
   gap: 14px;
   align-content: start;
   width: auto;
-  max-height: 100%;
   box-sizing: border-box;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  padding: 16px;
-  border: 1px solid rgba(140, 170, 210, 0.22);
-  border-radius: 14px;
-  background: rgba(10, 18, 32, 0.82);
+  padding: 10px 16px 12px;
 }
 .sp-mods button {
-  font: 600 13px/1 inherit;
-  font-family: inherit;
+  font: 600 13px/1 var(--font-family);
   color: #e6efff;
   cursor: pointer;
   background: rgba(255, 255, 255, 0.05);
@@ -418,50 +481,6 @@
 .sp-mods .opt:not(.on) {
   color: #8a9bb5;
 }
-/* Phones upright: clear of the account and the full screen choice along the top. */
-@media (max-width: 620px) {
-  .sp-main {
-    margin-top: 0;
-  }
-  .sp-main:has(> .sp-mods:not([hidden])) {
-    padding-top: 84px;
-  }
-}
-@media (max-width: 620px) and (max-height: 740px) {
-  .sp-kicker {
-    display: none;
-  }
-  .sp-main {
-    margin-top: 84px;
-    gap: 12px;
-  }
-}
-/* Short screens (a phone on its side): the title gives way to the list. */
-@media (max-height: 520px) {
-  .sp-main {
-    margin-top: 0;
-    gap: 8px;
-  }
-  .sp-main:has(> .sp-mods:not([hidden])) {
-    padding: 10px 0;
-  }
-  .sp-kicker {
-    display: none;
-  }
-  .sp-title {
-    font-size: 48px;
-  }
-  .sp-start {
-    margin-top: 4px;
-  }
-  .sp-from {
-    margin: 0 0 -4px;
-  }
-  .sp-foot button {
-    padding: 8px 12px;
-  }
-}
-
 /* Privacy and the other pages, in the bottom corner, where there is room beside the list. */
 .sp-pages {
   position: absolute;
@@ -508,7 +527,7 @@
   border-radius: 4px;
 }
 
-/* Settings gear (top-right): opens the menu as a settings panel above the title */
+/* Menu button (top-right): opens the menu as a settings panel above the title */
 .sp-gear {
   position: absolute;
   top: calc(16px + env(safe-area-inset-top));
@@ -519,13 +538,11 @@
   place-items: center;
   padding: 0;
   cursor: pointer;
-  color: #cfe0ff;
+  color: var(--accent);
   background: rgba(13, 22, 36, 0.6);
   border: 1px solid rgba(140, 170, 210, 0.3);
   border-radius: 12px;
-  transition:
-    background 0.15s,
-    color 0.15s;
+  transition: background 0.15s;
 }
 .sp-gear[hidden] {
   display: none;
@@ -535,8 +552,7 @@
   height: 22px;
 }
 .sp-gear:hover {
-  background: rgba(89, 210, 255, 0.16);
-  color: #fff;
+  background: rgba(255, 179, 71, 0.16);
 }
 .sp-full {
   position: absolute;
@@ -548,8 +564,7 @@
   gap: 8px;
   padding: 0 6px;
   color: #cfe0ff;
-  font: 600 13px/1 inherit;
-  font-family: inherit;
+  font: 600 13px/1 var(--font-family);
   text-decoration: none;
   background: none;
   border: 0;
@@ -560,26 +575,6 @@
 }
 .sp-full[hidden] {
   display: none;
-}
-/* Phones upright: the main way on gets a line, the other two share one. */
-@media (max-width: 620px) {
-  .sp-title {
-    font-size: min(54px, 14vw);
-  }
-  .sp-btns {
-    gap: 4px 10px;
-    width: min(340px, 90vw);
-  }
-  .sp-start {
-    flex: 1 1 0;
-    min-width: 0;
-    padding: 14px 8px;
-    letter-spacing: 0.16em;
-    white-space: nowrap;
-  }
-  .sp-start:first-child:nth-last-child(3) {
-    flex-basis: 100%;
-  }
 }
 .sp-full input {
   width: 18px;
@@ -603,63 +598,69 @@ body.title-menu #menu {
   z-index: 120;
 }
 
-/* Not tall enough for all of it in the middle: it stays under the buttons in the corners, the name gives way first, and what still doesn't fit scrolls. */
-@media (max-height: 820px) {
-  #splash {
-    --sp-over: calc(68px + env(safe-area-inset-top));
-    padding-top: var(--sp-over);
-    place-items: safe center center;
-  }
-  .sp-main,
-  .sp-main:has(> .sp-mods:not([hidden])) {
-    margin-top: 0;
-    padding-top: 0;
-    gap: 12px;
-  }
-  .sp-title {
-    font-size: clamp(40px, min(10vw, 13vh), 128px);
-  }
-}
-@media (max-height: 820px) and (max-width: 620px) {
-  .sp-title {
-    font-size: min(54px, 14vw, 13vh);
-  }
-}
-@media (max-height: 620px) {
+/* Phones upright: one line at the top, the choice of full screen at the foot over the links, and the main way on has a line of its own. */
+@media (max-width: 620px) {
   .sp-kicker {
     display: none;
   }
-  .sp-main,
-  .sp-main:has(> .sp-mods:not([hidden])) {
-    box-sizing: border-box;
-    min-width: min(560px, 100vw);
-    /* (room inside it for what mods put on top of the name, which would be cut off) */
-    max-height: calc(100dvh - var(--sp-over) + 36px);
-    margin-top: -36px;
-    padding: 40px 0 34px;
+  .sp-main {
     gap: 8px;
-    overflow: hidden auto;
-    scrollbar-width: none;
+    padding-top: calc(80px + env(safe-area-inset-top));
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+  .sp-title {
+    font-size: min(50px, 13vw);
+  }
+  #splash .sp-start {
+    height: 48px;
+  }
+  .sp-start[data-go="back"] {
+    flex-basis: 100% !important;
+  }
+  .sp-full {
+    top: auto;
+    right: 0;
+    left: 0;
+    width: max-content;
+    margin: 0 auto;
+    bottom: calc(38px + env(safe-area-inset-bottom));
+  }
+  .sp-pages {
+    right: 0;
+    left: 0;
+    text-align: center;
   }
 }
-/* With Mods open the title gives its room to the list. */
-.sp-main:has(> .sp-mods:not([hidden])) {
-  gap: 10px;
-  height: calc(100dvh - var(--sp-over, 0px));
-  padding-bottom: calc(
-    48px + env(safe-area-inset-bottom)
-  ); /* clear of the links at the foot */
+/* Low windows, and phones on their side: the name between the two corners, and all of the panel scrolls. */
+@media (max-height: 620px) and (min-width: 621px) {
+  .sp-kicker {
+    display: none;
+  }
+  .sp-main {
+    gap: 6px;
+    padding-top: calc(20px + env(safe-area-inset-top));
+    padding-bottom: calc(44px + env(safe-area-inset-bottom));
+  }
+  .sp-title {
+    font-size: 40px;
+  }
+  .sp-panel {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .sp-panel > :is(.sp-worlds, .sp-mods) {
+    flex: none;
+  }
+  .sp-panel .sp-rows {
+    max-height: none;
+    overflow: visible;
+  }
+  .sp-panel .sp-kept {
+    position: static;
+    padding-bottom: 6px;
+  }
 }
-.sp-main:has(> .sp-mods:not([hidden])) :is(.sp-kicker, .sp-from > div) {
-  display: none;
-}
-.sp-main:has(> .sp-mods:not([hidden])) .sp-title {
-  font-size: clamp(36px, 6vw, 60px);
-}
-.sp-main:has(> .sp-mods:not([hidden])) .sp-from {
-  margin: 0;
-}
-.sp-main:has(> .sp-mods:not([hidden])) .sp-start {
-  margin-top: 0;
-  padding-block: 11px;
+/* The menu of a world: a finger's worth each. */
+body:has(#splash) #partMenu button {
+  min-height: 38px;
 }

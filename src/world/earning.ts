@@ -9,11 +9,12 @@ import {
   type Facts,
   type Standing,
 } from "../progress/ledger";
-import { billOf, ruleTable } from "../progress/parts";
+import { billOf, ruleTable, billToPay } from "../progress/parts";
 import { withHeld } from "../sim/lockers";
 import { carried } from "../vessel/kit";
 import type { StepId } from "../progress/steps";
 import { BODIES } from "../sim/bodies";
+import { low } from "../sim/idle";
 import { len, scale, sub } from "../sim/vec";
 import { padsOf, siteById } from "../terrain/sites";
 import {
@@ -32,6 +33,8 @@ export interface Needs {
   /** A sponsor pays: there isn't enough for it, and it is small. */
   sponsor: boolean;
   steps: StepId[];
+  /** Credits wanting; the last of `say` says so. */
+  short: number;
   /** Why it can't be launched, each in a few words. None: it can. */
   say: string[];
 }
@@ -64,12 +67,13 @@ export class Earning {
   needs(c: Craft): Needs {
     const { site } = this.live.world;
     const x = this.now;
-    const bill = billOf(c);
-    const { steps, say } = cantBuild(x, bill, site);
+    const bill = billToPay(c);
+    const { steps, short, say } = cantBuild(x, bill, site);
     return {
       price: bill.price,
       sponsor: bill.price > 0 && !priceFor(x, bill.price, site),
       steps,
+      short,
       say,
     };
   }
@@ -94,7 +98,7 @@ export class Earning {
       ship: (id) => {
         const v = this.live.all.find((x) => x.id === id);
         const c = v && this.live.craftOf(v);
-        return c ? billOf(c) : null;
+        return c ? billToPay(c) : null;
       },
       there: () => false, // one that is coming home is taken out right after
       between: this.between,
@@ -106,7 +110,7 @@ export class Earning {
       this.program.now,
       this.live.world.t,
       v.id,
-      billOf(this.live.craftOf(v)!),
+      billToPay(this.live.craftOf(v)!),
       site,
     );
     return { sponsor: e.m === 0, why: this.add(e) };
@@ -114,11 +118,13 @@ export class Earning {
   private landed(v: Vessel) {
     const c = this.live.craftOf(v);
     const s = v.state;
-    if (!c || s.mode !== "landed" || !s.pf) return null;
+    // (a glider held on its cable has never left, though the sim has it as flying)
+    const pf = s.mode === "landed" ? s.pf : v.flown ? null : low(s);
+    if (!c || !pf) return null;
     const far = this.live.world.sites
       .filter((x) => x.body === s.body)
       .flatMap((x) => padsOf(siteById(x.id)))
-      .map((p) => len(sub(s.pf!, scale(p.up, BODIES[p.body].radius + p.deck))));
+      .map((p) => len(sub(pf, scale(p.up, BODIES[p.body].radius + p.deck))));
     const made = compile(c);
     // As they are now: what is in the lockers counts, not what the design had.
     const left = c.parts.flatMap((p, i) =>
@@ -144,7 +150,15 @@ export class Earning {
   private coming(v: Vessel): Entry | null {
     const x = this.program.now;
     const l = x.home.has(v.id) ? null : this.landed(v);
-    const e = l && homeEntry(x, x.t, v.id, l.worth, l.far, l.flown);
+    // It takes no more off what was built than is its own: one bought cheap (a mod's prices) leaves the others theirs.
+    const paid = x.paid.get(v.id);
+    let others = 0;
+    for (const [id, p] of x.paid)
+      if (id !== v.id && !x.home.has(id)) others += p;
+    const own =
+      paid === undefined ? Infinity : Math.max(paid, x.value - others);
+    const e =
+      l && homeEntry(x, x.t, v.id, Math.min(l.worth, own), l.far, l.flown);
     return e?.m ? e : null;
   }
   /** A ship whose flight could not be read is recovered at its base: what was paid for it comes back, as for one that was never flown. */

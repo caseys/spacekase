@@ -127,6 +127,43 @@ export const hopOf = (id: string): Hop | undefined => {
   return to ? hopTo(from, to) : undefined;
 };
 export type Route = Far | Hop;
+/** What is wished of a route, kept by its id (World.runs). load: kg of material to take at most (absent: all it can). every: s between sendings. low: kg; sent when the base it goes to has less left and none is on the way. next: world time of the next sending by `every`, or of the next try by `low`. ship: the one that flies a hop. note: why the last try did not go. */
+export interface Run {
+  load?: number;
+  every?: number;
+  low?: number;
+  next?: number;
+  ship?: string;
+  note?: string;
+  /** Its ship isn't where it starts from: the clock doesn't wait for it. */
+  away?: boolean;
+}
+/** From a file: what is wrong is left out, and so are wishes for routes or sites that aren't there. */
+export function soundRuns(
+  x: unknown,
+  routes: readonly Far[],
+  sites: readonly { id: string }[],
+): Record<string, Run> | undefined {
+  if (!x || typeof x !== "object") return;
+  const has = (id: string) => sites.some((s) => s.id === id);
+  const more = (n: unknown, least: number): n is number =>
+    typeof n === "number" && n >= least && n < 1e12;
+  const out = Object.entries(x).flatMap(([id, r]: [string, Run | null]) => {
+    const h = hopOf(id);
+    if (h ? !has(h.from) || !has(h.to) : !routes.some((y) => y.id === id))
+      return [];
+    const run: Run = {
+      ...(more(r?.load, 1) && { load: r.load }),
+      ...(more(r?.every, 3600) && { every: r.every }),
+      ...(more(r?.low, 1) && { low: r.low }),
+      ...(typeof r?.ship === "string" && { ship: r.ship }),
+      ...(typeof r?.note === "string" && { note: r.note.slice(0, 200) }),
+    };
+    if ((run.every || run.low) && more(r?.next, 0)) run.next = r.next;
+    return run.load || run.every || run.low ? [[id, run] as const] : [];
+  });
+  return out.length ? Object.fromEntries(out) : undefined;
+}
 /** What a ship that flies by itself keeps. spot: where it lands, m north and east of the pad. short: it will run out of what it needs to land. own: the ship as it stood before a hop. */
 export interface Auto {
   route: string;

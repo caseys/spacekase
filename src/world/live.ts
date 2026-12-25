@@ -153,6 +153,9 @@ export class LiveWorld {
       if (used.has(d.hash)) this.designs.set(d.hash, d.craft);
     if (world.routes) world.routes = world.routes.filter((r) => !("hop" in r)); // recorded, before they were planned: a ship on one is put back where it left
     this.fill(c.vessels.filter((v) => !v.guest));
+    for (const [id, r] of Object.entries(world.runs ?? {}))
+      if (r.ship && ![...c.vessels, ...back].some((v) => v.id === r.ship))
+        delete world.runs![id]; // its ship is no more
     // (Kept by mistake, before 2026-12-21.)
     for (const v of c.vessels) if (v.guest) this.gone.add(v.id);
     // The ship last flown waits to be flown on; it isn't left to itself.
@@ -563,6 +566,17 @@ export class LiveWorld {
   private turn = 0;
   private looking = false;
   private again = false;
+  /** A ship that stands at a base as it is at time t, for its power to be dealt out. */
+  standing(i: Idle, t: number): FlightSave {
+    const s = i.v.state;
+    if (t > s.t) Object.assign(s, carryOn(s, null, t));
+    return s;
+  }
+  /** It has another share of a base's power, or none any more. */
+  dealt(i: Idle, power: FlightSave["power"]) {
+    i.v.state.power = power;
+    this.put.add(i.v.id);
+  }
   /** What a ship nobody flies is docked to has changed. Nothing any more (undefined): it goes on by itself from here. */
   moored(i: Idle, dock: Moored | undefined) {
     const s = i.v.state;
@@ -733,8 +747,13 @@ export class LiveWorld {
     i.warned = false;
     this.put.add(i.v.id);
   }
-  private next(): { at: number; stop: boolean } | null {
+  /** runs: the supply runs that are due at a time count too: the clock waits there until they are sent. */
+  private next(runs = true): { at: number; stop: boolean } | null {
     let best: { at: number; stop: boolean } | null = null;
+    if (runs)
+      for (const { next, away } of Object.values(this.world.runs ?? {}))
+        if (!away && next !== undefined && next < (best?.at ?? Infinity))
+          best = { at: next, stop: false };
     for (const i of this.idle.values()) {
       if (
         !i.track ||
@@ -759,7 +778,7 @@ export class LiveWorld {
   }
   /** Nothing in the world needs anybody before time t. */
   quietUntil(t: number) {
-    const n = this.next();
+    const n = this.next(false); // (a supply run needs nobody)
     return !n || n.at >= t;
   }
 

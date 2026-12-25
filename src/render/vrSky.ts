@@ -21,6 +21,7 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
+import { FLASH } from "./lightning";
 import { cloudShape, turnBig, turnSmall, type AirNodes } from "./sky";
 
 type Node = any;
@@ -81,9 +82,11 @@ export class VrSky {
         uBetaR.add(uBetaM.mul(1.2)).mul(much).mul(uHaze).negate(),
       );
       return vec4(
-        output.rgb
-          .mul(through)
-          .add(glow(b, way.div(max(far, 0.01))).mul(float(1).sub(through))),
+        output.rgb.mul(through).add(
+          glow(b, way.div(max(far, 0.01)))
+            .add(FLASH.mul(0.05))
+            .mul(float(1).sub(through)),
+        ),
         output.a,
       );
     })();
@@ -117,13 +120,14 @@ export class VrSky {
       const cover = air.coverage(q).mul(0.92);
       const small = texture3D(
         shape,
-        turnSmall(pf).div(uCloudSize.mul(9_000)),
+        turnSmall(pf).div(uCloudSize.mul(9_000)).add(air.puffs),
       ).r;
       const big = texture3D(
         shape,
         turnBig(pf)
           .div(uCloudSize.mul(41_000))
-          .add(vec3(0.37, 0.71, 0.13)),
+          .add(vec3(0.37, 0.71, 0.13))
+          .add(air.puffs.mul(0.22)),
       ).r;
       const s = mix(
         small.mul(0.6).add(big.mul(0.4)),
@@ -156,13 +160,24 @@ export class VrSky {
       const col = mix(uUnder, uTint, lit)
         .mul(warm.mul(lit).mul(0.95).add(uAmb.mul(0.2)))
         .mul(day.mul(0.97).add(0.03))
-        .mul(storm.mul(mix(float(0.6), float(0.1), above)).oneMinus());
+        .mul(storm.mul(mix(float(0.6), float(0.1), above)).oneMinus())
+        .add(FLASH.mul(0.07))
+        .add(
+          vec3(0.7, 0.8, 1)
+            .mul(air.flash(q))
+            .mul(d.mul(0.85).add(0.15))
+            .mul(1.5),
+        );
       const edge = smoothstep(1, 0.93, positionGeometry.y);
       // One flies through them: no sheet right at the eye.
       const near = smoothstep(60, 900, far);
       return vec4(
         col,
-        max(smoothstep(0, 0.4, d), storm)
+        max(
+          smoothstep(0, 0.4, d),
+          // (Overhead rain leaves no gaps; from above and far off the clouds' own shapes show.)
+          storm.mul(above.oneMinus()).mul(smoothstep(50_000, 12_000, far)),
+        )
           .mul(min1(uDens.mul(0.92)))
           .mul(edge)
           .mul(near),

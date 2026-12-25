@@ -114,3 +114,21 @@ export function restageInto(dst: Compiled, src: Compiled) {
   dst.labels = src.labels;
   dst.detaches = src.detaches;
 }
+
+/**
+ * Why an autopilot whose stage is spent must not fire the next, number k: it would lose something for good that the player
+ * may want. "" when it may.
+ */
+export function wontStage(
+  c: Compiled,
+  k: number,
+  prop: ArrayLike<number>,
+): string {
+  if (k >= c.nStages) return "no stages left";
+  if (c.chutes.some((x) => x.stage === k))
+    return "the next stage opens a parachute";
+  const full = c.pools.some(
+    (p, i) => c.segments[p.seg].detach === k && prop[i] > p.cap * 0.02,
+  );
+  return full ? "the next stage drops a tank with fuel in it" : "";
+}

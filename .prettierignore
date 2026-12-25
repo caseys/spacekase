@@ -6,4 +6,7 @@ public/sfx
 public/voice
 public/voice-test
 test/worlds
+app/game
 app/src-tauri
+src/online/home/media.json
+public/media

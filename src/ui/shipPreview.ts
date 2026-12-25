@@ -7,6 +7,7 @@ import { haveModels, poseModel, restWheel } from "../render/models";
 import { buildFairing, buildPart, buildShroud } from "../render/partmesh";
 import { partDef } from "../vessel/catalog";
 import { compile, type Craft } from "../vessel/craft";
+import { standsOn, wheelsOf } from "../sim/wheels";
 import { Pace } from "./pace";
 
 /** Buffer size of every picture, px. */
@@ -14,8 +15,8 @@ export const SHOT = { w: 360, h: 480 };
 const TURN = 0.7; // rad/s
 const FOV = 20;
 
-/** A whole ship as it stands on the pad, its axis at the origin; fairings see-through, so what they hold shows. */
-export function shipModel(c: Craft): THREE.Group {
+/** A whole ship: a rocket as it stands on the pad, its axis at the origin, and what goes on wheels standing on them, its nose to +Z and its middle at the origin (wheels: true). Fairings are see-through, so what they hold shows. */
+function shipModel(c: Craft) {
   const g = new THREE.Group();
   const k = compile(c);
   for (const p of k.parts) {
@@ -36,7 +37,63 @@ export function shipModel(c: Craft): THREE.Group {
   g.traverse((o) => {
     o.castShadow = o.receiveShadow = false;
   });
-  return g;
+  const model = new THREE.Group().add(g);
+  const W = wheelsOf(k.parts);
+  const wheels =
+    !!W &&
+    W.list.length > 2 &&
+    (W.up[1] > 0.5 || standsOn(W, k.parts, () => true));
+  if (wheels) {
+    const [right, up, ahead] = [W.right, W.up, W.fwd].map(
+      (v) => new THREE.Vector3(...v),
+    );
+    g.quaternion
+      .setFromRotationMatrix(
+        new THREE.Matrix4().makeBasis(right.negate(), up, ahead),
+      )
+      .invert();
+    const mid = new THREE.Box3()
+      .setFromObject(g)
+      .getCenter(new THREE.Vector3());
+    g.position.set(-mid.x, 0, -mid.z);
+  }
+  return { model, wheels };
+}
+
+/** How far off (level) a camera this much over it sees all of it, however it is turned: from the corners of its pieces. */
+function roundFit(model: THREE.Group, y: number, over: number) {
+  const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  const long = Math.hypot(1, over);
+  let far = 1;
+  const p = new THREE.Vector3();
+  model.updateMatrixWorld(true);
+  model.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const g = o.geometry as THREE.BufferGeometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const { min, max } = g.boundingBox!;
+    for (let i = 0; i < 8; i++) {
+      p.set(
+        i & 1 ? max.x : min.x,
+        i & 2 ? max.y : min.y,
+        i & 4 ? max.z : min.z,
+      ).applyMatrix4(o.matrixWorld);
+      const r = Math.hypot(p.x, p.z);
+      const up = p.y - y;
+      for (let a = 0; a < Math.PI * 2; a += 0.2) {
+        const near = r * Math.cos(a);
+        far = Math.max(
+          far,
+          (near + up * over) / long +
+            Math.max(
+              Math.abs(r * Math.sin(a)) / (t * (SHOT.w / SHOT.h)),
+              Math.abs(up - near * over) / long / t,
+            ),
+        );
+      }
+    }
+  });
+  return (far * 1.04) / long;
 }
 
 interface Shown {
@@ -46,6 +103,7 @@ interface Shown {
   angle: number;
   y: number;
   dist: number;
+  /** How far the camera is over its middle, of how far it is away. */ over: number;
   drawn: boolean;
 }
 
@@ -91,6 +149,7 @@ export class ShipPreviews {
         angle: Math.PI + 0.5,
         y: 0,
         dist: 1,
+        over: 0.12,
         drawn: false,
       };
     });
@@ -145,16 +204,22 @@ export class ShipPreviews {
   private look(s: Shown) {
     const { r, scene, cam } = this.st!;
     if (!s.model) {
-      s.model = shipModel(s.craft);
+      const { model, wheels } = shipModel(s.craft);
+      s.model = model;
       const b = new THREE.Box3().setFromObject(s.model);
       const half = (b.max.y - b.min.y) / 2;
       const t = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
       const wide = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z); // it turns about its axis
       s.y = (b.max.y + b.min.y) / 2;
       s.dist = Math.max(half / t, wide / (t * (SHOT.w / SHOT.h))) * 1.06 + wide;
+      if (wheels) {
+        s.angle = 0.7; // nose to us, and to the right as in the builder
+        s.over = 0.3;
+        s.dist = roundFit(model, s.y, s.over);
+      }
     }
     s.model.rotation.y = s.angle;
-    cam.position.set(0, s.y + s.dist * 0.12, s.dist);
+    cam.position.set(0, s.y + s.dist * s.over, s.dist);
     cam.lookAt(0, s.y, 0);
     cam.updateProjectionMatrix();
     scene.add(s.model);

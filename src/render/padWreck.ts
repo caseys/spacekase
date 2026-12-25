@@ -107,8 +107,6 @@ export class PadWreck {
   }
 }
 
-/** Where a broken tower ends, as a share of its height, by how badly it is broken. */
-export const STUMP = [Infinity, 0.86, 0.52, 0.2];
 /**
  * What of o (in the axes of `root`) is higher than y goes: triangles above it are left out, and what crosses it is bent down
  * to a ragged edge. Returns what was left out, for whoever throws it about, with the same material.

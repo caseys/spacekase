@@ -1,8 +1,10 @@
 // Runs every mod zip in .ksp/inbox through the converter the browser uses (Scanner, src/ksp/pack.ts) and writes
 // .ksp/inbox/findings.md and findings.json: what of each mod converts, and what is missing across all of them.
-// Run: npm run ksp:survey [folder]. A zip already seen (same SHA-256) is not read again. Nothing converted is kept.
+// Run: npm run ksp:survey [folder]. A zip already seen (same SHA-256) is not read again, unless AGAIN=1. Nothing
+// converted is kept. npm run ksp:home writes the folder's totals into home.html. Of the big test bed (bed.ts) each mod gets what it takes from others, as a player's browser would.
 import { createHash } from "node:crypto";
 import {
+  existsSync,
   mkdirSync,
   openAsBlob,
   readdirSync,
@@ -22,7 +24,57 @@ import { unitKg } from "../../src/ksp/works.ts";
 
 configure({ useWebWorkers: false });
 const dir = process.argv[2] ?? ".ksp/inbox";
+/** SHARE=1/3: only every third zip, from the first, with findings of its own: some can go side by side. */
+const [share, shares] = (process.env.SHARE ?? "1/1").split("/").map(Number);
 mkdirSync(dir, { recursive: true });
+
+/** Mods the home page names when every part of theirs works: by zip. */
+const NAMED: Record<string, string> = {
+  "AirplanePlus.zip": "Airplane Plus",
+  "NearFutureSolar.zip": "Near Future Solar",
+  "CryoEngines.zip": "Cryo Engines",
+  "Mk2Expansion.zip": "Mk2 Expansion",
+  "RLAReborn.zip": "RLA Reborn",
+};
+/** TALLY=1 (npm run ksp:home): converts nothing; writes what the folder's findings add up to into the home page. Mods fetched only to lend the others their models (bed.json) aren't counted. */
+function tally() {
+  const lent = new Set(
+    (
+      JSON.parse(readFileSync("scripts/ksp/bed.json", "utf8")) as {
+        id: string;
+        lends?: boolean;
+      }[]
+    )
+      .filter((m) => m.lends)
+      .map((m) => `${m.id}.zip`),
+  );
+  const seen = new Map<string, Mod>();
+  for (const f of readdirSync(dir).filter((f) => /^findings.*\.json$/.test(f)))
+    for (const m of JSON.parse(readFileSync(`${dir}/${f}`, "utf8")).mods)
+      if (!lent.has(m.file)) seen.set(m.sha, m);
+  const all = [...seen.values()];
+  const own = (m: Mod) => m.works + m.partly + m.shape + m.errors;
+  const of = (pick: (m: Mod) => number) => all.reduce((n, m) => n + pick(m), 0);
+  const whole = all.filter((m) => own(m) > 0 && m.works === own(m));
+  const named = Object.entries(NAMED)
+    .filter(([f]) => whole.some((m) => m.file === f))
+    .map(([, n]) => n);
+  if (!of(own) || named.length < 2) throw new Error("no findings to tally");
+  const n = (x: number) => x.toLocaleString("en-US");
+  const text = `<div class="tally">
+            <h3>We tried ${all.length} mods. ${Math.floor((100 * of((m) => m.works)) / of(own))}% of their parts work fully.</h3>
+            <p>That is ${n(of((m) => m.works))} of ${n(of(own))} parts. Most of the rest do part of their job or only look the part. ${whole.length} mods made it across whole, among them ${named.slice(0, -1).join(", ")} and ${named.at(-1)}.</p>`;
+  const page = readFileSync("home.html", "utf8");
+  const next = page.replace(/<div class="tally">\s*<h3>[^]*?<\/p>/, text);
+  if (next === page && !page.includes(text))
+    throw new Error("home.html has no tally to fill");
+  writeFileSync("home.html", next);
+  console.log(text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "));
+}
+if (process.env.TALLY) {
+  tally();
+  process.exit(0);
+}
 
 type Count = Record<string, number>;
 interface Mod {
@@ -38,6 +90,7 @@ interface Mod {
   errors: number;
   errorWhy: Count;
   modules: Count;
+  /** What a part that doesn't work fully lacks, all of it together: how many lack just that. */ lacks: Count;
   rules: { total: number; unfollowed: Count };
   resources: Count;
   left: string[];
@@ -104,6 +157,34 @@ function ruleReasons(
   return { total, unfollowed };
 }
 
+interface Entry {
+  filename: string;
+  uncompressedSize: number;
+  encrypted: boolean;
+  getData: (w: Uint8ArrayWriter) => Promise<Uint8Array>;
+}
+/** The files in a zip by their paths, and how to be done with it. */
+async function opened(path: string) {
+  const zip = new ZipReader(new BlobReader(await openAsBlob(path)));
+  const by = new Map(
+    (await zip.getEntries())
+      .filter((e) => !e.directory && "getData" in e)
+      .map((e) => [e.filename.replace(/\\/g, "/"), e as unknown as Entry]),
+  );
+  return { by, close: () => zip.close() };
+}
+/** What the mods of the big test bed take from others, by id. */
+const needs = new Map<string, string[]>(
+  existsSync("scripts/ksp/bed.json")
+    ? (
+        JSON.parse(readFileSync("scripts/ksp/bed.json", "utf8")) as {
+          id: string;
+          needs?: string[];
+        }[]
+      ).map((w) => [w.id, w.needs ?? []])
+    : [],
+);
+
 async function survey(path: string, sha: string): Promise<Mod> {
   const file = path.split("/").pop()!;
   const mod: Mod = {
@@ -119,28 +200,32 @@ async function survey(path: string, sha: string): Promise<Mod> {
     errors: 0,
     errorWhy: {},
     modules: {},
+    lacks: {},
     rules: { total: 0, unfollowed: {} },
     resources: {},
     left: [],
   };
-  const zip = new ZipReader(new BlobReader(await openAsBlob(path)));
+  const open = [await opened(path)];
   try {
-    const by = new Map(
-      (await zip.getEntries())
-        .filter((e) => !e.directory && "getData" in e)
-        .map((e) => [
-          e.filename.replace(/\\/g, "/"),
-          e as typeof e & {
-            getData: (w: Uint8ArrayWriter) => Promise<Uint8Array>;
-          },
-        ]),
-    );
+    const { by } = open[0];
+    const others = new Map<string, Entry>();
+    for (const id of needs.get(file.replace(/\.zip$/i, "")) ?? []) {
+      const lender = path.replace(/[^/]*$/, `${id}.zip`);
+      if (!existsSync(lender)) continue;
+      open.push(await opened(lender));
+      for (const [p, e] of open.at(-1)!.by) if (!by.has(p)) others.set(p, e);
+    }
     if ([...by.values()].some((e) => e.encrypted))
       throw new Error("The zip has a password");
     const s = new Scanner(
       {
-        list: [...by].map(([p, e]) => ({ path: p, size: e.uncompressedSize })),
-        read: (p) => by.get(p)!.getData(new Uint8ArrayWriter()),
+        list: [...by, ...others].map(([p, e]) => ({
+          path: p,
+          size: e.uncompressedSize,
+          lent: others.has(p),
+        })),
+        read: (p) =>
+          (by.get(p) ?? others.get(p))!.getData(new Uint8ArrayWriter()),
       },
       file,
     );
@@ -161,6 +246,8 @@ async function survey(path: string, sha: string): Promise<Mod> {
       }
       mod[p.worth ?? "shape"]++;
       for (const m of p.missed ?? []) add(mod.modules, m);
+      if (p.worth !== "works")
+        add(mod.lacks, `${p.worth}: ${[...(p.missed ?? [])].sort().join(" ")}`);
       const node = s.node(p.key);
       for (const r of kids(node, "RESOURCE")) {
         const n = val(r, "name") ?? "";
@@ -182,7 +269,7 @@ async function survey(path: string, sha: string): Promise<Mod> {
   } catch (e) {
     mod.failed = (e as Error).message;
   } finally {
-    await zip.close();
+    for (const z of open) await z.close();
   }
   return mod;
 }
@@ -191,15 +278,17 @@ async function survey(path: string, sha: string): Promise<Mod> {
 const zips = readdirSync(dir, { recursive: true })
   .map(String)
   .filter((f) => /\.zip$/i.test(f))
-  .sort();
-const jsonPath = `${dir}/findings.json`;
+  .sort()
+  .filter((_, i) => i % shares === share - 1);
+const found = `${dir}/findings${shares > 1 ? `-${share}` : ""}`;
+const jsonPath = `${found}.json`;
 let before: Mod[] = [];
 try {
   before = JSON.parse(readFileSync(jsonPath, "utf8")).mods ?? [];
 } catch {
   // none yet, or unreadable: all are read again
 }
-const known = new Map(before.map((m) => [m.sha, m]));
+const known = new Map(process.env.AGAIN ? [] : before.map((m) => [m.sha, m]));
 const mods = new Map<string, Mod>();
 for (const f of zips) {
   const path = `${dir}/${f}`;
@@ -277,5 +366,5 @@ const md = [
     sum((m) => m.errorWhy),
   ),
 ].join("\n\n");
-writeFileSync(`${dir}/findings.md`, `${md}\n`);
-console.log(`wrote ${dir}/findings.md`);
+writeFileSync(`${found}.md`, `${md}\n`);
+console.log(`wrote ${found}.md`);

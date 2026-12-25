@@ -1,8 +1,27 @@
 import { catchable, ladderOf, slideAll, type Ladder } from "./ladderSlide";
 import { gap, unit, type Hull } from "./evaHull";
-import { LET_GO, PUSH_OFF, STEP_DOWN, type WayOut } from "./wayOut";
+import {
+  CLIMBS,
+  HAUL,
+  NO_WEIGHT,
+  WALKS,
+  edge,
+  pace,
+  reach,
+  type Probe,
+  type Top,
+} from "./climbing";
+import {
+  CLIMB_DOWN,
+  LET_GO,
+  PUSH_OFF,
+  PUSH_UP,
+  CLEAR_OF,
+  STEP_DOWN,
+  type WayOut,
+} from "./wayOut";
 import { seeded } from "./seeded";
-import { HALF, sitting, stand } from "./evaPose";
+import { PACK_ACC, exitOf, HALF, sitting, stand } from "./evaPose";
 import { crowded, stepsOut } from "./stepsOut";
 import {
   GET_UP,
@@ -13,7 +32,7 @@ import {
   settles,
   turnTo,
 } from "./flung";
-import { CHUTE_Q, airOn, ripcord } from "./evaChute";
+import { CHUTE_Q, airOn, ripcord, steerClear } from "./evaChute";
 import { Suits } from "./suits";
 import { steers } from "./players";
 import { kgOfPerson, type Kit } from "../vessel/kit";
@@ -85,12 +104,14 @@ import { atBody, atWorld, worldToFixed } from "./axis";
  * jumping, flying the jetpack, hanging under a parachute, standing on the hull. Positions are the
  * middle of the body, relative to `body`, inertial, like the ship's. Body axes: +Y head, +Z ahead.
  */
-const WALK = 1.5;
-const RUN = 3.8;
+const WALK = 2.5; // m/s on foot where one has a fair weight
+const WALK_LIGHT = 1.5; // on a moon or along a hull, where quicker would skate
+const LIGHT = 4; // m/s²: less weight than this is light
+const RUN = 6.5;
+const RUN_LIGHT = 3.8;
 const SWIM = 1.1;
 export const CLIMB = 1.1; // m/s
 const JUMP = 3.1; // m/s: half a metre up on Tellus, three on Selene
-const PACK_ACC = 3.2; // m/s²: lifts off Selene, not Tellus
 export const PACK_DV = 600; // m/s in a full pack
 const PACK_KG = 10; // of the ship's monopropellant to fill one
 export const O2_FULL = 8 * 3600; // s of oxygen in a full suit; used only on the ship being flown
@@ -102,6 +123,12 @@ const GRIP_Q = 5000; // Pa of wind that pulls anyone off a ladder
 const REACH = 1.6; // m from the hatch to climb in
 export const REACH_SEAT = 4; // the same to an open seat: they swing themselves up
 const REACH_UNDER = 4; // the same when the ship lies on its hatch: they dig their way in
+/**
+ * The same on foot to an open seat no higher than this over one's middle, so that something low is got into from
+ * wherever one comes up to it: a glider from behind its tail or at its wing's tip.
+ */
+const REACH_AROUND = 6.5;
+const LOW_SEAT = 2;
 const FIX_REACH = 2.6; // m, for an engineer's work
 const R_LOW = 0.27; // collision spheres: legs, chest and head, m along the body from its middle (which is low: HALF)
 const BALLS = [-0.22, 0.22, 0.66];
@@ -142,12 +169,16 @@ export interface Out {
   o2: number; // s of oxygen left
   /** How fouled their suit is with gas, 0..1 (haze.ts). Absent: clean. */
   foul?: number;
-  /** How hot they are, 0 to 100 (suitHeat.ts). Absent: cool. cooked: overheated, no work until cool again. */
+  /** How hot (to 100) or cold (to -100) they are (suitHeat.ts). Absent: comfortable. cooked: too far, no work until better. */
   heat?: number;
   cooked?: true;
   lamp: boolean;
   still: number;
   graceT: number; // graceT: s before a ladder or ground can be caught again
+  /** s still pulling themselves up onto an edge. */ haul?: number;
+  /** The edge in reach ahead, and s until it is looked for again. */
+  ledge?: Top | null;
+  look?: number;
   /** Thrown by a blast: however they come down, they get up again. */
   flung?: true;
   /** s until they are on their feet again. */
@@ -201,6 +232,8 @@ export interface CrewShip {
   deployed(part: number): number;
   /** It moves by physics: in flight, or settling or falling over on the ground. */
   readonly loose: boolean;
+  /** What is felt aboard, m/s²: less than a little, and a hand holds anything on it. */
+  readonly felt: number;
   ground(body: Body, d: Vec3): { R: number; n: Vec3; water: boolean };
   /** Loose pieces are about; some other ship or piece is on the move. */
   readonly pieces: boolean;
@@ -218,8 +251,8 @@ export interface CrewShip {
   ): { n: Vec3; depth: number; v: Vec3 } | null;
   say(m: string): void;
   emit(e: SimEvent): void;
-  /** Work within reach of a point (craft space): a wheel, something broken, a chute to repack, the hull. job: who it takes, if not just anybody. */
-  fixable(at: Vec3, reach: number): Fix[];
+  /** Work within reach of a point (craft space): a wheel, something broken, a chute to repack, the hull. job: who it takes, if not just anybody. onFoot: whoever asks stands on the ground. */
+  fixable(at: Vec3, reach: number, onFoot?: boolean): Fix[];
   /** What is broken about this part, if anything. */
   fault(part: number): Fix | null;
   /** hand: how good they are at it, 0..4. */
@@ -264,6 +297,8 @@ export class Crew {
     }
   >(); // open: an open seat, and the middle of whoever sits in it
 
+  /** Who has just bailed out, and s for which the ship doesn't touch them yet. */
+  private readonly clear = new Map<string, number>();
   /** The air of a cabin with no airlock. */
   readonly cabin: CabinAir;
 
@@ -401,7 +436,7 @@ export class Crew {
     this.input.set(id, i);
     // A hand on the hull takes their weight: off their feet.
     const o = this.get(id);
-    if (i.hold && o?.mode === "ground") o.mode = "free";
+    if (i.hold && o?.mode === "ground" && this.weightless) o.mode = "free";
   }
   /** flat: x, y, z of the foot, radius, height, 1 if its top can be stood on; planet frame. */
   setPosts(body: number, flat: number[]) {
@@ -415,6 +450,9 @@ export class Crew {
       });
     }
     this.posts = { body, list };
+  }
+  private get weightless() {
+    return this.ship.felt < NO_WEIGHT;
   }
   private get(id: string) {
     return this.out.find((o) => o.id === id);
@@ -452,6 +490,9 @@ export class Crew {
         break;
       case "board":
         this.board(o);
+        break;
+      case "ledge":
+        this.haulUp(o);
         break;
       case "pack":
         o.pack = !o.pack;
@@ -519,12 +560,11 @@ export class Crew {
     if (!c || !s.whole) return;
     const hatch = this.hatches.get(c.part);
     const L = this.ladderOf(c.part);
-    if (!hatch || (!L && !hatch.open) || !s.fitted(c.part))
-      return s.say("There is no way out");
+    const bails = s.way === "bail";
+    if (!hatch || !s.fitted(c.part)) return s.say("There is no way out");
     const B = s.body;
     const wind = sub(s.v, surfaceVelocity(B, s.r));
     const q = 0.5 * density(B, len(s.r) - B.radius) * dot(wind, wind);
-    const bails = s.way === "bail";
     if (q > GRIP_Q * 0.6 && !bails)
       return s.say(
         hatch.open
@@ -534,20 +574,24 @@ export class Crew {
     const dv = hatch.open ? (c.dv ?? PACK_DV) : this.filled(c.dv ?? PACK_DV);
     const o = stepsOut(c, s, "ladder", dv);
     if (bails) {
-      const way = L?.out ?? hatch.open!.up;
-      const out = add(hatch.open?.p ?? hatch.at, scale(way, 0.9));
+      const { at, out: way } = exitOf(hatch.p)!;
+      const out = add(at, scale(way, 0.9));
       if (this.blocked(out, c.part)) return s.say("The hatch is blocked");
       this.cabin.blow();
       this.aboard = this.aboard.filter((x) => x !== c);
       o.mode = "free";
       o.r = this.world(out);
-      o.v = add(this.velAt(out), scale(qRotate(s.q, way), PUSH_OFF));
+      o.v = add(
+        this.velAt(out),
+        scale(qRotate(s.q, way), L ? PUSH_OFF : PUSH_UP),
+      );
+      this.clear.set(id, CLEAR_OF);
       this.out.push(o);
       s.say(`${c.name} bailed out`);
       return s.emit({ type: "eva", what: "out", id });
     }
-    if (hatch.open || !L) {
-      const { up } = hatch.open!;
+    if (hatch.open) {
+      const { up } = hatch.open;
       const { p } = sitting(hatch.p, c.seat)!;
       const out = add(p, scale(up, 0.75));
       if (this.blocked(out, c.part)) return s.say("There is no room to get up");
@@ -562,6 +606,24 @@ export class Crew {
       }
       this.out.push(o);
       s.say(`${c.name} got up`);
+      return s.emit({ type: "eva", what: "out", id });
+    }
+    if (!L) {
+      // A cabin with no ladder: over the side and down beside it, or out onto a walkway; else they are off it at once.
+      const { at, out: way } = exitOf(hatch.p)!;
+      const out = add(at, scale(way, 0.75));
+      const low = this.overGround(at);
+      const down = low !== null && low < CLIMB_DOWN;
+      if (!down && this.blocked(out, c.part))
+        return s.say("The hatch is blocked");
+      if (!this.cabin.opens(id, false, this.aboard.length > 1)) return;
+      this.aboard = this.aboard.filter((x) => x !== c);
+      o.mode = "free";
+      o.r = this.world(out);
+      o.v = add(this.velAt(out), scale(qRotate(s.q, way), 0.3));
+      if (s.way === "exit") this.beside(o, at, down ? Infinity : STEP_DOWN);
+      this.out.push(o);
+      s.say(`${c.name} is outside`);
       return s.emit({ type: "eva", what: "out", id });
     }
     const at = this.onLadder(o, L);
@@ -965,16 +1027,21 @@ export class Crew {
     for (const [part, h] of this.hatches) {
       if (this.shut(part)) continue;
       const d = len(sub(at, h.at));
-      const full = h.lock || this.freeSeats(part).length ? 0 : REACH_UNDER; // the nearest, but one with room before one without
+      const full = h.lock || this.freeSeats(part).length ? 0 : REACH_AROUND; // the nearest, but one with room before one without
+      const low =
+        !!h.open &&
+        o.mode === "ground" &&
+        len(this.world(h.at)) - len(o.r) < LOW_SEAT;
       if (
         d + full < bd &&
         s.fitted(part) &&
-        d < REACH_UNDER &&
+        d < (low ? REACH_AROUND : REACH_UNDER) &&
         // (from the ground they pull themselves up)
-        (d <
-          (h.open || (o.mode === "ground" && s.way === "exit")
-            ? REACH_SEAT
-            : REACH) ||
+        (low ||
+          d <
+            (h.open || (o.mode === "ground" && s.way === "exit")
+              ? REACH_SEAT
+              : REACH) ||
           this.buried(h.at)) &&
         len(sub(o.v, this.velAt(at))) < 5 &&
         !this.blocked(at, part)
@@ -999,7 +1066,7 @@ export class Crew {
   private work(o: Out) {
     const s = this.ship;
     return s.whole && s.body.id === o.body && o.mode !== "tumble"
-      ? s.fixable(this.local(o.r), FIX_REACH)
+      ? s.fixable(this.local(o.r), FIX_REACH, o.mode === "ground")
       : [];
   }
   /** Something broken here that somebody else would have to mend. */
@@ -1156,7 +1223,13 @@ export class Crew {
         const g = this.ground(B, pf, d);
         if (len(o.r) < g.R + HALF) this.land(o, d, g, a);
         // No more rungs, and the ground is near: they let go.
-        else if (want < lim && s.way === "exit" && len(o.r) < g.R + LET_GO)
+        // (and never further down than they could get back up)
+        else if (
+          want < lim &&
+          s.way === "exit" &&
+          len(o.r) <
+            g.R + Math.min(LET_GO, reach(s.body.mu / s.body.radius ** 2, JUMP))
+        )
           this.drop(o, scale(qRotate(s.q, L.out), 0.5));
       }
     } else this.pose(o, L);
@@ -1308,15 +1381,21 @@ export class Crew {
   /** Advance everyone outside over the dt that brought the ship to its present time. */
   step(dt: number) {
     const s = this.ship;
-    this.cabin.step(dt);
     slideAll(this.ladders, (part) => s.deployed(part));
     for (const c of this.exposed) this.endure(c, dt);
     this.suits.cabin(this.aboard, dt);
     this.breathePod(dt);
     this.pad.stepLift(dt, s, this.out, this.input);
+    for (const [id, left] of this.clear)
+      if (left > dt) this.clear.set(id, left - dt);
+      else this.clear.delete(id);
     for (const o of [...this.out]) {
       lies(o, dt);
-      const i = (!o.down && this.input.get(o.id)) || NO_INPUT; // (flat on their back: nothing they'd do)
+      if (o.haul) o.haul = Math.max(0, o.haul - dt);
+      // (flat on their back, or half way up an edge: nothing they'd do)
+      let i = (!o.down && !o.haul && this.input.get(o.id)) || NO_INPUT;
+      if (i.hold && !this.weightless) i = { ...i, hold: null };
+      this.lookUp(o, dt);
       if (!this.suits.step(o, dt)) continue;
       if (!this.air(o) && !this.breathe(o, dt)) continue;
       if (this.coasts(o, i) && dt > 0.1) {
@@ -1351,6 +1430,8 @@ export class Crew {
         o.body = to.id;
       }
     }
+    // (last: whoever goes out once the air is, begins where the ship is now)
+    this.cabin.step(dt);
   }
 
   /** A sealed pod's air lasts to its hour, whoever is flying what. In air that can be breathed it is opened up. */
@@ -1516,8 +1597,11 @@ export class Crew {
     const m = flat(atBody(B, t, i.move));
     const ml = len(m);
     const u = this.ship.unwell(o);
+    const light = B.mu / (B.radius * B.radius) < LIGHT;
+    const walk = light ? WALK_LIGHT : WALK;
+    const fast = light ? RUN_LIGHT : RUN;
     const top =
-      (swim ? SWIM : i.run && u < difficulty().run ? RUN : WALK) *
+      (swim ? SWIM : i.run && u < difficulty().run ? fast : walk) *
       difficulty().pace[u];
     const want =
       ml > 0.05
@@ -1536,7 +1620,17 @@ export class Crew {
       const turn = Math.sign(ang) * Math.min(Math.abs(ang), 9 * h);
       o.face = qRotate(qAxisAngle(up, turn), f);
     }
-    let to = add(o.pf, scale(o.gv, h));
+    let part = 1;
+    const going = len(o.gv);
+    if (!swim && going > 0.05) {
+      const a = add(o.pf, scale(o.gv, 0.5 / going));
+      const rise = this.ground(B, a, norm(a)).R - (len(o.pf) - HALF);
+      // (a drop is slow to get down too, but no wall)
+      part = pace(Math.abs(rise) / 0.5);
+      if (!part && rise < 0) part = 1;
+      if (!part) o.gv = [0, 0, 0];
+    }
+    let to = add(o.pf, scale(o.gv, h * part));
     // Round the ship, not through it.
     if (s.whole && s.body.id === o.body) {
       const at = this.local(atWorld(B, t, to), s.t - t);
@@ -1604,6 +1698,73 @@ export class Crew {
     o.mode = g.water ? "swim" : "ground";
     o.pf = scale(d, now);
     this.rest(o, t);
+  }
+
+  /** What an edge is looked for in: the ground and what stands on it, and the ship. */
+  private probe(): Probe {
+    const s = this.ship;
+    const B = s.body;
+    const t = s.t;
+    return {
+      floor: (pf) => {
+        const d = norm(pf);
+        const R = this.ground(B, pf, d).R;
+        return { R, bare: R <= s.ground(B, d).R + 0.01 };
+      },
+      into: (pf) => {
+        const up = norm(pf);
+        const hit = this.around(B, pf, up);
+        if (hit && hit.depth > 0.02) return hit.n;
+        if (!s.whole) return null;
+        const at = this.local(atWorld(B, t, pf));
+        const push = this.push(at, qRotate(conj(s.q), atWorld(B, t, up)));
+        if (!push || push.depth <= 0.02) return null;
+        return atBody(B, t, qRotate(s.q, push.n));
+      },
+    };
+  }
+  /** A few times a second, for whoever is being steered: is there an edge ahead to pull up onto? */
+  private lookUp(o: Out, dt: number) {
+    if ((o.look = (o.look ?? 0) - dt) > 0) return;
+    o.look = 0.25;
+    o.ledge = null;
+    const s = this.ship;
+    const onFoot = o.mode === "ground";
+    if (!onFoot && !(o.mode === "free" && o.hull)) return;
+    if (o.down || o.haul || !this.input.has(o.id)) return;
+    if (o.body !== s.body.id || this.weightless) return;
+    const B = s.body;
+    o.ledge = edge(
+      this.probe(),
+      onFoot ? o.pf : atBody(B, s.t, o.r),
+      onFoot ? o.face : atBody(B, s.t, o.face),
+      reach(B.mu / (B.radius * B.radius), JUMP),
+    );
+  }
+  private haulUp(o: Out) {
+    const to = o.ledge;
+    if (!to || o.haul) return;
+    const s = this.ship;
+    const B = s.body;
+    const face = o.mode === "ground" ? o.face : atBody(B, s.t, o.face);
+    o.ledge = null;
+    o.haul = HAUL;
+    o.gv = [0, 0, 0];
+    if (to.solid && s.whole) {
+      o.r = atWorld(B, s.t, to.pf);
+      o.v = this.velAt(this.local(o.r));
+      o.face = atWorld(B, s.t, face);
+      o.mode = "free";
+      o.hull = true;
+      o.graceT = 0;
+    } else {
+      o.face = face;
+      o.mode = "ground";
+      o.hull = false;
+      o.pf = to.pf;
+      this.rest(o, s.t);
+    }
+    s.emit({ type: "eva", what: "grab", id: o.id });
   }
 
   /** The pad there whose tower's walkway reaches out to a ship standing on it. */
@@ -1707,7 +1868,7 @@ export class Crew {
     let a = gAt(o.r);
     let push: Vec3 = [0, 0, 0];
     o.jet = [0, 0, 0];
-    if (free && i.hold && near) return this.clasp(o, i, h, lag);
+    if (free && i.hold && near) return this.clasp(o, i, h, lag, t);
     const walks = o.hull && !o.match && dot(i.move, up) <= 0.3; // on the hull, on their feet
     if (free && o.pack && o.dv > 0 && !walks) {
       if (len(i.move) > 0.05) {
@@ -1734,6 +1895,7 @@ export class Crew {
     ) {
       push = scale(i.move, o.chute >= 0 ? 2.5 : 0.8); // a little say in a jump or under the canopy
     }
+    push = add(push, steerClear(o, this.out));
     a = add(a, push);
     const r1 = add(add(o.r, scale(o.v, h)), scale(a, 0.5 * h * h));
     let v1 = add(o.v, scale(add(a, add(gAt(r1), push)), 0.5 * h));
@@ -1768,7 +1930,7 @@ export class Crew {
     // Low down, a ship going fast over the ground runs into people; thrown once, they are clear of it until they are up.
     const low = near && s.loose && this.low(o.r);
     const passes = low && o.flung && this.shipSpeed() > takes(TUMBLE_AT) / 3;
-    if (near && !passes) {
+    if (near && !passes && !this.clear.has(o.id)) {
       const at = this.local(o.r, lag);
       const hit = this.push(at, qRotate(conj(s.q), qRotate(o.q, [0, 1, 0])));
       if (hit) {
@@ -1781,23 +1943,34 @@ export class Crew {
         if (!wasHull && into > fast && vn < -fast)
           return this.knock(o, n, into, t);
         o.r = add(o.r, scale(n, hit.depth));
-        if (vn < 0) {
+        // (on a steep face the push into it is small: still on it while barely parting)
+        if (vn < 0 || (wasHull && vn < 0.1)) {
           if (this.bump(o, -vn)) return;
           const side = sub(rel, scale(n, vn));
           const stands =
-            free && dot(n, up) > 0.55 && len(gAt(o.r)) > 0.05 && !inOrbit(s);
+            free && dot(n, up) > CLIMBS && len(gAt(o.r)) > 0.05 && !inOrbit(s);
           o.hull = stands && vn > -3;
           if (o.hull) {
-            const m = sub(i.move, scale(n, dot(i.move, n)));
+            const steep = dot(n, up) < WALKS;
+            let m = sub(i.move, scale(n, dot(i.move, n)));
+            // Pushing into a steep side is climbing it: all of the push goes up its face.
+            if (steep && len(m) > 0.02) m = scale(norm(m), len(i.move));
             const u = this.ship.unwell(o);
             o.v = add(
               vs,
               scale(
                 m,
-                (i.run && u < difficulty().run ? RUN : WALK) *
-                  difficulty().pace[u],
+                (steep
+                  ? WALK_LIGHT / 3
+                  : i.run && u < difficulty().run
+                    ? RUN_LIGHT
+                    : WALK_LIGHT) * difficulty().pace[u],
               ),
             );
+            // (holding on: its weight doesn't draw them down the face)
+            const g = gAt(o.r);
+            if (steep)
+              o.r = sub(o.r, scale(sub(g, scale(n, dot(g, n))), (h * h) / 2));
             if (len(m) > 0.05) o.face = m;
           } else o.v = add(vs, add(scale(side, 0.9), scale(n, -vn * 0.25)));
         }
@@ -1923,13 +2096,17 @@ export class Crew {
     }
   }
   /** Held to the ship by a hand: they are where that has them, out of its hull. */
-  private clasp(o: Out, i: EvaInput, h: number, lag: number) {
+  private clasp(o: Out, i: EvaInput, h: number, lag: number, t: number) {
     const s = this.ship;
     const { to, v } = i.hold!;
     let at: Vec3 = [to[0], to[1] + s.base, to[2]];
     const hit = this.push(at, qRotate(conj(s.q), qRotate(o.q, [0, 1, 0])));
     if (hit) at = add(at, scale(hit.n, hit.depth));
     o.r = sub(this.world(at), scale(s.v, lag));
+    // A hull low over the ground (a wing, a belly): their feet stay on the ground, not in it.
+    const pf = atBody(s.body, t, o.r);
+    const g = this.ground(s.body, pf, norm(pf));
+    if (!g.water && len(o.r) < g.R + HALF) o.r = scale(norm(o.r), g.R + HALF);
     o.v = add(this.velAt(at), qRotate(s.q, v));
     o.hull = o.match = false;
     o.w = [0, 0, 0];
@@ -1995,6 +2172,10 @@ export class Crew {
                 }
               : null,
           hatch: this.nearHatch(o) !== null,
+          weightless: this.weightless,
+          // (Not onto the desk in the radio shack.)
+          ...(o.ledge && !this.pad.shackBy(o)?.inside && { ledge: true }),
+          ...(o.haul && { haul: o.haul }),
           grab: !!this.canGrab(o),
           ...((f) => ({
             fix: f === "own" ? f : (f?.kind ?? null),

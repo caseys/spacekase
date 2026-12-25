@@ -61,7 +61,10 @@ export class Face {
     if (
       mood === this.mood ||
       still.matches ||
-      (this.mood && mood !== "panic" && now - this.since < 1500)
+      (this.mood &&
+        mood !== "panic" &&
+        mood !== "strain" &&
+        now - this.since < 1500)
     )
       return;
     this.mood = mood;

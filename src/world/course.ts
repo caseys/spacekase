@@ -55,8 +55,10 @@ export function note(
 ): Course {
   const past = (c?.stretches ?? []).filter((x) => x.t0 < s.t);
   const lost = s.lost.slice(0, SHIP_LIMITS.marks);
+  // (a wheel that has folded under it is not out)
+  const under = (i: string) => !!s.broken?.includes(+i);
   const open = Object.entries(s.mods ?? {})
-    .flatMap(([i, m]) => (m.deploy?.open ? [+i] : []))
+    .flatMap(([i, m]) => (m.deploy?.open && !(m.tires && under(i)) ? [+i] : []))
     .slice(0, SHIP_LIMITS.marks);
   const stage = s.stageIdx;
   const dock: Berth | undefined = s.dock && {

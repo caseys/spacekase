@@ -7,6 +7,7 @@
     "../plugins",
     "../test",
     "../vite.config.ts",
+    "../scripts/ksp/bed.ts",
     "../scripts/ksp/survey.ts"
   ]
 }

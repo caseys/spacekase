@@ -1,7 +1,8 @@
 import { hasCode } from "./code";
-import { keptMods, opensShared, takesCode } from "./kept";
+import { keptMods, offWhy, opensShared, takesCode } from "./kept";
 import { added as addedWorlds } from "../sim/added";
 import type { Manifest } from "./manifests";
+import { isHidden } from "./modRegistry";
 
 /**
  * What the player has chosen: mods switched on or off, and mods added from a web address (install.ts). Read once,
@@ -16,6 +17,8 @@ export interface HostedMod {
   manifest: Manifest;
   files: string[]; // every file it has: 'models/panel.glb'
   data: Record<string, unknown>; // the JSON ones, by the same names, and the code (code.ts), as text
+  sum?: string; // from the registry: the fingerprint of its files as they were approved
+  prints?: Record<string, string>; // and of each of them
 }
 export type Hosted = Record<string, HostedMod>;
 const LS_MODS = "spacerace.mods.v1";
@@ -37,7 +40,8 @@ function read(key: string) {
 const flags = (o: unknown): Choices =>
   Object.fromEntries(
     Object.entries(object(o)).filter(
-      (e): e is [string, boolean] => typeof e[1] === "boolean",
+      (e): e is [string, boolean] =>
+        typeof e[1] === "boolean" && !isHidden(e[0]),
     ),
   );
 
@@ -50,7 +54,7 @@ export function choose(changes: Choices) {
   } catch {
     /* private mode: nothing to keep it in */
   }
-  own = { ...own, ...changes };
+  own = { ...own, ...flags(changes) };
   changed();
 }
 
@@ -108,8 +112,10 @@ const running: Running = onPage
       shared: opensShared(),
       choices: chosen(),
       hosted: Object.fromEntries(
-        // one with code is as good as not there where code may not run
-        Object.entries(added()).filter(([, h]) => takesCode() || !hasCode(h)),
+        // one with code is as good as not there where code may not run, and so is one that was taken off the registry's list
+        Object.entries(added()).filter(
+          ([id, h]) => (takesCode() || !hasCode(h)) && offWhy(id) === null,
+        ),
       ),
     }
   : typeof self !== "undefined" && self.name
@@ -125,7 +131,7 @@ export const playOnline = (sim?: (m: { type: "online" }) => void) => {
 export const partsShared = () => !!running.shared;
 export const isOnline = () => !!running.online;
 /** For a worker that loads parts or plugins: new Worker(url, { type: 'module', name: workerName() }). Paints stay behind: only the page draws. So do the parts of mods that are off. */
-export const workerName = (what = /^(parts|changes|buildings)\//) =>
+export const workerName = (what = /^(parts|changes|buildings|items)\//) =>
   JSON.stringify({
     ...running,
     worlds: addedWorlds(),
@@ -138,7 +144,7 @@ export const groundName = () => workerName(/^buildings\//);
 /** An added mod as a worker gets it: what it needs to know of its parts and buildings. */
 export const forWorker = (
   id: string,
-  what = /^(parts|changes|buildings)\//,
+  what = /^(parts|changes|buildings|items)\//,
 ): HostedMod => {
   const h = hosted[id];
   return {

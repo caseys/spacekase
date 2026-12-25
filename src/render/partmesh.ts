@@ -23,6 +23,7 @@ import {
   END_FLAP,
 } from "../vessel/catalog";
 import { glossy, shineAs, shineLike, skyReflection } from "./shine";
+import { mirrorsCrew } from "./crewMirror";
 import { modelFor, onModels, setPoser, setWheel } from "./models";
 import { applyPaint, forgetSurfaces, inStyle, tellSurfaces } from "./paints";
 import { decorate, decorateShell } from "./decor";
@@ -243,7 +244,7 @@ function makeMaterials() {
       roughness: 0.5,
       metalness: 0.05,
     }),
-    metal: new THREE.MeshStandardMaterial({
+    metal: withEnds({
       color: 0x9aa0a8,
       roughness: 0.4,
       metalness: 0.6,
@@ -266,6 +267,7 @@ const mats = () => {
     for (const m of [M.white, M.plane, M.nose, M.cap]) glossy(m, 0.2, 0.3);
     for (const m of [M.accent, M.stripes]) glossy(m, 0.22, 0.3);
     for (const m of [M.steel, M.capsule, M.metal]) glossy(m, 0.18, 0.75);
+    for (const m of [M.gold, M.copper, M.bell]) mirrorsCrew(m);
     for (const [k, m] of Object.entries(M))
       if (m instanceof THREE.Material) m.name = SURFACES[k] ?? k;
   }
@@ -575,15 +577,19 @@ const RCS_GREY = () => {
 };
 /** Capsule window glass (shared): dark and reflective, glowing warm from inside when the lights are on. */
 let glass: THREE.MeshStandardMaterial | null = null;
-const cabinGlass = () =>
-  (glass ??= new THREE.MeshStandardMaterial({
+const cabinGlass = () => {
+  if (glass) return glass;
+  glass = new THREE.MeshStandardMaterial({
     color: 0x6c8098,
     metalness: 0.75,
     roughness: 0.06,
     envMap: skyReflection(),
     emissive: 0xc9873e,
     emissiveIntensity: 0.45,
-  }));
+  });
+  mirrorsCrew(glass);
+  return glass;
+};
 let glassLit = true;
 let glassDay = 1;
 /** The glow shows at night; in sunlight the reflection wins. */
@@ -636,12 +642,12 @@ function buildCapsule(add: (o: THREE.Object3D) => THREE.Object3D, C: Capsule) {
     L,
     coneR,
     collarGeometry,
-    frameMeshes,
     glassGeometry,
-    bezelMeshes,
+    bezelGeometry,
     hullGeometry,
     revealGeometry,
-    ribMeshes,
+    ribGeometry,
+    rimGeometry,
   } = C;
   // Shield edge and a rounded shoulder; above them the notched cone and the docking ring's seat.
   const rAt = coneR;
@@ -659,7 +665,7 @@ function buildCapsule(add: (o: THREE.Object3D) => THREE.Object3D, C: Capsule) {
   );
   const { groove, reveal } = capsuleExtras();
   add(new THREE.Mesh(hullGeometry(), [m.capsule, groove]));
-  for (const o of ribMeshes(m.dark)) add(o);
+  add(new THREE.Mesh(ribGeometry(), m.dark));
   add(
     new THREE.Mesh(
       new THREE.CircleGeometry(C.nose, 32)
@@ -830,8 +836,8 @@ function buildCapsule(add: (o: THREE.Object3D) => THREE.Object3D, C: Capsule) {
   // Each window: glass set back in a dark-walled recess, with a rounded metal surround.
   add(new THREE.Mesh(glassGeometry(), cabinGlass()));
   add(new THREE.Mesh(revealGeometry(), reveal));
-  for (const o of bezelMeshes(RCS_GREY())) add(o);
-  for (const o of frameMeshes(m.dark)) add(o);
+  add(new THREE.Mesh(bezelGeometry(), RCS_GREY()));
+  add(new THREE.Mesh(rimGeometry(), m.dark));
 }
 
 /** Floodlight, docking spotlight and light strip. Hull at x = -srfR. */
@@ -1593,6 +1599,24 @@ tellSurfaces((d) => {
   return names;
 });
 onModels(forgetSurfaces); // first of the listeners: the others build again
+/** A mod's thing with no model of its own: a box or a can in its color. One material a color. */
+const itemMats = new Map<string, THREE.MeshStandardMaterial>();
+function itemShape(d: PartDef): THREE.Group {
+  const { color, shape } = d.item!;
+  let m = itemMats.get(color);
+  if (!m)
+    itemMats.set(
+      color,
+      (m = new THREE.MeshStandardMaterial({ color, roughness: 0.65 })),
+    );
+  const geo =
+    shape === "can"
+      ? new THREE.CylinderGeometry(d.rTop, d.rBot, d.h, 24)
+      : new THREE.BoxGeometry(2 * d.rTop, d.h, 2 * d.rTop);
+  const mesh = new THREE.Mesh(geo.translate(0, d.h / 2, 0), m);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return new THREE.Group().add(mesh);
+}
 /** up: which side of a wing is up, where it is put (upOf). */
 function stockPart(d: PartDef, up = 1): THREE.Group {
   const model = modelFor(d);
@@ -1605,6 +1629,7 @@ function stockPart(d: PartDef, up = 1): THREE.Group {
     });
     return model;
   }
+  if (d.item) return itemShape(d);
   const m = matsFor(d);
   const g = new THREE.Group();
   const add = (o: THREE.Object3D) => {

@@ -143,15 +143,31 @@ function deep(A: Shape, B: Shape): Gap {
   };
   for (const u of len(mid) > 1e-6 ? [norm(mid), ...DIRS] : DIRS) tryOut(u);
   // Turned from the best of them until no turn helps: a wide flat face is metres out a few degrees off.
-  for (let turn = 0.4, i = 0; turn > 0.001 && i < 60; i++) {
-    const e1 = norm(cross(Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n));
-    const e2 = cross(n, e1);
-    const from = n;
-    let better = false;
-    for (const e of [e1, scale(e1, -1), e2, scale(e2, -1)])
-      better = tryOut(norm(add(from, scale(e, turn)))) || better;
-    if (!better) turn /= 2;
+  const turnIn = () => {
+    for (let turn = 0.4, i = 0; turn > 0.001 && i < 60; i++) {
+      const e1 = norm(cross(Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n));
+      const e2 = cross(n, e1);
+      const from = n;
+      let better = false;
+      for (const e of [e1, scale(e1, -1), e2, scale(e2, -1)])
+        better = tryOut(norm(add(from, scale(e, turn)))) || better;
+      if (!better) turn /= 2;
+    }
+  };
+  turnIn();
+  // Then each one's first two edges and the face between them, both ways: of a box, all its faces. The turning can stick
+  // metres out on a wide one. After it, so that the answer is never deeper than without them.
+  const stuck = d;
+  for (const { pts } of [A, B]) {
+    if (pts.length < 3) continue;
+    const [e, f] = [sub(pts[1], pts[0]), sub(pts[2], pts[0])];
+    for (const u of [e, f, cross(e, f)]) {
+      if (len(u) < 1e-9) continue;
+      tryOut(norm(u));
+      tryOut(norm(scale(u, -1)));
+    }
   }
+  if (d < stuck) turnIn();
   const a = support(A, scale(n, -1));
   const b = add(a, scale(n, d));
   return { d: -Math.max(0, d), n, a, b };

@@ -16,7 +16,7 @@ import {
   warpIdx,
 } from "../ctx";
 import { WARP_LEVELS } from "../../config";
-import { BODIES, bodyPos, sunAt } from "../../sim/bodies";
+import { BODIES, bodyPos, sunAt, surfaceVelocity } from "../../sim/bodies";
 import { orbiting } from "../../sim/orbiting";
 import { elements } from "../../sim/kepler";
 import type { Snapshot } from "../../sim/protocol";
@@ -25,6 +25,7 @@ import type { Vec3 } from "../../sim/vec";
 import type { Footing } from "../../render/crewView";
 import type { Director, Shot, View } from "./director";
 import { skyAhead, type SkyEvent } from "./sky";
+import { landing, takeoff } from "./ground";
 
 /** A shot of a mod's own (the plugin API's `shot`): relative to the ship, world axes, m. */
 export interface ModShot {
@@ -65,6 +66,8 @@ const GLOWS = 60_000;
 /** s before an empty ship hits the ground that it is shown, and m from whoever bailed out within which it is. */
 const SOON = 2;
 const SEEN = 10_000;
+/** The same from the ground or the water, once they are down: hills and haze are in between. */
+const SEEN_DOWN = 4_000;
 
 const v3 = (a: Vec3) => new THREE.Vector3(a[0], a[1], a[2]);
 
@@ -149,6 +152,22 @@ export class Moments {
     // Coming down under a parachute: out before touchdown, then inside.
     const vUp = v3(b.v).dot(v3(b.r).normalize());
     const left = this.host.height() / Math.max(0.1, -vUp);
+    // (off the ground: not shown in play, it took the view away just as one flies; filmed with scene("takeoff"))
+    if (a.ground && !b.ground && b.thrust > 0) this.landing = false;
+    // Down under power, or a plane gliding in.
+    const flies =
+      this.grounds().v().projectOnPlane(v3(b.r).normalize()).length() > 15;
+    if (
+      !this.landing &&
+      open(b) <= 0.5 &&
+      (b.thrust > 0 || flies) &&
+      left < 4 &&
+      left > 2 &&
+      !b.ground
+    ) {
+      this.landing = true;
+      d.offer(landing(this.grounds()), 0);
+    }
     if (
       !this.landing &&
       open(b) > 0.5 &&
@@ -216,6 +235,26 @@ export class Moments {
     this.sky.shift();
     this.shape = "";
     this.director.offer(this.skyShot(e), 0);
+  }
+
+  /** One of the scenes by name, now (for filming): takeoff or landing. */
+  scene(name: string) {
+    const shot = { takeoff, landing }[name];
+    if (!shot) throw new Error(`No scene "${name}": takeoff, landing`);
+    this.director.play(shot(this.grounds()));
+  }
+  private grounds() {
+    return {
+      body: snap!.body,
+      ship: () => this.ship(),
+      height: () => this.host.height(),
+      sunny: (up: THREE.Vector3) => this.sunny(up),
+      v: () => {
+        const s = snap!;
+        const w = surfaceVelocity(BODIES[s.body], s.r);
+        return v3(s.v).sub(v3(w));
+      },
+    };
   }
 
   // ---- Where each is seen from ---------------------------------------------------------------------------
@@ -370,17 +409,21 @@ export class Moments {
     const down = -v3(s.v).dot(v3(s.r).normalize());
     return s.mode === "flight" && !s.ground && down > 15 && h / down < SOON;
   }
-  /** The empty ship hits the ground: past whoever bailed out of it and is in the air still, the player's own first. */
+  /** The empty ship hits the ground: past whoever bailed out of it (in the air still, or down by parachute), the player's own first. */
   private empty(s: Snapshot): Shot | null {
     const at = () => rocket.group.position.clone();
     const [who] = s.crew.out
-      .filter((o) => o.mode === "free" && !o.hull)
       .flatMap((o) => {
         const p = this.host.footing(o.id)?.p;
-        return p ? [{ id: o.id, to: p.distanceTo(at()) }] : [];
+        const to = p ? p.distanceTo(at()) : Infinity;
+        const down = o.mode === "ground" || o.mode === "swim";
+        const sees = down
+          ? !o.ready && to < SEEN_DOWN
+          : o.mode === "free" && !o.hull && to < SEEN;
+        return sees ? [{ id: o.id, to }] : [];
       })
       .sort((a, b) => +(b.id === evaId) - +(a.id === evaId) || a.to - b.to);
-    if (!who || who.to > SEEN) return null;
+    if (!who) return null;
     return fallsEmpty(
       v3(s.r).normalize(),
       at,

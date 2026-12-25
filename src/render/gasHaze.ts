@@ -37,6 +37,9 @@ const SPREAD = 0.9;
 /** s a mote lasts, at least, and how much longer some do. */
 const LIFE = 5;
 const LONGER = 5;
+/** For a jetpack: everything this much smaller, narrower and sooner over, how a mote looks, and how many at most. */
+const PACK = { size: 0.3, tight: 0.7, soon: 0.5, most: 1500 };
+const PUFFS = [0.2, 1.4, 0.03];
 /** Smooth noise along a line, 0..1. */
 const hash = (i: number) => {
   const s = Math.sin(i * 127.1) * 43758.5453;
@@ -60,8 +63,8 @@ export class GasHaze {
   /** 0..1: how much sun there is on it, and whether it is out of the air. */
   light = 0;
   /** Where each mote was let out (from the middle of the ship, world axes) and when; how it goes and how long it lasts. */
-  private from = new Float32Array(MOST * 4);
-  private way = new Float32Array(MOST * 4);
+  private from: Float32Array;
+  private way: Float32Array;
   private attrs: THREE.InstancedBufferAttribute[];
   /** What the ship has been pushed by (m/s), and how far that has taken it, since there was last nothing to see. */
   private gained = new THREE.Vector3();
@@ -69,8 +72,8 @@ export class GasHaze {
   private dv: Vec3 | null = null;
   private spin = new THREE.Vector3();
   /** Of each mote, what says how far the ship has since gone from it. */
-  private back = new Float32Array(MOST * 3);
-  private pace = new Float32Array(MOST * 3);
+  private back: Float32Array;
+  private pace: Float32Array;
   private readonly uMoved = uniform(new THREE.Vector3());
   private next = 0;
   private now = 0;
@@ -86,7 +89,17 @@ export class GasHaze {
   private readonly uGrow = uniform(SOFT[1]);
   private readonly uShows = uniform(SOFT[2]);
 
-  constructor() {
+  private readonly most: number;
+  private readonly by: { size: number; tight: number; soon: number };
+  /** pack: what a jetpack lets out, not a ship. */
+  constructor(private readonly pack = false) {
+    this.by = pack ? PACK : { size: 1, tight: 1, soon: 1 };
+    const { size } = this.by;
+    this.most = pack ? PACK.most : MOST;
+    this.from = new Float32Array(this.most * 4);
+    this.way = new Float32Array(this.most * 4);
+    this.back = new Float32Array(this.most * 3);
+    this.pace = new Float32Array(this.most * 3);
     const from = new THREE.InstancedBufferAttribute(this.from, 4);
     const way = new THREE.InstancedBufferAttribute(this.way, 4);
     const back = new THREE.InstancedBufferAttribute(this.back, 3);
@@ -119,10 +132,13 @@ export class GasHaze {
         sin(p.y).add(cos(p.x)),
       );
     const one = flow(
-      at.mul(0.9).add(vec3(0, this.uNow.mul(0.2), this.uNow.mul(0.13))),
+      at.mul(0.9 / size).add(vec3(0, this.uNow.mul(0.2), this.uNow.mul(0.13))),
     );
-    const two = flow(at.mul(2).add(one));
-    const swirl = age.max(0).div(age.max(0).mul(0.2).add(1)).mul(0.6);
+    const two = flow(at.mul(2 / size).add(one));
+    const swirl = age
+      .max(0)
+      .div(age.max(0).mul(0.2).add(1))
+      .mul(0.6 * size);
     // (and left behind by whatever the ship has been pushed by since)
     const left = attribute("hazeBack", "vec3")
       .add(attribute("hazePace", "vec3").mul(this.uNow))
@@ -152,7 +168,8 @@ export class GasHaze {
    * wait s from now.
    */
   out(at: Vec3, out: Vec3, n: number, speed: number, wait = 0) {
-    const most = Math.min(MOST, Q().haze);
+    const most = Math.min(this.most, Q().haze);
+    const { size, tight, soon } = this.by;
     if (!most || this.light <= 0 || n < 1) return;
     // (fine ones are many more to the same gas)
     const t = this.clock;
@@ -162,9 +179,9 @@ export class GasHaze {
     const count = Math.min(most, Math.floor(many + Math.random()));
     if (!count) return;
     // (how widely it scatters, over how long it comes out and after how long, and which way the whole puff leans)
-    const wide = 0.7 + 2.3 * Math.random() ** 2;
-    const over = SPREAD * (0.4 + 3 * Math.random());
-    const after = wait + LATE + 1.4 * Math.random() ** 2;
+    const wide = (0.7 + 2.3 * Math.random() ** 2) * tight;
+    const over = SPREAD * (0.4 + 3 * Math.random()) * soon;
+    const after = wait + (LATE + 1.4 * Math.random() ** 2) * soon;
     const [lx, ly, lz] = [1, 2, 3].map(
       (k) => 1.4 * (noise(t * 0.9 + 7.3 * k) - 0.5),
     );
@@ -174,14 +191,15 @@ export class GasHaze {
     for (let k = 0; k < count; k++) {
       const i = this.next++ % most;
       const born = this.now + after + Math.random() * over;
-      const life = LIFE + Math.random() * LONGER;
+      const life = (LIFE + Math.random() * LONGER) * soon;
       const fast = push * (0.3 + Math.random());
       this.from.set(
-        [...at.map((x) => x + (Math.random() - 0.5) * 1.4 * wide), born],
+        [...at.map((x) => x + (Math.random() - 0.5) * 1.4 * wide * size), born],
         i * 4,
       );
       const [x, y, z] = out.map(
-        (c, j) => (c + lean[j] + (Math.random() - 0.5) * 1.6 * wide) * fast,
+        (c, j) =>
+          (c + lean[j] * tight + (Math.random() - 0.5) * 1.6 * wide) * fast,
       );
       // (its mouth was going round with the ship)
       const [sx, sy, sz] = this.spin
@@ -282,8 +300,13 @@ export class GasHaze {
     this.uNow.value = this.now;
     this.uMoved.value.copy(this.moved);
     this.uLight.value = this.light;
-    [this.uSize.value, this.uGrow.value, this.uShows.value] =
-      Q().haze >= FINE ? SMALL : SOFT;
+    [this.uSize.value, this.uGrow.value, this.uShows.value] = this.pack
+      ? PUFFS
+      : Q().haze >= FINE
+        ? SMALL
+        : SOFT;
+    this.uSize.value *= this.by.size;
+    this.uGrow.value *= this.by.size;
     this.mesh.visible = this.now < this.until && this.light > 0;
     return this.now < this.until;
   }

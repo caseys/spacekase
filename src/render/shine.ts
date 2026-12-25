@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { mirrorsCrew } from "./crewMirror";
 
 /** What metal and glass mirror, as the world itself isn't drawn again for that: blue sky, a bright horizon and the ground, +Y up (equirectangular). */
 let sky: THREE.CanvasTexture | undefined;
@@ -58,6 +59,7 @@ export function shiny<M extends THREE.Material>(m: M): M {
   const x = m as unknown as THREE.MeshStandardMaterial;
   if (!x.isMeshStandardMaterial || !(x.metalness > 0.5)) return m;
   x.envMap ??= skyReflection();
+  mirrorsCrew(x);
   metals.set(x, 1);
   x.addEventListener("dispose", () => metals.delete(x));
   return m;
@@ -67,8 +69,11 @@ export function glossy(
   m: THREE.MeshStandardMaterial,
   roughness: number,
   metalness: number,
+  /** Whoever stands by it shows in it (render/crewMirror.ts); not in what they wear themselves. */
+  crew = true,
 ) {
   m.envMap = skyReflection();
+  if (crew) mirrorsCrew(m);
   m.roughness = roughness;
   m.metalness = metalness; // (some metal in the paint: plain paint mirrors next to nothing head-on)
   metals.set(m, 0.9);
@@ -81,6 +86,7 @@ export function shineAs<M extends THREE.Material>(
 ) {
   const share = metals.get(base as THREE.MeshStandardMaterial);
   const m = copy as unknown as THREE.MeshStandardMaterial;
+  if ((base as { envNode?: unknown }).envNode) mirrorsCrew(m);
   if (share === undefined) return copy;
   metals.set(m, share);
   m.addEventListener("dispose", () => metals.delete(m));

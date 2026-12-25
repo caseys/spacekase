@@ -417,13 +417,16 @@ body.browsing
 #topNews > * {
   pointer-events: auto;
 }
-/* In flight what is at the top keeps to the lane between the Environment card and Staging. */
-body:not(.compact, .editing):not(:has(#splash)) {
-  --lane-l: calc(324px + env(safe-area-inset-left));
-  --lane-r: calc(246px + env(safe-area-inset-right));
-}
-body.safari-fs:not(.compact, .editing):not(:has(#splash)) {
-  --lane-l: 342px;
+/* In flight what is at the top keeps to the lane between the Environment card and Staging, where there is one: in a
+   narrow window they make room below it instead (mobile.css). */
+@media (min-width: 761px) {
+  body:not(.compact, .editing):not(:has(#splash)) {
+    --lane-l: calc(324px + env(safe-area-inset-left));
+    --lane-r: calc(246px + env(safe-area-inset-right));
+  }
+  body.safari-fs:not(.compact, .editing):not(:has(#splash)) {
+    --lane-l: 342px;
+  }
 }
 #cards:empty {
   display: none;

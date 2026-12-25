@@ -24,7 +24,6 @@ import {
 } from "../sim/vec";
 import { hung, moved as movedBy, partQ, type Move } from "../vessel/dock";
 import {
-  PARTS,
   PartDef,
   engineIn,
   facing,
@@ -65,7 +64,7 @@ import {
 import { EXAMPLES } from "../vessel/stock";
 import { planeFacts, type PlaneFacts } from "../vessel/plane";
 import { uiHooks } from "../plugins/ui";
-import { readLast } from "../gate/page";
+import { readLast, saidNews } from "../gate/page";
 import { applyDrop } from "../vessel/staging";
 import { FIRST_SITE } from "../ui/worlds";
 import { StageDrag } from "../ui/stageList";
@@ -83,17 +82,15 @@ import { CrewTab } from "./crewTab";
 import { AutoTab } from "./autoTab";
 import { Bent } from "./bent";
 import { CargoTab } from "./cargoTab";
-import { installed, inWorld } from "../plugins/manifests";
+import { installed } from "../plugins/manifests";
 import { onSwitches } from "../plugins/choices";
 import { clearThumbs } from "./thumbs";
 import { changedLines } from "./partChanged";
-import { stepsOf } from "../progress/parts";
-import { secret } from "../progress/steps";
 import { info } from "../ui/info";
 import { ArrowTurn, dragged, forField, forView } from "../ui/keys";
 import { actionOf, type ActionId } from "../ui/bindings";
 import type { Earning } from "../world/earning";
-import { saveCraft } from "./designs";
+import { saveFromBuilder } from "./designs";
 import { fmtT, stockKg } from "./figures";
 import { dressed } from "./dressed";
 import { keepWhere } from "./where";
@@ -110,7 +107,7 @@ import { showPointName } from "./pointRings";
 import { DrainShow } from "./drainShow";
 import { signLayers, signal } from "../render/vivid";
 import { pointTurn, symOnPoints, turnBy } from "./pointSym";
-import type { Bench } from "./bench";
+import { Hands, type Bench } from "./bench";
 
 const LS_CURRENT = "spacerace.current.v1";
 const LS_FOLDED = "spacerace.folded.v1";
@@ -202,7 +199,7 @@ const GRIDS = [0.05, 0.1, 0.25, 0.5, 1, 2];
  *
  * Pieces with state of their own, each told what it needs of the builder by its Host: the handles (gizmo.ts), the
  * spot and ghost of the part in hand (placement.ts, poses.ts), the ship panel (shipPanel.ts), the part menu's rows
- * (partRows.ts), the palette (palette.ts) and its Crew, Cargo and Auto tabs.
+ * (partRows.ts), the palette (palette.ts) and its Crew, Cargo and Auto tabs, and a headset's hands (bench.ts).
  *
  * main.ts drives it: show() and hide() as the game goes between builder and flight, frame() once an animation frame
  * while the builder is up, load() and launchNow().
@@ -329,8 +326,8 @@ export class Editor {
     held: () => this.held,
     carry: () => this.carry,
     grip: () => this.grip,
-    hand: () => this.hand,
-    near: () => this.near,
+    hand: () => this.hands.hand,
+    near: () => this.hands.near,
     ui: () => this.ui,
     lift: () => this.lift,
     lying: () => this.lying,
@@ -349,7 +346,7 @@ export class Editor {
     swapPos: (p, id) => this.swapPos(p, id),
     hitPart: (f) => this.hitPart(f),
     dragPoint: () => this.dragPoint(),
-    buzz: (ms) => this.buzz(ms),
+    buzz: (ms) => this.hands.buzz(ms),
     discard: (g) => this.discard(g),
     wake: () => this.wake(),
   });
@@ -398,6 +395,79 @@ export class Editor {
     overPanel: (x, y) => this.overPanel(x, y),
     overTrash: (x, y) => this.overTrash(x, y),
     showInfo: (d) => this.showInfo(d),
+  });
+  private readonly hands: Hands = new Hands({
+    scene: this.scene,
+    room: this.room,
+    model: this.model,
+    craftGroup: this.craftGroup,
+    looseGroup: this.looseGroup,
+    poses: this.poses,
+    spot: this.spot,
+    ship: this.ship,
+    rows: this.rows,
+    palette: this.palette,
+    tools: this.benchTools(),
+    auto: () => this.autoTab.rules,
+    earning: () => this.earning,
+    craft: () => this.craft,
+    shows: () => ({
+      sym: symLabel({ n: this.sym, mirror: this.symMirror }),
+      snap: this.snapOn,
+      angle: this.angle,
+      mass: this.showCom,
+      lift: this.showLift,
+      thrust: this.showCot,
+      lying: this.lying,
+      site: this.homeless ? null : this.q(".ed-site b").textContent,
+    }),
+    name: (text) => {
+      this.craft.name = text || "Untitled";
+      this.q<HTMLInputElement>(".ed-name").value = this.craft.name;
+      keepCurrent(this.craft);
+    },
+    held: () => this.held,
+    setHeld: (h) => (this.held = h),
+    carry: () => this.carry,
+    grip: () => this.grip,
+    setGrip: (g) => (this.grip = g),
+    select: (id) => {
+      this.sel = new Set(id === null ? [] : [id]);
+      if (id === null) this.mode = "off";
+    },
+    lift: () => this.lift,
+    snapOn: () => this.snapOn,
+    angleStep: () => this.angleStep,
+    snapA: (a) => this.snapA(a),
+    siblings: (p) => this.siblings(p),
+    paintRow: (ps) => this.paintRow(ps),
+    grab: (d) => this.grab(d),
+    copyPart: (p) => this.copyPart(p),
+    liftPart: (...a) => this.liftPart(...a),
+    liftLoose: (...a) => this.liftLoose(...a),
+    turnBy: (q) => this.turnBy(q),
+    turnHeld: (axis) => this.turnHeld(axis),
+    commit: () => this.commit(),
+    putBack: () => this.putBack(),
+    setDown: () => this.setDown(),
+    clearHeld: () => this.clearHeld(),
+    dropHeld: () => this.dropHeld(),
+    deleteSel: () => this.deleteSel(),
+    change: (f) => this.change(f),
+    pushUndo: () => this.pushUndo(),
+    dropUndo: () => this.undoStack.pop(),
+    autoStage: () => this.autoStage(),
+    rebuild: () => this.rebuild(),
+    modelsCame: () => {
+      const came = this.modelsCame;
+      this.modelsCame = false;
+      return came;
+    },
+    pose: () => {
+      this.pose();
+      this.lastFrame = performance.now();
+    },
+    lay: () => this.lay(this.lying),
   });
   /** Parts of a mod added while the game runs (plugins/live.ts): in the list from now on. */
   addParts(all: PartDef[]) {
@@ -774,6 +844,12 @@ export class Editor {
       pose ? qRotate(conj(partQ(pose)), axis) : axis,
       this.angleStep,
     );
+    this.turnBy(q);
+    if (this.carry) this.carry.moved = true; // let go now, it stays turned
+    this.spot.ghostCopies = 0;
+    this.spot.updatePlacement();
+  }
+  private turnBy(q: Quat) {
     this.held = this.held!.map((h) => {
       const t = movedBy(
         { pos: h.rel, rot: h.rot, pitch: h.pitch, roll: h.roll },
@@ -787,9 +863,6 @@ export class Editor {
         roll: t.roll ?? 0,
       };
     });
-    if (this.carry) this.carry.moved = true; // let go now, it stays turned
-    this.spot.ghostCopies = 0;
-    this.spot.updatePlacement();
   }
 
   private makeEnv() {
@@ -1046,6 +1119,23 @@ export class Editor {
     box.dataset.id = "";
     if (this.sel.size || this.tower) fill(box);
     else this.drawComponents(box);
+  }
+  /** These parts' paint, as a setting: nothing when none fits them. */
+  private paintRow(ps: CraftPart[]): MenuRow[] {
+    const paints = paintsFor(
+      ps.map((p) => partDef(p.part)),
+      ps[0]?.paint,
+    );
+    if (!paints.length) return [];
+    return [
+      {
+        kind: "choice",
+        label: "Paint",
+        value: paints.find((p) => p.id === ps[0].paint)?.id ?? "",
+        options: [{ id: "", name: "Standard" }, ...paints],
+        set: (id) => this.rows.setPaint(ps, id),
+      },
+    ];
   }
   /** These parts' paint, without a word: an arrow that opens the list. */
   private looks(ps: CraftPart[]) {
@@ -1979,7 +2069,10 @@ export class Editor {
     for (const sh of cc.shrouds) this.craftGroup.add(buildShroud(sh, 0.3));
     // The launch gear it will stand in on the pad: mast and swing arms sized to the vehicle.
     this.padGear.group.visible =
-      this.craft.parts.length > 0 && !this.lying && !this.byHand && gear.shown;
+      this.craft.parts.length > 0 &&
+      !this.lying &&
+      !this.hands.on &&
+      gear.shown;
     if (this.craft.parts.length) {
       this.padGear.setVehicle(towerPlan(cc));
       // Clamps laid back (open) here, so the booster's base and engines are in plain view.
@@ -2030,7 +2123,7 @@ export class Editor {
           dir.lengthSq() ? dir.normalize() : new THREE.Vector3(0, 1, 0),
         );
     }
-    this.version++;
+    this.hands.version++;
     this.ship.drawStages();
     this.syncSel();
     if (this.ui.classList.contains("crew-tab")) this.crewTab.draw();
@@ -2071,7 +2164,7 @@ export class Editor {
 
   /** The pointer on the plane through the craft's axis facing the camera, craft space. */
   private dragPoint(): THREE.Vector3 | null {
-    if (this.hand) return this.hand.clone();
+    if (this.hands.hand) return this.hands.hand.clone();
     this.ray.setFromCamera(this.mouse, this.cam);
     const at = new THREE.Vector3();
     const nrm = new THREE.Vector3(this.cam.position.x, 0, this.cam.position.z);
@@ -2086,61 +2179,21 @@ export class Editor {
     return at;
   }
 
-  // ---- By hand, in a headset (vrBuilder.ts) ------------------------------------------
-  private byHand = false;
-  /** Where the hand has what it carries, craft space (null: the pointer carries it), and how near is near, m there. */
-  private hand: THREE.Vector3 | null = null;
-  private near = 1;
-  private handStart: { at: THREE.Vector3; moved: boolean } | null = null;
-  private onBuzz: ((ms: number) => void) | null = null;
-  private onSay: ((text: string) => void) | null = null;
-  /** Goes up with every change of the design or of what is shown of it. */
-  private version = 0;
-  private buzz(ms: number) {
-    if (this.onBuzz) this.onBuzz(ms);
-    else navigator.vibrate?.(ms);
-  }
-  /** Let go of what the hand carries. bin: over the palette. */
-  private letGo(bin: boolean) {
-    const moved = this.handStart?.moved;
-    const c = this.carry;
-    if (this.held && c && !moved) this.putBack();
-    else if (this.held && bin) {
-      audio.play("ed_drop", { bus: "ui" });
-      this.dropHeld();
-    } else if (this.held && this.spot.placement) {
-      audio.play("ed_attach", { bus: "ui" });
-      this.commit();
-      if (c) this.undoStack.pop(); // a move is one step to undo
-    } else if (this.held) {
-      audio.play("ed_drop", { bus: "ui" });
-      this.setDown();
-    }
-    this.hand = this.handStart = null;
-  }
-  /** The hand is there now, craft space from the floor up. near: how close counts as near, m. */
-  private handAt(at: THREE.Vector3, near: number) {
-    this.near = near;
-    this.hand = at.clone().setY(at.y - this.lift);
-    const s = (this.handStart ??= { at: this.hand.clone(), moved: false });
-    s.moved ||= s.at.distanceTo(this.hand) > near * 0.3;
-    if (this.carry) this.carry.moved = s.moved;
-  }
+  // ---- By hand, in a headset (bench.ts) ------------------------------------------
   /** What the headset's builder may do with this one. */
   get bench(): Bench {
-    return (this.made ??= this.makeBench());
+    return this.hands.bench;
   }
-  private made: Bench | null = null;
-  private makeBench(): Bench {
+  private benchTools(): Bench["tools"] {
     const seen = (f: () => void) => () => {
       f();
-      this.version++;
+      this.hands.version++;
     };
     const shown = (f: () => void) => () => {
       f();
       this.rebuild();
     };
-    const tools: Bench["tools"] = {
+    return {
       undo: () => this.undo(),
       redo: () => this.redo(),
       sym: seen(() => this.cycleSym()),
@@ -2153,97 +2206,6 @@ export class Editor {
       fresh: () => this.fresh(),
       save: () => this.save(),
     };
-    return {
-      scene: this.scene,
-      room: this.room,
-      model: this.model,
-      parts: this.craftGroup,
-      loose: this.looseGroup,
-      tools,
-      state: () => ({
-        version: this.version,
-        craft: this.craft,
-        facts: this.ship.facts,
-        sym: symLabel({ n: this.sym, mirror: this.symMirror }),
-        snap: this.snapOn,
-        angle: this.angle,
-        mass: this.showCom,
-        lift: this.showLift,
-        thrust: this.showCot,
-        lying: this.lying,
-        holding: !!this.held,
-        site: this.homeless ? null : this.q(".ed-site b").textContent,
-      }),
-      list: () => {
-        const x = this.earning?.on ? this.earning.now : null;
-        return PARTS.filter(
-          (d) =>
-            !d.hidden &&
-            (!d.plugin || inWorld(d.plugin)) &&
-            !(
-              x && stepsOf(d).some((s) => !x.steps.has(s) && secret(s, x.done))
-            ),
-        );
-      },
-      lock: (d) => (this.earning?.on ? this.palette.lockOf(d) : ""),
-      edit: (f) => this.change(f),
-      auto: this.autoTab.rules,
-      begin: (say, buzz) => {
-        this.dropHeld();
-        this.sel.clear();
-        this.mode = "off";
-        this.byHand = true;
-        this.onSay = say;
-        this.onBuzz = buzz;
-        this.rebuild();
-      },
-      end: () => {
-        if (this.held) this.letGo(!this.carry);
-        this.byHand = false;
-        this.hand = this.handStart = this.onSay = this.onBuzz = null;
-        this.model.matrixAutoUpdate = true;
-        this.model.position.set(0, 0, 0);
-        this.model.quaternion.identity();
-        this.model.scale.setScalar(1);
-        this.lay(this.lying);
-      },
-      take: (d, at, near) => {
-        this.hand = this.handStart = null;
-        this.handAt(at, near);
-        this.grab(d);
-      },
-      lift: (o, at, near) => {
-        this.hand = this.handStart = null;
-        this.handAt(at, near);
-        const { pid, loose } = o.userData as { pid?: number; loose?: number };
-        const p = this.craft.parts.find((q) => q.id === pid);
-        if (p) this.liftPart(-1, 0, 0, p);
-        else if (loose !== undefined) this.liftLoose(-1, 0, 0, loose);
-      },
-      move: (at, near) => {
-        if (!this.held) return;
-        this.handAt(at, near);
-        this.spot.updatePlacement();
-      },
-      turn: (way) => {
-        if (!this.held) return;
-        if (this.handStart) this.handStart.moved = true;
-        this.turnHeld([0, way, 0]);
-      },
-      drop: (bin) => this.letGo(bin),
-      step: (dt) => {
-        if (this.modelsCame) {
-          this.modelsCame = false;
-          this.rebuild();
-          this.spot.ghostCopies = 0;
-          if (this.held) this.spot.drawGhost();
-        }
-        this.autoTab.rules.step(dt);
-        this.pose();
-        this.lastFrame = performance.now();
-        if (this.held) this.spot.slide(dt);
-      },
-    };
   }
   /** Start with nothing. */
   private fresh() {
@@ -2255,14 +2217,16 @@ export class Editor {
   }
   /** Among the saved designs, under its name. */
   private async save() {
-    const { name } = this.craft;
     try {
-      await saveCraft(this.craft);
+      await saveFromBuilder(this.craft);
     } catch {
       return this.toast(
         "Not saved: this browser is full. Delete a design you don't need",
       );
     }
+    const { name } = this.craft;
+    this.q<HTMLInputElement>(".ed-name").value = name; // (one of the game's own names gets a number)
+    keepCurrent(this.craft);
     this.toast(`Saved “${name}”`);
   }
 
@@ -3177,10 +3141,10 @@ export class Editor {
 
   // ---- For main.ts: the launch site, the livery, another craft, launch ---------------------------------------------
   /** Where Go to pad goes (null: there is no launch site yet, and choosing one comes first). */
-  showSite(name: string | null) {
+  showSite(name: string | null, choice = true) {
     this.homeless = name === null;
     this.q<HTMLElement>(".ed-site b").textContent = name ?? "";
-    this.q<HTMLElement>(".ed-site").hidden = this.homeless;
+    this.q<HTMLElement>(".ed-site").hidden = this.homeless || !choice;
     launchFace(
       this.q<HTMLElement>("[data-act=launch]"),
       this.homeless ? FIRST_SITE : null,
@@ -3221,7 +3185,8 @@ export class Editor {
 
   private toastTimer = 0;
   private toast(m: string) {
-    this.onSay?.(m);
+    this.hands.say(m);
+    saidNews(m, "builder");
     const t = this.q<HTMLDivElement>(".ed-tip");
     t.textContent = m;
     clearTimeout(this.toastTimer);

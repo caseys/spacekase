@@ -2,7 +2,26 @@
  * worldViews.ts: what mods see of the world (ctx.ships, sites, bodies, ahead and ground): every ship, launch site and
  * planet, in the same coordinates (the root frame's), now or at a time to come.
  */
-import type { BodyView, SiteView } from "../plugins/api";
+import type {
+  BodyView,
+  BuildingView,
+  CrewView,
+  DockedView,
+  JointView,
+  PartView,
+  PowerView,
+  SiteView,
+} from "../plugins/api";
+import { awayOn, crewLevel, resting, roster } from "../crew/roster";
+import { actionsOf, looked, rangeOf } from "../modules";
+import type { JointState } from "../modules/joints";
+import { jointIn, linksIn } from "../modules/joints";
+import type { BehaviourJson } from "../plugins/formats";
+import { buildingOf, type Built } from "../terrain/base";
+import { isPad, runwayOf } from "../terrain/ground";
+import { faultsOf } from "../gate/physics";
+import { partDef } from "../vessel/catalog";
+import { toList } from "../world/basePlan";
 import {
   idleView,
   partsOn,
@@ -37,12 +56,37 @@ export function panelPlace(): PanelPlace | null {
 }
 const now = () => snap?.t ?? live.world.t;
 
+/** What stands at a site: worked out once for each list of buildings (a change makes a new list). */
+const standing = new WeakMap<Built[], BuildingView[]>();
+const NONE: Built[] = [];
+function buildingsOf(built: Built[] = NONE): BuildingView[] {
+  let out = standing.get(built);
+  if (!out) {
+    out = toList(built).map((x) => {
+      const way = runwayOf(x.kind);
+      return {
+        id: x.id!,
+        kind: x.kind,
+        name: buildingOf(x.kind).name,
+        north: x.north!,
+        east: x.east!,
+        faces: x.faces!,
+        ...(x.open && { open: true }),
+        ...(isPad(x) && { pad: true }),
+        ...(way && { runway: { long: 2 * way.half, wide: 2 * way.tar[1] } }),
+      };
+    });
+    standing.set(built, out);
+  }
+  return out;
+}
 export const sitesAt = (t = now()): SiteView[] =>
   sites().map((s) => ({
     id: s.id,
     name: s.name,
     body: s.body,
     position: deckAt(s, t),
+    buildings: buildingsOf(s.built),
   }));
 export const bodiesAt = (t = now()): BodyView[] =>
   WORLDS.map((b) => ({
@@ -268,4 +312,130 @@ export function designNow(c: Craft): Design | null {
   }
   seen = { text, at, design };
   return design;
+}
+
+/** The ship flown, for what follows: null in the builder, or once it is destroyed. */
+const inFlight = () =>
+  appMode === "flight" && snap && snap.mode !== "destroyed" ? snap : null;
+/** Everybody hired, and where they are. */
+export function crewNow(): CrewView[] {
+  const s = inFlight();
+  const ship = live.active?.name;
+  return roster().map((c): CrewView => {
+    const who = {
+      id: c.id,
+      name: c.name,
+      role: c.role,
+      level: crewLevel(c.id),
+    };
+    const at = s?.crew.aboard.find((x) => x.id === c.id);
+    if (at)
+      return { ...who, state: "aboard", ship, part: at.part, seat: at.seat };
+    if (s?.crew.out.some((x) => x.id === c.id))
+      return { ...who, state: "outside", ship };
+    const away = awayOn(c.id);
+    if (away) return { ...who, state: "away", ship: away };
+    return { ...who, state: resting(c.id) ? "resting" : "free" };
+  });
+}
+/** What holds the ship flown to others docked into it. */
+export function dockedNow(): DockedView[] {
+  const s = inFlight();
+  if (!s) return [];
+  return craft.joints
+    .filter((j) => rocket.fitted(j.part) && rocket.fitted(j.parent))
+    .map((j) => ({
+      part: j.part,
+      parent: j.parent,
+      ships: [craft.parts[j.part].ship, craft.parts[j.parent].ship].map(
+        (n) => n ?? "",
+      ),
+      grabbed: j.claw !== undefined,
+    }));
+}
+export function powerNow(): PowerView | null {
+  const p = inFlight()?.power;
+  if (!p) return null;
+  const { charge, cap, make, use, sun, level } = p;
+  return { charge, cap, make, use, sun, level: p.dead ? 3 : (level ?? 0) };
+}
+/** The parts still on the ship flown. */
+export const partsNow = (): PartView[] =>
+  !inFlight()
+    ? []
+    : craft.parts.flatMap((p, part) => {
+        const d = partDef(p.def);
+        return rocket.fitted(part)
+          ? [
+              {
+                part,
+                id: d.id,
+                name: d.name,
+                kind: d.kind,
+                faults: faultsOf(d),
+              },
+            ]
+          : [];
+      });
+/** Those of an arm written as data (modules/behave.ts): each is where one of its values is, which goes to where a control of its menu is set, or a formula says. */
+function armJoints(
+  part: number,
+  modules: Record<string, object>,
+  arm: BehaviourJson,
+  now: Record<string, unknown>,
+): JointView[] {
+  const all = linksIn(modules).map((x): JointView => {
+    const at = Number(now[x.by] ?? 0);
+    const { to: goal, rate } = arm.values?.[x.by] ?? {};
+    const c = typeof goal === "string" ? arm.controls?.[goal.trim()] : null;
+    const to = c && goal ? Number(now[(goal as string).trim()]) : at;
+    return {
+      part,
+      kind: x.slides ? "piston" : "hinge",
+      at,
+      to,
+      ...(typeof rate === "number" && { speed: rate }),
+      ...(c && { min: c.min ?? 0, max: c.max ?? 100, control: c.label }),
+      unit: x.slides ? "m" : "°",
+      moving: Math.abs(at - to) > 1e-6,
+      stuck: false,
+    };
+  });
+  // One without a control of its own follows the others.
+  const busy = all.some((j) => j.moving);
+  return all.map((j) => (j.control ? j : { ...j, moving: busy }));
+}
+/** The robotic joints of the ship flown. */
+export function jointsNow(): JointView[] {
+  const s = inFlight();
+  if (!s) return [];
+  return craft.parts.flatMap((p, part): JointView[] => {
+    const d = partDef(p.def);
+    const arm = d.modules?.behave as BehaviourJson | undefined;
+    if (arm?.joints?.length && rocket.fitted(part))
+      return armJoints(part, d.modules!, arm, s.mods?.[part]?.behave ?? {});
+    const kind = jointIn(d.modules)?.module;
+    const now = kind && (s.mods?.[part]?.[kind] as JointState | undefined);
+    if (!kind || !now || !rocket.fitted(part)) return [];
+    const set = d.modules![kind];
+    const move = looked(kind, (m) => actionsOf(m, set).to, null);
+    if (!move?.slider) return [];
+    const { min, max, unit } = rangeOf(move.slider, set);
+    const { at, to, speed, over } = now;
+    return [
+      {
+        part,
+        kind,
+        at,
+        to,
+        speed,
+        min,
+        max,
+        unit: (unit ?? "").trim(),
+        moving: at !== to,
+        stuck: over,
+        control: move.label(set, now),
+      },
+    ];
+  });
 }

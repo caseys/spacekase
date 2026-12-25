@@ -14,6 +14,7 @@ import {
   type Built,
   type BuildingKind,
 } from "../terrain/base";
+import type { Balance } from "../world/colony";
 import { inMiddle } from "../terrain/ground";
 import { nameOf } from "../render/base";
 import { tooEarly, type Means } from "../world/building";
@@ -24,6 +25,8 @@ export interface BaseHost {
   built(): Built[];
   /** The site has these buildings from now on. */
   build(list: Built[]): void;
+  /** Asks the mods whether this may be put up: why not (null: it may; "": the same is being asked already). null: none wants to know. */
+  mayBuild(kind: BuildingKind): Promise<string | null> | null;
   /** Why the ground won't take it there (null: it will). */
   cantLevel(b: Built, list: Built[]): string | null;
   /** How far its buildings are upgraded, and what the next upgrade of one takes (null: it goes no further). null: nothing has to be earned here. */
@@ -34,6 +37,27 @@ export interface BaseHost {
   material(): Means | null;
 }
 const snap = (v: number) => Math.round(v / CELL) * CELL;
+
+/** What holds a building of the base back, as it stands now ("": it is no building that works, or has homes). */
+export function holding(b: Balance, k: ReturnType<typeof buildingOf>): string {
+  if (k.homes) return `${b.people} of ${b.homes} homes taken`;
+  if (!k.works) return "";
+  if (!b.ore) return "No ore in the ground here";
+  if (k.works.makes === "propellant") {
+    if (!b.tank) return "Nothing to fill: put up a fuel depot";
+    if (b.fuel >= b.tank) return "The depot is full";
+  }
+  const why =
+    b.power < 1
+      ? "too little power"
+      : b.ore < 1
+        ? "poor ground"
+        : b.hands < 1
+          ? "it wants more people living here"
+          : "";
+  const at = Math.round(b.power * b.hands * b.ore * 100);
+  return why ? `Working at ${at}%: ${why}` : "Working";
+}
 
 /** What may be put up, moved and removed at a base, and its undo: the same on the page (infraTab.ts) and on the headset's table (vrBase.ts). */
 export class BaseRules {
@@ -130,6 +154,25 @@ export class BaseRules {
     if (by) Object.assign(b, { n: by.n, e: by.e, turn: by.turn });
   }
 
+  /** Puts b where it is, and then: a new one only if no mod says no (told with `say`: the message line is hidden here). */
+  place(
+    b: Built,
+    isNew: boolean,
+    then: () => void,
+    say: (why: string) => void,
+  ) {
+    const go = () => {
+      this.change(this.with(b));
+      then();
+    };
+    const wait = isNew ? this.host.mayBuild(b.kind) : null;
+    if (!wait) return go();
+    void wait.then((no) => {
+      const why = no ?? this.cant(b);
+      if (why === null) go();
+      else if (why) say(why);
+    });
+  }
   change(list: Built[]) {
     this.past.push(this.host.built());
     this.host.build(list);

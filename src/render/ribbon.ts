@@ -68,11 +68,13 @@ export class Ribbon extends THREE.Mesh<
   /** Drawn as if this much nearer the camera (a fraction of its distance). */
   lift = 0;
   constructor(
-    readonly count: number,
+    /** (not `count`: three.js draws anything that has one so many times over) */
+    readonly points: number,
     private readonly pairs = false,
     private readonly alpha = false,
     depthWrite = true,
   ) {
+    const count = points;
     const g = new THREE.BufferGeometry();
     const comps = alpha ? 4 : 3;
     const sides = new Float32Array(count * 2);
@@ -122,7 +124,7 @@ export class Ribbon extends THREE.Mesh<
     this.frustumCulled = false;
   }
   commitPoints() {
-    const { pts, count } = this;
+    const { pts, points: count } = this;
     const pos = this.geometry.attributes.position as THREE.BufferAttribute;
     const tan = this.geometry.attributes.tangent3 as THREE.BufferAttribute;
     const p = pos.array as Float32Array;
@@ -149,7 +151,7 @@ export class Ribbon extends THREE.Mesh<
     const n = this.alpha ? 4 : 3;
     const at = this.geometry.attributes.color as THREE.BufferAttribute;
     const c = at.array as Float32Array;
-    for (let i = 0; i < this.count; i++) {
+    for (let i = 0; i < this.points; i++) {
       for (let k = 0; k < n; k++)
         c[i * 2 * n + k] = c[(i * 2 + 1) * n + k] = this.cols[i * n + k];
     }

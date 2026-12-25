@@ -172,6 +172,19 @@ export function castAsDebris(root: THREE.Object3D) {
 
 export class Debris {
   readonly group = new THREE.Group();
+  /** A broken-off piece under the ray, flying or landed, or in one of `also`: not the fire, the smoke or the bits. */
+  meets(ray: THREE.Raycaster, ...also: THREE.Object3D[]): boolean {
+    return ray
+      .intersectObjects([this.group, this.wreck.group, ...also], true)
+      .some(({ object }) => {
+        const m = object as THREE.Mesh & { isInstancedMesh?: boolean };
+        if (!m.isMesh || m.isInstancedMesh) return false;
+        if ([m.material].flat().some((x) => x.transparent)) return false;
+        for (let o: THREE.Object3D | null = m; o; o = o.parent)
+          if (!o.visible) return false;
+        return true;
+      });
+  }
   private list: DBody[] = [];
   private bodyId = -1;
   private tLast = NaN;

@@ -43,6 +43,10 @@ interface Held {
   canvas: HTMLCanvasElement | null;
 }
 const held = new Map<string, Map<string, Held>>();
+const watching: ((mod: string) => void)[] = [];
+/** Told when a mod's pictures changed, or one of them has been decoded. */
+export const onPictures = (f: (mod: string) => void) => void watching.push(f);
+const changed = (mod: string) => watching.forEach((f) => f(mod));
 
 function drop(mod: string) {
   for (const h of held.get(mod)?.values() ?? []) h.bitmap?.close();
@@ -88,14 +92,16 @@ function keep(mod: string, images: Record<string, Picture>) {
       const bytes = src instanceof ArrayBuffer ? src : (src as Uint8Array);
       createImageBitmap(new Blob([bytes as BlobPart], { type: "image/png" }))
         .then((b) => {
-          if (held.get(mod)?.get(name) === h && !h.bitmap) h.bitmap = b;
-          else b.close();
+          if (held.get(mod)?.get(name) !== h || h.bitmap) return b.close();
+          h.bitmap = b;
+          changed(mod);
         })
         .catch(() => {}); // (a PNG that won't open is never there)
     }
   }
   for (const [name, h] of was) if (!now.has(name)) h.bitmap?.close();
   held.set(mod, now);
+  changed(mod);
 }
 
 /** A mod's picture by its name, or null if it hasn't sent it (or its bytes aren't decoded yet). */
@@ -103,7 +109,7 @@ export const pictureOf = (mod: string, name: string): ImageBitmap | null =>
   held.get(mod)?.get(name)?.bitmap ?? null;
 
 /** The same on a canvas, for what the game draws as a texture. The same canvas each time for the same picture. */
-function canvasOf(mod: string, name: string): HTMLCanvasElement | null {
+export function canvasOf(mod: string, name: string): HTMLCanvasElement | null {
   const h = held.get(mod)?.get(name);
   if (!h?.bitmap) return null;
   if (!h.canvas) {
@@ -187,7 +193,7 @@ const pressNews = {
   group: "show",
   in: { id: { type: "string", description: "The id of the row or key" } },
   about:
-    "A button or row of the mod's own was pressed: one with an id in its panel (rows or HTML) or a key of its cockpit page. info { id, value? }; value is what a slider, choice, text or color was set to. Told to that mod only.",
+    "A button or row of the mod's own was pressed: one with an id in its panel (rows or HTML) or a key of its cockpit page, one in a part's menu or a map tab, or something done outside (`crewActions`). info { id, value? }; value is what a slider, choice, text or color was set to. Told to that mod only.",
 } as const satisfies Entry;
 declare module "./types" {
   interface News extends NewsOf<typeof pressNews> {}

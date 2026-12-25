@@ -1,4 +1,4 @@
-import { build, defineConfig } from "vite";
+import { build, defineConfig, runnerImport } from "vite";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import {
@@ -12,6 +12,7 @@ import {
 import { join, relative } from "node:path";
 import { contents, markdown, reference } from "./scripts/modDocs";
 import { filled as put, made } from "./scripts/modDocs.mjs";
+import { marks } from "./scripts/media.mjs";
 
 /**
  * Content hashes of the files served from R2 (public/sfx, voice, models, basis), baked into the
@@ -102,7 +103,7 @@ const wallPage = () => ({
   },
 });
 
-/** /modding/ is the same page as /modding, and /agents/ as /agents, as it is on Cloudflare. */
+/** /modding/ is the same page as /modding, and so for /agents and /trailer, as it is on Cloudflare; and /gift/ with any code after it (deploy/worker.js). */
 const moddingSlash = () => {
   // Braces: a function returned from configureServer is run as a later hook, and connect's use() returns one.
   const use = (s: {
@@ -113,7 +114,9 @@ const moddingSlash = () => {
     };
   }) => {
     s.middlewares.use((req, _, next) => {
-      req.url = req.url?.replace(/^\/(modding|agents)\/?(?=\?|$)/, "/$1.html");
+      req.url = req.url
+        ?.replace(/^\/(modding|agents|trailer)\/?(?=\?|$)/, "/$1.html")
+        .replace(/^\/gift\/\w*(?=\?|$)/, "/gift.html");
       next();
     });
   };
@@ -132,6 +135,14 @@ const game = JSON.parse(read("game.json")) as {
   host: string;
   /** Where the source is, for those who play: the AGPL asks for it. Empty: it is still to come. */
   source: string;
+  /** Where the desktop app is to be downloaded. */
+  app?: string;
+  /** Where money can be given for work on the open source game. */
+  donate?: string;
+  /** The invitation to the Discord server, to talk about the game. */
+  discord?: string;
+  /** Chrome's token for the WebMCP trial (plugins/agent). */
+  trial?: string;
   // Only where there is an online world:
   sandbox?: string;
   online?: string;
@@ -157,7 +168,12 @@ const PAGES = [
 const links = () =>
   PAGES.filter((p) => p !== "modding")
     .map((p) => `<a href="/${p}">${p[0].toUpperCase()}${p.slice(1)}</a>`)
-    .concat(game.source ? [`<a href="${game.source}">Source</a>`] : [])
+    .concat(
+      game.online
+        ? [`<a href="https://${game.host}/#contribute">Contribute</a>`]
+        : [],
+      game.source ? [`<a href="${game.source}">Source</a>`] : [],
+    )
     .join(" · ");
 /** What the about page says of the source. */
 const openSource = () => {
@@ -237,6 +253,8 @@ function licenses() {
 /** The modding guide, as HTML (scripts/modDocs.ts). */
 const guide = () => markdown(read("plugins/README.md"));
 
+/** What the home page has of its film and pictures. */
+type Has = ReturnType<typeof marks>["has"];
 const FILLED = {
   "manifest.webmanifest": "application/manifest+json",
   "robots.txt": "text/plain",
@@ -251,7 +269,7 @@ const gameName = () => {
   let building = false;
   let once: ReturnType<typeof made> | undefined;
   const docs = () => (building ? (once ??= made()) : made());
-  const fill = (s: string): string =>
+  const fill = (s: string, home = marks()): string =>
     s
       // Without its head, which only a skill needs.
       .replace("%SKILL%", () =>
@@ -289,6 +307,44 @@ const gameName = () => {
         }),
       )
       .replaceAll("%LINKS%", links())
+      // <!-- source -->said where game.json has one<!-- no source -->and where it is still to come<!-- /source -->
+      // (trailer, gallery and media, which is either, are the home page's: scripts/media.mjs)
+      .replace(
+        /<!-- (source|app|donate|discord|trial|loop|trailer|gallery|media) -->(.*?)(?:<!-- no \1 -->(.*?))?<!-- \/\1 -->/gs,
+        (
+          _,
+          what: "source" | "app" | "donate" | "discord" | "trial" | keyof Has,
+          is: string,
+          soon = "",
+        ) =>
+          (
+            what === "loop" ||
+            what === "trailer" ||
+            what === "gallery" ||
+            what === "media"
+              ? home.has[what]
+              : game[what]
+          )
+            ? is
+            : (soon as string),
+      )
+      .replace(/%([A-Z]+)%/g, (mark, name: string) => home.put[name] ?? mark)
+      // (what the finder of missing mods knows: public/ksp/mods.json)
+      .replace("%KNOWN%", () =>
+        Object.keys(
+          (JSON.parse(read("public/ksp/mods.json")) as { mods: object }).mods,
+        ).length.toLocaleString("en"),
+      )
+      .replaceAll("%APP%", game.app ?? "")
+      .replaceAll("%DONATE%", game.donate ?? "")
+      .replaceAll("%DISCORD%", game.discord ?? "")
+      .replaceAll("%TRIAL%", game.trial ?? "")
+      .replaceAll("%SOURCE%", game.source)
+      // (where the open game's code will be, said before it is public)
+      .replaceAll(
+        "%REPO%",
+        () => (JSON.parse(read("open/game.json")) as { source: string }).source,
+      )
       .replace("%OPEN%", openSource)
       .replace("%LICENSES%", () => licenses())
       .replaceAll("%OWNER%", owner || "[who runs it]")
@@ -317,7 +373,24 @@ const gameName = () => {
             '  <link rel="stylesheet" href="/src/online/title.css" />\n</head>',
           )
       : html;
-  const page = async (html: string, { path }: { path: string }) => {
+  const page = async (
+    html: string,
+    { path, originalUrl }: { path: string; originalUrl?: string },
+  ) => {
+    // A/B tests: the build keeps every version, for the worker to choose from. Here ?ab=headline.B shows one.
+    if (path === "/home.html") {
+      // (by its address: the open game has no such file, and this one has to load there too)
+      const { module: ab } = await runnerImport<
+        typeof import("./src/online/home/split")
+      >("./src/online/home/split.ts");
+      ab.check(html);
+      if (!building)
+        html = ab.show(
+          html,
+          ab.asked(new URL(originalUrl ?? "/", "http://localhost")) ?? {},
+          false,
+        );
+    }
     const s = fill(
         path === "/modding.html"
           ? put(html, (await docs()).html)
@@ -328,28 +401,42 @@ const gameName = () => {
       title = /<title>\s*(.*?)\s*<\/title>/s.exec(s)?.[1],
       about = /<meta\s+name="description"\s+content="(.*?)"/s.exec(s)?.[1];
     if (!title || !about) return s;
-    const url = `https://${game.host}${path.replace(/(index|home)?\.html$/, "")}`,
-      image = `https://${game.host}/share.jpg`;
+    const film = path === "/trailer.html" ? marks().put : null;
+    const at = (p: string) => `https://${game.host}${p}`;
+    const url = at(path.replace(/(index|home)?\.html$/, "")),
+      image = at(film?.POSTER ?? "/share.jpg");
     const tags = [
       `<link rel="canonical" href="${url}" />`,
       ...Object.entries({
-        type: "website",
+        type: film ? "video.other" : "website",
         site_name: game.name,
         title,
         description: about,
         url,
         image,
-        "image:width": "1200",
-        "image:height": "630",
-        "image:alt": `A rocket in ${game.name}`,
+        "image:width": film?.FILMWIDTH ?? "1200",
+        "image:height": film?.FILMHEIGHT ?? "630",
+        "image:alt": film
+          ? `A moment of the ${game.name} trailer`
+          : `A rocket in ${game.name}`,
+        ...(film && {
+          video: at(film.HD),
+          "video:type": "video/mp4",
+          "video:width": film.FILMWIDTH,
+          "video:height": film.FILMHEIGHT,
+        }),
       }).map(([k, v]) => `<meta property="og:${k}" content="${v}" />`),
       '<meta name="twitter:card" content="summary_large_image" />',
     ];
+    if (film)
+      tags.push(
+        `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "VideoObject", name: title, description: about, thumbnailUrl: image, uploadDate: film.DAY, duration: `PT${film.SECONDS}S`, contentUrl: at(film.HD) })}</script>`,
+      );
     if (path === (existsSync("home.html") ? "/home.html" : "/index.html"))
       tags.push(
         // The name search engines show above the address, and what the game is.
         `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: game.name, url })}</script>`,
-        `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], name: game.name, description: about, url, image, genre: "Simulation", applicationCategory: "GameApplication", gamePlatform: "Web browser", operatingSystem: "Any", playMode: ["SinglePlayer", "MultiPlayer"], offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } })}</script>`,
+        `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], name: game.name, description: about, url, image, genre: "Simulation", applicationCategory: "GameApplication", gamePlatform: "Web browser", operatingSystem: "Any", playMode: ["SinglePlayer", "MultiPlayer"], offers: [{ "@type": "Offer", name: "On your own", price: "0", priceCurrency: "USD" }, ...(game.online ? [{ "@type": "Offer", name: "Online, a month", price: "2.99", priceCurrency: "USD" }] : [])] })}</script>`,
       );
     return s.replace("</head>", `  ${tags.join("\n  ")}\n</head>`);
   };
@@ -388,9 +475,16 @@ const gameName = () => {
         )
           return next();
         if (!rule || req.headers.accept?.includes("text/html"))
-          rule = filled("_headers").then(
-            (h) => /Content-Security-Policy: (.*)/.exec(h)![1],
-          );
+          rule = filled("_headers").then((h) => {
+            const is = /Content-Security-Policy: (.*)/.exec(h)![1];
+            // (as deploy/worker.js adds it: the question whether somebody is a person)
+            return process.env.ONLINE
+              ? is.replace(
+                  /(script-src|frame-src) 'self'/g,
+                  "$& https://challenges.cloudflare.com",
+                )
+              : is;
+          });
         try {
           res.setHeader("Content-Security-Policy", await rule);
           next();
@@ -432,9 +526,9 @@ const offline = () => {
           .update(readFileSync(join(out, f)))
           .digest("hex")
           .slice(0, 10)}`;
-      // (Not the home page's own: whoever plays has no use for its pictures.)
+      // (Not the home page's own, or a gift's: whoever plays has no use for their pictures.)
       const built = readdirSync(join(out, "assets"))
-          .filter((f) => !/^(home|holiday)-/.test(f))
+          .filter((f) => !/^(home|holiday|gift)-/.test(f))
           .map((f) => `/assets/${f}`),
         served = Object.entries(assetHashes()).map(([f, h]) => `/${f}?v=${h}`);
       const sound = (u: string) => /^\/(sfx|voice)\/|\.mp3$/.test(u);
@@ -491,8 +585,8 @@ export default defineConfig(({ command }) => ({
   },
   worker: { format: "es" },
   server: {
-    // (building the app writes thousands of files there)
-    watch: { ignored: ["**/app/src-tauri/**"] },
+    // (building the app writes thousands of files there, and the game itself)
+    watch: { ignored: ["**/app/src-tauri/**", "**/app/game/**"] },
     // npm run online: the game together with the online server, on this computer.
     ...(process.env.ONLINE && {
       proxy: Object.fromEntries(
@@ -515,8 +609,14 @@ export default defineConfig(({ command }) => ({
         "index.html",
         "wall.html",
         // The online part's, where it is there.
-        ...["home.html", "move.html", "keep.html"].filter((f) => existsSync(f)),
+        ...["home.html", "gift.html", "move.html", "keep.html"].filter((f) =>
+          existsSync(f),
+        ),
         ...PAGES.map((p) => `${p}.html`),
+        // The home page's, where there is one to show.
+        ...(marks().has.trailer && existsSync("trailer.html")
+          ? ["trailer.html"]
+          : []),
       ],
     },
   },

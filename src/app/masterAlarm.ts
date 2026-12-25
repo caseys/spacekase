@@ -71,6 +71,8 @@ function silence(light: string) {
   for (const a of on) if (kinds?.includes(a.kind)) silenced.add(a.id);
   board = lights();
 }
+/** All that sounds now, silenced. */
+export const hush = () => LIGHTS.forEach((l) => silence(l.id));
 let board = lights();
 /** The lights as of this frame. */
 export const alarmBoard = () => board;

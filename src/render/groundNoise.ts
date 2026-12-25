@@ -12,6 +12,7 @@ import {
   cameraProjectionMatrix,
   dot,
   float,
+  fract,
   mx_noise_float,
   normalViewGeometry,
   positionView,
@@ -32,16 +33,12 @@ const N = 64;
 const CELLS = 8; // texels and noise cells along an edge
 const VALUE = 1.3;
 const SLOPE = 3; // what 1 stands for in the 8-bit texels (half floats cost a third more per frame)
-interface Baked {
-  pair: THREE.Data3DTexture;
-  single: THREE.Data3DTexture;
-  spots: THREE.Data3DTexture;
-  plates: THREE.Data3DTexture;
-}
-let baked: Baked | null = null;
+const KINDS = ["pair", "single", "spots", "plates"] as const;
+const DEEP = N + 2; // each kind's layers, with the last one again before the first and the first after the last, to blend across
+let baked: THREE.Data3DTexture | null = null;
 
-/** pair: two octaves (the second at half strength); single: one octave; spots: distance to the nearest scattered point; plates: how much farther the next one is (0 along the edges between cells). */
-function bake(): Baked {
+/** All in one texture, one kind behind the other: a shader may read 16 textures in all, and the sea needs nearly all of them. pair: two octaves (the second at half strength); single: one octave; spots: distance to the nearest scattered point; plates: how much farther the next one is (0 along the edges between cells). */
+function bake(): THREE.Data3DTexture {
   if (baked) return baked;
   let s = 4711;
   const rnd = () =>
@@ -121,6 +118,8 @@ function bake(): Baked {
   const M = N - 1;
   const pack = (v: number, r: number) =>
     Math.round((Math.max(-1, Math.min(1, v / r)) * 0.5 + 0.5) * 255);
+  const data = new Uint8Array(N * N * DEEP * KINDS.length * 4);
+  let i = 0;
   const make = (f: (x: number, y: number, z: number) => number) => {
     const v = new Float32Array(N * N * N);
     const at = (x: number, y: number, z: number) =>
@@ -129,9 +128,9 @@ function bake(): Baked {
       for (let y = 0; y < N; y++)
         for (let x = 0; x < N; x++, i++) v[i] = f(x * k, y * k, z * k);
     }
-    const data = new Uint8Array(N * N * N * 4);
     const d = 1 / (2 * k);
-    for (let z = 0, i = 0; z < N; z++) {
+    for (let l = 0; l < DEEP; l++) {
+      const z = l - 1;
       for (let y = 0; y < N; y++) {
         for (let x = 0; x < N; x++, i += 4) {
           data[i] = pack(at(x, y, z), VALUE);
@@ -141,27 +140,31 @@ function bake(): Baked {
         }
       }
     }
-    const t = new THREE.Data3DTexture(data, N, N, N);
-    t.format = THREE.RGBAFormat;
-    t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
-    t.magFilter = t.minFilter = THREE.LinearFilter;
-    t.needsUpdate = true;
-    return t;
   };
-  return (baked = {
-    pair: make((x, y, z) => p1(x, y, z) + 0.5 * p2(x * 2, y * 2, z * 2)),
-    single: make(p3),
-    spots: make((x, y, z) => worley(x, y, z)),
-    plates: make((x, y, z) => worley(x, y, z, true)),
-  });
+  make((x, y, z) => p1(x, y, z) + 0.5 * p2(x * 2, y * 2, z * 2));
+  make(p3);
+  make((x, y, z) => worley(x, y, z));
+  make((x, y, z) => worley(x, y, z, true));
+  const t = new THREE.Data3DTexture(data, N, N, DEEP * KINDS.length);
+  t.format = THREE.RGBAFormat;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return (baked = t);
 }
 
-const read = (kind: keyof Baked, p: Node): Node =>
-  texture3D(bake()[kind], p.div(CELLS))
+const read = (kind: (typeof KINDS)[number], p: Node): Node => {
+  const q: Node = p.div(CELLS);
+  const z = fract(q.z)
+    .mul(N)
+    .add(KINDS.indexOf(kind) * DEEP + 1)
+    .div(DEEP * KINDS.length);
+  return texture3D(bake(), vec3(q.xy, z))
     .level(float(0))
     .mul(2)
     .sub(1)
     .mul(vec4(VALUE, SLOPE, SLOPE, SLOPE));
+};
 /** layer × weight, not read at all where the weight is zero. */
 const worth = (weight: Node, layer: () => Node): Node =>
   Fn(() => {
@@ -300,9 +303,9 @@ export const bowls = (p: Node, s: number, r: number, fw: Node): Node =>
   worth(seen(fw.div(s), 1), () => near0(read("spots", p.div(s)).toVar(), r, s));
 /** Patches seen from high up, value only, p in units: the widest octave is computed, as it would show the tiling. */
 export const broad = (p: Node, fw: Node): Node =>
-  mx_noise_float(p)
-    .mul(seen(fw, 1.5).max(SPARKLE))
-    .add(worth(seen(fw, 0.35).mul(0.5), () => read("pair", p.mul(2))).x);
+  worth(seen(fw, 1.5).max(SPARKLE), () =>
+    vec4(mx_noise_float(p), 0, 0, 0),
+  ).x.add(worth(seen(fw, 0.35).mul(0.5), () => read("pair", p.mul(2))).x);
 // The same for ground seen from kilometres up (see wide).
 /** Lines round cells s metres across, like the cracks of a drying or cooling crust; r: their half width, in s. */
 export const widePlates = (p: Node, s: number, r: number, fw: Node): Node =>
@@ -311,6 +314,23 @@ export const widePlates = (p: Node, s: number, r: number, fw: Node): Node =>
       near0(read("plates", askew(p).div(s)).toVar(), r, s),
     ).toVar(),
   );
+/** Angular floes about s metres across, value only: 0 on them, 1 in the gaps between, half as wide as r (a node, in s); `mean` where they are lost in a pixel. */
+export const wideGaps = (
+  p: Node,
+  s: number,
+  r: Node,
+  mean: number,
+  fw: Node,
+): Node =>
+  Fn(() => {
+    const o = float(mean).toVar();
+    const w = seen(fw.div(s), 0.5).toVar();
+    If(w.greaterThan(0), () => {
+      const d = read("plates", askew(p).div(s)).x;
+      o.assign(mix(o, smoothstep(r, r.add(0.05), d).oneMinus(), w));
+    });
+    return o;
+  })();
 /**
  * Pancake ice, in two steps: the distance field of the floes (x: in cells of s, to the middle of the nearest; yzw: its
  * gradient), and pancakeShape of that. The rim profile is the one in glsl-studies' "Pancake ice with raised rims" (MIT,

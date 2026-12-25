@@ -4,6 +4,8 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>To talk with other players, when you turn calls on.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>To let friends in when you invite them: your router is asked to let them through.</string>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>

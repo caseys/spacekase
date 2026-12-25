@@ -287,8 +287,10 @@ export function initTriggers() {
         audio.play(e.on ? "hull_tick" : "hull_clank", {
           bus: "ship",
           route: "hull",
-          gain: 0.6,
+          gain: e.on ? 0.6 : 1,
         });
+        // Letting go is felt: the hook's latch with it.
+        if (!e.on) audio.play("legs_lock", { bus: "ship", route: "hull" });
         break;
       case "chuteTorn":
         audio.play("chute_tear", { bus: "ship", route: "ext" });

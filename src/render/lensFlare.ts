@@ -38,6 +38,7 @@ export class LensFlare {
       mixBlendMode: "screen",
       overflow: "hidden",
       opacity: "0",
+      transition: "opacity 0.1s linear", // (the cabin's shade is looked at now and then: cockpit.ts)
     });
     const base = (el: HTMLDivElement, css: Partial<CSSStyleDeclaration>) => {
       Object.assign(el.style, {

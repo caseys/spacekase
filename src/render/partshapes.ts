@@ -11,8 +11,8 @@ import { claw, clawMoves } from "./clawShape";
 import { lighttank, reactor, reactorfin } from "./nuclearShape";
 import { classicRocket, openStruts, shuttleTank, twoTanks } from "./tankStyles";
 import { dockHub, dockInline, dockShield, noseCover } from "./dockHub";
-import { endFace, hatchFaces } from "./endCaps";
-import { hatchDoor } from "./hatchSwing";
+import { bolted, endFace, hatchFaces } from "./endCaps";
+import { cockpitRoof, hatchDoor } from "./hatchSwing";
 import { roof, tinted } from "./flightDeck";
 import { HULL_SHAPES, hullMoves } from "./shuttleHull";
 import { shuttleWing, wingMoves } from "./shuttleWings";
@@ -126,21 +126,8 @@ export const onWall = (
   t: number,
 ) =>
   new THREE.BoxGeometry(t, h, w).translate(r + t / 2 - 0.004, y, 0).rotateY(a);
-/** Bolt heads round a ring. */
-function bolts(bag: Bag, mat: THREE.Material, r: number, y: number) {
-  const n = Math.max(12, Math.round((r * TAU) / 0.2));
-  for (let i = 0; i < n; i++)
-    bag.add(mat, onWall(r, (i / n) * TAU, y, 0.035, 0.03, 0.02));
-}
 /** A bolted joint ring at a stack end; y is the end, dir +1 the bottom one (it runs upward). */
-export function flange(
-  bag: Bag,
-  m: Mats,
-  r: number,
-  y: number,
-  dir: 1 | -1,
-  mat: THREE.Material = m.metal,
-) {
+export function flange(bag: Bag, m: Mats, r: number, y: number, dir: 1 | -1) {
   if (m.sleek) {
     bag.add(
       m.dark,
@@ -149,10 +136,13 @@ export function flange(
     return;
   }
   bag.add(
-    mat,
-    hoop(r, Math.min(y, y + dir * 0.07), Math.max(y, y + dir * 0.07), 0.014),
+    m.metal,
+    bolted(
+      hoop(r, Math.min(y, y + dir * 0.07), Math.max(y, y + dir * 0.07), 0.014),
+      r,
+      y + dir * 0.035,
+    ),
   );
-  bolts(bag, m.dark, r + 0.014, y + dir * 0.035);
 }
 
 /** A plane's line in the player's colour, along both its sides: above its wings and windows, below the cockpit's hole. */
@@ -882,8 +872,7 @@ function shield(d: PartDef, m: Mats, bag: Bag) {
     );
   }
   const y = edge + h * 0.12;
-  bag.add(m.metal, hoop(R, y, y + h * 0.16, 0.02));
-  bolts(bag, m.dark, R + 0.02, y + h * 0.08);
+  bag.add(m.metal, bolted(hoop(R, y, y + h * 0.16, 0.02), R, y + h * 0.08));
   bag.add(m.accent, hoop(R, y + h * 0.16, h - 0.05, 0.012));
   bag.add(m.dark, hoop(R, h - 0.05, h, 0.004));
   bag.add(m.cap, endFace(disc(R - 0.005, h - 0.002), "deck"));
@@ -1119,8 +1108,7 @@ function solid(d: PartDef, m: Mats, bag: Bag) {
   const n = Math.max(2, Math.round((d.h - y0) / 3.6));
   for (let i = 1; i < n; i++) {
     const y = y0 + ((d.h - y0) * i) / n;
-    bag.add(m.metal, hoop(R, y - 0.05, y + 0.05, 0.018));
-    bolts(bag, m.dark, R + 0.018, y);
+    bag.add(m.metal, bolted(hoop(R, y - 0.05, y + 0.05, 0.018), R, y));
   }
   // (A short motor's bands are drawn closer together, so that they stay on its case.)
   const s = Math.min(1, (d.h - y0) / 4);
@@ -1132,8 +1120,10 @@ function solid(d: PartDef, m: Mats, bag: Bag) {
   );
   // Aft skirt, raceway, and the throat under it.
   const aft = Math.max(0.3, s);
-  bag.add(m.dark, hoop(R, y0, y0 + 0.28 * aft, 0.035));
-  bolts(bag, m.metal, R + 0.035, y0 + 0.14 * aft);
+  bag.add(
+    m.dark,
+    bolted(hoop(R, y0, y0 + 0.28 * aft, 0.035), R, y0 + 0.14 * aft),
+  );
   if (d.h - y0 > 2.5)
     bag.add(
       m.cap,
@@ -1931,8 +1921,41 @@ const glass = () =>
     metalness: 0.2,
     depthWrite: false,
   });
+/**
+ * The way up into an open seat, on both sides, so that neither is the wrong one: a step folded down under the wing, and
+ * a hand grip under the rim of the hole. In the player's colour, to be seen from where one walks up.
+ */
+function wayUp(r: number, m: Mats, bag: Bag) {
+  for (const side of [-1, 1]) {
+    const at = (a: number, out: number, y: number): V3 => [
+      side * (r + out) * Math.cos(a),
+      y,
+      (r + out) * Math.sin(a),
+    ];
+    const [x, , z] = at(0.85, 0.13, 0);
+    bag.add(
+      m.accent,
+      new THREE.BoxGeometry(0.2, 0.3, 0.03).translate(x, 1.05, z),
+    );
+    for (const y of [0.95, 1.15])
+      bag.add(m.metal, rod(at(0.85, -0.02, y), [x, y, z], 0.016));
+    bag.add(
+      m.accent,
+      pipe(
+        [
+          at(-0.42, -0.02, 0.72),
+          at(-0.42, 0.09, 0.8),
+          at(-0.42, 0.09, 1.1),
+          at(-0.42, -0.02, 1.18),
+        ],
+        0.022,
+      ),
+    );
+  }
+}
 function cockpit(d: PartDef, m: Mats, bag: Bag) {
   fuselage(d, m, bag);
+  wayUp(d.rTop, m, bag);
   // A little windscreen: bent glass in a frame, leaning back.
   GLASS ??= glass();
   const lean = (g: Geo) =>
@@ -1970,8 +1993,8 @@ function cockpit(d: PartDef, m: Mats, bag: Bag) {
     lean(new THREE.CircleGeometry(1, 32, 0, Math.PI).rotateX(-Math.PI / 2)),
   );
 }
-function canopy(d: PartDef, m: Mats, bag: Bag) {
-  fuselage(d, m, bag);
+/** A jet's canopy. */
+function bubble(d: PartDef, m: Mats, bag: Bag) {
   GLASS ??= glass();
   bag.add(
     GLASS,
@@ -1990,9 +2013,8 @@ function canopy(d: PartDef, m: Mats, bag: Bag) {
 }
 
 let TINTED: THREE.Material | null = null;
-/** A closed cockpit: the same piece of fuselage, under a raised roof with windows. */
-function flightdeck(d: PartDef, m: Mats, bag: Bag) {
-  fuselage(d, m, bag);
+/** A closed cockpit's raised roof, with windows. */
+function deckRoof(d: PartDef, m: Mats, bag: Bag) {
   const { skin, lining, panes, frames } = roof();
   for (const g of [...skin, ...lining, ...panes, ...frames])
     g.translate(0, 0, 0.6 - d.rTop);
@@ -2000,6 +2022,14 @@ function flightdeck(d: PartDef, m: Mats, bag: Bag) {
   bag.add(m.dark, ...lining, ...frames);
   bag.add((TINTED ??= tinted()), ...panes);
 }
+/** What is over the seat in a piece of fuselage, which opens, so it is its own meshes: what it is made of, and where its foot is on either side. */
+const ROOFS = {
+  canopy: { make: bubble, hinge: (R: number) => [0.45, R * 0.66] as const },
+  flightdeck: {
+    make: deckRoof,
+    hinge: (R: number) => [0.43, R - 0.2] as const,
+  },
+};
 /** A piece of fuselage with a window for each seat, where its eye looks out (seatRoom.ts), and a door. */
 function cabin(d: PartDef, m: Mats, bag: Bag) {
   const R = d.rTop;
@@ -2058,25 +2088,40 @@ function hold(d: PartDef, m: Mats, bag: Bag) {
 }
 
 // ---- Engines that breathe, plain ---------------------------------------------------------
-/** The cowling of a propeller on the nose; its blades are apart, as they turn (bladesOf). */
+/** The cowling of a propeller on the nose, widening to the hull behind it; its blades are apart, as they turn (bladesOf). */
 function propeller(d: PartDef, m: Mats, bag: Bag) {
-  const R = d.rBot;
+  const back = d.rBot;
+  const R = d.front ?? back;
   const h = d.h * 0.78;
-  bag.add(m.white, wall(R, R, 0, h * 0.7), wall(R, R * 0.62, h * 0.7, h));
+  /** How wide it is at y: eased, so that it leaves the hull and comes to its own width without an edge. */
+  const at = (y: number) => {
+    const k = Math.min(1, y / (h * 0.55));
+    return back + (R - back) * k * k * (3 - 2 * k);
+  };
+  const rings =
+    back > R ? [0, 1, 2, 3, 4, 5, 6].map((i) => (i / 6) * h * 0.55) : [0];
+  bag.add(
+    m.white,
+    ...rings.map((y, i) => {
+      const to = rings[i + 1] ?? h * 0.7;
+      return wall(at(y), at(to), y, to);
+    }),
+    wall(R, R * 0.62, h * 0.7, h),
+  );
   bag.add(
     m.dark,
     endFace(disc(R * 0.62, h), "plate"),
-    endFace(disc(R - 0.005, 0.002, true), "plate"),
+    endFace(disc(back - 0.005, 0.002, true), "plate"),
   );
   bag.add(m.accent, hoop(R, h * 0.58, h * 0.66, 0.008));
-  flange(bag, m, R, 0, 1);
+  flange(bag, m, back, 0, 1);
   if (d.engine?.air?.fuel !== false) {
     for (const s of [-1, 1]) {
       bag.add(
         m.dark,
         rod(
           [s * R * 0.9, h * 0.5, R * 0.3],
-          [s * (R + 0.06), h * 0.2, R * 0.45],
+          [s * (at(h * 0.2) + 0.06), h * 0.2, R * 0.45],
           0.035,
           10,
         ),
@@ -2086,7 +2131,8 @@ function propeller(d: PartDef, m: Mats, bag: Bag) {
 }
 export function bladesOf(d: PartDef, m: Mats): THREE.Group {
   const g = new THREE.Group();
-  const L = d.rBot * 2.2;
+  const R = d.front ?? d.rBot;
+  const L = R * 2.2;
   const y = d.h * 0.86;
   g.name = "blades";
   g.position.y = y;
@@ -2097,19 +2143,18 @@ export function bladesOf(d: PartDef, m: Mats): THREE.Group {
   };
   put(
     new THREE.SphereGeometry(1, 28, 14, 0, TAU, 0, Math.PI / 2).scale(
-      d.rBot * 0.36,
+      R * 0.36,
       d.h - y,
-      d.rBot * 0.36,
+      R * 0.36,
     ),
     m.accent,
   );
   put(
-    new THREE.CylinderGeometry(
-      d.rBot * 0.36,
-      d.rBot * 0.36,
-      d.h * 0.07,
-      28,
-    ).translate(0, -d.h * 0.035, 0),
+    new THREE.CylinderGeometry(R * 0.36, R * 0.36, d.h * 0.07, 28).translate(
+      0,
+      -d.h * 0.035,
+      0,
+    ),
     m.metal,
   );
   for (let i = 0; i < 3; i++) {
@@ -2232,7 +2277,7 @@ function inlet(d: PartDef, m: Mats, bag: Bag) {
 }
 
 const STATION = {
-  flightdeck,
+  flightdeck: fuselage,
   inlet,
   node,
   habitat,
@@ -2255,7 +2300,7 @@ const STATION = {
   pack,
   rollbar,
   cockpit,
-  canopy,
+  canopy: fuselage,
   cabin,
   hold,
   propeller,
@@ -2319,6 +2364,13 @@ function exitDoor(y: number, r: number, R: number, m: Mats) {
   return door;
 }
 const cache = new WeakMap<PartDef, Baked>();
+const roofCache = new WeakMap<PartDef, Baked>();
+const meshes = (baked: Baked) =>
+  baked.map(({ geo, mat }) => {
+    const o = new THREE.Mesh(geo, mat);
+    o.castShadow = o.receiveShadow = true;
+    return o;
+  });
 /** This part's merged meshes, or false if its kind has no shape here. */
 export function addShape(g: THREE.Group, d: PartDef, m: Mats): boolean {
   const shape = d.shape
@@ -2333,10 +2385,16 @@ export function addShape(g: THREE.Group, d: PartDef, m: Mats): boolean {
       bag.add(m.cap, ...hatchFaces(d));
     cache.set(d, (baked = bag.bake()));
   }
-  for (const { geo, mat } of baked) {
-    const o = new THREE.Mesh(geo, mat);
-    o.castShadow = o.receiveShadow = true;
-    g.add(o);
+  g.add(...meshes(baked));
+  const roof = ROOFS[d.shape as keyof typeof ROOFS];
+  if (roof) {
+    let made = roofCache.get(d);
+    if (!made) {
+      const bag = new Bag();
+      roof.make(d, m, bag);
+      roofCache.set(d, (made = bag.bake()));
+    }
+    g.add(cockpitRoof(roof.hinge(d.rTop), ...meshes(made)));
   }
   if (d.shape === "dockshield") noseCover(g, d, m);
   if (d.shape === "claw") clawMoves(g, d, m);

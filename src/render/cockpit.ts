@@ -14,12 +14,26 @@ import { warnings, type PageId, type View } from "./cockpitPages";
 import type { Look } from "./formula";
 import { Fitted, standing } from "./fitted";
 import { panelRods } from "./panelRods";
-import { BARE, BOARDS, Consoles, hatchSign, type Gear } from "./consoles";
+import {
+  BARE,
+  BOARDS,
+  Consoles,
+  hatchSign,
+  SWINGERS,
+  type Gear,
+  type Swung,
+} from "./consoles";
 import type { Vec3 } from "../sim/vec";
 import { pilotAt, seated, seatsOf } from "./seatLegs";
 import { DockCamera } from "./dockCamera";
 import { indoorLightList, indoors } from "./sharedLights";
-import { mergeSome } from "./merge";
+import {
+  CAST_LAYER,
+  castTogether,
+  mergeSome,
+  onlyCasts,
+  seesCasts,
+} from "./merge";
 import { controlStick } from "./stick";
 import { holdControls, reachOf, standStick, stickTop } from "./vrHold";
 import type { Aim } from "./vrPanel";
@@ -38,6 +52,7 @@ import { partDef } from "../vessel/catalog";
 import { HeadLook } from "./headLook";
 import { radioAt, radioReadings } from "../audio/radio";
 import { glitchDeck } from "./glitchDeck";
+import { anyFault } from "./glitch";
 import { LOST_BLUE, lost } from "./lostTint";
 
 /**
@@ -114,6 +129,20 @@ export class Cockpit {
   private near = new Nearer([0, 0, 0], []);
   private panel!: CockpitPanel;
   private consoles!: Consoles;
+  /** How the screens that swing were left: kept while the cabin is made anew. */
+  private readonly swung: Swung = new Map();
+  /** [yaw, pitch] of each of them (SWINGERS), degrees: what others aboard are told, and what they tell. */
+  get swings(): number[] {
+    return SWINGERS.flatMap((id) => this.swung.get(id) ?? [0, 0]);
+  }
+  set swings(a: unknown) {
+    if (!Array.isArray(a) || a.length !== 2 * SWINGERS.length) return;
+    if (!a.every((v) => Number.isFinite(v) && Math.abs(v) <= 90)) return;
+    SWINGERS.forEach((id, i) => this.swung.set(id, [a[2 * i], a[2 * i + 1]]));
+  }
+  /** A screen is being dragged round; and the last turn that was looked at. */
+  private swinging = false;
+  private turnSeen = 0;
   /** A camera for each screen: they may show different ones. */
   private readonly cams: DockCamera[];
   /** The page on each screen, left and right: kept when another cabin is furnished. */
@@ -190,6 +219,7 @@ export class Cockpit {
     this.target.samples = samples;
     this.cams = [new DockCamera(samples), new DockCamera(samples)];
     this.sun.castShadow = true;
+    seesCasts(this.sun);
     this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.radius = 2;
     this.sun.shadow.normalBias = 0.012;
@@ -228,11 +258,57 @@ export class Cockpit {
       const [a, b] = [...pts.values()];
       return Math.hypot(a.x - b.x, a.y - b.y);
     };
+    /** A screen that swings, under the pointer with nothing in front of it. */
+    const swingAt = (e: { clientX: number; clientY: number }) => {
+      panelAt(e as PointerEvent); // for the ray
+      if (!this.on || !this.fitted.on) return null;
+      const t = this.consoles.take(this.ray);
+      const front = t && this.fitted.hit(this.ray);
+      return t && !(front && front.far < t.far - 0.03) ? t : null;
+    };
+    /** The one being dragged; and a finger resting on one, which takes it if it stays. */
+    let swing: { id: number; move: (r: THREE.Raycaster) => void } | null = null;
+    let rest = 0;
+    const take = (id: number, move: (r: THREE.Raycaster) => void) => {
+      swing = { id, move };
+      this.swinging = true;
+      el.setPointerCapture(id);
+    };
+    // Alt over one shows that it can be taken, also when the key goes down under a mouse that is still.
+    let mouse = { clientX: -1, clientY: -1 };
+    const hover = (alt: boolean) => {
+      if (swing || pts.size || slide || roll) return;
+      const c = !live()
+        ? ""
+        : alt && swingAt(mouse)
+          ? "grab"
+          : panelAt(mouse as PointerEvent)
+            ? "pointer"
+            : "";
+      if (c !== el.style.cursor) el.style.cursor = c;
+    };
+    for (const type of ["keydown", "keyup"] as const)
+      addEventListener(type, (e) => {
+        if ((e as KeyboardEvent).key === "Alt") hover(type === "keydown");
+      });
     // Double click or tap: look straight ahead again.
     let press = { x: 0, y: 0, t: 0 };
     let tap = { x: 0, y: 0, t: -1e9 };
     el.addEventListener("pointerdown", (e) => {
-      if (!live() || pts.size >= 2) return;
+      clearTimeout(rest);
+      if (!live() || pts.size >= 2 || swing) return;
+      if (
+        e.altKey &&
+        e.button === 0 &&
+        !pts.size &&
+        e.pointerType !== "touch"
+      ) {
+        const t = swingAt(e);
+        if (t) {
+          el.style.cursor = "grabbing";
+          return take(e.pointerId, t.move);
+        }
+      }
       const held = e.button === 0 && !pts.size ? panelAt(e)?.on : undefined;
       if (held === "ball") {
         const move = this.rolls(this.ray);
@@ -258,8 +334,21 @@ export class Cockpit {
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) span = spanNow();
       el.setPointerCapture(e.pointerId);
+      const t = e.pointerType === "touch" && pts.size === 1 ? swingAt(e) : null;
+      if (t)
+        rest = window.setTimeout(() => {
+          if (pts.size === 1 && pts.delete(e.pointerId))
+            take(e.pointerId, t.move);
+        }, 400);
     });
     const up = (e: PointerEvent) => {
+      clearTimeout(rest);
+      if (swing?.id === e.pointerId) {
+        swing = null;
+        this.swinging = false;
+        el.style.cursor = "";
+        return;
+      }
       if (slide?.id === e.pointerId) {
         slide = null;
         return;
@@ -338,6 +427,17 @@ export class Cockpit {
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
     el.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse")
+        mouse = { clientX: e.clientX, clientY: e.clientY };
+      if (swing?.id === e.pointerId) {
+        if (live()) {
+          panelAt(e); // for the ray
+          swing.move(this.ray);
+        }
+        return;
+      }
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10)
+        clearTimeout(rest);
       if (slide?.id === e.pointerId) {
         if (!live()) return;
         panelAt(e); // for the ray
@@ -353,10 +453,7 @@ export class Cockpit {
         return;
       }
       const p = pts.get(e.pointerId);
-      if (!p && e.pointerType === "mouse") {
-        const c = live() && panelAt(e) ? "pointer" : "";
-        if (c !== el.style.cursor) el.style.cursor = c;
-      }
+      if (!p && e.pointerType === "mouse") hover(e.altKey);
       if (!p || !live()) return;
       if (
         this.look.near &&
@@ -487,6 +584,7 @@ export class Cockpit {
     else this.buildCapsule(this.spec);
     // Drawn as few pieces; a ray still meets them one by one, where they stood.
     this.apart = mergeSome(this.cabin, this.solids);
+    castTogether(this.cabin);
     for (const o of this.apart) o.updateMatrixWorld(true);
   }
   private solid(o: THREE.Mesh, on: THREE.Object3D = this.cabin) {
@@ -500,9 +598,10 @@ export class Cockpit {
       hullR,
       notchFloor,
       collarGeometry,
-      frameMeshes,
+      frameGeometry,
       hullGeometry,
-      ribMeshes,
+      ribGeometry,
+      rimGeometry,
     } = C;
     const skin = paint(0xd4d6da, 0.45);
     const lining = paint(0x8d9096, 0.85, THREE.BackSide);
@@ -543,7 +642,8 @@ export class Cockpit {
         trim,
       ),
     );
-    for (const o of [...frameMeshes(trim), ...ribMeshes(trim)]) add(o);
+    for (const g of [frameGeometry(), rimGeometry(), ribGeometry()])
+      add(new THREE.Mesh(g, trim));
 
     // Directions as the pilot lies: overhead is −Z, down is +Z. The one light that fills the cabin is a
     // dome overhead, between the hatch and the top edge of the front window.
@@ -718,7 +818,7 @@ export class Cockpit {
         metal,
         sharp,
         hullR,
-        kit,
+        kit ?? this.swung,
       );
       kit = this.consoles.kit;
       this.panel.hits.splice(own, Infinity, ...this.consoles.hits);
@@ -959,6 +1059,8 @@ export class Cockpit {
   // ---- The crew in their couches --------------------------------------------------------------------
   private readonly people = new Map<string, CrewModel>();
   private readonly comings = new Comings();
+  /** When the crew last became another ship's (ms). */
+  private crewSince = -Infinity;
   /** The middle of the crew hatch and the way out of it, in here; null: this cabin has none to go by. */
   private hatchWay() {
     if (!this.door || isOpen(this.spec)) return null;
@@ -979,6 +1081,17 @@ export class Cockpit {
   setCrew(ids: string[], mine = 0) {
     if (mine !== this.mine) this.moveTo(mine);
     this.mine = mine;
+    // Somebody more than before, and nobody less: they have beamed aboard. (Everybody else: another ship.)
+    const were = [...this.people.keys()];
+    const now = performance.now();
+    if (!were.every((id) => ids.includes(id))) {
+      if (!ids.every((id) => this.people.has(id))) {
+        this.comings.noBeams();
+        this.crewSince = now;
+      }
+      // (one comes into a ship of theirs oneself: who else rides in it was there already)
+    } else if (were.length && now - this.crewSince > 5000)
+      for (const id of ids) if (!this.people.has(id)) this.comings.beamIn(id);
     for (const m of this.people.values()) {
       freeObjects(m.group);
       m.dispose();
@@ -1023,6 +1136,13 @@ export class Cockpit {
     }
   }
   /**
+   * Somebody beams into their couch, seen from in here: the couch is empty, a glow gathers over it, and they are in
+   * it. who: their id, or the number of the couch (whoever is in it is the one). For a picture of it too.
+   */
+  beamIn(who: string | number) {
+    this.comings.beamIn(who);
+  }
+  /**
    * Pose whoever is aboard. The pilot's own head is left out (the eye is inside it): looking down shows
    * their chest, legs, and hands on the stick and throttle, which move with the controls.
    */
@@ -1063,6 +1183,17 @@ export class Cockpit {
       if (!at || !seat) continue;
       const pilot = at.seat === 0;
       const s = m.who.size;
+      if (!me) {
+        const sat = {
+          at: m.group.position.set(...seat),
+          lying: LYING,
+          size: s,
+        };
+        if (!this.comings.beamed(id, at.seat, dt, sat, this.scene)) {
+          m.group.visible = false;
+          continue;
+        }
+      }
       // The pilot's eyes go where the view is; the others lie against their couches.
       // (in a fuselage they sit lower than the eye would have it: their arms are clear of the boards)
       if (me) {
@@ -1112,6 +1243,7 @@ export class Cockpit {
       panel: this.fitted.seen,
       stick: this.stick.visible ? () => stickTop(this.stick) : null,
       seat: () => this.seatWorld(),
+      board: this.fitted.on ? this.consoles.reach(hand) : null,
       throttle: this.throttle,
       setThrottle: (f) => this.onThrottle?.(f),
       roll: (ray) => this.rolls(ray),
@@ -1127,6 +1259,7 @@ export class Cockpit {
 
   private throttle = 0;
   private gearT = 0;
+  private frames = 0;
   readings(dt: number, r: Readings, look: Look) {
     this.throttle = r.throttle;
     if (!this.fitted.update(dt, r, look)) return;
@@ -1135,7 +1268,11 @@ export class Cockpit {
       this.gearT = 0.5;
       this.equip(r.gear());
     }
-    this.panel.update(dt, r);
+    // The flying numbers: the boards' in one frame, the panel's in the next, where there is one between.
+    const at = this.frames++ % r.every;
+    this.panel.update(dt, r, at === 1 % r.every);
+    if (at === 0 && !r.dead && !anyFault(r.faults))
+      this.consoles.flies(r.flown);
     this.consoles.update(
       dt,
       () => {
@@ -1148,6 +1285,11 @@ export class Cockpit {
       },
       r.dead,
     );
+    // Leaned in to a board that has been turned: look at it where it is now, once it is let go.
+    if (this.consoles.turned !== this.turnSeen && !this.swinging) {
+      this.turnSeen = this.consoles.turned;
+      if (this.look.near && typeof this.nearTo === "string") this.frame();
+    }
     const radio = this.consoles.place("mission");
     if (radio) radioAt(radio.getWorldPosition(this.radioAt));
   }
@@ -1332,8 +1474,14 @@ export class Cockpit {
       .lerp(new THREE.Color(0xff7a35), Math.min(1, fire * 0.6));
   }
 
-  /** Whether the cabin is between the eye and the sun (for the lens flare, which is drawn over everything). */
+  private blocked = false;
+  private looks = 0;
+  /** Whether the cabin is between the eye and the sun (for the lens flare, which is drawn over everything). Looked at every fourth frame: it is a ray through all the cabin. */
   sunBlocked() {
+    if (this.looks++ % 4 === 0) this.blocked = this.meetsCabin();
+    return this.blocked;
+  }
+  private meetsCabin() {
     if (this.shroud) return true;
     this.ray.set(this.look.pos, this.sunLocal);
     if (this.ray.intersectObjects(this.apart, false).length) return true;
@@ -1350,7 +1498,7 @@ export class Cockpit {
     capsule.traverse((o) => o.layers.set(HIDDEN_LAYER));
   }
   show() {
-    this.hidden?.traverse((o) => o.layers.set(0));
+    this.hidden?.traverse((o) => o.layers.set(onlyCasts(o) ? CAST_LAYER : 0));
     this.hidden = null;
   }
 

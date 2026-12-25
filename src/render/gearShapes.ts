@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { mirrorsCrew } from "./crewMirror";
 import type { PartDef, Tire } from "../vessel/catalog";
 import { setPoser, setWheel } from "./models";
 
@@ -12,16 +13,20 @@ type Mats = Record<"dark" | "metal" | "accent", THREE.Material>;
 let LOOK: { grey: THREE.Material; chrome: THREE.Material } | null = null;
 const look = () =>
   (LOOK ??= {
-    grey: new THREE.MeshStandardMaterial({
-      color: 0xd9dadc,
-      roughness: 0.4,
-      metalness: 0.35,
-    }),
-    chrome: new THREE.MeshStandardMaterial({
-      color: 0xe8ecf2,
-      roughness: 0.12,
-      metalness: 1,
-    }),
+    grey: mirrorsCrew(
+      new THREE.MeshStandardMaterial({
+        color: 0xd9dadc,
+        roughness: 0.4,
+        metalness: 0.35,
+      }),
+    ),
+    chrome: mirrorsCrew(
+      new THREE.MeshStandardMaterial({
+        color: 0xe8ecf2,
+        roughness: 0.12,
+        metalness: 1,
+      }),
+    ),
   });
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);

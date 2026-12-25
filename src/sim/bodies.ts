@@ -318,6 +318,7 @@ export const TELLUS: Body = {
     sky: {
       rayleigh: [5.8e-6, 13.5e-6, 33.1e-6],
       mie: 8e-6,
+      clouds: { wind: 18 },
       sheet: {
         height: 9_000,
         opacity: 0.24,
@@ -1419,6 +1420,14 @@ export function planetOf(b: Body): Body {
  * The body whose sphere of influence a vessel at r (relative to b, at time t) has moved into: one of
  * b's children, or b's parent once it is outside b's own (Helios's frame, for another star). Null while it is still inside b's.
  */
+/** m from r (in b's frame) to the middle of the nearest body that goes round b; Infinity if none does. */
+export function nearestChild(b: Body, t: number, r: Vec3): number {
+  const here = CHILDREN[b.id].length ? bodyPos(b, t) : null;
+  return Math.min(
+    Infinity,
+    ...CHILDREN[b.id].map((c) => len(sub(r, sub(bodyPos(c, t), here!)))),
+  );
+}
 export function nextSoi(b: Body, t: number, r: Vec3): Body | null {
   const here = CHILDREN[b.id].length ? bodyPos(b, t) : null;
   for (const c of CHILDREN[b.id])

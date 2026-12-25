@@ -368,16 +368,15 @@ export class Ascent {
         if (await this.wait(["burnDone"], 2)) break;
         const problem = this.s.plan.at(0)?.problem;
         if (problem) throw new GaveUp(problem);
-        // A stage runs dry: the burn goes on with the next.
-        const begun = (this.s.to_burn ?? 0) < 1 && this.s.warp <= 1;
+        if (!this.s.auto_burn) throw new GaveUp("Auto burn stopped");
         const late = (this.s.to_burn ?? 0) < -4;
         const idle = late && this.s.thrust_to_weight < 0.01;
         waited = idle ? waited + 1 : 0;
-        if (waited > 1 && !isDry(this.ctx)) {
+        // (a stage let go of takes a moment to drift off, and Auto burn waits for that)
+        if (waited > 2 && !isDry(this.ctx)) {
           await this.pushRound(space);
           break;
         }
-        if (begun || dropsEmpties(this.ctx)) await this.stageIfSpent();
       }
     }
     await this.order("auto_burn", { on: false });

@@ -545,6 +545,7 @@ export interface PartDef {
   srfTarget: boolean; // other parts may surface-attach to it
   srfR: number; // distance from its axis to its contact face when surface-attached
   srfY?: number; // height of its attach point (default h / 2)
+  front?: number; // m, radius of a propeller's cowling behind the blades, which go by it, where it is narrower than rBot
   look: Look;
   engine?: EngineSpec;
   chute?: { cdA: number; maxQ: number; radius: number }; // drag area (m²), max dynamic pressure × open fraction (Pa), canopy radius (m)
@@ -566,6 +567,16 @@ export interface PartDef {
    * not sold, traded or recycled (a mod's own).
    */
   thing?: "loose" | "unlisted";
+  /** A thing of a mod's items/ folder (plugins/items.ts): carried and stored, never part of a ship. */
+  item?: {
+    shape: "box" | "can";
+    color: string;
+    use?: {
+      label: string;
+      gesture?: "kneel" | "work" | "wave" | "thumb";
+      spends?: boolean;
+    };
+  };
   /** A hose: run from the inventory to another ship, it carries what a hose does (src/app/hose.ts). */
   hose?: true;
   maxTemp?: number; // K, skin temperature limit (default by kind)
@@ -622,6 +633,8 @@ export interface PartDef {
   hatches?: Record<string, number>;
   /** Its points that are docking ports, by name (top, bottom, or one of its own), each at its point's size. A part of kind "dock" docks by its ends without this. */
   ports?: string[];
+  /** m: its ports are this size, whatever its points measure. A mod's port of a standard size is one of ours by this. */
+  portSize?: number;
   /** Hatch faces on its flanks, that something fixed to its side may sit over: the middle of each (part axes) and m across. */
   flanks?: { at: [number, number, number]; size: number }[];
   /** No room of its own, but open from one end to the other. */

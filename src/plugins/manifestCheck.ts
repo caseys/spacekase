@@ -25,12 +25,12 @@ const DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const words = (v: unknown) =>
   Array.isArray(v) && v.every((x) => typeof x === "string");
 
-/** The one line of the question asked when a mod with code is added: what it asks to be allowed. */
-export function askedFor(m: Manifest): string {
+/** What a mod does beyond looking and showing, as its `can` lists it: the gate refuses it anything else. "": nothing. For the Mods list, and when one with code is added. */
+export function doesWhat(m: { can?: string[] }): string {
   const can = (m.can ?? []).filter((g) => ASKABLE.includes(g));
   return can.length
-    ? `It asks to be allowed to: ${can.map((g) => ({ fly: "fly the ship", physics: "change physics", build: "build and change your ships and bases", delete: "delete ships and launch sites", files: "download files" })[g as "fly"]).join(", ")}.`
-    : "It asks for nothing beyond looking, showing things and keeping its own data.";
+    ? `It can: ${can.map((g) => ({ fly: "fly the ship and send its crew out", physics: "change physics", build: "build and change your ships and bases, and hire crew", delete: "delete ships and launch sites", files: "download files" })[g as "fly"]).join(", ")}.`
+    : "";
 }
 
 /**

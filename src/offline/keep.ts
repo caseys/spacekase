@@ -10,7 +10,9 @@ export async function keepOffline() {
       /* as it was */
     });
   }
-  if (!("serviceWorker" in navigator)) return;
+  // (Inside the app the files are there anyway.)
+  if (!("serviceWorker" in navigator) || !location.protocol.startsWith("http"))
+    return;
   try {
     await navigator.serviceWorker.register("/sw.js");
     const { active } = await navigator.serviceWorker.ready;

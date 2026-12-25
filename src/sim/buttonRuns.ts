@@ -7,7 +7,7 @@ import { splitKey } from "../modules/buttons";
  * round halfway needs nothing of its own. A timeline of more than two points would be more spans to a row.
  */
 export type ActValue = boolean | number | string;
-/** One thing on an action button: b is the button, 1..10. k: 'engine', 'lamp', 'chute', 'stage' or 'module:<module>:<action>'. v: the value a slider or choice is set to. */
+/** One thing on an action button: b is the button, 1..10. k: 'engine', 'lamp', 'chute', 'stage', 'module:<module>:<action>' or a mod's step '<mod>.<id>'. v: the value a slider or choice is set to. */
 export interface PartAct {
   b: number;
   k: string;
@@ -17,6 +17,7 @@ export interface PartAct {
     ActValue,
   ];
   /** s after the press that it starts. */ wait?: number;
+  /** A mod's step: its label, kept so that it can be shown without the mod. */ label?: string;
 }
 /** An act as it is worked off. */
 export interface Row {
@@ -46,7 +47,7 @@ export class ButtonRuns {
     n: number,
     on: boolean,
     rows: Row[],
-    act: (r: Row, v: ActValue) => void,
+    act: (r: Row, v: ActValue, n: number) => void,
   ) {
     const has = this.runs.find((r) => r.n === n);
     if (has) has.on = on;
@@ -66,7 +67,7 @@ export class ButtonRuns {
     this.step(0, act);
   }
 
-  step(dt: number, act: (r: Row, v: ActValue) => void) {
+  step(dt: number, act: (r: Row, v: ActValue, n: number) => void) {
     if (!this.runs.length) return;
     for (const run of this.runs) {
       run.at += run.on ? dt : -dt;
@@ -79,7 +80,7 @@ export class ButtonRuns {
         if (run.on ? run.at < r.wait : run.at > r.wait + r.takes) continue;
         run.done[i] = run.on;
         const v = run.on ? r.b : r.a;
-        if (v !== undefined) act(r, v);
+        if (v !== undefined) act(r, v, run.n);
       }
     }
     this.runs = this.runs.filter((r) =>
@@ -112,7 +113,17 @@ interface Ship {
   };
   readonly chutes: { deployChute(part: number): void };
   stageNext(): void;
-  emit(e: { type: "acted"; part: number; k: string; v: ActValue }): void;
+  emit(
+    e:
+      | { type: "acted"; part: number; k: string; v: ActValue }
+      | {
+          type: "autoStep";
+          button: number;
+          part: number;
+          action: string;
+          value: string;
+        },
+  ): void;
 }
 /** The buttons of a ship in flight. */
 export class ShipButtons extends ButtonRuns {
@@ -148,10 +159,12 @@ export class ShipButtons extends ButtonRuns {
     this.step(dt, this.act);
   }
   /** What a button has come to. Engines and lights are kept by the page: it is told. */
-  private readonly act = ({ part, k }: Row, v: ActValue) => {
+  private readonly act = ({ part, k }: Row, v: ActValue, n: number) => {
     const { ship } = this;
     const p = ship.def.parts[part];
     if (!p || !ship.fitted(part)) return;
+    const value = typeof v === "boolean" ? (v ? "on" : "off") : String(v);
+    ship.emit({ type: "autoStep", button: n, part, action: k, value });
     const m = splitKey(k);
     if (m)
       ship.modules.moduleAct(

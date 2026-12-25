@@ -9,7 +9,7 @@ description: Play %NAME%, the rocket game at https://%HOST%, for someone or with
 
 They work in a world of the player's own, never in the shared online world.
 
-To make an add-on for the game rather than fly it, read /agents/MODDING.md (plugin API 3). Its end lists every command, value and news the game has, and the format of every file.
+To make an add-on for the game rather than fly it, read /agents/MODDING.md. Its end lists every command, value and news the game has, and the format of every file.
 
 ## Getting the tools
 
@@ -27,9 +27,11 @@ agent-browser webmcp invoke flight_state '{}'
 
 Keep `--headed`: the player wants to watch.
 
-**agent-browser, as an MCP server.** Start it as `agent-browser mcp --tools core,webmcp`.
+**agent-browser, as an MCP server.** Start it as `npx -y agent-browser mcp --tools core,webmcp`, with `AGENT_BROWSER_HEADED=true` so that the player can watch. The player's guide to setting it up is at https://%HOST%/agents#connect.
 
-**An agent inside the player's own Chrome or Edge.** WebMCP is still on trial there. The player switches on `chrome://flags/#enable-webmcp-testing`, restarts the browser and opens the game. The agent has to support WebMCP.
+**A browser of your own that knows WebMCP**, such as the one in the ChatGPT desktop app. Open the game there; there is nothing to switch on.
+
+**An agent inside the player's own Chrome or Edge.** The agent has to support WebMCP. In Chrome 149 or newer there is nothing to switch on. In Edge, or if Chrome has no tools, the player switches on `edge://flags/#enable-webmcp-testing` (`chrome://flags/#enable-webmcp-testing` in Chrome), restarts the browser and opens the game.
 
 If there are no tools, give the game ten seconds to load and look again. If there are still none, WebMCP is off, or the player has switched the mod **AI pilot (MCP)** off in the menu, under **Mods**.
 
@@ -45,7 +47,8 @@ If there are no tools, give the game ten seconds to load and look again. If ther
 - `NOT DONE:` means nothing happened, and says why.
 - `since last:` is what happened since your last call.
 - `THE GAME ASKS:` wants `answer_question`. If it is the player's to decide, ask them.
-- The game does not wait while you think. Use `wait_until`: it watches for you, and with `then` it acts at that very moment. It gives up after 15 seconds at most; call it again to go on.
+- The game does not wait while you think, unless you say `take_turns {"on": true}` first: then time passes only while an order is carried out, so nothing goes wrong between two calls. Do it before every flight you steer yourself.
+- Use `wait_until` to let time pass: it watches for you, and with `then` it acts at that very moment. It gives up after 15 seconds at most; call it again to go on.
 - In long coasts, use `warp_to`, then wait for `warp <= 1`.
 - `point_nose` turns the nose once and holds it there. To follow the path, use `sas` with `prograde`.
 - The player can take the ship back with any flight key. Then only commands that change nothing work, until they give it back.
@@ -64,6 +67,8 @@ Home is Tellus. Its air ends at 70 km. This gets the ship Pathfinder I to orbit:
 4. On `burnout`, `stage` at once. The sign of an empty stage is `thrust_to_weight 0.00` with the throttle open: `fuel` is already the next stage's.
 5. At `apoapsis > 85000`, `throttle {"percent": 0}`.
 6. `plan_circularize {"at": "apoapsis"}`, `auto_burn {"on": true}`, `warp_to {"what": "burn"}`, then wait for `burnDone`. If `periapsis` is still under 70 km, do this step again.
+
+With `auto_burn` on, the ship stages by itself when a stage runs dry during a burn: don't `stage` then, or you drop the next engine too.
 
 Before you `stage`, read `next stage:`. Staging too early drops an engine that still has fuel.
 
@@ -88,15 +93,31 @@ For another planet: `set_target`, then `transfer_windows`, then `plan_transfer`.
 
 `autopilot_fly` also changes a round orbit: `{"mode": "best", "altitude_km": 200}`.
 
+## Landing on a moon
+
+There is no air to slow you, and no autopilot for it. Every answer has your `latitude` and `longitude`: `read_ground` tells how high and steep the ground ahead is.
+
+1. From a low orbit, burn retrograde (`plan_burn` with a negative `prograde`) until `periapsis` is about 5 km over the ground, half an orbit before the place.
+2. Near that low point, `sas {"mode": "retrograde"}` and full throttle until `speed` is nearly gone. Braking takes about `speed` divided by (`thrust_to_weight` times the gravity there, which `solar_system` tells) seconds: begin half of that before the place.
+3. Put the legs out: `read_parts` names them, `use_part` with `Landing legs` `on` does it.
+4. Then come down on the throttle, still on `retrograde`: about 50 m/s at 1 km, 10 at 100 m, under 3 at the ground. `wait_until {"until": ["touchdown"], "then": "throttle", "then_args": {"percent": 0}}`.
+5. `go_outside` and `climb_in` take somebody out and in. If they aren't near enough to the hatch, a short push of the jetpack brings them there.
+
 ## Landing at home
 
 1. From a low orbit, `plan_burn {"in_seconds": 60, "prograde": -55}` brings the path down into the air. After `plan_return` it already goes there.
 2. When the burn is done, `stage` drops the engine, and `sas {"mode": "retrograde"}` turns the heat shield forward. Do both before the air, at 70 km.
 3. `wait_until {"until": ["ground < 3000", "overheat"]}`, again and again, then `stage` for the parachute. It comes down slowly: `warp {"rate": 5}` helps. Wait for `touchdown`.
 
+## Planes and rovers
+
+A plane starts on the runway in plane mode, which keeps its wings level. `throttle {"percent": 100}` and `stage` start it. At the speed its description gives, `hold_stick {"seconds": 2, "pitch": 50}` lifts the nose; `turn` banks it, `brake` stops it on the ground. In the air, `point_nose` sets a small pitch or a heading near the present one; to turn further, bank with `turn` for a few seconds at a time. Land on the ground, not on the sea (`read_ground` tells which it is): come in slowly, 2 m/s down at the most, and lift the nose just before the wheels touch.
+
+A rover's gas is `throttle`; `hold_stick {"seconds": 1, "turn": 40}` steers it and `{"seconds": 3, "brake": true}` stops it. Slow down before a turn.
+
 ## The map
 
-`read_map` gives one body as JSON: its moons or planets, your ships, the launch sites, and what it goes round itself. Ask again with any name in the answer to look there. `in_seconds` shows where everything will be later.
+`read_map {"around": "Selene"}` gives one body as JSON: its moons or planets, your ships, the launch sites, and what it goes round itself. Ask again with any name in the answer to look there. `in_seconds` shows where everything will be later.
 
 ## Alarms, ground and seasons
 

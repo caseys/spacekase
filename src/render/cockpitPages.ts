@@ -3,6 +3,7 @@ import type { Elements } from "../sim/kepler";
 import type { Quat, Vec3 } from "../sim/vec";
 import { norm, qRotate } from "../sim/vec";
 import { fmtDist, fmtTime, type Readout } from "../ui/hud";
+import type { Power } from "../ui/nextStep";
 import type { Setting } from "../ui/quickSettings";
 import type { Deck, Gear } from "./consoles";
 import { DOCK_VIEW } from "./dockCamera";
@@ -55,6 +56,7 @@ export type Act =
   | "volume"
   | "squelch"
   | "warp1"
+  | "recover"
   | "leave"
   | "panels"
   | "chutes"
@@ -145,6 +147,8 @@ export interface LandNow {
 /** The cameras a page can be drawn over. */
 export type View = "out" | "dock" | "down";
 export interface StagesNow {
+  /** A plane or a glider: what it has in place of them. */
+  power: Power | null;
   dv: number;
   twr: number;
   list: {
@@ -152,9 +156,6 @@ export interface StagesNow {
     what: string;
     dv: number;
     fuel: number | null;
-    /** What its engines burn: "Kerolox". */ burns: string;
-    /** What is in its tanks, a mixture as the fuel and the oxidizer in it. level: 0..1. */
-    tanks: { name: string; amount: string; level: number; oxidizer: boolean }[];
     lit: boolean;
   }[];
 }
@@ -177,6 +178,9 @@ export interface Readings {
   warp: number;
   warpNow: number;
   throttle: number;
+  /** Frames from one look at the flying numbers to the next, and what the boards show of them, cheap to ask for. */
+  every: number;
+  flown: () => Pick<Deck, "num" | "text">;
   /** What the engines give now, of what they could here, 0..1. */ push: number;
   fuel: number;
   g: number;
@@ -205,6 +209,8 @@ export interface Readings {
   /** The outside camera worth looking through now, and whether there is a port to look along. */
   outside(): { best: View; dock: boolean };
   stages(): StagesNow;
+  /** What the stage button does now, and whether it has anything to do. by: which kind of button this craft has. */
+  next: { by: "stages" | "engine" | "winch"; word: string; ready: boolean };
   stores(): Readout[];
   /** Every part, and what its menu has, for the SHIP page. */
   vessel(): VesselNow;
@@ -236,8 +242,23 @@ export interface Key {
   on?: boolean;
   /** For 'mod', and the page's own: what it does. */ run?(): void;
 }
+/** A small part of a page that is flown by: it can be painted apart from the rest, and more often. x, y, w, h: in page units, from the top left. */
+export interface Quick {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  key: string;
+  paint(g: G): void;
+}
+/** The whole of a page on one canvas. */
+export function paintSheet(g: G, s: Sheet) {
+  s.paint(g);
+  s.quick?.forEach((q) => q.paint(g));
+}
 /** One painting of a page: what it depends on, so that it is painted again only when that changes. */
 export interface Sheet {
+  /** What key and paint leave out. */ quick?: Quick[];
   key: string;
   keys?: Key[];
   paint(g: G): void;
@@ -315,10 +336,6 @@ export const say = (
     align === "left" ? W - 12 - x : align === "right" ? x - 12 : W - 24,
   );
 };
-const big = (g: G, y: number, label: string, text: string, color: string) => {
-  say(g, label, 24, y, 34, DIM);
-  say(g, text, 22, y + 70, 68, color, "left", 700);
-};
 const pace = (v: number) =>
   Math.abs(v) < 99.5 ? v.toFixed(1) : Math.round(v).toString();
 /** How long a burn lasts: 12 s, 4m 05s, 2h 10m; longer as a clock. */
@@ -360,14 +377,27 @@ function flight(s: Readings): Sheet {
   const alt = fmtDist(low ? s.radar! : s.alt);
   const climb = `${s.climb >= 0.05 ? "+" : ""}${pace(Math.abs(s.climb) < 0.05 ? 0 : s.climb)}`;
   const sink = sinking(s);
+  const number = (y: number, text: string, color: string): Quick => ({
+    x: 16,
+    y: y + 12,
+    w: 380,
+    h: 76,
+    key: text + color,
+    paint: (g) => say(g, text, 22, y + 70, 68, color, "left", 700),
+  });
   return {
-    key: [s.orbit, speed, low, alt, climb, sink].join(),
+    key: [s.orbit, low].join(),
     keys: [{ label: "SPEED", act: "speed" }],
     paint: (g) => {
-      big(g, 48, s.orbit ? "ORBIT m/s" : "SPEED m/s", speed, GREEN);
-      big(g, 196, low ? "ABOVE GROUND" : "ALTITUDE", alt, GREEN);
-      big(g, 344, "CLIMB m/s", climb, sink ? RED : AMBER);
+      say(g, s.orbit ? "ORBIT m/s" : "SPEED m/s", 24, 48, 34, DIM);
+      say(g, low ? "ABOVE GROUND" : "ALTITUDE", 24, 196, 34, DIM);
+      say(g, "CLIMB m/s", 24, 344, 34, DIM);
     },
+    quick: [
+      number(48, speed, GREEN),
+      number(196, alt, GREEN),
+      number(344, climb, sink ? RED : AMBER),
+    ],
   };
 }
 
@@ -760,18 +790,34 @@ function landPage(s: Readings, turn: Turn): Sheet {
     };
   }
   return {
+    quick: [
+      {
+        x: 16,
+        y: 132,
+        w: 228,
+        h: 52,
+        key: height,
+        paint: (g) => say(g, height, 22, 172, 46, GREEN, "left", 700),
+      },
+      {
+        x: 16,
+        y: 224,
+        w: 196,
+        h: 52,
+        key: fall + hard,
+        paint: (g) =>
+          say(g, fall, 22, 264, 46, hard ? RED : GREEN, "left", 700),
+      },
+    ],
     key: [
       word,
       when,
       e?.why,
-      height,
-      fall,
       drift,
       brake,
       slope,
       tilt,
       l.there,
-      hard,
       slides,
       steep,
       leans,
@@ -796,9 +842,7 @@ function landPage(s: Readings, turn: Turn): Sheet {
         DIM,
       );
       say(g, "HEIGHT", 24, 124, 28, DIM);
-      say(g, height, 22, 172, 46, GREEN, "left", 700);
       say(g, "FALL m/s", 24, 216, 28, DIM);
-      say(g, fall, 22, 264, 46, hard ? RED : GREEN, "left", 700);
       say(g, "BRAKE", 252, 124, 28, DIM);
       say(g, brake, 252, 160, 32, now ? RED : GREEN);
       say(
@@ -869,8 +913,28 @@ function part<T>(
 const cut = (s: string, n: number) =>
   s.length > n ? `${s.slice(0, n - 1)}…` : s;
 
+/** A plane's engine, or a glider's cable: the same rows as the stores. */
+const powerRows = (p: Power): Readout[] => [
+  { label: p.what.toUpperCase(), value: p.state },
+  ...(p.fuel === null
+    ? []
+    : [
+        {
+          label: "FUEL",
+          value: `${Math.round(p.fuel * 100)}%`,
+          level: p.fuel,
+          low: p.fuel < 0.15,
+        },
+        { label: "TIME LEFT", value: p.time },
+      ]),
+  ...(p.pull === null
+    ? []
+    : [{ label: "PULL", value: `${p.pull.toFixed(1)} g` }]),
+];
+
 function stagesPage(s: Readings, turn: Turn): Sheet {
-  const { dv, twr, list } = s.stages();
+  const { dv, twr, list, power } = s.stages();
+  if (power) return rowsSheet(powerRows(power), "", turn);
   const { shown, keys } = part(list, 5, turn);
   const head = `Δv ${Math.round(dv).toLocaleString("en")}`;
   const push = `TWR ${twr.toFixed(1)}`;

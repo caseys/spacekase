@@ -4,10 +4,20 @@ import { wayOut } from "./wayOut";
 import { groundAt } from "./groundAt";
 import { listAt, putAt } from "./lockerAt";
 import { type Fix } from "./eva";
-import { len, sub, add } from "./vec";
+import {
+  len,
+  sub,
+  add,
+  scale,
+  dot,
+  norm,
+  qRotate,
+  conj,
+  type Vec3,
+} from "./vec";
 import { partDef, isProbe } from "../vessel/catalog";
 import { orient } from "../vessel/craft";
-import { isComputer } from "../vessel/breaking";
+import { isComputer, isGear } from "../vessel/breaking";
 import type { Flight } from "./flight";
 
 /** What it needs of the flight. */
@@ -34,6 +44,7 @@ type Ship = Pick<
   | "mode"
   | "gear"
   | "grounded"
+  | "felt"
   | "thrustNow"
   | "pad"
   | "inWind"
@@ -93,6 +104,9 @@ export class Command {
       get loose() {
         return f.mode === "flight";
       },
+      get felt() {
+        return f.felt;
+      },
       get gear() {
         return f.gear;
       },
@@ -128,23 +142,37 @@ export class Command {
         putAt(f.def, f.pumps.packed, i, l);
         f.mpStage = -1; // it weighs what it now does
       },
-      fixable: (at, reach) => {
+      fixable: (at, reach, onFoot) => {
         const out: Fix[] = [];
-        const w = f.wheels.driving.wheels?.list.find(
-          (x) =>
-            f.wheels.driving.flat.has(x.part) &&
-            f.fitted(x.part) &&
-            len(sub(at, x.hub)) < reach,
-        );
-        if (w) out.push({ kind: "tire", part: w.part, name: "Wheel" });
+        // At the foot of a landed ship, what is above is mended from the ground: only how far off to the side counts.
+        const up =
+          onFoot && f.mode === "landed" ? qRotate(conj(f.q), norm(f.r)) : null;
+        const off = (to: Vec3) => {
+          const d = sub(to, at);
+          const high = up ? dot(d, up) : 0;
+          return len(high > 0 ? sub(d, scale(up!, high)) : d);
+        };
         const far = (i: number) => {
           const p = f.def.parts[i];
           const d = partDef(p.def);
           return (
-            len(sub(at, add(p.pos, orient(p, [0, d.h / 2, 0])))) -
+            off(add(p.pos, orient(p, [0, d.h / 2, 0]))) -
             Math.max(d.rTop, d.rBot, d.h / 2)
           );
         };
+        const hubs = f.wheels.driving.wheels?.list ?? [];
+        const flat = [...f.wheels.driving.flat].find((i) => {
+          const hub = hubs.find((x) => x.part === i)?.hub;
+          return (
+            f.wheels.holds(i) && (hub ? len(sub(at, hub)) : far(i)) < reach
+          );
+        });
+        if (flat !== undefined)
+          out.push({
+            kind: "tire",
+            part: flat,
+            name: hubs.some((x) => x.part === flat) ? "Wheel" : "Leg",
+          });
         for (const i of [...f.broken]
           .filter((i) => f.fitted(i) && far(i) < reach)
           .sort((a, b) => far(a) - far(b))) {
@@ -154,7 +182,7 @@ export class Command {
           (c, i) =>
             !isNaN(f.chutes.chuteT[i]) &&
             f.fitted(c.part) &&
-            len(sub(at, f.def.parts[c.part].pos)) < reach,
+            off(f.def.parts[c.part].pos) < reach,
         );
         if (c) out.push({ kind: "chute", part: c.part, name: "Parachute" });
         if (
@@ -203,15 +231,17 @@ export class Command {
               : "Hull patched: the airframe is sound again",
           );
         } else if (x.kind === "part") {
+          const gear = isGear(partDef(f.def.parts[x.part].def));
+          if (gear) f.wheels.mend(x.part);
           f.broken.delete(x.part);
           f.clearAlarm(`damage:broken:${x.part}`);
-          f.say(`${x.name} mended`);
+          f.say(`${x.name} ${gear ? "straightened" : "mended"}`);
         } else if (x.kind === "engine") {
           f.engines.reprime(x.part);
           f.say(`${x.name} reprimed`);
         } else if (x.kind === "tire") {
-          f.wheels.driving.flat.delete(x.part);
-          f.say("Wheel mended");
+          f.wheels.mend(x.part);
+          f.say(`${x.name} mended`);
         } else {
           if (f.mode === "flight") {
             f.say("The ship has to be at rest to repack a parachute");

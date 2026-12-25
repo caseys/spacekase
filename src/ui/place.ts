@@ -12,12 +12,18 @@ import {
 } from "../sim/vec";
 import { poleOf } from "../sim/axis";
 import type { Craft } from "../vessel/craft";
+import { partDef } from "../vessel/catalog";
+import { hasGround, latLon } from "../world/sites";
 import { button, dialog, el } from "./worlds";
 
-// Development, in the settings: a ship put straight into orbit, in a world of one's own.
+// A ship put straight where it is wanted, in a world of one's own: in orbit, on the ground or at a base.
 
-/** Round a world, so many km up, or next to a ship that is in orbit already. */
-export type Place = { body: number; km: number } | { beside: string };
+/** Round a world, so many km up; next to a ship in orbit; on a world's ground (at: that spot of it); or at a base. */
+export type Place =
+  | { body: number; km: number }
+  | { beside: string }
+  | { ground: number; at?: Vec3 }
+  | { site: string };
 export interface Placed {
   craft: Craft;
   place: Place;
@@ -26,6 +32,63 @@ export interface Placed {
 /** How far from the other ship, m: near enough to fly across, clear of the biggest station's wings. */
 export const APART = 150;
 export const worlds = () => WORLDS.filter((b) => !b.star || b.hole);
+const grounds = () => WORLDS.filter((b) => !b.star && hasGround(b.id));
+/** A station goes only into orbit, and what flies on wings or drives only on the ground; the rest anywhere. */
+function goes(c: Craft): { up: boolean; down: boolean } {
+  const ds = c.parts.map((p) => partDef(p.part));
+  const engines = ds.flatMap((d) => d.engine ?? []);
+  const wheels = ds.some((d) => d.tire);
+  const up = engines.length
+    ? engines.some((e) => !e.air || !!e.modes?.some((m) => m.air === false))
+    : !wheels;
+  return { up, down: !!engines.length || wheels };
+}
+/** Ships in orbit to go next to, the player's bases, and the spot chosen on the map. */
+export interface Choices {
+  near: { id: string; name: string }[];
+  bases: { id: string; name: string }[];
+  here?: { body: number; at: Vec3 };
+}
+type Group = [label: string, of: [value: string, text: string][]];
+/** Where a ship can be put, in groups. */
+export function wheres(c: Craft, { near, bases, here }: Choices): Group[] {
+  const { up, down } = goes(c);
+  const round = worlds().map((b): [string, string] => [
+    `${b.id}`,
+    `Round ${b.name}`,
+  ]);
+  const on = grounds().map((b): [string, string] => [
+    `g${b.id}`,
+    `On ${b.name}`,
+  ]);
+  if (here)
+    on.unshift(["here", `Here: ${BODIES[here.body].name}, ${latLon(here.at)}`]);
+  const all: Group[] = [
+    ["In orbit", up ? round : []],
+    ["On the ground", down ? on : []],
+    ["At a base", down ? bases.map((s) => [`s${s.id}`, `At ${s.name}`]) : []],
+    [
+      "Next to a ship",
+      up ? near.map((n) => [`@${n.id}`, `Next to ${n.name}`]) : [],
+    ],
+  ];
+  return all.filter(([, of]) => of.length);
+}
+/** The place a choice of those stands for. km: of one in orbit. */
+export function placeOf(
+  value: string,
+  km: number,
+  here?: Choices["here"],
+): Place {
+  if (value === "here") return { ground: here!.body, at: here!.at };
+  if (value.startsWith("@")) return { beside: value.slice(1) };
+  if (value.startsWith("g")) return { ground: +value.slice(1) };
+  if (value.startsWith("s")) return { site: value.slice(1) };
+  return { body: +value, km };
+}
+/** The world whose orbit a choice is, or null: it is somewhere else. */
+export const orbitOf = (value: string) =>
+  /^\d+$/.test(value) ? BODIES[+value] : null;
 /** How high a ship can stay up, km: clear of the air and the mountains, and well inside where the world holds it. */
 export const heights = (b: Body) => {
   // (Round the black hole outside its gas, with a view of all of it.)
@@ -71,53 +134,64 @@ function choose(label: string, of: [value: string, text: string][]) {
   s.append(...of.map(([value, text]) => new Option(text, value)));
   return s;
 }
-/** Which ship, and where. ships: all there are to choose from; first: the one to begin with. near: those in orbit now. */
+/** Which ship, and where. ships: all there are to choose from; first: the one to begin with. at: the world whose orbit to begin with. */
 export function askPlace(
   ships: Craft[],
   first: string | undefined,
-  near: { id: string; name: string }[],
+  choices: Choices,
+  at?: string,
 ): Promise<Placed | null> {
   return new Promise((ok) => {
     let got: Placed | null = null;
-    const { box, close } = dialog("Place a ship in orbit", () => ok(got));
+    const { box, close } = dialog("Place a ship", () => ok(got));
     const ship = choose(
       "Ship",
       ships.map((c, i) => [String(i), c.name]),
     );
-    const at = ships.findIndex((c) => c.name === first);
-    ship.value = String(Math.max(0, at));
-    const where = choose("Where", [
-      ...worlds().map((b): [string, string] => [`${b.id}`, `Round ${b.name}`]),
-      ...near.map((n): [string, string] => [`@${n.id}`, `Next to ${n.name}`]),
-    ]);
+    const i = ships.findIndex((c) => c.name === first);
+    ship.value = String(Math.max(0, i));
+    const where = choose("Where", []);
     const high = document.createElement("input");
     high.type = "number";
     high.step = "1";
     high.setAttribute("aria-label", "Height, km");
     const note = el("div", "wd-text");
-    const beside = () => where.value.startsWith("@");
     const show = () => {
-      high.hidden = beside();
-      if (beside()) {
-        note.textContent = `${APART} m ahead of it, in the same orbit.`;
-        return;
-      }
-      const h = heights(BODIES[+where.value]);
+      const b = orbitOf(where.value);
+      high.hidden = !b;
+      note.textContent = where.value.startsWith("@")
+        ? `${APART} m ahead of it, in the same orbit.`
+        : "";
+      if (!b) return;
+      const h = heights(b);
       high.min = String(h.low);
       high.max = String(h.high);
       high.value = String(h.usual);
       note.textContent = `Height in km, from ${h.low.toLocaleString("en")} to ${h.high.toLocaleString("en")}.`;
     };
+    /** What this ship can be put to, with the choice kept where it is still one. */
+    const offer = (want: string | undefined) => {
+      where.replaceChildren(
+        ...wheres(ships[+ship.value], choices).map(([label, of]) => {
+          const g = document.createElement("optgroup");
+          g.label = label;
+          g.append(...of.map(([value, text]) => new Option(text, value)));
+          return g;
+        }),
+      );
+      if ([...where.options].some((o) => o.value === want)) where.value = want!;
+      show();
+    };
+    const begin = worlds().find((b) => b.name === at);
+    offer(choices.here ? "here" : begin && String(begin.id));
+    ship.onchange = () => offer(where.value);
     where.onchange = show;
-    show();
     const go = () => {
       if (!high.hidden && !high.reportValidity()) return;
       if (!high.hidden && !high.value) return high.focus();
       got = {
         craft: ships[+ship.value],
-        place: beside()
-          ? { beside: where.value.slice(1) }
-          : { body: +where.value, km: +high.value },
+        place: placeOf(where.value, +high.value, choices.here),
       };
       close();
     };

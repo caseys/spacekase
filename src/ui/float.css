@@ -7,7 +7,6 @@ body.floating
     #shipWheel,
     #node,
     #markers,
-    .m-tr,
     .m-node,
     #hud,
     .m-pill
@@ -71,6 +70,9 @@ body.floating
   position: fixed;
   z-index: 5;
   bottom: calc(132px + env(safe-area-inset-bottom));
+}
+#float .evp-ud {
+  display: grid;
 }
 #float .fl-bar button[hidden] {
   display: none;

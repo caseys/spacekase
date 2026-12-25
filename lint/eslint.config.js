@@ -22,6 +22,7 @@ export default defineConfig(
     "**/.wrangler/",
     ".claude/",
     ".ksp/",
+    "app/game/",
     "app/src-tauri/gen/",
     "app/src-tauri/target/",
     "public/basis/",
@@ -97,7 +98,7 @@ export default defineConfig(
   },
   {
     // They run in a page.
-    files: ["app/page/*.js", "app/src-tauri/src/*.js"],
+    files: ["app/page/*.js"],
     languageOptions: { globals: globals.browser },
   },
   {

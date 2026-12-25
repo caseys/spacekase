@@ -300,7 +300,9 @@ export class NavCluster {
   private gVal: HTMLElement;
   private gFill: SVGPathElement;
   private gLbl: SVGTextElement;
-  private pedal: HTMLButtonElement;
+  readonly pedal: HTMLButtonElement;
+  /** A plane's folding wheels: down or up, said, and a press folds them. */
+  private gearTag: HTMLButtonElement;
   private stalls = false;
   private thrHit: SVGPathElement;
   /** Throttle handle: a knob on the arc at the current setting, with a big invisible grab circle. */
@@ -323,6 +325,9 @@ export class NavCluster {
   private stressVal!: HTMLElement;
   private stressBar!: HTMLElement;
   private stressFill!: HTMLElement;
+  private gforceVal!: HTMLElement;
+  private gforceBar!: HTMLElement;
+  private gforceFill!: HTMLElement;
   private windVal!: HTMLElement;
   private windFill!: HTMLElement;
   private skyVal!: HTMLElement;
@@ -352,7 +357,7 @@ export class NavCluster {
 
   constructor(
     navball: Navball,
-    private actions: NavActions,
+    readonly actions: NavActions,
   ) {
     const root = (this.root = el("div"));
     root.id = "navCluster";
@@ -427,7 +432,7 @@ export class NavCluster {
       svg.appendChild(p);
       return p;
     };
-    mkPath("nc-thr-track", 8, { "stroke-linecap": "round" });
+    mkPath("nc-thr-track nc-thr", 8, { "stroke-linecap": "round" });
     mkPath("nc-thr-track", 8, { "stroke-linecap": "round" }, dG);
     this.gFill = mkPath(
       "nc-g-fill",
@@ -441,12 +446,12 @@ export class NavCluster {
     this.gLbl.setAttribute("y", "26");
     this.gLbl.textContent = "TIP";
     svg.appendChild(this.gLbl);
-    this.thrFill = mkPath("", 4.5, {
+    this.thrFill = mkPath("nc-thr", 4.5, {
       stroke: "#ffb347",
       "stroke-linecap": "round",
       "stroke-dasharray": "0 100",
     });
-    this.thrHit = mkPath("nc-thr-hit", 24);
+    this.thrHit = mkPath("nc-thr-hit nc-thr", 24);
     const circ = (cls: string, r: number) => {
       const c = document.createElementNS(NS, "circle");
       c.setAttribute("class", cls);
@@ -454,8 +459,8 @@ export class NavCluster {
       svg.appendChild(c);
       return c;
     };
-    this.thrKnob = circ("nc-thr-knob", 7.5);
-    this.thrKnobHit = circ("nc-thr-knobhit", 24);
+    this.thrKnob = circ("nc-thr-knob nc-thr", 7.5);
+    this.thrKnobHit = circ("nc-thr-knobhit nc-thr", 24);
     this.placeKnob(0);
     ball.appendChild(svg);
     this.thrPct = el("span", "nc-num", "0%");
@@ -502,6 +507,16 @@ export class NavCluster {
       this.pedal.addEventListener(ev, press(false));
     }
     ball.appendChild(this.pedal);
+    this.gearTag = el("button", "nc-gear", "");
+    this.gearTag.hidden = true;
+    whenBound(() => {
+      this.gearTag.title = `Landing gear${inTip("gear")}`;
+    });
+    this.gearTag.addEventListener("click", () => {
+      this.gearTag.blur();
+      this.actions.toggleShip("gear");
+    });
+    ball.appendChild(this.gearTag);
     this.ballHost = ball;
     navball.mountIn(ball);
     this.bindThrottle(svg);
@@ -553,7 +568,22 @@ export class NavCluster {
     this.skyVal = sky.val;
     this.skyBar = sky.bar;
     this.skyFill = sky.fill;
-    right.append(this.qBox, wg.box, sky.box, this.heatBox, this.stressBox);
+    const gg = gauge(
+      "nc-gauge",
+      "G",
+      "The push felt aboard: thrust, drag, the ground (full at 10 g)",
+    );
+    this.gforceVal = gg.val;
+    this.gforceBar = gg.bar;
+    this.gforceFill = gg.fill;
+    right.append(
+      this.qBox,
+      wg.box,
+      sky.box,
+      this.heatBox,
+      this.stressBox,
+      gg.box,
+    );
     this.rightPanel = right;
 
     // The aero gauges live on the Air tab of the Environment card (main hands `aeroPanel` to it).
@@ -569,6 +599,7 @@ export class NavCluster {
     });
     this.sasBtn.setAttribute("aria-haspopup", "menu");
     this.sasBtn.dataset.hint = "sas";
+    this.sasBtn.dataset.name = "SAS"; // (a phone writes it on the button: dock.css)
     this.sasMenu = el("div", "nc-pop nc-sasmenu");
     this.sasMenu.setAttribute("role", "menu");
     for (const m of SAS_LIST) {
@@ -600,6 +631,7 @@ export class NavCluster {
     );
     shipBtn.setAttribute("aria-haspopup", "menu");
     shipBtn.dataset.hint = "ship";
+    shipBtn.dataset.name = "Ship";
     const shipMenu = el("div", "nc-pop nc-shipmenu");
     shipMenu.setAttribute("role", "menu");
     const ship = this.popUp(shipBtn, shipMenu);
@@ -948,6 +980,12 @@ export class NavCluster {
       this.txt("pedal", this.pedal, "Airbrake");
       this.cls("pedalOn", this.pedal, "on", d.airbrake);
     }
+    const wheels = d.plane ? d.gear : null;
+    this.gearTag.hidden = wheels === null;
+    if (wheels !== null) {
+      this.txt("gearTag", this.gearTag, wheels ? "Gear down" : "Gear up");
+      this.cls("gearUp", this.gearTag, "up", !wheels);
+    }
     const tp = Math.round(t * 100);
     if (this.cache.get("thr") !== tp) {
       this.cache.set("thr", tp);
@@ -999,6 +1037,12 @@ export class NavCluster {
     this.scaleX("sf", this.stressFill, sf);
     this.state("sc", this.stressBar, "nc-bar", ss);
     this.state("svc", this.stressVal, "nc-num", ss === "ok" ? "" : ss);
+    // G
+    const gl = d.gforce >= 6 ? "danger" : d.gforce >= 4 ? "warn" : "ok";
+    this.txtU("gv", this.gforceVal, `${d.gforce.toFixed(1)} g`);
+    this.scaleX("gf", this.gforceFill, Math.min(1, d.gforce / 10));
+    this.state("gc", this.gforceBar, "nc-bar", gl);
+    this.state("gvc", this.gforceVal, "nc-num", gl === "ok" ? "" : gl);
     // Q
     const hasQ = d.q !== null;
     this.cls("qOff", this.qBox, "off", !hasQ);

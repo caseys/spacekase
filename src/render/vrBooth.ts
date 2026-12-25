@@ -1,5 +1,4 @@
 import * as THREE from "three/webgpu";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { boothHum, boothSound } from "../audio/booth";
 import type { Ship } from "../ui/shipPicker";
 import type { Act } from "./cockpitPages";
@@ -10,7 +9,7 @@ import {
   type DeckPress,
   type Item,
 } from "./consoles";
-import { mergeAll } from "./merge";
+import { mergeAll, roundBox } from "./merge";
 import { Board, type Target } from "./vrPanel";
 
 /** What the booth asks of the game. */
@@ -218,7 +217,7 @@ export class PadBooth {
       on.add(b.mesh);
       const { width, height } = b.mesh.geometry.parameters;
       const rim = new THREE.Mesh(
-        new RoundedBoxGeometry(width + 0.016, height + 0.016, 0.01, 2, 0.004),
+        roundBox(width + 0.016, height + 0.016, 0.01, 2, 0.004),
         trim,
       );
       rim.position.set(0, y, 0.002);
@@ -297,13 +296,7 @@ export class PadBooth {
       2.86,
       0.37,
     );
-    put(
-      new RoundedBoxGeometry(0.34, 0.05, 0.12, 2, 0.015),
-      trim,
-      0.3,
-      2.84,
-      0.13,
-    );
+    put(roundBox(0.34, 0.05, 0.12, 2, 0.015), trim, 0.3, 2.84, 0.13);
     put(new THREE.BoxGeometry(0.3, 0.008, 0.09), lampMat, 0.3, 2.812, 0.13);
     put(
       new THREE.SphereGeometry(0.2, 20, 8, 0, Math.PI * 2, 0, 0.9).rotateX(2.2),
@@ -352,49 +345,25 @@ export class PadBooth {
       0.26,
       0,
     );
+    seatPart(roundBox(0.5, 0.04, 0.48, 2, 0.015), trim, 0, 0.45, 0);
+    seatPart(roundBox(0.47, 0.08, 0.46, 3, 0.03), cloth, 0, 0.5, 0);
     seatPart(
-      new RoundedBoxGeometry(0.5, 0.04, 0.48, 2, 0.015),
-      trim,
-      0,
-      0.45,
-      0,
-    );
-    seatPart(
-      new RoundedBoxGeometry(0.47, 0.08, 0.46, 3, 0.03),
-      cloth,
-      0,
-      0.5,
-      0,
-    );
-    seatPart(
-      new RoundedBoxGeometry(0.46, 0.6, 0.07, 3, 0.03).rotateX(0.14),
+      roundBox(0.46, 0.6, 0.07, 3, 0.03).rotateX(0.14),
       cloth,
       0,
       0.88,
       0.26,
     );
     seatPart(
-      new RoundedBoxGeometry(0.48, 0.62, 0.03, 2, 0.012).rotateX(0.14),
+      roundBox(0.48, 0.62, 0.03, 2, 0.012).rotateX(0.14),
       trim,
       0,
       0.88,
       0.31,
     );
-    seatPart(
-      new RoundedBoxGeometry(0.06, 0.3, 0.03, 2, 0.01),
-      metal,
-      0,
-      0.56,
-      0.27,
-    );
+    seatPart(roundBox(0.06, 0.3, 0.03, 2, 0.01), metal, 0, 0.56, 0.27);
     for (const k of [-1, 1]) {
-      seatPart(
-        new RoundedBoxGeometry(0.06, 0.035, 0.3, 2, 0.012),
-        trim,
-        k * 0.28,
-        0.7,
-        0.04,
-      );
+      seatPart(roundBox(0.06, 0.035, 0.3, 2, 0.012), trim, k * 0.28, 0.7, 0.04);
       seatPart(
         new THREE.CylinderGeometry(0.012, 0.012, 0.23, 8),
         metal,

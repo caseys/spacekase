@@ -5,8 +5,8 @@ import type { PartDef } from "./catalog";
  * from KSP gets in place of its wing panels, at their size here. The builder keeps the wings of fixed sizes. A name may come
  * from a stranger, so every figure is checked: plain numbers within the limits below, in one way of writing only.
  *
- * Its name: base_root_tip_span_sweep[_w][_e_reach_tip_sweep][_c_from_to_deep..], lengths in m (at most two places): its chord at the root and at the tip, how far
- * out it reaches, and how far the leading edge is back at the tip (less than 0: ahead). _w: a winglet at its tip. _e: its tip bends up into a fin (PartDef fin.ends). _c: slots cut out of its
+ * Its name: base_root_tip_span_sweep[_w][_e_reach_tip_sweep][_f_fuel][_c_from_to_deep..], lengths in m (at most two places): its chord at the root and at the tip, how far
+ * out it reaches, and how far the leading edge is back at the tip (less than 0: ahead). _w: a winglet at its tip. _e: its tip bends up into a fin (PartDef fin.ends). _f: tonnes of jet fuel in it. _c: slots cut out of its
  * trailing edge, for the control surfaces that hang there: from and to how far out, and how deep, each.
  */
 export type PlanKind = "wing" | "tail" | "fin" | "flap";
@@ -18,6 +18,7 @@ export interface Plan {
   sweep: number;
   winglet?: boolean;
   ends?: Ends;
+  /** t of jet fuel in it. */ fuel?: number;
   slots?: Slot[];
 }
 export interface Ends {
@@ -108,6 +109,9 @@ export function planOf(p: Plan): Plan | null {
     !(Math.abs(q.ends.sweep) <= MOST)
   )
     return null;
+  q.fuel = r2(p.fuel ?? 0);
+  if (q.fuel > MOST || q.fuel < 0) return null;
+  if (!q.fuel) delete q.fuel;
   if (!q.slots?.length) delete q.slots;
   if ((q.slots?.length ?? 0) > MOST_SLOTS) return null;
   let end = 0;
@@ -120,6 +124,7 @@ export function planOf(p: Plan): Plan | null {
       return null;
     end = to;
   }
+  if (planId(q).length > MOST_NAME) delete q.fuel;
   return q;
 }
 export const planId = (p: Plan) =>
@@ -131,6 +136,7 @@ export const planId = (p: Plan) =>
     p.sweep,
     ...(p.winglet ? ["w"] : []),
     ...(p.ends ? ["e", p.ends.reach, p.ends.tip, p.ends.sweep] : []),
+    ...(p.fuel ? ["f", p.fuel] : []),
     ...(p.slots?.length ? ["c", ...p.slots.flat()] : []),
   ]
     .map(String)
@@ -141,6 +147,7 @@ export function readPlan(id: string): Plan | null {
   const [base, root, tip, span, sweep, ...more] = id.split("_");
   const w = more[0] === "w" && more.shift();
   const e = more[0] === "e" ? more.splice(0, 4).slice(1) : [];
+  const f = more[0] === "f" ? more.splice(0, 2).slice(1) : [];
   const cuts = more[0] === "c" && more.length % 3 === 1 ? more.splice(0) : [];
   const slots = cuts.slice(1);
   const kind = KIND.get(base);
@@ -148,7 +155,7 @@ export function readPlan(id: string): Plan | null {
     !kind ||
     more.length ||
     e.length % 3 ||
-    ![root, tip, span, sweep, ...e, ...slots].every(
+    ![root, tip, span, sweep, ...e, ...f, ...slots].every(
       (x) => x !== undefined && NUM.test(x),
     )
   )
@@ -161,6 +168,7 @@ export function readPlan(id: string): Plan | null {
     sweep: +sweep,
     ...(w ? { winglet: true } : {}),
     ...(e.length ? { ends: { reach: +e[0], tip: +e[1], sweep: +e[2] } } : {}),
+    ...(f.length ? { fuel: +f[0] } : {}),
     slots: slots.flatMap((_, i) =>
       i % 3 ? [] : [slots.slice(i, i + 3).map(Number) as Slot],
     ),
@@ -236,7 +244,8 @@ export function planDef(
     mass:
       massFor(area, like) +
       (p.ends ? massFor((p.ends.reach * (p.tip + p.ends.tip)) / 2, like) : 0),
-    prop: 0,
+    prop: Math.round((p.fuel ?? 0) * 1000),
+    ...(p.fuel ? { fuel: "kerosene" as const } : {}),
     h: p.root,
     rTop: 0.1,
     rBot: 0.1,

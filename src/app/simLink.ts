@@ -14,17 +14,28 @@
  * worker, the renderer, the message element, VR and `noteFlight`. Everything else imports `send`
  * and `showMsg`, and `onFlight` to say what it clears.
  */
-import type { ControlInput, SavedMsg, Snapshot, ToSim } from "../sim/protocol";
+import type {
+  ControlInput,
+  Depot,
+  SavedMsg,
+  Snapshot,
+  ToSim,
+} from "../sim/protocol";
 import type * as THREE from "three/webgpu";
 import type { VrView } from "../render/vr";
+import { cap } from "../ui/bindings";
+import { isMobile } from "../ui/mobile";
 import { ask } from "../ui/worlds";
-import { loadScreen } from "./ctx";
+import { appMode, editor, loadScreen, snap } from "./ctx";
+import { stageStep } from "./nextStep";
 import { showLoading } from "./inOut";
 import { voice } from "../audio/voice";
-import { initMessages, sayLine } from "../ui/messages";
-import { hidesMessage } from "../gate/page";
+import { captionShown, initMessages, sayLine } from "../ui/messages";
+import { talking } from "./narrator";
+import { hidesMessage, saidNews } from "../gate/page";
 import { happened } from "../plugins/commands";
 import { isOrder } from "../sim/blackout";
+import { onSimEvent } from "../sim/events";
 /** What this needs of main.ts, handed in by wireSimLink. */
 export interface SimLinkHooks {
   sim: Worker;
@@ -53,6 +64,20 @@ export function post(m: ToSim) {
   }
   // (run elsewhere, this page's sim may still be given the ship to run ahead with: src/online/ahead.ts)
   if (m.type === "reset" || m.type === "adopt") sendAllValues();
+}
+let depotsSaid: Record<string, Depot> = {};
+/** The sim is told what the fuel depots hold whenever that changes by more than a kg. some: only of these sites, the rest as before. */
+export function tellDepots(all: Record<string, Depot>, some = false) {
+  const next = some ? { ...depotsSaid, ...all } : all;
+  const same = (a: Depot, b?: Depot) =>
+    !!b && Math.abs(a.fuel - b.fuel) <= 1 && Math.abs(a.room - b.room) <= 1;
+  if (
+    Object.keys(next).length === Object.keys(depotsSaid).length &&
+    Object.entries(next).every(([id, d]) => same(d, depotsSaid[id]))
+  )
+    return;
+  depotsSaid = next;
+  post({ type: "depots", depots: next });
 }
 /** What a mod set that the sim must hold (the gate's physics values): `is` null takes it back. */
 export interface ValueMsg {
@@ -128,11 +153,14 @@ export function guarded(frame: () => void) {
 export let cutOff: string | null = null;
 export const setCutOff = (v: typeof cutOff) => (cutOff = v);
 let refusedAt = -Infinity;
+let brokeAt = -Infinity;
 /** True, and the player is told, when orders don't get through. */
 export function refused() {
   if (cutOff === null) return false;
-  if (performance.now() - refusedAt > 1500) {
-    refusedAt = performance.now();
+  const now = performance.now();
+  // (the line about what has just broken is not to be covered)
+  if (now - brokeAt > 5000 && now - refusedAt > 1500) {
+    refusedAt = now;
     showMsg(cutOff);
   }
   return true;
@@ -156,10 +184,33 @@ export function showModMsg(text: string) {
 }
 /** Is a message on the line now? */
 export const messageShown = () => msgEl.style.opacity === "1";
-export function showMsg(said: string, mod = false) {
+/** What the player does it with: on a phone the button as it is marked there, else the key it has now. */
+const DOES: Record<string, [touch: () => string, key: () => string]> = {
+  stage: [
+    () => (snap && stageStep(snap)?.word) ?? "The button",
+    () => cap("stage"),
+  ],
+  brake: [() => "BRAKE", () => cap("brake")],
+  pitchUp: [() => "the ball", () => cap("pitchUp")],
+  turn: [() => "the ball", () => `${cap("yawLeft")} and ${cap("yawRight")}`],
+};
+const withKeys = (said: string) =>
+  said.replace(/\{(stage|brake|pitchUp|turn)\}/g, (_, id: string) => {
+    const [touch, key] = DOES[id];
+    return (!isMobile() && key()) || touch();
+  });
+export function showMsg(text: string, mod = false) {
+  const said = mod ? text : withKeys(text);
   voice.heard(said);
   happened("message", said);
-  if (!hidesMessage(said)) sayLine(said, mod);
+  if (hidesMessage(said)) return;
+  sayLine(said, mod);
+  if (!mod) saidNews(said);
+}
+/** showMsg for what the player may do from the builder too: the message line is hidden there, so its own line says it. */
+export function tellHere(said: string) {
+  showMsg(said);
+  if (appMode === "editor") editor.say(said);
 }
 /** Where a new flight begins: "here", a ship in sight is taken in place; "elsewhere", in a new place. */
 export type Begins = "here" | "elsewhere";
@@ -182,9 +233,14 @@ export function newFlight(begins: Begins, t: number) {
 export function wireSimLink(hooks: SimLinkHooks) {
   ({ sim, renderer, msgEl, vr, noteFlight } = hooks);
   sendAllValues();
+  onSimEvent((e) => {
+    if (["broken", "tornOff", "split", "destroyed"].includes(e.type))
+      brokeAt = performance.now();
+  });
   initMessages({
     line: msgEl,
     tell: (text, ms, saying) => vr?.tell(text, ms, saying),
+    busy: () => talking() || captionShown(),
   });
   // A flight the sim can't start never says anything: don't wait behind the loading screen for it.
   sim.addEventListener("error", (e) => {

@@ -1,6 +1,8 @@
 import { partDef, stacks } from "../vessel/catalog";
 import type { Compiled } from "../vessel/craft";
-import { BREAKS, blow, comesOff, hanging, joint, type Blow } from "./knock";
+import { difficulty } from "./difficulty";
+import { blow, leaving, type Blow } from "./knock";
+import { bursts } from "./boom";
 import { massItems } from "./massItems";
 import type { FlightSave } from "./protocol";
 
@@ -21,6 +23,8 @@ export interface Hit {
   m: number;
   /** m/s weighed by the two masses, u·√(mu/m), never above u: what `blow()` takes. */
   speed: number;
+  /** Set by whoever judges it: Verdict.gave, of the part struck. */
+  gave?: number;
 }
 /** What the solver hands the flown ship (Meeting.struck). name: what ran into it. False: that was the end of it. */
 export type Struck = (hit: Hit, name: string) => boolean;
@@ -33,13 +37,20 @@ export interface Target {
   fitted: (i: number) => boolean;
   /** What is in its tanks, by pool. */
   prop: FlightSave["prop"];
+  /** The parts its crew are in, one for each. */
+  seats: readonly number[];
 }
 /** One thing a blow does: to this part, as of this speed against the safe one. */
 export interface Verdict {
   what: Blow;
+  /** (split: it parts at this one's joint) */
   part: number;
   speed: number;
   safe: number;
+  /** Off or folded: m/s of the contact's closing speed that took, and no more pushed the ship. */
+  gave?: number;
+  /** Destroyed: a tank with something in it went up. */
+  burst?: true;
   /** Off, and so hard that nothing whole is left of it: chaff, not a piece. */
   shatter?: true;
 }
@@ -64,21 +75,10 @@ const SHARE_SIDE = 0.3;
 const SHARE_END = 0.6;
 const SHARE_BRACE = 0.1;
 const SHARE_MOST = 0.8;
+/** A joint that has broken passes nothing more: of what is left past that, this much gets through (a truly hard blow still does). */
+const PAST = 0.02;
 /** Joints a blow is followed through before what is left goes to the airframe: a wing tip, the wing inboard of it. */
 const JOINTS = 2;
-
-/** Part i and what would leave with it, or null: it is the airframe (it cannot come off, or somebody is in that). */
-function leaving(ship: Target, i: number) {
-  const { def, fitted } = ship;
-  if (i < 0 || def.parts[i].on === undefined || !comesOff(def, i, fitted))
-    return null;
-  const parts = [...hanging(def, i)].filter(fitted);
-  const held = parts.some((k) => {
-    const d = partDef(def.parts[k].def);
-    return !!d.crew || d.kind === "pod";
-  });
-  return held ? null : parts;
-}
 
 function shareOf({ def, fitted }: Target, i: number) {
   const p = def.parts[i];
@@ -104,16 +104,23 @@ function shareOf({ def, fitted }: Target, i: number) {
  * whole ship (section 2). A blow on the airframe itself is `blow()` on the whole ship, one verdict.
  */
 export function judge(ship: Target, hit: Hit): Verdict[] {
-  const { def, stage, gear } = ship;
+  const { def, stage, gear, seats } = ship;
+  const { bends, folds } = difficulty().steps;
   let gone = new Set<number>();
   const there = (i: number) => ship.fitted(i) && !gone.has(i);
   const out: Verdict[] = [];
+  /** What hangs on part v.part goes too, not struck itself (speed 0). */
+  const along = (v: Verdict, parts: number[]) => {
+    for (const k of parts)
+      if (k !== v.part) out.push({ ...v, part: k, speed: 0 });
+    gone = new Set([...gone, ...parts]);
+  };
   let at = hit.part;
   // J: the blow's energy, then what is left of it past each joint.
   let E = 0.5 * Math.min(hit.mu, hit.m) * hit.u ** 2;
   for (let n = 0; n < JOINTS; n++) {
     const now = { ...ship, fitted: there };
-    const parts = leaving(now, at);
+    const parts = leaving(def, at, there);
     if (!parts) break;
     const m = Math.max(
       1,
@@ -125,11 +132,13 @@ export function judge(ship: Target, hit: Hit): Verdict[] {
       }).reduce((sum, x) => sum + x.m, 0),
     );
     const speed = Math.min(hit.u, Math.sqrt((2 * E) / Math.min(m, hit.m)));
-    const r = blow(def, stage, at, speed, gear, there);
-    // Past safe, what can come off does, whole: denting and splitting are for the airframe.
-    const what = r.what === "bump" || r.what === "snap" ? r.what : "off";
-    const limit = 0.5 * (BREAKS * r.safe) ** 2;
-    const shatter = what === "off" && shatters(0.5 * speed ** 2, limit);
+    const r = blow(def, stage, at, speed, gear, there, seats);
+    // What can come off does past that, whole: splitting is for the airframe.
+    const what = r.what === "split" || r.what === "destroy" ? "off" : r.what;
+    const d = partDef(def.parts[at].def);
+    const limit = 0.5 * ((d.fin ? bends : folds) * r.safe) ** 2;
+    const shatter =
+      what === "off" && shatters(0.5 * speed ** 2, 0.5 * (folds * r.safe) ** 2);
     // What comes off takes what is in it along, so no tank goes up in the ship (safe without end).
     const v: Verdict = {
       what,
@@ -138,50 +147,38 @@ export function judge(ship: Target, hit: Hit): Verdict[] {
       safe: what === "off" ? Infinity : r.safe,
     };
     if (shatter) v.shatter = true;
+    if (!n && (what === "off" || what === "fold"))
+      v.gave = Math.min(hit.u, Math.sqrt((2 * m * limit) / hit.mu));
     out.push(v);
     // A leg that is down is made to take the blow and give way: it takes what `blow()` lets a whole ship put on it
-    // (BREAKS times the leg's safe speed, by the ship's mass, not its own), and its joint passes on the least.
-    const leg = gear && partDef(def.parts[at].def).kind === "leg";
+    // (by the ship's mass, not its own), and its joint passes on the least.
+    const leg = gear && d.kind === "leg";
     const share = leg ? SHARE_SIDE : shareOf(now, at);
-    if (what === "off") {
-      // What hangs on it goes too, not struck itself (speed 0).
-      for (const k of parts)
-        if (k !== at) out.push({ ...v, part: k, speed: 0 });
-      gone = new Set([...gone, ...parts]);
-    }
-    E = Math.max(0, E - (leg ? hit.m : m) * limit) * share;
+    if (what === "off") along(v, parts);
+    const took = (leg ? hit.m : m) * limit;
+    const left = Math.max(0, E - took);
+    E = Math.min(left, took) * share + Math.max(0, left - took) * PAST;
     at = def.parts[at].on ?? -1;
   }
-  if (!out.length) {
-    const r = blow(def, stage, at, hit.speed, gear, ship.fitted);
-    return [{ ...r, part: at, speed: hit.speed }];
-  }
-  // What got through: the airframe's own rungs. It came through a joint, so no tank is struck (part -1) unless the
-  // ship parts there.
-  const speed = Math.sqrt((2 * E) / hit.m);
-  const r = blow(def, stage, -1, speed, gear, there);
-  if (r.what !== "bump") {
-    const cut =
-      r.what === "destroy" && speed <= r.safe * BREAKS
-        ? joint(def, at, there)
-        : -1;
-    out.push({
-      what: cut >= 0 ? "split" : r.what,
-      part: cut,
-      speed,
-      safe: Infinity,
-    });
-  }
+  const speed = out.length ? Math.sqrt((2 * E) / hit.m) : hit.speed;
+  const r = blow(def, stage, at, speed, gear, there, seats);
+  // What got through to the airframe came through a joint, so no tank is struck.
+  if (out.length && r.what === "bump") return out;
+  if (!out.length && bursts(def, ship.prop, at, speed, r.safe))
+    return [{ what: "destroy", part: at, speed, safe: r.safe, burst: true }];
+  const v = { ...r, speed, safe: out.length ? Infinity : r.safe };
+  out.push(v);
+  if (r.what === "off") along(v, leaving(def, r.part, there) ?? []);
   return out;
 }
 
 /** Times a part's limit that a piece takes before it turns to chaff whole. */
 export const SHATTER = 4;
 
-/** J per kg: what a loose piece of this part takes before it is past coming off whole (½·(BREAKS·safe)², with the safe speed `blow()` picks). */
+/** J per kg: what a loose piece of this part takes before it is past coming off whole (½·(folds·safe)², with the safe speed `blow()` picks). */
 export function limitOf(def: Compiled, stage: number, part: number): number {
   const { safe } = blow(def, stage, part, 0, false, () => true);
-  return 0.5 * (BREAKS * safe) ** 2;
+  return 0.5 * (difficulty().steps.folds * safe) ** 2;
 }
 
 /** A blow of `perKg` J per kg of the piece (½·speed², the speed weighed by the masses as `blow()` takes it) is past the shatter level. */

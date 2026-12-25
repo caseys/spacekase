@@ -1693,6 +1693,16 @@
   "duration": 20,
   "gain": 0.63
  },
+ "nat_call_crack": {
+  "files": [
+   "nat_call_crack_1.mp3",
+   "nat_call_crack_2.mp3",
+   "nat_call_crack_3.mp3"
+  ],
+  "loop": false,
+  "duration": 4,
+  "gain": 1
+ },
  "nat_call_thunder": {
   "files": [
    "nat_call_thunder_1.mp3",

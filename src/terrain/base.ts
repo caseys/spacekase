@@ -73,6 +73,19 @@ interface Building {
   /** The mod it is from, its model there, and where that stands on the plot. */ mod?: string;
   model?: string;
   at?: [number, number, number];
+  /** Power for all that shares the base's (world/grid.ts): W from cells that look straight up, with the sun overhead, W it makes day and night, and Wh its batteries hold. */ power?: {
+    sun: number;
+    steady: number;
+    store: number;
+  };
+  /** What it makes while it stands (world/colony.ts): kg an hour on rich ground, with power and hands enough. */ works?: {
+    makes: "material" | "propellant";
+    rate: number;
+  };
+  /** W it takes of the base's power, before ships share the rest. */ use?: number;
+  /** People who can live in it. */ homes?: number;
+  /** kg of propellant it keeps for the base, away from home. */ tank?: number;
+  /** t of material it takes, for a mod's that doesn't go by its plot (world/stock.ts). */ weighs?: number;
   /** A pad, to start from: where on it, and how high that is. */ launch?: Launch;
   /** A runway: its paved surface, along x or z. */ runway?: Paved;
   /** Where it has lamps, lit at night. */ lamps?: Point[];
@@ -94,7 +107,20 @@ export type ModBuilding = Required<
     "name" | "about" | "half" | "solids" | "roofs" | "model" | "at"
   >
 > &
-  Pick<Building, "launch" | "runway" | "lamps"> & { sources?: string[] };
+  Pick<
+    Building,
+    | "launch"
+    | "runway"
+    | "lamps"
+    | "power"
+    | "weighs"
+    | "works"
+    | "use"
+    | "homes"
+    | "tank"
+  > & {
+    sources?: string[];
+  };
 /** Boxes that step down on both sides of an arch across x, each as high as the arch at its middle. */
 const arched = (
   half: number,
@@ -109,6 +135,10 @@ const arched = (
     return [x, x + step, top - 0.5, top, z0, z1];
   });
 export { CELL };
+/** The rows of a solar field, by the middle of each (z). */
+export const SOLAR_ROWS = [-12, -7.2, -2.4, 2.4, 7.2];
+/** The radiators of a reactor, by the middle of each (x). */
+export const REACTOR_FINS = [-13.4, -11, -8.6, 8.6, 11, 13.4];
 export const BUILDINGS = {
   camp: {
     name: "Camp",
@@ -212,7 +242,7 @@ export const BUILDINGS = {
     level: 1,
     work: "assembly",
     about:
-      "Sheet iron round one upright rocket, with two floors to work from and an office with a stove. Its doors slide open.",
+      "Sheet iron round one upright rocket, with two floors to work from and an office with a stove. Its doors slide open. Nothing needs it, and at home it is free.",
     half: [14, 12],
     solids: [
       [-9.2, -8.9, 0, 15.5, -9, 3],
@@ -486,6 +516,7 @@ export const BUILDINGS = {
     level: 2,
     about:
       "Tanks, a pump and a place to park in front. It fills and charges whatever stands still beside it: use the menu of any of its parts.",
+    tank: 40_000,
     half: [18, 20],
     solids: [
       [-14.8, -7.2, 0, 10, -14.4, -9.6],
@@ -500,6 +531,67 @@ export const BUILDINGS = {
       [16.8, 17.2, 0, 0.9, -19.2, -4.8],
       [-4.2, 4.2, 0, 2.4, -3.6, -2],
     ],
+    roofs: [],
+  },
+  solar: {
+    name: "Solar field",
+    level: 1,
+    about:
+      "50 kW with the sun overhead, and batteries of 200 kWh for the night. It shares its power with every ship that stands within 3 km of the pad.",
+    half: [20, 16],
+    power: { sun: 50_000, steady: 0, store: 200_000 },
+    solids: [
+      ...SOLAR_ROWS.map((z): Solid => [-18, 10, 0, 1.8, z - 1.5, z + 1.5]),
+      [12.4, 17.6, 0, 2.85, -8, 4],
+    ],
+    roofs: [[12.5, 17.5, 2.6, 2.85, -7.9, 3.9]],
+  },
+  reactor: {
+    name: "Reactor",
+    level: 3,
+    about:
+      "150 kW day and night, however far the sun is. It shares its power with every ship that stands within 3 km of the pad.",
+    half: [16, 16],
+    power: { sun: 0, steady: 150_000, store: 50_000 },
+    solids: [
+      [-5.4, 5.4, 0, 2.4, -10.4, 0.4],
+      [-3.8, 3.8, 0, 5, -8.8, -1.2],
+      ...REACTOR_FINS.map((x): Solid => [x - 0.2, x + 0.2, 0, 6, -12, 2]),
+      [-4.5, 4.5, 0, 3.4, 5, 9.6],
+    ],
+    roofs: [[-4.5, 4.5, 3.1, 3.4, 5, 9.6]],
+  },
+  mine: {
+    name: "Mine",
+    level: 1,
+    about:
+      "Digs ore and melts it into building material: 100 kg an hour on rich ground, less on poor. It takes 30 kW of the base's power, and works best with two people living there.",
+    half: [16, 16],
+    works: { makes: "material", rate: 100 },
+    use: 30_000,
+    solids: [[-8, 8, 0, 6, -10, 4]],
+    roofs: [],
+  },
+  plant: {
+    name: "Fuel plant",
+    level: 2,
+    about:
+      "Makes propellant of ore for the base's fuel depot: 200 kg an hour on rich ground. It takes 40 kW of the base's power, and needs a depot to fill.",
+    half: [16, 16],
+    works: { makes: "propellant", rate: 200 },
+    use: 40_000,
+    solids: [[-9, 9, 0, 8, -10, 4]],
+    roofs: [],
+  },
+  habitat: {
+    name: "Habitat",
+    level: 1,
+    about:
+      "Homes for six. People who live at a base keep its buildings working, and build there without an engineer flown in. It takes 5 kW.",
+    half: [12, 12],
+    homes: 6,
+    use: 5_000,
+    solids: [[-7, 7, 0, 3.4, -7, 5]],
     roofs: [],
   },
   tower: {
@@ -589,6 +681,22 @@ export const isKind = (k: string): k is BuildingKind =>
 export const buildingOf = (k: BuildingKind): Building =>
   isMod(k) ? (added.get(k) ?? AWAY) : BUILDINGS[k];
 
+/** W and Wh that what is built at a base adds to its power. */
+export const powerOfBase = (built: readonly Built[] | undefined) =>
+  (built ?? []).reduce(
+    (m, b) => {
+      const p = buildingOf(b.kind).power;
+      return p
+        ? {
+            sun: m.sun + p.sun,
+            steady: m.steady + p.steady,
+            store: m.store + p.store,
+          }
+        : m;
+    },
+    { sun: 0, steady: 0, store: 0 },
+  );
+
 export const KINDS = Object.keys(BUILDINGS) as BuildingKind[];
 /** The sizes of what is upgraded, smallest first: each is its level in that list. */
 export const sizesOf = (k: BuildingKind): BuildingKind[] => {
@@ -642,6 +750,30 @@ export function readBuilding(x: unknown): ModBuilding {
     throw new Error("its runway is too long, or has no size");
   if (b.lamps && !b.lamps.every((l) => numbers(l, 3)))
     throw new Error("lamps aren't places");
+  if (
+    b.power &&
+    !(
+      numbers([b.power.sun, b.power.steady, b.power.store], 3) &&
+      [b.power.sun, b.power.steady, b.power.store].every(
+        (x) => x >= 0 && x <= 1e9,
+      )
+    )
+  )
+    throw new Error("power must be sun, steady and store, none below 0");
+  if (b.weighs !== undefined && !(b.weighs > 0 && b.weighs <= 1e5))
+    throw new Error("weighs must be tonnes, more than 0");
+  if (
+    b.works &&
+    !(
+      ["material", "propellant"].includes(b.works.makes) &&
+      b.works.rate > 0 &&
+      b.works.rate <= 1e5
+    )
+  )
+    throw new Error("works must make material or propellant, at a rate");
+  for (const k of ["use", "homes", "tank"] as const)
+    if (b[k] !== undefined && !(b[k] >= 0 && b[k] <= 1e9))
+      throw new Error(`${k} must be a number, not below 0`);
   return b;
 }
 /** The deck of a pad from a mod: the boxes a ship on it stands on. What towers over it isn't deck. */

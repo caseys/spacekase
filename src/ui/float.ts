@@ -220,7 +220,9 @@ export class Float {
     const help = el(
       "div",
       "fl-help",
-      "Drag or arrow keys to look. W A S D move, F opens the hatch ahead. Weightless: Shift up, Ctrl down, Q E roll. With weight: Space jumps, Ctrl crouches, Shift climbs a hatch. P or Take a seat to finish.",
+      isMobile()
+        ? "Drag to look. The stick moves you, ▲ and ▼ go up and down. Tap a hatch to open it."
+        : "Drag or arrow keys to look. W A S D move, F opens the hatch ahead. Weightless: Shift up, Ctrl down, Q E roll. With weight: Space jumps, Ctrl crouches, Shift climbs a hatch. P or Take a seat to finish.",
     );
     const info = el("button", "fl-info", "i");
     const seat = el("button", "", "Take a seat");

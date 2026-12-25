@@ -7,17 +7,19 @@ import { BODIES } from "../sim/bodies";
 import { VR, type VrView } from "../render/vr";
 import type { BrowserStore, World } from "../world/store";
 import { resumeWorldFromSave } from "./saveWorld";
+import { modsScreen } from "./mods";
 import { mayOpen, shelfRows } from "./shelfRows";
 import {
   addContinue,
   enterFullscreen,
   fullscreenChoice,
+  nameStart,
   titleShare,
   openTitle,
   splashReady,
   startFull,
   titleLines,
-  titleLists,
+  titlePanel,
   type TitleMods,
   type TitleReady,
 } from "./splash";
@@ -122,30 +124,43 @@ export function firstParts(root: HTMLElement, asks: TitleAsks) {
   loading.style.display = "none"; // (its own style would show it, hidden or not)
   box.hidden = false;
   const pad = box.querySelector<HTMLElement>("[data-go=pad]")!;
+  const builder = box.querySelector<HTMLElement>("[data-go=hangar]")!;
   const back = addContinue(box);
-  const { list, modTab } = titleLists(box, asks.mods);
-  const tabs = root.querySelector<HTMLElement>(".sp-tabs")!;
-  const modList = root.querySelector<HTMLElement>(".sp-mods")!;
+  const panel = titlePanel(box, asks.mods);
   const gear = root.querySelector<HTMLButtonElement>(".sp-gear")!;
   gear.hidden = false;
   gear.onclick = () => asks.settings();
   fullscreenChoice(root);
+  /** It is played at another address: the page goes there. */
+  let elsewhere = false;
   return {
-    box,
-    list,
-    /** The starts for this world, and above them what was left there. elsewhere: as in leftThere. */
-    async offer(
-      shelf: BrowserStore,
-      chosen: Choice | undefined,
-      elsewhere = "",
-    ) {
+    panel,
+    /** The one way into a world that is none of this browser's. */
+    offerFar(shelf: BrowserStore, name: string, lines: string[]) {
+      elsewhere = true;
+      modsScreen.title = { shelf, id: undefined };
+      titleLines(box, lines);
+      panel.starts.classList.remove("none");
+      pad.hidden = builder.hidden = true;
+      back.hidden = false;
+      nameStart(back, name);
+    },
+    /** The starts for this world, and above them what was left there. away: as elsewhere in leftThere. */
+    async offer(shelf: BrowserStore, chosen: Choice | undefined, away = "") {
+      elsewhere = false;
       const { saved, created } = chosen ?? {};
+      modsScreen.title = { shelf, id: chosen?.id };
       const left = chosen
-        ? await leftThere(shelf, chosen, elsewhere)
-        : { say: [] };
+        ? await leftThere(shelf, chosen, away)
+        : { say: ["Build a rocket and fly it"] };
       titleLines(box, left.say);
-      for (const b of box.querySelectorAll<HTMLElement>("[data-go]"))
-        b.hidden = false;
+      // With no world yet there is one way on: the game makes one.
+      panel.starts.classList.toggle("none", !chosen);
+      pad.hidden = !chosen;
+      builder.hidden = false;
+      nameStart(back, "Continue");
+      nameStart(builder, chosen ? "Builder" : "Start building");
+      builder.classList.toggle("sp-alt", !!chosen);
       // Nothing to go on with in a world just made.
       back.hidden =
         !chosen ||
@@ -155,7 +170,7 @@ export function firstParts(root: HTMLElement, asks: TitleAsks) {
     },
     /** Until a start is pressed. press: called in the press itself, for what a browser allows only then. */
     async start(press: (go: FirstGo) => void) {
-      void asks.mods.askLost(() => modTab.click());
+      void asks.mods.askLost(panel.showMods);
       // The game behind, as far as it is built, is not to hear the keys.
       const key = (e: KeyboardEvent) => {
         // Escape closes the settings, when they are open.
@@ -174,7 +189,7 @@ export function firstParts(root: HTMLElement, asks: TitleAsks) {
           b.onclick = () => {
             const to = b.dataset.go as FirstGo;
             audio.unlock();
-            if (startFull() && !VR) enterFullscreen();
+            if (startFull() && !VR && !elsewhere) enterFullscreen();
             press(to);
             pressed();
           };
@@ -185,8 +200,7 @@ export function firstParts(root: HTMLElement, asks: TitleAsks) {
       window.removeEventListener("keydown", key, true);
       titleLines(box, []);
       loading.style.display = "";
-      for (const x of [box, tabs, list, modList, gear])
-        x.style.display = "none";
+      for (const x of [panel.root, gear]) x.style.display = "none";
     },
   };
 }
@@ -227,7 +241,7 @@ const firstSplash: FirstTitle = async (worlds, shelf, asks, press) => {
       if (chosen) return void (await show());
     }
     await p.offer(shelf, chosen);
-    inlineList(p.list, rows, foot);
+    inlineList(p.panel.list, rows, foot);
   };
   await show();
   await p.start(press);
@@ -323,13 +337,12 @@ export interface Title {
   ) => Promise<[W[], FirstGo | null]>;
   /** Once the game has loaded. Returns what brings it up to date. */
   ready: (h: TitleReady) => () => void;
-  /** The worlds of this browser into their list, also in a headset. again: show them anew. changed: something else about them has. */
+  /** The worlds of this browser into their list, also in a headset. again: show them anew. */
   worlds: (
     into: HTMLElement,
     rows: Row[],
     foot: Parameters<typeof inlineList>[2],
     again: () => void,
-    changed: () => void,
   ) => void | Promise<void>;
 }
 /** The game's own. */

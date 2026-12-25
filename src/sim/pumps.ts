@@ -4,15 +4,24 @@ import { RESOURCES, fmtKg } from "../vessel/resources";
 import { poolShare } from "../vessel/propellants";
 import { partDef, type Exhaust } from "../vessel/catalog";
 import { alike } from "../vessel/fuelCheck";
-import { beside } from "../terrain/sites";
-import { norm } from "./vec";
+import { beside, sitesBy } from "../terrain/sites";
+import { dot, norm } from "./vec";
 import type { Flight } from "./flight";
+import type { Depot } from "./protocol";
 
 const HOSE = 30; // m a fuel depot's hoses reach past its plot
 
 const WATER = 60;
 
 const PUMP_TIME = 40; // s to pump the smaller of two tanks full
+
+const REPORT = 2000; // kg moved to or from a depot before the page is told, and whatever is left when the pumping ends
+
+/** What the page says the depots hold, by site. A site that isn't here has a bottomless one. Kept from flight to flight. */
+let depots: Record<string, Depot> = {};
+export function setDepots(all: Record<string, Depot>) {
+  depots = all;
+}
 
 /** A jet's tanks hold what most do. */
 const usual = (x?: Exhaust) => (x === "jet" ? undefined : x);
@@ -145,7 +154,51 @@ export class Pumps {
     });
   }
   filling = false;
+  /** The other way: the tanks are pumped into the depot. */
+  draining = false;
   depotNear = false;
+  /** kg into the depot (less than 0: taken) that the page hasn't been told of. */
+  private moved = { site: "", kg: 0 };
+  /** The site of the depot in reach, if what it holds is counted. */
+  private get depotSite() {
+    if (!this.byDepot) return undefined;
+    const d = norm(this.ship.pf);
+    const near = sitesBy(this.ship.body.id, d)
+      .filter((s) => s.built?.some((b) => b.kind === "depot"))
+      .sort((a, b) => dot(b.up, d) - dot(a.up, d))[0];
+    return near && depots[near.id] ? near.id : undefined;
+  }
+  private holds(site: string): Depot {
+    const d = depots[site];
+    const kg = this.moved.site === site ? this.moved.kg : 0;
+    return {
+      fuel: Math.max(0, d.fuel + kg),
+      room: Math.max(0, d.room - kg),
+    };
+  }
+  /** What the depot in reach holds now (undefined: none in reach, or a bottomless one). */
+  depot() {
+    const site = this.depotSite;
+    return site ? { ...this.holds(site), into: this.draining } : undefined;
+  }
+  private count(site: string, kg: number) {
+    if (this.moved.site !== site) this.report();
+    this.moved = { site, kg: this.moved.kg + kg };
+    if (Math.abs(this.moved.kg) >= REPORT) this.report();
+  }
+  /** What the page hasn't been told of, handed over for it to book: until its next word, this is taken as done. */
+  unreported() {
+    const { site, kg } = this.moved;
+    this.moved = { site: "", kg: 0 };
+    if (!kg) return;
+    const d = depots[site];
+    if (d) depots[site] = { fuel: d.fuel + kg, room: d.room - kg };
+    return { site, kg };
+  }
+  private report() {
+    const moved = this.unreported();
+    if (moved) this.ship.emit({ type: "depot", ...moved });
+  }
   /** It stands within reach of a fuel depot's hoses. */
   get byDepot() {
     if (this.ship.mode !== "landed" || this.ship.pad?.held) return false;
@@ -168,30 +221,43 @@ export class Pumps {
           0.004 * this.ship.power.powerCap())
     );
   }
-  fill(on: boolean) {
-    this.filling = on && this.byDepot && this.lacks();
+  fill(on: boolean, into = false) {
+    this.report();
+    this.draining =
+      on && into && !!this.depotSite && this.ship.mode === "landed";
+    this.filling = on && !into && this.byDepot && this.lacks();
   }
   fillUp(dt: number) {
     const by = this.byDepot;
     if (by && !this.depotNear && this.lacks())
       this.ship.say("Fuel depot in reach: fill up from the menu of any part");
     this.depotNear = by;
-    if (!this.filling) return;
-    if (!by && this.ship.mode !== "landed") {
-      this.filling = false;
-      return;
-    } // it has left
+    if (this.draining) return this.drain(dt);
+    if (!this.filling) return this.report();
     if (!by) {
       this.filling = false;
-      this.ship.say("Out of reach of the fuel depot");
-      return;
+      if (this.ship.mode === "landed")
+        this.ship.say("Out of reach of the fuel depot");
+      return this.report(); // it has left
     }
     const part = dt / PUMP_TIME;
     const more = (now: number, cap: number, least: number) =>
       Math.max(now, Math.min(cap, now + Math.max(least, cap) * part));
-    for (const { pool, cap } of this.fillable())
-      this.ship.prop[pool] = more(this.ship.prop[pool], cap, 150);
-    this.ship.rcsProp = more(this.ship.rcsProp, this.ship.rcs.rcsCap(), 10);
+    const tanks = this.fillable().map(({ pool, cap }) => {
+      const now = this.ship.prop[pool];
+      return { pool, add: more(now, cap, 150) - now };
+    });
+    const rcs =
+      more(this.ship.rcsProp, this.ship.rcs.rcsCap(), 10) - this.ship.rcsProp;
+    const want = tanks.reduce((m, t) => m + t.add, rcs);
+    // A depot that is counted gives no more than it has, shared out over what is asking.
+    const site = this.depotSite;
+    const has = site ? this.holds(site).fuel : Infinity;
+    const k = want > has ? has / want : 1;
+    for (const { pool, add } of tanks) this.ship.prop[pool] += add * k;
+    this.ship.rcsProp += rcs * k;
+    if (site && want > 0) this.count(site, -want * k);
+    let charging = false;
     if (!this.ship.power.unpowered) {
       this.ship.power.charge = more(
         this.ship.power.charge,
@@ -199,11 +265,44 @@ export class Pumps {
         0,
       );
       if (this.ship.power.charge > 0) this.ship.power.dead = false;
+      charging =
+        this.ship.power.powerCap() - this.ship.power.charge >
+        0.004 * this.ship.power.powerCap();
     }
     if (!this.lacks()) {
       this.filling = false;
       this.ship.say("Filled up");
+    } else if (site && this.holds(site).fuel < 0.5 && !charging) {
+      this.filling = false;
+      this.ship.say("The depot is empty");
     }
+    if (!this.filling) this.report();
+  }
+  private drain(dt: number) {
+    const site = this.depotSite;
+    const tanks = this.fillable().filter(
+      ({ pool }) => this.ship.prop[pool] > 1e-3,
+    );
+    const room = site ? this.holds(site).room : 0;
+    if (!site || !tanks.length || room < 0.5) {
+      this.draining = false;
+      this.ship.say(
+        !site
+          ? "Out of reach of the fuel depot"
+          : !tanks.length
+            ? "All pumped into the depot"
+            : "The depot is full",
+      );
+      return this.report();
+    }
+    const out = tanks.map(({ pool, cap }) => ({
+      pool,
+      kg: Math.min(this.ship.prop[pool], (Math.max(150, cap) * dt) / PUMP_TIME),
+    }));
+    const all = out.reduce((m, t) => m + t.kg, 0);
+    const k = all > room ? room / all : 1;
+    for (const { pool, kg } of out) this.ship.prop[pool] -= kg * k;
+    this.count(site, all * k);
   }
   /** It stands where a water tower cools it. */
   get byWater() {

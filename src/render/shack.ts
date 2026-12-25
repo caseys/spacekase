@@ -1,7 +1,10 @@
+import { texture, vec3 } from "three/tsl";
 import * as THREE from "three/webgpu";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import posters from "./shack/posters.webp";
 import { Kit, METAL } from "./buildings";
 import type { Light } from "./runway";
-import { DOORWAY, RADIO, SHACK, shackLevel } from "../terrain/shack";
+import { BENCH, DOORWAY, RADIO, SHACK, shackLevel } from "../terrain/shack";
 
 const TIN = 0x8fa89a;
 const INSIDE = 0xd9cfb4;
@@ -17,12 +20,59 @@ const OLIVE = 0x56603f;
 const RED = new THREE.Color(0xff2a18);
 /** How bright things are in there by the lamp. */
 const LAMPLIGHT = 0.5;
+/** What stands in there is made for its pilots, a metre tall: this much of the size it would have for us. */
+const FITS = 0.6;
 const WARM = new THREE.Color(0xffc56a);
 
 /** The shack's door: its leaf, built round its hinge, which is at `at` (runway's axes) and swings out by `swing`. */
 export interface ShackDoor {
   geo: THREE.BufferGeometry;
   at: [number, number, number];
+  /** The posters on the walls in there, from the same place: they stay where they are. */
+  posters: THREE.BufferGeometry;
+}
+
+/** The posters, in the order of the picture (three across, two down): where the middle of each hangs, shack's axes, which way it faces (0: +z), and how crooked. */
+const POSTER = { w: 0.56, h: 0.82 };
+const HUNG: [x: number, y: number, z: number, faces: number, askew: number][] =
+  [
+    [2.375, 1.2, -1.2, -1, 0.012],
+    [2.375, 1.22, -0.45, -1, -0.02],
+    [2.375, 1.2, 0.3, -1, 0.006],
+    [-2.375, 1.2, -1.25, 1, -0.012],
+    [-0.27, 1.24, 1.875, 2, 0.015],
+    [-2.375, 1.22, -0.45, 1, 0.018],
+  ];
+function hung(from: [number, number, number]) {
+  return mergeGeometries(
+    HUNG.map(([x, y, z, faces, askew], i) => {
+      const g = new THREE.PlaneGeometry(POSTER.w, POSTER.h);
+      const uv = g.attributes.uv;
+      for (let k = 0; k < 4; k++)
+        uv.setXY(
+          k,
+          ((i % 3) + uv.getX(k)) / 3,
+          (1 - Math.floor(i / 3) + uv.getY(k)) / 2,
+        );
+      return g
+        .rotateZ(askew)
+        .rotateY((faces * Math.PI) / 2)
+        .translate(x - from[0], y - from[1], z - from[2]);
+    }),
+  );
+}
+let paper: THREE.MeshStandardNodeMaterial | null = null;
+/** Paper by the lamp of the room, as all else in there is lit. */
+export function posterPaper() {
+  if (paper) return paper;
+  const map = new THREE.TextureLoader().load(posters);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  paper = new THREE.MeshStandardNodeMaterial({ roughness: 0.8 });
+  const ink = texture(map) as any;
+  paper.colorNode = ink.rgb;
+  paper.emissiveNode = ink.rgb.mul(vec3(1, 0.86, 0.66)).mul(LAMPLIGHT);
+  return paper;
 }
 
 /**
@@ -65,7 +115,7 @@ export function radioShack(
   wall(T, H, SHACK.deep, hw - T / 2, 0, 0);
   // The front, round the doorway and the window.
   const { x0, x1, h } = DOORWAY;
-  const [w0, w1, s0, s1] = [0.35, 1.85, 1, 1.9];
+  const [w0, w1, s0, s1] = [0.35, 1.85, 0.75, 1.65];
   wall(x0 + hw, H, T, (x0 - hw) / 2, 0, hd - T / 2);
   wall(x1 - x0, H - h, T, (x0 + x1) / 2, h, hd - T / 2);
   wall(w0 - x1, H, T, (x1 + w0) / 2, 0, hd - T / 2);
@@ -159,12 +209,20 @@ export function radioShack(
   // Step, and the bench under the window.
   k.box(1.4, 0.2, 0.6, x + (x0 + x1) / 2, y - 0.2, z + hd + 0.35, CONCRETE);
   const [bx, bz] = [x + 1.1, z + hd + 0.4];
-  k.box(1.8, 0.08, 0.4, bx, y + 0.45, bz, WOOD);
-  for (const s of [-0.75, 0.75]) k.box(0.08, 0.45, 0.35, bx + s, y, bz, WOOD);
+  k.box(1.3, 0.06, 0.28, bx, y + 0.24, bz, WOOD);
+  for (const s of [-0.5, 0.5]) k.box(0.06, 0.24, 0.24, bx + s, y, bz, WOOD);
 
   // ---- Inside -----------------------------------------------------------------------------------------------
   k.room = LAMPLIGHT;
   const back = z - hd + T;
+  /** What is added from here on is that size, about this point on the floor. */
+  const fitting = (px: number, pz: number) => {
+    k.place = new THREE.Matrix4()
+      .makeTranslation(px, y, pz)
+      .multiply(new THREE.Matrix4().makeScale(FITS, FITS, FITS))
+      .multiply(new THREE.Matrix4().makeTranslation(-px, -y, -pz));
+  };
+  fitting(x + RADIO.x, back);
   // The radio desk along the back wall: top, legs, a drawer.
   const [d0, d1] = [-0.4, 2.35];
   const dm = x + (d0 + d1) / 2;
@@ -174,7 +232,7 @@ export function radioShack(
   k.box(0.6, 0.18, 0.6, x + d1 - 0.4, y + 0.53, back + 0.37, PLANK);
   // The set itself: a case with a lit dial, knobs and a meter; a speaker beside it, a microphone on a stand, a log.
   const top = y + 0.78;
-  const [rx, rz] = [x + RADIO.x, z + RADIO.z];
+  const [rx, rz] = [x + RADIO.x, back + 0.25];
   k.box(0.62, 0.34, 0.36, rx, top, rz, OLIVE, { rough: 0.6, metal: 0.2 });
   k.box(0.56, 0.02, 0.02, rx, top + 0.33, rz + 0.18, STEEL, METAL);
   k.box(0.3, 0.09, 0.01, rx - 0.1, top + 0.2, rz + 0.185, 0xffcf70, {
@@ -243,17 +301,6 @@ export function radioShack(
   [0x2f4a6e, 0x8a3a2a, 0x3d5c3a, 0xb59a48, 0x2f4a6e].forEach((c, i) =>
     k.box(0.06, 0.28, 0.24, dm + 0.15 + i * 0.08, sy + 0.04, back + 0.15, c),
   );
-  // A map of the base on the back wall to the left, a clock, a calendar.
-  k.box(1.2, 0.8, 0.02, x - 1.4, y + 1.1, back + 0.02, 0xe6dcc0);
-  k.box(0.9, 0.5, 0.025, x - 1.4, y + 1.25, back + 0.03, 0x8fb0a0);
-  k.box(0.5, 0.06, 0.026, x - 1.45, y + 1.4, back + 0.031, TAR_LINE);
-  k.add(
-    new THREE.CylinderGeometry(0.13, 0.13, 0.04, 16)
-      .rotateX(Math.PI / 2)
-      .translate(x + 0.2, y + 1.95, back + 0.03),
-    0xf4f0e4,
-  );
-  k.box(0.3, 0.4, 0.01, x + 2.1, y + 1.0, back + 0.02, 0xf1ede2);
   // A chair at the desk, turned a little.
   const cx = rx - 0.1;
   const cz = back + 1.15;
@@ -270,20 +317,85 @@ export function radioShack(
     chair.box(0.04, 0.5, 0.04, lx, 0.5, 0.2, PLANK);
   chair.box(0.42, 0.18, 0.03, 0, 0.78, 0.2, WOOD);
   k.add(chair.done([]).rotateY(0.25).translate(cx, y, cz), WOOD);
+  k.place = null;
+  // A map of the base on the back wall to the left, a clock, a calendar.
+  k.box(1.2, 0.8, 0.02, x - 1.4, y + 0.85, back + 0.02, 0xe6dcc0);
+  k.box(0.9, 0.5, 0.025, x - 1.4, y + 1, back + 0.03, 0x8fb0a0);
+  k.box(0.5, 0.06, 0.026, x - 1.45, y + 1.15, back + 0.031, TAR_LINE);
+  k.add(
+    new THREE.CylinderGeometry(0.13, 0.13, 0.04, 16)
+      .rotateX(Math.PI / 2)
+      .translate(x + 0.1, y + 1.55, back + 0.03),
+    0xf4f0e4,
+  );
+  k.box(0.22, 0.3, 0.01, x + 2.05, y + 0.75, back + 0.02, 0xf1ede2);
   // A cabinet in the front corner, a heater, a coat on a peg, a rug.
+  fitting(x + hw - T, z + hd - T);
   k.box(0.5, 1.3, 0.5, x + hw - 0.38, y, z + hd - 0.45, 0x6d7a70, {
     rough: 0.5,
     metal: 0.4,
   });
   for (const dy of [0.35, 0.75, 1.1])
     k.box(0.16, 0.03, 0.02, x + hw - 0.38, y + dy, z + hd - 0.71, STEEL, METAL);
+  fitting(x - hw + T, z);
   k.box(0.5, 0.5, 0.18, x - hw + 0.3, y, z - 0.3, 0x9a3b2e, {
     rough: 0.5,
     metal: 0.4,
   });
   k.box(0.06, 0.06, 0.06, x - hw + 0.14, y + 1.7, z + 0.6, DARK);
   k.box(0.04, 0.8, 0.35, x - hw + 0.18, y + 0.9, z + 0.6, 0xd08a2e);
+  k.place = null;
   k.box(1.6, 0.01, 1.0, x + 0.3, y + 0.03, z + 0.2, 0x7a3e32);
+  // A workbench under the window: a thick top on trestles, a vise, a half-built fin can, a tube and some tools.
+  const [LONG, DEEP] = [BENCH.long / FITS, BENCH.deep / FITS];
+  const [wx, wz] = [x + BENCH.x, z + hd - T - DEEP / 2];
+  fitting(wx, z + hd - T);
+  k.box(LONG, 0.06, DEEP, wx, y + 0.8, wz, WOOD);
+  for (const lx of [-1, 1])
+    for (const lz of [-1, 1])
+      k.box(
+        0.07,
+        0.8,
+        0.07,
+        wx + lx * (LONG / 2 - 0.1),
+        y,
+        wz + lz * (DEEP / 2 - 0.07),
+        PLANK,
+      );
+  k.box(LONG - 0.2, 0.04, DEEP - 0.1, wx, y + 0.22, wz, PLANK);
+  const on = y + 0.86;
+  k.box(0.12, 0.12, 0.16, wx - 0.7, on, wz - 0.12, 0x3f5f7a, METAL);
+  k.bar(
+    [wx - 0.7, on + 0.05, wz - 0.32],
+    [wx - 0.7, on + 0.05, wz - 0.2],
+    0.012,
+    STEEL,
+  );
+  k.add(
+    new THREE.CylinderGeometry(0.06, 0.06, 0.55, 14)
+      .rotateZ(Math.PI / 2)
+      .translate(wx - 0.1, on + 0.06, wz + 0.05),
+    0xe9e4d6,
+  );
+  k.add(
+    new THREE.ConeGeometry(0.06, 0.16, 14)
+      .rotateZ(-Math.PI / 2)
+      .translate(wx + 0.255, on + 0.06, wz + 0.05),
+    0xc8472e,
+  );
+  for (const s of [-1, 1])
+    k.box(
+      0.14,
+      0.012,
+      0.09,
+      wx - 0.3,
+      on + 0.055,
+      wz + 0.05 + s * 0.1,
+      0xc8472e,
+    );
+  k.box(0.26, 0.012, 0.03, wx + 0.55, on, wz - 0.1, STEEL, METAL);
+  k.box(0.2, 0.14, 0.14, wx + 0.62, on, wz + 0.12, 0x9a3b2e, METAL);
+  k.place = null;
   // A lamp over the desk, lit.
   k.bar(
     [dm, y + H - 0.04, back + 0.9],
@@ -350,6 +462,11 @@ export function radioShack(
     d.box(W - 0.08, 0.1, 0.03, W / 2, by, 0.035, PLANK);
   d.box(0.04, 0.12, 0.06, W - 0.12, 0.95, 0.06, 0xd8c070, METAL);
   d.box(0.04, 0.12, 0.06, W - 0.12, 0.95, -0.06, 0xd8c070, METAL);
-  return { geo: d.done([]), at: [x + x0 + 0.02, y, z + hd - 0.03] };
+  const hinge: [number, number, number] = [x0 + 0.02, 0, hd - 0.03];
+  return {
+    geo: d.done([]),
+    at: [x + hinge[0], y, z + hinge[2]],
+    posters: hung(hinge),
+  };
 }
 const TAR_LINE = 0x3b3d41;

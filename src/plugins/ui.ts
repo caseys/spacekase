@@ -23,11 +23,14 @@ import {
   drop,
   entriesList,
   heardBy,
+  listen,
   set,
   tell,
 } from "../gate/door";
 import "../gate/page";
+import { carriedNow } from "../gate/items";
 import { answersTo, wanted } from "../gate/modules";
+import { LOOKS, lookNow } from "../gate/look";
 import { surface, unlisted, type Parts } from "../gate/surface";
 import { ahead } from "../gate/before";
 import { build, type CommandOpts, type Io } from "../wall/ctx";
@@ -41,6 +44,7 @@ import {
   inWorld,
   installed,
   loadSide,
+  canOf,
 } from "./manifests";
 import { Registry, isNum } from "./registry";
 import { titleScreen } from "./title";
@@ -120,6 +124,7 @@ const reads: Record<string, (id: string) => unknown> = {
   "now:singing": () => need().now().singing,
   figures: () => instruments(),
   stores: () => need().flight()?.stores ?? null,
+  carried: () => carriedNow().carried,
   ships: () => need().ships(),
   bodies: () => need().bodies(),
   sites: () => need().sites(),
@@ -127,6 +132,12 @@ const reads: Record<string, (id: string) => unknown> = {
   now: () => need().time(),
   design: () => need().design(),
   earned: () => earned(),
+  crew: () => lookNow("crew").crew,
+  docked: () => lookNow("docked").docked,
+  power: () => lookNow("power").power,
+  parts: () => lookNow("parts").parts,
+  joints: () => lookNow("joints").joints,
+  buttons: () => lookNow("buttons").buttons,
   kept_world: (id) => need().world(id),
   kept_settings: (id) => settingsOf(id),
 };
@@ -136,6 +147,8 @@ const reads: Record<string, (id: string) => unknown> = {
  */
 const hookOf = (gate: string) => (gate === "ship_stage" ? "stage" : gate);
 const gateOf = (hook: string) => (hook === "stage" ? "ship_stage" : hook);
+/** News the gate alone tells, never the page's hooks: the copies of the beat, and what is told to one mod. */
+const GATE_ONLY = new Set<string>([...LOOKS, "autoStepRun", "press"]);
 /** How a built-in mod hears: the registry's `on`, kept as its setup goes by. */
 const ears = new Map<
   string,
@@ -155,17 +168,25 @@ function partsOf(
   let parts = made.get(id);
   if (parts) return parts;
   const io: Io = {
-    me: { id, can: [] },
+    me: { id, can: canOf(id) ?? [] },
     read: (gate, name) => (reads[`${gate}:${name}`] ?? reads[gate])?.(id),
-    hear: (gate, fn) => ears.get(id)!(hookOf(gate), fn),
+    hear: (gate, fn) => {
+      if (!GATE_ONLY.has(gate)) return ears.get(id)!(hookOf(gate), fn);
+      const r = listen(builtin(id), gate, (info) => {
+        if (!uiHooks.isOff(id) && runsIn(installed.get(id)?.runs, place()))
+          uiHooks.attempt(id, gate, () => fn(info));
+      });
+      if (!r.ok) throw new Error(r.say);
+      return r.off;
+    },
     ask: async (gate, args) => {
-      const r = await ask(builtin(id), gate, args);
+      const r = await ask(builtin(id, canOf(id)), gate, args);
       if (!r.ok) throw new Error(r.say);
       return r.out;
     },
     hold: setHold,
     before: (gate, fn) => {
-      const r = ahead(builtin(id), gate, fn);
+      const r = ahead(builtin(id, canOf(id)), gate, fn);
       if (!r.ok) throw new Error(r.say);
       return r.off;
     },
@@ -255,7 +276,7 @@ loadSide(
         void (
           broke.has(id)
             ? Promise.resolve({ ok: true, say: "" }) // failed: its timers may still run, and set nothing
-            : set(builtin(id), name, is)
+            : set(builtin(id, canOf(id)), name, is)
         ).then((r) => {
           // (the same again is not a fault)
           if (!r.ok && r.say !== "Nothing has changed")
