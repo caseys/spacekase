@@ -3,8 +3,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const OUT = new URL("../../.ksp/GameData/", import.meta.url).pathname,
+const OUT = fileURLToPath(new URL("../../.ksp/GameData/", import.meta.url)),
   MOST = 90 * 1024 * 1024;
 const { mods } = JSON.parse(
   readFileSync(new URL("testbed.json", import.meta.url), "utf8"),

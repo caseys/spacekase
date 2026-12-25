@@ -24,7 +24,7 @@ import { parseAst } from "vite";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (f) => readFileSync(root + f, "utf8");
 
 // ---- Working out plain data from the code ---------------------------------------------------------

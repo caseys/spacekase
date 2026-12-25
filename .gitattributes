@@ -1,0 +1,2 @@
+# Lines end the same everywhere, also on Windows: some of the build reads the code as text.
+* text=auto eol=lf

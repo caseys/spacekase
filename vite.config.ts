@@ -34,7 +34,7 @@ function assetHashes() {
       const p = join(d, n);
       if (statSync(p).isDirectory()) walk(p);
       else
-        out[relative(root, p)] = createHash("sha1")
+        out[relative(root, p).replaceAll("\\", "/")] = createHash("sha1")
           .update(readFileSync(p))
           .digest("hex")
           .slice(0, 10);

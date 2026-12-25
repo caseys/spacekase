@@ -3,7 +3,10 @@
 // In release/<version>/ are then the app, the update, and updates.json: what the apps out there look at (src-tauri/src/updates.rs).
 // Another computer's is added to it if that folder is brought along. It sends nothing anywhere, but with
 //   npm run release -- --draft
-// the files also go to GitHub, as a draft of a release that only who works on the repository sees, until it is published there.
+// the files also go to GitHub, as a draft of a release that only who works on the repository sees, until it is published there. The
+// game goes along, for the builds for Windows and Linux (.github/workflows/app.yml puts those into the same draft). After them
+//   npm run release -- --finish
+// signs what they made, puts them on the list, and takes the game out again. Then the draft is ready to be looked at.
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
@@ -27,8 +30,66 @@ const { name, downloads } = read("app.json");
 const conf = read("src-tauri/tauri.conf.json");
 if (!conf.plugins.updater.pubkey)
   stop("There is no key for updates in src-tauri/tauri.conf.json: README.md");
-if (!process.env.TAURI_SIGNING_PRIVATE_KEY)
+// (building takes the file's name from there; signing takes it only as -f, and not both)
+const { TAURI_SIGNING_PRIVATE_KEY: key, ...env } = process.env;
+if (!key)
   stop("Where is the key for updates? TAURI_SIGNING_PRIVATE_KEY=<file>");
+
+const run = (what, args) =>
+  execFileSync(what, args, { cwd: here, stdio: "inherit" });
+const [, repo] = downloads.match(/github\.com\/([^/]+\/[^/]+)\//) ?? [];
+const to = join(here, "release", version);
+const list = join(to, "updates.json");
+/** Puts updates for some kinds of computers on the list: each with its file, which has its signature beside it. */
+function onList(some) {
+  const before = existsSync(list) ? JSON.parse(readFileSync(list, "utf8")) : {};
+  const all = {
+    version,
+    pub_date: new Date().toISOString(),
+    platforms: { ...before.platforms },
+  };
+  for (const [kind, f] of Object.entries(some))
+    all.platforms[kind] = {
+      signature: readFileSync(join(to, `${f}.sig`), "utf8").trim(),
+      url: `${downloads.replace("{version}", version)}${f}`,
+    };
+  writeFileSync(list, `${JSON.stringify(all, null, 2)}\n`);
+  console.log(
+    `${name} ${version}, for ${Object.keys(all.platforms).join(", ")}: ${to}`,
+  );
+}
+const GAME = "game.tar.gz";
+const of = ["--repo", repo];
+
+if (process.argv.includes("--finish")) {
+  const kinds = {
+    "windows-x86_64": "*-setup.exe",
+    "linux-x86_64": "*.AppImage",
+  };
+  mkdirSync(to, { recursive: true });
+  const some = {};
+  for (const [kind, like] of Object.entries(kinds)) {
+    const had = ["-D", to, "--clobber"];
+    run("gh", [
+      ...["release", "download", `v${version}`, "-p", like],
+      ...[...of, ...had],
+    ]);
+    const f = readdirSync(to).find((x) => x.endsWith(like.slice(1)));
+    execFileSync(
+      "npx",
+      [
+        ...["tauri", "signer", "sign", "-f", key, "--app-version", version],
+        join(to, f),
+      ],
+      { cwd: here, stdio: "inherit", env },
+    );
+    some[kind] = f;
+  }
+  onList(some);
+  run("gh", ["release", "upload", `v${version}`, ...of, "--clobber", list]);
+  run("gh", ["release", "delete-asset", `v${version}`, GAME, ...of, "--yes"]);
+  process.exit(0);
+}
 
 const draft = process.argv.includes("--draft");
 const mac = process.platform === "darwin";
@@ -63,7 +124,6 @@ if (draft && mac)
   } catch {
     stop("Apple hasn't checked this app: README.md");
   }
-const to = join(here, "release", version);
 mkdirSync(to, { recursive: true });
 const arch = { arm64: "aarch64", x64: "x86_64" }[process.arch];
 const os = { darwin: "darwin", win32: "windows", linux: "linux" }[
@@ -87,27 +147,11 @@ const update = made.find((f) =>
 );
 if (!update || !made.includes(`${update}.sig`))
   stop("No signed update came of it");
-const list = join(to, "updates.json");
-const before = existsSync(list) ? JSON.parse(readFileSync(list, "utf8")) : {};
-const all = {
-  version,
-  pub_date: new Date().toISOString(),
-  platforms: {
-    ...before.platforms,
-    [`${os}-${arch}`]: {
-      signature: readFileSync(`${update}.sig`, "utf8").trim(),
-      url: `${downloads.replace("{version}", version)}${named(update)}`,
-    },
-  },
-};
-writeFileSync(list, `${JSON.stringify(all, null, 2)}\n`);
-console.log(
-  `${name} ${version}, for ${Object.keys(all.platforms).join(", ")}: ${to}`,
-);
+onList({ [`${os}-${arch}`]: named(update) });
 
 if (draft) {
-  const [, repo] = downloads.match(/github\.com\/([^/]+\/[^/]+)\//) ?? [];
   if (!repo) stop("downloads in app.json is no release on GitHub");
+  run("tar", ["-czf", join(to, GAME), "game"]);
   execFileSync(
     "gh",
     [
