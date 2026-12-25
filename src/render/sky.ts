@@ -53,7 +53,7 @@ import { smaa } from "three/addons/tsl/display/SMAANode.js";
 import { Q, antialias } from "../quality";
 import { CloudHistory } from "./cloudHistory";
 import { GodRays } from "./godRays";
-import { FX_LAYER, LIQUID_LAYER, liquid, sunWorld } from "./fx";
+import { FX_LAYER, LIQUID_LAYER, anyFx, liquid, sunWorld } from "./fx";
 import { liquidOver } from "./liquid";
 import { VIVID, lift, strong, toScreen, tone, wideCanvas } from "./vivid";
 import { quatOf } from "./turn";
@@ -298,6 +298,9 @@ export class Sky {
     new THREE.Vector3(5.8e-6, 13.5e-6, 33.1e-6),
   );
   private readonly uBetaM = uniform(8e-6);
+  // What a world's dust makes of the Mie light under a low sun: the colour of the sky round about, and close to the sun.
+  private readonly uDusk = uniform(new THREE.Vector3(1, 1, 1));
+  private readonly uHalo = uniform(new THREE.Vector3(1, 1, 1));
   private readonly uSunPow = uniform(12);
   /** The star's colour. */
   readonly uSunCol = uniform(new THREE.Color(1, 1, 1));
@@ -550,8 +553,20 @@ export class Sky {
     const fxCol = fxPass.getTextureNode("output");
     this.nooks.build(scene, sceneDepth, sceneCol);
     const drawFx = fxPass.updateBefore.bind(fxPass);
+    /** 1 while there is anything in it: it isn't drawn otherwise, and holds an old picture. */
+    const uFx = uniform(0);
     fxPass.updateBefore = (frame) => {
-      return this.nooks.during(() => drawFx(frame));
+      const any = this.nooks.on || anyFx(scene);
+      uFx.value = any ? 1 : 0;
+      return any ? this.nooks.during(() => drawFx(frame)) : undefined;
+    };
+    /** Light in rgb, and in a how much of what is behind shows through. */
+    const fxAt = (uv: Node): Node => {
+      const c = vec4(0, 0, 0, 1).toVar();
+      If(uFx.greaterThan(0.5), () => {
+        c.assign(fxCol.sample(uv));
+      });
+      return c;
     };
     // Liquids, the same way, but only while there are any (liquid.ts makes their surface in the last pass).
     const wetPass = pass(scene, camera, { samples });
@@ -971,6 +986,11 @@ export class Sky {
       const sa = sphere(o, d, Ra);
       const La = vec3(0).toVar();
       const od = vec3(0).toVar();
+      const dust: Node = mix(
+        vec3(1),
+        mix(this.uDusk, this.uHalo, pow(max(mu, 0), 20)),
+        smoothstep(0.35, 0.05, dot(normalize(o), S)),
+      );
       const t0 = max(sa.x, 0);
       const t1 = min(sa.y, tEnd);
       // Skip rays that miss the air or end at once; short ones (the vessel, the pad up close)
@@ -1022,11 +1042,13 @@ export class Sky {
                   .mul(hr)
                   .mul(float(3 / (16 * Math.PI)).mul(mu.mul(mu).add(1)))
                   .add(
-                    vec3(betaM.mul(hm)).mul(
-                      float(((3 / (8 * Math.PI)) * (1 - g * g)) / (2 + g * g))
-                        .mul(mu.mul(mu).add(1))
-                        .div(pow(float(1 + g * g).sub(mu.mul(2 * g)), 1.5)),
-                    ),
+                    vec3(betaM.mul(hm))
+                      .mul(dust)
+                      .mul(
+                        float(((3 / (8 * Math.PI)) * (1 - g * g)) / (2 + g * g))
+                          .mul(mu.mul(mu).add(1))
+                          .div(pow(float(1 + g * g).sub(mu.mul(2 * g)), 1.5)),
+                      ),
                   ),
               ),
             );
@@ -1785,7 +1807,7 @@ export class Sky {
       }
       const base = col.mul(keep).add(add);
       // Effects over everything; clouds in front of the vessel (seen from far below/above) hide them.
-      const fx = fxCol.sample(uv);
+      const fx = fxAt(uv);
       const occ = select(
         this.uFxDist.greaterThan(shellEntry(viewRay(uv, float(0)).d).ta),
         c.a,
@@ -1811,8 +1833,10 @@ export class Sky {
     // and the cabin, with none of the above. Nothing here reads the cloud pass, so it is never drawn.
     const plain = Fn(() => {
       const uv = screenUV;
-      const fx = fxCol.sample(uv);
-      const world = wet(uv, sceneCol.sample(uv).rgb.mul(fx.a).add(fx.rgb));
+      // (the world first: the effects' pass needs its depth)
+      const seen = sceneCol.sample(uv).rgb.toVar();
+      const fx = fxAt(uv);
+      const world = wet(uv, seen.mul(fx.a).add(fx.rgb));
       const cab = texture(cabin, uv);
       return vec4(
         world
@@ -1937,6 +1961,8 @@ export class Sky {
     this.uHm.value = sky?.hm ?? 1_200;
     this.uBetaR.value.set(...(sky?.rayleigh ?? [5.8e-6, 13.5e-6, 33.1e-6]));
     this.uBetaM.value = sky?.mie ?? 8e-6;
+    this.uDusk.value.set(...(sky?.dusk?.sky ?? [1, 1, 1]));
+    this.uHalo.value.set(...(sky?.dusk?.halo ?? [1, 1, 1]));
     this.uAmb.value.set(...(sky?.ambient ?? [0.35, 0.48, 0.7]));
     this.uHaze.value = sky?.haze ?? 1;
     this.uThin.value = this.uHaze.value > 1.5 ? 1 : 0.45; // murky worlds stay murky from above

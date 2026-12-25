@@ -274,6 +274,8 @@ class Aircraft {
     this.hasGear = f.gear;
     this.down = f.down;
     this.rolling = f.rolling;
+    if (f.gear)
+      for (const s of ["gear", "touchdown", "roll"]) audio.want(`plane_${s}`);
     let loudest = 0;
     for (const kind of ["piston", "electric", "jet"] as const) {
       const mine = f.engines.filter((e) => e.kind === kind);
@@ -281,6 +283,7 @@ class Aircraft {
       let k = this.kinds.get(kind);
       if (!k) {
         if (!mine.length) continue;
+        audio.want(`plane_${kind}_`);
         this.kinds.set(kind, (k = { voice: null, running: 0, wait: 0 }));
       }
       if (!fresh && run.length !== k.running) {

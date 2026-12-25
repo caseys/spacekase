@@ -90,6 +90,31 @@ function situationOf(s: Snapshot): FlightState["situation"] {
 /** The stage burning: the first with something in it. */
 const burning = (ph: Phase[]) => ph.find((p) => p.mdot > 0 || p.fed);
 
+/** What the next stage lets go of has burnt out, and there is something of the sort, while an engine it keeps has fuel. */
+function dropsSpent(s: Snapshot, { segments, pools, engines }: Compiled) {
+  const off = pools.flatMap((x, i) =>
+    segments[x.seg].detach === s.stageIdx ? [i] : [],
+  );
+  return (
+    off.some((i) => pools[i].cap > 0) &&
+    off.every((i) => (s.prop[i] ?? 0) <= pools[i].cap * 1e-5) &&
+    engines.some(
+      (e) => !e.starved && !off.includes(e.pool) && (s.prop[e.pool] ?? 0) > 0,
+    )
+  );
+}
+/** An engine that has been lit has something left to burn. */
+const fueled = (s: Snapshot, { segments, pools, engines }: Compiled) =>
+  engines.some((e) => {
+    const { detach } = segments[e.seg];
+    return (
+      !e.starved &&
+      e.stage < s.stageIdx &&
+      (detach < 0 || detach >= s.stageIdx) &&
+      (s.prop[e.pool] ?? 0) > pools[e.pool].cap * 0.001
+    );
+  });
+
 /** Where its nose points. (A rover's is the way its driver sees it.) */
 export const noseOf = (s: Snapshot) =>
   angles(qRotate(s.drive ? driversView(s.q) : s.q, [0, 1, 0]), s.r);
@@ -116,6 +141,9 @@ export function flightState(f: Flown): FlightState {
     situation,
     paused: f.paused,
     time: f.met,
+    world_time: s.t,
+    position: [...s.r],
+    velocity: [...s.v],
     countdown: counting ? Math.max(0, 6 - s.pad!.seq) : null,
     latitude: Math.asin(clamp1(over[1])) * DEG,
     longitude: Math.atan2(-over[2], over[0]) * DEG,
@@ -143,6 +171,8 @@ export function flightState(f: Flown): FlightState {
     stage: s.stageIdx,
     stages: craft.nStages,
     next_stage: craft.labels[s.stageIdx] ?? null,
+    next_drops_spent: dropsSpent(s, craft),
+    engines_fueled: fueled(s, craft),
     fuel: now ? now.propFrac * 100 : 0,
     delta_v: f.phases.reduce((a, p) => a + p.dv, 0),
     heat:

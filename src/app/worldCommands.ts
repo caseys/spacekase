@@ -11,6 +11,8 @@ import type { Vec3 } from "../sim/vec";
 import { hasGround } from "../world/sites";
 import { live, snap } from "./ctx";
 import { bodyNamed } from "./mapCommands";
+import { deleteAsked } from "./shipCommands";
+import type { Caller } from "../gate/door";
 import { groundAt } from "./worldViews";
 
 const DEG = Math.PI / 180;
@@ -35,6 +37,13 @@ const BODY = {
     "The planet or moon, by name. Left out: the one the ship is at, or the home planet",
 } as const;
 
+/** Our Reminders list: what it makes is the player's own, as is what has no maker. */
+const REMINDERS = "reminders";
+const PER_MOD = 50;
+/** The mod that sees and deletes only its own alarms, or null. */
+const ownOnly = (who?: Caller) =>
+  who?.who === "mod" && who.id !== REMINDERS ? who.id : null;
+
 export const worldCommands = (): Command[] => [
   {
     name: "add_alarm",
@@ -42,6 +51,7 @@ export const worldCommands = (): Command[] => [
     description:
       'Set an alarm in the Reminders list. When it is due, time warp stops, the player is told, and your next answer says so; wait_until can wait for "alarm". Answers with its id.',
     anywhere: true,
+    rate: { perMinute: 30 },
     input: {
       text: {
         type: "string",
@@ -73,11 +83,15 @@ export const worldCommands = (): Command[] => [
       const at =
         (at_time as number | undefined) ?? now() + (in_seconds as number);
       if (at <= now()) throw new Error("That time has passed");
+      const mod = ownOnly(who);
+      if (mod && listAlarms().filter((a) => a.by === mod).length >= PER_MOD)
+        throw new Error(`${PER_MOD} alarms at most: delete one first`);
       const id = addAlarm({
         text: text as string,
         at,
         lead: warn_seconds as number | undefined,
-        by: who?.who === "mod" ? who.id : undefined, // the alarm news goes to this mod only
+        // the alarm news goes to this mod only
+        by: who?.who === "mod" || who?.who === "agent" ? who.id : undefined,
       });
       return `Alarm ${id} set, due in ${round(at - now())} s`;
     },
@@ -86,33 +100,46 @@ export const worldCommands = (): Command[] => [
     name: "list_alarms",
     group: "own",
     description:
-      "The alarms in the Reminders list as JSON: id, text, when it goes off (in_seconds from now, and at_time on the world's clock), warn_seconds, the ship it is about, and whether it has gone off.",
+      "The alarms in the Reminders list as JSON: id, text, when it goes off (in_seconds from now, and at_time on the world's clock), warn_seconds, the ship it is about, and whether it has gone off. A mod gets only its own.",
     readOnly: true,
     anywhere: true,
-    run: () =>
-      JSON.stringify({
+    run: (_, who) => {
+      const mod = ownOnly(who);
+      return JSON.stringify({
         time: round(now()),
-        alarms: listAlarms().map((a) => ({
-          id: a.id,
-          text: a.text,
-          in_seconds: round(a.at - now()),
-          at_time: round(a.at),
-          warn_seconds: a.lead,
-          ship: a.ship || null,
-          gone_off: a.done,
-        })),
-      }),
+        alarms: listAlarms()
+          .filter((a) => !mod || a.by === mod)
+          .map((a) => ({
+            id: a.id,
+            text: a.text,
+            in_seconds: round(a.at - now()),
+            at_time: round(a.at),
+            warn_seconds: a.lead,
+            ship: a.ship || null,
+            gone_off: a.done,
+          })),
+      });
+    },
   },
   {
     name: "delete_alarm",
     group: "own",
-    description: "Take an alarm out of the Reminders list, by its id.",
+    description:
+      "Take an alarm out of the Reminders list, by its id. A mod may delete only its own; an agent's wish to delete the player's is put to them.",
     anywhere: true,
     input: { id: { type: "string", description: "From list_alarms" } },
-    run: (args) => {
+    run: async (args, who) => {
       const id = args.id as string;
-      if (!removeAlarm(id))
+      const alarm = listAlarms().find((a) => a.id === id);
+      const mod = ownOnly(who);
+      if (!alarm || (mod && alarm.by !== mod))
         throw new Error(`There is no alarm "${id}": see list_alarms`);
+      if (who?.who === "agent" && alarm.by !== who.id) {
+        if (alarm.by && alarm.by !== REMINDERS)
+          throw new Error("That alarm is a mod's own");
+        await deleteAsked(who, `the alarm "${alarm.text}"`);
+      }
+      removeAlarm(id);
       return `Alarm ${id} deleted`;
     },
   },

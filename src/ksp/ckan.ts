@@ -1,6 +1,6 @@
 import { online, type KspMod, type KspMods } from "../app/online";
 import { added } from "../plugins/choices";
-import { fewest, later, modIndex, type Indexed } from "./modIndex";
+import { fewest, later, leftOut, modIndex, type Indexed } from "./modIndex";
 import { squash } from "./stockParts";
 
 /**
@@ -245,6 +245,11 @@ const own: Lookup = {
     // (it can be opened without them)
     const at = it && (await mods(it.needs).catch(() => null));
     return at ? [...at.values()] : [];
+  },
+  async skipped(zip) {
+    const m = await ckanMatch(zip);
+    const it = m && (await listed()).find((x) => x.id === m.id);
+    return it ? leftOut(it) : [];
   },
   idOf: (mod) => mine()[mod]?.id,
   async added(zip, mod) {

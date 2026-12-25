@@ -4,16 +4,15 @@
  * (vite.config.ts): what is made is shown, there is nothing else to fill in. The masters, any part of which may be left out:
  *   loop.mp4                a silent loop behind the home page's heading, 16:9; without it, the picture there stays
  *   loop-phone.mp4          the same for phones (square or tall); without it, the middle of loop.mp4
- *   trailer.mp4 and .vtt    the trailer with its sound, and its captions
+ *   trailer.mp4             the trailer with its sound (what is said is written in its picture)
  *   trailer.png             its poster; without it, a frame of the trailer
- *   pictures/<name>.png     the gallery's pictures, named as in src/online/home/pictures.json
+ *   pictures/<name>.png     the pictures of the home page and of the screenshots page, named as in src/online/home/pictures.json
  * (.mov and .jpg do too.) A part that is in the folder replaces what was made of it before; one that isn't is left as it
  * was. A master that hasn't changed isn't made again. Needs ffmpeg and ImageMagick.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -36,6 +35,8 @@ const RECIPE = "1";
 const WIDTHS = [480, 800, 1200, 1800, 2700];
 const HERO = [...WIDTHS, 3840];
 const PHONE = [480, 800, 1200];
+/** The screenshots page's: small ones in rows, and one to see large. */
+const ROWS = [480, 960, 1920];
 const MB = 1e6;
 
 const json = (f) =>
@@ -103,14 +104,53 @@ export function marks() {
   if (trailer) {
     put.HD = url("trailer.mp4");
     put.SD = url("trailer-720.mp4");
-    put.CAPTIONS = url("trailer.vtt");
     put.POSTER = url("poster.jpg");
+    put.FIRSTFRAME = url("first.jpg");
     put.FILMWIDTH = String(trailer.w);
     put.FILMHEIGHT = String(trailer.h);
     put.SECONDS = String(trailer.seconds);
     put.LENGTH = `${Math.floor(trailer.seconds / 60)}:${String(trailer.seconds % 60).padStart(2, "0")}`;
     put.DAY = trailer.day;
   }
+  // The screenshots page: groups, each in rows whose pictures have the same height, whatever their shapes (screenshots.html).
+  const groups = (json(LIST)?.page ?? [])
+    .map((/** @type {any} */ g) => ({
+      ...g,
+      pictures: g.pictures.filter(
+        (/** @type {any} */ p) => made.pictures?.[p.file],
+      ),
+    }))
+    .filter((/** @type {any} */ g) => g.pictures.length);
+  const slug = (/** @type {string} */ t) =>
+    t.toLowerCase().replace(/[^a-z]+/g, "-");
+  put.SHOTNAV = groups
+    .map(
+      (/** @type {any} */ g) =>
+        `<a href="#${slug(g.title)}">${esc(g.title)}</a>`,
+    )
+    .join(" ");
+  put.SCREENSHOTS = groups
+    .map(
+      (/** @type {any} */ g) =>
+        `<section id="${slug(g.title)}"><h2>${esc(g.title)}</h2><ul>${g.pictures
+          .map((/** @type {any} */ p) => {
+            const of = made.pictures[p.file];
+            const name = `pic-${p.file}`;
+            const small =
+              of.widths.find((/** @type {number} */ w) => w >= 800) ??
+              of.widths.at(-1);
+            const shape = (of.w / of.h).toFixed(3);
+            return `<li style="--r: ${shape}"><figure><a href="${url(`${name}-${of.widths.at(-1)}.webp`)}"><picture><img src="${url(`${name}-${small}.webp`)}" srcset="${set(name, of.widths, "webp")}" sizes="(max-width: 720px) 92vw, ${Math.round(300 * +shape)}px" width="${of.w}" height="${of.h}" alt="${esc(p.caption)}" loading="lazy" decoding="async" /></picture></a><figcaption>${esc(p.caption)}.</figcaption></figure></li>`;
+          })
+          .join("")}</ul></section>`,
+    )
+    .join("\n");
+  put.SHOTCOUNT = String(
+    groups.reduce(
+      (/** @type {number} */ n, /** @type {any} */ g) => n + g.pictures.length,
+      0,
+    ),
+  );
   const spans = { xl: 67, l: 50, m: 33, s: 25 };
   put.PICTURES = list
     .map((/** @type {any} */ p) => {
@@ -123,7 +163,12 @@ export function marks() {
       return `<li class="${p.shape}"><figure><a href="${url(`${name}-${of.widths.at(-1)}.webp`)}"><picture><source type="image/avif" srcset="${set(name, of.widths, "avif")}" sizes="${sizes}" /><img src="${src}" srcset="${set(name, of.widths, "webp")}" sizes="${sizes}" width="${of.w}" height="${of.h}" alt="${esc(p.alt)}" loading="lazy" decoding="async" /></picture></a><figcaption>${esc(p.caption)}</figcaption></figure></li>`;
     })
     .join("\n");
-  const has = { loop: !!hero, trailer: !!trailer, gallery: list.length > 0 };
+  const has = {
+    loop: !!hero,
+    trailer: !!trailer,
+    gallery: list.length > 0,
+    screenshots: groups.length > 0,
+  };
   return { has: { ...has, media: has.trailer || has.gallery }, put };
 }
 
@@ -172,6 +217,7 @@ function make(/** @type {string} */ from) {
     /** @type {string} */ name,
     /** @type {string} */ source,
     /** @type {number[]} */ list,
+    types = ["avif", "webp"],
   ) => {
     const [w, h] = run("magick", ["identify", "-format", "%w %h", source])
       .split(" ")
@@ -183,19 +229,21 @@ function make(/** @type {string} */ from) {
       [
         ["avif", "50"],
         ["webp", "78"],
-      ].map(([type, quality]) => {
-        const f = `${name}-${width}.${type}`;
-        run("magick", [
-          source,
-          "-resize",
-          `${width}x`,
-          "-strip",
-          "-quality",
-          quality,
-          join(OUT, f),
-        ]);
-        return f;
-      }),
+      ]
+        .filter(([type]) => types.includes(type))
+        .map(([type, quality]) => {
+          const f = `${name}-${width}.${type}`;
+          run("magick", [
+            source,
+            "-resize",
+            `${width}x`,
+            "-strip",
+            "-quality",
+            quality,
+            join(OUT, f),
+          ]);
+          return f;
+        }),
     );
     return { w, h, widths, out };
   };
@@ -292,20 +340,14 @@ function make(/** @type {string} */ from) {
   }
   const trailer = master("trailer", "mp4", "mov");
   if (trailer) {
-    const vtt = master("trailer", "vtt");
-    if (!vtt) throw new Error("trailer.vtt, the captions, isn't there");
-    once("captions", vtt, () => {
-      copyFileSync(vtt, join(OUT, "trailer.vtt"));
-      return ["trailer.vtt"];
-    });
     once("trailer", trailer, () => {
       const out = [
-        film(trailer, "trailer.mp4", "scale=-2:'min(1080,ih)'", 24 * MB, true),
+        film(trailer, "trailer.mp4", "scale=-2:'min(1080,ih)'", 50 * MB, true),
         film(
           trailer,
           "trailer-720.mp4",
           "scale=-2:'min(720,ih)'",
-          9 * MB,
+          20 * MB,
           true,
         ),
       ];
@@ -313,6 +355,19 @@ function make(/** @type {string} */ from) {
       const day = made.trailer?.day ?? new Date().toISOString().slice(0, 10); // when the first one went up
       made.trailer = { w, h, seconds: probe(trailer).seconds, day };
       return out;
+    });
+    // (as it begins, small: beside the button that plays it)
+    once("first", trailer, () => {
+      run("magick", [
+        frame(trailer, "null"),
+        "-resize",
+        "960x>",
+        "-strip",
+        "-quality",
+        "80",
+        join(OUT, "first.jpg"),
+      ]);
+      return ["first.jpg"];
     });
     const still = master("trailer", "png", "jpg");
     once("poster", still ?? trailer, () => {
@@ -337,9 +392,16 @@ function make(/** @type {string} */ from) {
         delete made.made[key];
         delete made.pictures?.[key.slice(4)];
       }
+    const home = json(LIST).pictures.map((/** @type {any} */ p) => p.file);
+    // (one that was only the screenshots page's until now lacks the home page's sizes)
+    for (const name of home)
+      if (!made.made[`pic:${name}`]?.out.some((x) => x.endsWith(".avif")))
+        delete made.made[`pic:${name}`];
     there.forEach((f, i) =>
       once(`pic:${names[i]}`, join(dir, f), () => {
-        const of = pictures(`pic-${names[i]}`, join(dir, f), WIDTHS);
+        const of = home.includes(names[i])
+          ? pictures(`pic-${names[i]}`, join(dir, f), WIDTHS)
+          : pictures(`pic-${names[i]}`, join(dir, f), ROWS, ["webp"]);
         (made.pictures ??= {})[names[i]] = keep(of);
         return of.out;
       }),

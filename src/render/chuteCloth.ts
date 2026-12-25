@@ -102,6 +102,8 @@ export interface ChuteAir {
   fill: number;
   /** On the ground: the cloth can't go below the vessel's base. */
   landed: boolean;
+  /** In the water: how far its surface is above the vessel's origin (m); else null. The canopy comes down on it. */
+  sea: number | null;
   /** Thrust acceleration along the nose (m/s²): the cloth falls behind a thrusting vessel. */
   thrustAcc: number;
   /** Glowing heat-shield chunks that reached the canopy since the last frame (HeatChunks). */
@@ -605,14 +607,15 @@ export class ChuteCloth {
     let burnt = 0;
     for (let k = 1; k < 2 + RINGS * GORES; k++) burnt += this.char[k];
     burnt /= 1 + RINGS * GORES;
-    const inflTo = this.free
-      ? 0
-      : Math.max(
-          air.fill * THREE.MathUtils.smoothstep(sp, 1, 6),
-          Math.min(1, this.jetHit * 3),
-        ) *
-        Math.max(0, 1 - 1.6 * burnt) *
-        (1 - this.nTorn / GORES);
+    const inflTo =
+      this.free || air.sea !== null // (down: a bobbing ship's speed would hold it up)
+        ? 0
+        : Math.max(
+            air.fill * THREE.MathUtils.smoothstep(sp, 1, 6),
+            Math.min(1, this.jetHit * 3),
+          ) *
+          Math.max(0, 1 - 1.6 * burnt) *
+          (1 - this.nTorn / GORES);
     if (!this.lost && burnt > 0.6) this.lost = true;
     this.acc = Math.min(MAX_SUB * H, this.acc + Math.max(0, dt));
     const steps = Math.floor(this.acc / H);
@@ -815,7 +818,9 @@ export class ChuteCloth {
     // Constraints (Gauss–Seidel). Cloth only resists stretching; what little stiffness it shows
     // against crumpling comes from the air, so in vacuum it stays crumpled.
     const { cA, cB, cRest, cK, cKc, broken } = this;
-    const kcK = fill * fill * (0.15 + 0.85 * infl);
+    // Down, nothing of that is left either, or the dome stands on its skirt.
+    const down = air.landed || air.sea !== null;
+    const kcK = down ? 0 : fill * fill * (0.15 + 0.85 * infl);
     for (let it = 0; it < ITER; it++) {
       for (let c = 0; c < cA.length; c++) {
         if (broken[c]) continue;
@@ -843,12 +848,15 @@ export class ChuteCloth {
       }
       this.reefRings();
     }
-    // On the ground: nothing below the vessel's base (the plane through the vessel origin).
-    if (air.landed) {
+    // On the ground: nothing below the vessel's base (the plane through the vessel origin); afloat, the water's surface.
+    if (air.landed || air.sea !== null) {
       const ux = air.up.x;
       const uy = air.up.y;
       const uz = air.up.z;
-      const base = -(attachW.x * ux + attachW.y * uy + attachW.z * uz) + 0.03;
+      const base =
+        (air.sea ?? 0) -
+        (attachW.x * ux + attachW.y * uy + attachW.z * uz) +
+        0.03;
       for (let k = 3; k < pos.length; k += 3) {
         const h = pos[k] * ux + pos[k + 1] * uy + pos[k + 2] * uz - base;
         if (h < 0) {

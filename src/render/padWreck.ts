@@ -10,7 +10,7 @@ import {
   step,
   uniform,
 } from "three/tsl";
-import type { PadKind } from "../terrain/ground";
+import { floorOf, type PadKind } from "../terrain/ground";
 
 /** What a damaged pad looks like: soot on its deck, slabs of it broken up and rubble. One draw for the soot and one for the rest. */
 const N = [0, 14, 34, 64];
@@ -18,8 +18,8 @@ export class PadWreck {
   readonly group = new THREE.Group();
   private made = "";
   private readonly slabs = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshStandardMaterial({ roughness: 0.95 }),
+    chunk(),
+    new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }),
     N[3],
   );
   private readonly soot: THREE.Mesh;
@@ -70,7 +70,10 @@ export class PadWreck {
     this.soot.scale.setScalar(wide);
     this.trench.value = pad.heavy ? 0 : pad.trench / wide;
     this.edge.value = pad.half / wide;
-    this.soot.position.y = 0.09;
+    // (at a camp it all lies on the slab, below the stand, and is as small as the slab is)
+    const floor = floorOf(pad);
+    const small = pad.slab ? 0.35 : 1;
+    this.soot.position.y = floor + 0.09;
     // The same each time it is made: everybody comes back to the pad they left.
     let s = 7 + pad.level;
     const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -85,7 +88,7 @@ export class PadWreck {
       const z = Math.sin(a) * r;
       if (!pad.heavy && Math.abs(z) < pad.trench + 1) continue; // the trench
       const big = rnd() < 0.35;
-      const w = big ? 1.4 + rnd() * 1.8 : 0.25 + rnd() * 0.6;
+      const w = (big ? 1.4 + rnd() * 1.8 : 0.25 + rnd() * 0.6) * small;
       q.setFromEuler(
         new THREE.Euler(
           (rnd() - 0.5) * (big ? 0.55 : 3),
@@ -94,9 +97,17 @@ export class PadWreck {
         ),
       );
       m.compose(
-        new THREE.Vector3(x, big ? 0.08 + rnd() * 0.25 : w * 0.2, z),
+        new THREE.Vector3(
+          x,
+          floor + (big ? (0.08 + rnd() * 0.25) * small : w * 0.2),
+          z,
+        ),
         q,
-        new THREE.Vector3(w, big ? 0.35 : w * 0.6, w * (0.6 + rnd() * 0.5)),
+        new THREE.Vector3(
+          w,
+          big ? 0.35 * small : w * 0.6,
+          w * (0.6 + rnd() * 0.5),
+        ),
       );
       this.slabs.setMatrixAt(n, m);
       this.slabs.setColorAt(n++, c.setScalar(0.12 + rnd() * 0.3));
@@ -105,6 +116,21 @@ export class PadWreck {
     this.slabs.instanceMatrix.needsUpdate = true;
     if (this.slabs.instanceColor) this.slabs.instanceColor.needsUpdate = true;
   }
+}
+
+/** A broken lump about 1 across: a squat prism of uneven sides, so that no piece reads as a box. */
+function chunk() {
+  const g = new THREE.CylinderGeometry(0.5, 0.62, 1, 7, 1).toNonIndexed();
+  const at = g.getAttribute("position");
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+    // (the same for every corner at one place, so that it stays closed)
+    const k = 1 + 0.45 * Math.sin(x * 19 + y * 7 + z * 31);
+    const up = y + 0.3 * Math.sin(x * 11 - z * 13) * Math.sign(y);
+    at.setXYZ(i, x * k, up, z * k);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 /**

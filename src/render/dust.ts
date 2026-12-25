@@ -144,7 +144,13 @@ export class Dust {
           : kind === "water"
             ? 1.5 + 1.5 * Math.random()
             : 3 + 3 * Math.random();
+        this.live++;
       }
+    }
+    // None in the air and none new: nothing to move or to send.
+    if (this.live === 0) {
+      this.mesh.visible = false;
+      return;
     }
 
     // Integrate.

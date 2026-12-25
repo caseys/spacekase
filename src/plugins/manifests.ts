@@ -23,6 +23,7 @@ export interface Manifest {
   api: number; // the plugin API it was made for. The game runs any up to its own (PLUGIN_API): the API only grows.
   needs?: string[]; // plugins it can't work without: not loaded if one is missing or off
   after?: string[]; // plugins to load after, when they're there
+  replaces?: string[]; // mods whose code stands still while this one is on; their files stay (API 7, src/gate/walled.ts)
   online?: boolean; // false: it stays out of the online world (inWorld, below)
   can?: Group[]; // for a mod with code: what it may do beyond look, own and show: "fly", "physics", "build", "delete", "files" (the gate, src/gate/table.ts)
   runs?: Place[]; // where it runs: "title", "builder", "flight", "map". All four if left out (src/app/places.ts)
@@ -40,8 +41,8 @@ export interface Option {
   on?: boolean;
   season?: [string, string];
 }
-/** Raised when the API gains something a mod may come to need, or loses something it may have used: 2 brought the functions that undo hooks, and typed storage; 3 the message interface: p.set instead of override, and `<id>.<name>` for readings; 4 the wall and the parts of ctx (ctx.ship, ctx.world ...) in place of the flat fields of ctx, which are gone; 5 things that stand at a spot on a planet or moon; 6 rain, and each part of the weather by itself. */
-export const PLUGIN_API = 6;
+/** Raised when the API gains something a mod may come to need, or loses something it may have used: 2 brought the functions that undo hooks, and typed storage; 3 the message interface: p.set instead of override, and `<id>.<name>` for readings; 4 the wall and the parts of ctx (ctx.ship, ctx.world ...) in place of the flat fields of ctx, which are gone; 5 things that stand at a spot on a planet or moon; 6 rain, and each part of the weather by itself; 7 `replaces`. */
+export const PLUGIN_API = 7;
 export const SEASON_DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** Whether a switch is on before the player has touched it. */
 export function optionDefault(o: Option): boolean {
@@ -122,6 +123,20 @@ export function resolve(on: (m: Manifest) => boolean, among = installed) {
         `It needs a newer version of the game (plugin API ${m.api}, this one has ${PLUGIN_API})`,
       );
     } else active.set(m.id, m);
+  }
+  // Two that replace the same mod would both do its work: the first does.
+  const replaced = new Map<string, string>();
+  for (const m of active.values()) {
+    const twice = m.replaces?.find((id) => replaced.has(id));
+    if (twice === undefined)
+      m.replaces?.forEach((id) => replaced.set(id, m.name));
+    else {
+      problems.set(
+        m.id,
+        `${replaced.get(twice)} already replaces ${among.get(twice)?.name ?? twice}. Turn one of them off`,
+      );
+      active.delete(m.id);
+    }
   }
   // Dropping one plugin can leave another without what it needs, so go round until nothing changes.
   for (let again = true; again;) {
@@ -253,6 +268,7 @@ export function hostedWalls(): {
               files,
               can: installed.get(id)!.can,
               runs: installed.get(id)!.runs,
+              replaces: installed.get(id)!.replaces?.filter(canReplace),
             },
           },
         ]
@@ -266,13 +282,28 @@ const builtinCode = import.meta.glob<string>("/plugins/*/ui.js", {
   import: "default",
   query: "?raw",
 });
+/** And those of ours written as typed modules, each bundled to the one script a wall takes (scripts/bundleMod.mjs). */
+const builtinBundles = import.meta.glob<string>("/plugins/*/main.ts", {
+  eager: true,
+  import: "default",
+  query: "?mod",
+});
+/** Ours that can't be replaced: what they do isn't all said through the gate (3D things and the title, the agent's tools). */
+const FIXED = new Set(["agent", "holidays", "example"]);
+const canReplace = (id: string) => !FIXED.has(id) || isHosted(id);
+for (const m of active.values())
+  for (const id of m.replaces ?? [])
+    if (installed.has(id) && !canReplace(id))
+      note(m.id, `${installed.get(id)!.name} can't be replaced, so both run`);
 /** The same as hostedWalls, for the mods that ship with the game (reach, recorder, reminders). */
 export function builtinWalls(): {
   id: string;
   code: Code;
 }[] {
   return order.flatMap((id) => {
-    const code = builtinCode[`/plugins/${id}/ui.js`];
+    const code =
+      builtinCode[`/plugins/${id}/ui.js`] ??
+      builtinBundles[`/plugins/${id}/main.ts`];
     return typeof code === "string" && !isHosted(id) && inWorld(id)
       ? [
           {
@@ -281,6 +312,7 @@ export function builtinWalls(): {
               files: [{ file: "ui.js", code }],
               can: installed.get(id)!.can,
               runs: installed.get(id)!.runs,
+              replaces: installed.get(id)!.replaces?.filter(canReplace),
             },
           },
         ]

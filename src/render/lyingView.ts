@@ -3,6 +3,7 @@ import { len, norm, sub, type Vec3 } from "../sim/vec";
 import { partDef } from "../vessel/catalog";
 import { anyLying, lyingOn } from "../world/lying";
 import { buildPart } from "./partmesh";
+import { freeObjects } from "./free";
 import { fixedToWorld } from "../sim/axis";
 import { BODIES } from "../sim/bodies";
 
@@ -53,6 +54,7 @@ export class LyingView {
     for (const [id, g] of this.shown)
       if (!ids.has(id)) {
         this.group.remove(g);
+        freeObjects(g); // (the model's materials live on, and would hold on to the copy)
         this.shown.delete(id);
       }
     for (const { x } of near) {

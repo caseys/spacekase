@@ -10,7 +10,7 @@ import { convertPart, withMesh, type Source } from "./convert.ts";
 import { follow, madeKnown, rulesOf, withOnly } from "./rules.ts";
 import { commentWords, readable, readWords, sayIn } from "./words.ts";
 import { patchesIn, type Patch } from "./patches.ts";
-import { ours, restyleAll } from "./restyle.ts";
+import { ours, restyleAll, withJob } from "./restyle.ts";
 import { forModels } from "./stockParts.ts";
 import { stockFlames, type Given } from "./stockFlames.ts";
 import { readDensities } from "./works.ts";
@@ -410,6 +410,8 @@ export class Scanner {
       const stand =
         gist && /^\/?Squad/i.test(gone!) ? await ours(gist) : undefined;
       if (stand) this.stands.set(key, gist!);
+      const job =
+        stand && withJob(stand, n, { say, densities: this.paths.densities });
       const why = stand
         ? undefined
         : !models.length
@@ -429,7 +431,13 @@ export class Scanner {
           ? Math.round(info.mass)
           : Math.round(num(n, "mass", 0) * 1000),
         ...(why ? { why } : {}),
-        ...(stand ? { ...standWorth(stand, n), group: groupOf(stand) } : {}),
+        ...(job
+          ? {
+              ...standWorth(stand, job),
+              group: groupOf(job.part),
+              needs: job.needs,
+            }
+          : {}),
       });
       const under = path.split("/");
       const g = under.findIndex((x) => x.toLowerCase() === "gamedata");

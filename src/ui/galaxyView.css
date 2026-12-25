@@ -35,6 +35,43 @@
 #galaxyView button {
   cursor: pointer;
 }
+#galaxyView .gv-twinkles {
+  pointer-events: none;
+}
+#galaxyView s {
+  position: absolute;
+  border-radius: 50%;
+  background: #dfe8ff;
+  box-shadow: 0 0 5px 1px #9db8ff;
+  opacity: 0.1;
+  animation: gv-twinkle ease-in-out infinite alternate;
+}
+/* (The stars themselves breathe, each a little out of step with the next.) */
+#galaxyView .gv-star i {
+  animation: gv-breathe 3.5s ease-in-out infinite alternate;
+}
+#galaxyView .gv-star:nth-child(2n) i {
+  animation-duration: 4.7s;
+}
+#galaxyView .gv-star:nth-child(3n) i {
+  animation-delay: -2s;
+}
+@keyframes gv-twinkle {
+  to {
+    opacity: 0.9;
+  }
+}
+@keyframes gv-breathe {
+  to {
+    opacity: 0.6;
+    transform: scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #galaxyView :is(s, i) {
+    animation: none;
+  }
+}
 #galaxyView i {
   color: var(--star);
   filter: drop-shadow(0 0 7px var(--star)) drop-shadow(0 0 16px var(--star));

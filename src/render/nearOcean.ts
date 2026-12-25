@@ -929,9 +929,7 @@ export class NearOcean {
         this.bakePending = false;
         const r = ev.data;
         if (r.id !== this.frameId) return; // baked for an old chart
-        const half = this.hTex.image.data as Uint16Array;
-        for (let i = 0; i < r.h.length; i++)
-          half[i] = THREE.DataUtils.toHalfFloat(r.h[i]);
+        (this.hTex.image.data as Uint16Array).set(r.h);
         this.hTex.needsUpdate = true;
         this.uBakeC.value.set(r.cu, r.cv);
         this.uHasBake.value = 1;

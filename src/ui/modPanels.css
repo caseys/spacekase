@@ -103,6 +103,31 @@
 .mods-dock .mod-tab:empty {
   display: none;
 }
+/* A mod's sign (the gate's `sign`), in the middle under the top row. */
+.mod-signs {
+  position: fixed;
+  left: var(--lane-l, 8px);
+  right: var(--lane-r, 8px);
+  top: calc(env(safe-area-inset-top) + max(104px, 12px + var(--news-h, 0px)));
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.mod-signs button {
+  pointer-events: auto;
+  padding: 8px 14px;
+  border: 1px solid #ffffff40;
+  border-radius: 18px;
+  background: #101722d9;
+  color: #e9eef6;
+  font:
+    600 13px system-ui,
+    sans-serif;
+  cursor: pointer;
+}
 .mp-sheet {
   display: block;
   width: var(--w);

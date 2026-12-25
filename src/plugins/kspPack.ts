@@ -274,7 +274,10 @@ export class KspZip {
           const glb = `models/${key}.glb`; // (a part too big to fly is a building too, of the same model)
           mod.files.push(
             file,
-            ...(data.model && !mod.files.includes(glb) ? [glb] : []),
+            // (a part of ours that stands in has its model with the game, or with our mod: `art`)
+            ...(data.model && data.art === undefined && !mod.files.includes(glb)
+              ? [glb]
+              : []),
           );
           if (data.inside) mod.files.push(`models/${key}.in.glb`);
           m.part.needs.forEach((n) => needs.add(n));

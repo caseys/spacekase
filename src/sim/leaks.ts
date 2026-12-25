@@ -196,13 +196,17 @@ export class Leaks {
     });
     if (!crushed.length) return;
     for (const i of crushed) this.sealed.delete(i);
+    // With what hangs on each; one that holds somebody's seat up is not lost.
+    const gave: number[] = [];
+    const off = crushed.flatMap((i) => {
+      const parts = this.ship.wear.comesAway(i, "a tank imploded") ?? [];
+      if (parts.length) gave.push(i);
+      return parts;
+    });
+    if (!off.length) return;
     this.ship.realTime();
-    const names = this.ship.wear.breakOff(crushed);
-    this.ship.alarm(
-      "implosion",
-      `implode:${crushed.join(",")}`,
-      "Tank imploded",
-    );
+    const names = this.ship.wear.breakOff(off);
+    this.ship.alarm("implosion", `implode:${gave.join(",")}`, "Tank imploded");
     this.ship.say(
       `${names.join(", ")} imploded: the battery was flat, so the vent valves stayed shut and the empty tank couldn't take thick air`,
     );

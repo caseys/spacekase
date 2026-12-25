@@ -16,6 +16,8 @@ import {
 
 /** Width of the map's lines, in CSS pixels: the same on every screen and quality setting. */
 const WIDTH = 2;
+/** How much of its opacity a hidden part keeps (showHidden). */
+const HIDDEN = 0.55;
 /** The view in CSS pixels, kept current by setRibbonView(). */
 const view = uniform(new THREE.Vector2(1, 1));
 export function setRibbonView(w: number, h: number) {
@@ -122,6 +124,25 @@ export class Ribbon extends THREE.Mesh<
     this.pts = new Float32Array(count * 3);
     this.cols = new Float32Array(count * comps).fill(1);
     this.frustumCulled = false;
+  }
+  private behind: THREE.Mesh | null = null;
+  /** Faintly, the parts something stands in front of as well: in the map, an orbit behind its world. */
+  showHidden(on: boolean) {
+    if (!this.behind) {
+      if (!on) return;
+      const m = this.material.clone();
+      m.depthFunc = THREE.GreaterDepth;
+      m.depthWrite = false;
+      m.maskNode = null;
+      m.opacity = this.material.opacity * HIDDEN;
+      this.behind = new THREE.Mesh(this.geometry, m);
+      this.behind.frustumCulled = false;
+      this.add(this.behind);
+    }
+    this.behind.visible = on;
+    this.behind.layers.mask = this.layers.mask;
+    this.behind.renderOrder = this.lift; // (the later path on top here as well)
+    Object.assign(this.behind, { lift: this.lift }); // (the vertices read it off what is drawn)
   }
   commitPoints() {
     const { pts, points: count } = this;

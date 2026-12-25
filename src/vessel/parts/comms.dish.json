@@ -17,6 +17,8 @@
   "srfTarget": false,
   "shape": "dish",
   "kind": "part",
+  "beam": { "dish": 1, "send": 20000 },
+  "modules": { "beam": {} },
   "look": "white",
   "sources": [
     "Parabolic dishes of deep-space probes (Voyager, Cassini high-gain antennas); size and mass are game values."

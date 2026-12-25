@@ -37,6 +37,8 @@ type Node = any;
 const PLUME = 0;
 const BANK = 1;
 const JET = 2;
+/** Below this alpha nothing is drawn. */
+const FAINT = 0.01;
 
 /** Where steam comes up through Cinder's ice, the same for everyone: points well inside the flats. */
 export function iceVents(B: Body, most: number): Vec3[] {
@@ -167,7 +169,8 @@ export class Steam {
     const alpha = a4.x.mul(seen).mul(life);
     const mat = fxMaterial(new THREE.SpriteNodeMaterial(), "over");
     mat.positionNode = pos;
-    mat.scaleNode = size;
+    // (One too faint to show takes up no room, or a bank would fill the screen from close by for nothing.)
+    mat.scaleNode = select(alpha.lessThan(FAINT), float(0), size);
     const p = uv().sub(0.5).mul(2);
     const r = length(p);
     const off = vec2(
@@ -193,7 +196,7 @@ export class Steam {
       .add(vec3(1, 0.42, 0.14).mul(warm.mul(1.6)));
     mat.opacityNode = Fn(() => {
       const a = clamp(shape.mul(alpha), 0, 1);
-      If(a.lessThan(0.01), () => {
+      If(a.lessThan(FAINT), () => {
         Discard();
       });
       return a;

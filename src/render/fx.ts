@@ -57,6 +57,40 @@ export function fxMaterial<M extends THREE.Material>(
   return m;
 }
 
+/** Every effect made, for as long as something else holds it. */
+const all = new Set<WeakRef<THREE.Object3D>>();
+/** Those in it already: one sent through toFx again is not kept twice. */
+const known = new WeakSet<THREE.Object3D>();
 export function toFx(o: THREE.Object3D) {
-  o.traverse((c) => c.layers.set(FX_LAYER));
+  o.traverse((c) => {
+    c.layers.set(FX_LAYER);
+    if (!("material" in c) || known.has(c)) return;
+    known.add(c);
+    all.add(new WeakRef(c));
+  });
+}
+/** Does this draw anything, as far as it goes itself? In doubt it does. */
+function draws(o: THREE.Object3D) {
+  const { material, geometry, count } = o as THREE.InstancedMesh;
+  if (!Array.isArray(material) && !material.visible) return false;
+  const many = geometry as THREE.InstancedBufferGeometry;
+  return (many.isInstancedBufferGeometry ? many.instanceCount : count) !== 0;
+}
+/**
+ * Is any effect to be seen in this scene, wherever the camera looks? The effects' pass isn't drawn otherwise. It knows
+ * those that went through toFx only: a copy of one (clone) has to go through it too.
+ */
+export function anyFx(scene: THREE.Object3D): boolean {
+  for (const ref of all) {
+    const o = ref.deref();
+    if (!o) {
+      all.delete(ref);
+      continue;
+    }
+    if (!(o.layers.mask & (1 << FX_LAYER)) || !draws(o)) continue;
+    let p: THREE.Object3D | null = o;
+    while (p?.visible && p !== scene) p = p.parent;
+    if (p === scene && p.visible) return true;
+  }
+  return false;
 }

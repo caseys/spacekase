@@ -73,7 +73,8 @@ import { type PredictRequest } from "../sim/predictWorker";
 import { groundEnd, type Landing, spent } from "../sim/landing";
 import { landerOf } from "../vessel/lander";
 import { fmtTime } from "../ui/hud";
-import { elements, propagate } from "../sim/kepler";
+import { elements, propagate, timeToAnomaly } from "../sim/kepler";
+import { isRadial } from "../sim/radial";
 import { turnedAbout } from "../sim/axis";
 import { homeHeight } from "../sim/goHome";
 import { queueView } from "./nodePanel";
@@ -216,7 +217,10 @@ export function focusAndTarget(i: number) {
   if (snap && i !== snap.body && target !== i) toggleTarget(i);
 }
 export const deg = (rad: number) => `${((rad * 180) / Math.PI).toFixed(1)}°`;
-let predictor!: Worker;
+/** Made when first asked something: at the title and in the builder there is nothing to predict. */
+let predictor: Worker | null = null;
+/** What it has to know before it is asked anything, as last said: the level, and then the sites. */
+const toldFirst = new Map<string, WithoutId<PredictRequest>>();
 
 const predictWaiting = new Map<
   number,
@@ -226,10 +230,45 @@ let predictId = 0;
 type WithoutId<T> = T extends unknown ? Omit<T, "id"> : never;
 export function askPredictor<R>(req: WithoutId<PredictRequest>): Promise<R> {
   const id = ++predictId;
+  if (req.kind === "level" || req.kind === "sites") {
+    toldFirst.set(req.kind, req);
+    if (!predictor) return Promise.resolve(null as R); // (they have no answer)
+  }
   return new Promise((done, no) => {
     predictWaiting.set(id, { done, no });
-    predictor.postMessage({ ...req, id });
+    (predictor ??= makePredictor()).postMessage({ ...req, id });
   });
+}
+function makePredictor() {
+  const w = new Worker(new URL("../sim/predictWorker.ts", import.meta.url), {
+    type: "module",
+    name: groundName(),
+  });
+  sendPictures(w);
+  for (const kind of ["level", "sites"]) {
+    const m = toldFirst.get(kind);
+    if (m) w.postMessage({ ...m, id: 0 }); // (nobody waits for 0)
+  }
+  let works = false;
+  w.onmessage = (ev: MessageEvent<{ id: number; result: unknown }>) => {
+    works = true;
+    predictWaiting.get(ev.data.id)?.done(ev.data.result);
+    predictWaiting.delete(ev.data.id);
+  };
+
+  // Nobody may wait for ever on an answer that won't come: the world's clock can be among them.
+  w.onerror = (e) => {
+    const all = [...predictWaiting.values()];
+    predictWaiting.clear();
+    // It never loaded (no connection just then): the next to ask has it made again.
+    if (!works) {
+      w.terminate();
+      predictor = null;
+    }
+    for (const x of all)
+      x.no(new Error(e.message || "The predictor could not be loaded"));
+  };
+  return w;
 }
 const predictAsync = (body: number, r: Vec3, v: Vec3, t: number) =>
   askPredictor<Patch[]>({ kind: "path", body, r, v, t });
@@ -575,7 +614,37 @@ export function fillLine(line: Ribbon, p: Patch, color: number, at?: Vec3) {
       : [0, 0, 0];
   const arr = line.pts;
   const around = at ?? p.r0;
-  const nu0 = near ? Math.atan2(dot(around, el.Q), dot(around, el.P)) : 0;
+  const nuOf = (r: Vec3) => Math.atan2(dot(r, el.Q), dot(r, el.P));
+  const nu0 = near ? nuOf(around) : 0;
+  // An open path is one conic too, walked by true anomaly from its start to its end: solving for each point by time
+  // is slow. Not for a line or a parabola, more than once round, or where the ground turns far under it on the way
+  // (the points are then better even in time).
+  const span = p.t1 - p.t0;
+  const byAnomaly =
+    !closed &&
+    span < el.period &&
+    Math.abs(el.e - 1) > 1e-6 &&
+    Math.abs(w) * (grow ? p.t1 - lineNow : span) < 0.5 &&
+    !isRadial(p.r0, p.v0, B.mu);
+  let from = 0;
+  let sweep = 0;
+  if (byAnomaly) {
+    from = nuOf(p.r0);
+    sweep = nuOf(propagate(p.r0, p.v0, span, B.mu).r) - from;
+    if (el.e < 1 && (sweep < -1e-9 || (sweep < 1e-6 && span > el.period / 2)))
+      sweep += 2 * Math.PI;
+  }
+  /** Where the conic is at true anomaly th. */
+  const conic = (th: number): Vec3 => {
+    const rr = el.p / (1 + el.e * Math.cos(th));
+    const a = rr * Math.cos(th);
+    const b = rr * Math.sin(th);
+    return [
+      el.P[0] * a + el.Q[0] * b,
+      el.P[1] * a + el.Q[1] * b,
+      el.P[2] * a + el.Q[2] * b,
+    ];
+  };
   for (let i = 0; i <= LINE_PTS; i++) {
     let x: number;
     let y: number;
@@ -584,22 +653,25 @@ export function fillLine(line: Ribbon, p: Patch, color: number, at?: Vec3) {
       // By true anomaly, all the way round (around the vessel: packed near it).
       const u = -1 + (2 * i) / LINE_PTS;
       const th = near ? nu0 + Math.PI * Math.sign(u) * u * u : Math.PI * u;
-      const rr = el.p / (1 + el.e * Math.cos(th));
-      const a = rr * Math.cos(th);
-      const b = rr * Math.sin(th);
-      x = el.P[0] * a + el.Q[0] * b;
-      y = el.P[1] * a + el.Q[1] * b;
-      z = el.P[2] * a + el.Q[2] * b;
+      [x, y, z] = conic(th);
     } else {
       const f = i / LINE_PTS;
-      const dt = (p.t1 - p.t0) * (near ? f * f : f);
-      const r = propagate(p.r0, p.v0, dt, B.mu).r;
+      const g = near ? f * f : f;
+      let dt = span * g;
+      let r: Vec3;
+      if (byAnomaly) {
+        const th = from + sweep * g;
+        r = conic(th);
+        // (when it gets there matters only to the ground turning)
+        if (w && i > 0 && i < LINE_PTS)
+          dt = timeToAnomaly(p.r0, p.v0, B.mu, th);
+      } else r = propagate(p.r0, p.v0, dt, B.mu).r;
       x = r[0] + shift[0];
       y = r[1] + shift[1];
       z = r[2] + shift[2];
       if (w) {
-        const g = -w * (grow ? dt * grow : p.t0 + dt - lineNow);
-        [x, y, z] = turnedAbout(B, [x, y, z], g);
+        const turn = -w * (grow ? dt * grow : p.t0 + dt - lineNow);
+        [x, y, z] = turnedAbout(B, [x, y, z], turn);
       }
     }
     arr[i * 3] = x - origin[0];
@@ -986,21 +1058,4 @@ export function startTargeting() {
     setPatches([]);
     setSentTarget(""); // the new Flight doesn't know the target
   }, "here");
-  predictor = new Worker(new URL("../sim/predictWorker.ts", import.meta.url), {
-    type: "module",
-    name: groundName(),
-  });
-  sendPictures(predictor);
-  predictor.onmessage = (ev: MessageEvent<{ id: number; result: unknown }>) => {
-    predictWaiting.get(ev.data.id)?.done(ev.data.result);
-    predictWaiting.delete(ev.data.id);
-  };
-
-  // Nobody may wait for ever on an answer that won't come: the world's clock can be among them.
-  predictor.onerror = (e) => {
-    const all = [...predictWaiting.values()];
-    predictWaiting.clear();
-    for (const w of all)
-      w.no(new Error(e.message || "The predictor could not be loaded"));
-  };
 }

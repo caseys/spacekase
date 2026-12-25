@@ -18,7 +18,7 @@ import { powerOf } from "../vessel/power";
 import { installed } from "../plugins/manifests";
 import { airFiles } from "../plugins/files";
 import { note } from "../plugins/manifests";
-import { add, set, type Caller } from "./door";
+import { add, lapse, set, type Caller } from "./door";
 import { mod } from "./table";
 import { maybe, typed, type Shape, type ValuesOf } from "./shape";
 import type { Vec3 } from "../sim/vec";
@@ -74,16 +74,19 @@ function tell(
   const now = inForce(name, h.by) ?? null;
   sendValue({ type: "value", name: simName(name), key, is: now });
 }
-/** Every value in force: for a new flight. */
-valuesFrom(function* () {
-  for (const h of held.values())
-    yield {
-      type: "value",
-      name: simName(h.name),
-      key: h.key,
-      is: inForce(h.name, h.by),
-    };
-});
+/** Every value in force: for a new flight. The controls a mod wants were for the flight before. */
+valuesFrom(
+  function* () {
+    for (const h of held.values())
+      yield {
+        type: "value",
+        name: simName(h.name),
+        key: h.key,
+        is: inForce(h.name, h.by),
+      };
+  },
+  () => lapse("control"),
+);
 
 /** Adds the value; what comes back is its name and shape, for the types (`Values`). */
 function entry<const N extends string, const S extends Shape>(
@@ -405,7 +408,7 @@ export const physicsValues = [
   ),
   entry(
     "control",
-    "What the mod wants the ship to do. Sticks (pitch, yaw, roll, throttle, hold) replace the pilot's own; aims are followed by the game every tick: `place` holds the ship `off` m from another ship (or its docking port, `axis`), closing no faster than `most` m/s; `point` turns the nose to a direction or to the player's target. Say it a few times a second at most, on change. None takes it all back.",
+    "What the mod wants the ship to do. Sticks (pitch, yaw, roll, throttle, hold) replace the pilot's own; aims are followed by the game every tick: `place` holds the ship `off` m from another ship (or its docking port, `axis`), closing no faster than `most` m/s; `point` turns the nose to a direction or to the player's target. Say it a few times a second at most, on change. None takes it all back, and it ends with the flight: set it again for the next.",
     {
       pitch: num("-1 to 1", -1, 1, true),
       yaw: num("-1 to 1", -1, 1, true),

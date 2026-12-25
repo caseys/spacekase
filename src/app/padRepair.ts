@@ -115,6 +115,7 @@ export async function padReady(
     title,
     `Nothing can launch from it until the engineers have repaired it.${takes ? ` That takes ${takes}.` : ""}${sponsor ? " A sponsor pays the rest." : ""}`,
     ["Repair it and launch", "Cancel"],
+    { anyone: true },
   );
   if (n !== 0) return false;
   if (earning.on) {

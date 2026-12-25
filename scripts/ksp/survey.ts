@@ -62,8 +62,8 @@ function tally() {
   if (!of(own) || named.length < 2) throw new Error("no findings to tally");
   const n = (x: number) => x.toLocaleString("en-US");
   const text = `<div class="tally">
-            <h3>We tried ${all.length} mods. ${Math.floor((100 * of((m) => m.works)) / of(own))}% of their parts work fully.</h3>
-            <p>That is ${n(of((m) => m.works))} of ${n(of(own))} parts. Most of the rest do part of their job or only look the part. ${whole.length} mods made it across whole, among them ${named.slice(0, -1).join(", ")} and ${named.at(-1)}.</p>`;
+            <h3>Full support for ${whole.length} mods.</h3>
+            <p>We tested ${all.length}, and ${Math.floor((100 * of((m) => m.works)) / of(own))}% of their parts fully work: ${n(of((m) => m.works))} of ${n(of(own))}. Fully supported are ${named.slice(0, -1).join(", ")}, ${named.at(-1)} and ${whole.length - named.length} more.</p>`;
   const page = readFileSync("home.html", "utf8");
   const next = page.replace(/<div class="tally">\s*<h3>[^]*?<\/p>/, text);
   if (next === page && !page.includes(text))

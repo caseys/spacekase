@@ -1,6 +1,7 @@
 import { kindOf, ofStage } from "./fuelSets.ts";
 import { kids, num, nums, val, vals, type Node } from "./cfg.ts";
 import type { Recipe } from "../modules/works.ts";
+import type { PartDef } from "../vessel/catalog.ts";
 import { converts } from "./worth.ts";
 
 /**
@@ -91,7 +92,7 @@ export const isWork = (m: Node) =>
 const WARPS =
   /^(USI_ModuleWarpEngine|WBIWarpEngine|SW_ModuleWarpGenerator|AlcubierreDrive|StandAloneAlcubierreDrive)$/;
 const WORKS =
-  /^(ModuleResourceConverter|ModuleSystemHeatConverter|ModuleGenerator|ModuleResourceHarvester|ModuleSystemHeatHarvester|ModuleResourceScanner|ModuleActiveRadiator|ModuleDeployableRadiator|ModuleSystemHeatRadiator|ModuleSystemHeatFissionReactor|FissionReactor|FissionGenerator|ModuleCoreHeat|ModuleSystemHeat|ModuleOverheatDisplay|ModuleAnimationGroup|DischargeCapacitor|ModuleSystemHeatFissionFuelContainer|USI_SwapController|USI_SwappableBay|USI_Converter|USI_Harvester|USI_HarvesterSwapOption|USI_ModuleResourceWarehouse|USILS_LifeSupportRecyclerSwapOption)$/;
+  /^(ModuleResourceConverter|ModuleSystemHeatConverter|ModuleGenerator|ModuleResourceHarvester|ModuleSystemHeatHarvester|ModuleResourceScanner|ModuleOrbitalScanner|ModuleOrbitalSurveyor|ModuleBiomeScanner|ModuleActiveRadiator|ModuleDeployableRadiator|ModuleSystemHeatRadiator|ModuleSystemHeatFissionReactor|FissionReactor|FissionGenerator|ModuleCoreHeat|ModuleSystemHeat|ModuleOverheatDisplay|ModuleAnimationGroup|DischargeCapacitor|ModuleSystemHeatFissionFuelContainer|USI_SwapController|USI_SwappableBay|USI_Converter|USI_Harvester|USI_HarvesterSwapOption|USI_ModuleResourceWarehouse|USILS_LifeSupportRecyclerSwapOption|SpaceKaseBeam|SpaceKaseContain|SpaceKaseHold)$/;
 /** The isru mod's scale: kg an hour for each W. KSP's drills dig tens of tons an hour, and ours would be worth nothing next to them. */
 const DIG = 0.08;
 const REFINE = 0.02;
@@ -116,8 +117,13 @@ interface Did {
   power?: { make: number; source: "nuclear" | "fuel" };
   needs: string[];
   category?: string;
-  /** Plain flags of the part file. */
-  flags: { seeThrough?: true };
+  /** Plain fields of the part file. */
+  flags: {
+    seeThrough?: true;
+    beam?: PartDef["beam"];
+    holds?: PartDef["holds"];
+    carries?: PartDef["carries"];
+  };
 }
 
 export function worksOf(
@@ -131,6 +137,27 @@ export function worksOf(
   if (named("ModuleSeeThroughObject").length) out.flags.seeThrough = true;
   if (modules.some((m) => WARPS.test(val(m, "name") ?? "")))
     out.modules.warp = {};
+  // Said so by a mod's own file (perMod/), for what only we have: power by beam, and keeping antimatter off the walls.
+  const beam = named("SpaceKaseBeam")[0];
+  if (beam) {
+    const send = num(beam, "send", 0);
+    const relay = val(beam, "relay") === "true";
+    out.flags.beam = {
+      dish: round(num(beam, "dish", 1)),
+      ...(send ? { send: round(send) } : {}),
+      ...(relay ? { relay } : {}),
+    };
+    if (send || relay) out.modules.beam = {};
+  }
+  // A crate by its module's say-so, full as our crates leave; such a part has no tanks of its own.
+  const crate = named("SpaceKaseHold")[0];
+  if (crate) {
+    const material = round(num(crate, "material", 0));
+    out.flags.holds = { material };
+    out.flags.carries = { material };
+  }
+  const keeps = named("SpaceKaseContain").map((m) => num(m, "watts", 0));
+  if (keeps.length) out.modules.contain = { watts: Math.max(...keeps) };
   let always = false;
   let where = "";
   let category: string | undefined;
@@ -239,7 +266,11 @@ export function worksOf(
   let refine = 0;
   let refineHeat = 0;
   let refineFrom = 0;
-  for (const m of modules.filter(converts)) {
+  // (what works only in space comes last: a part's converter works in one place)
+  const far = (m: Node) => val(m, "where") === "space";
+  for (const m of modules
+    .filter(converts)
+    .sort((a, b) => Number(far(a)) - Number(far(b)))) {
     const gen = val(m, "name") === "ModuleGenerator";
     const takes = flow(m, "INPUT_RESOURCE");
     const makes = flow(m, "OUTPUT_RESOURCE");
@@ -281,6 +312,10 @@ export function worksOf(
     }
     const name =
       say(val(m, "ConverterName")) ?? (gen ? "Generator" : "Converter");
+    if (far(m) && recipes.length) {
+      note(`${name} is left out: it works only in space, the rest anywhere`);
+      continue;
+    }
     const r = add(
       name.startsWith("#") ? "Converter" : name,
       takes,
@@ -292,6 +327,7 @@ export function worksOf(
       /true/i.test(val(m, "AlwaysActive") ?? val(m, "isAlwaysActive") ?? "")
     )
       always = true;
+    if (r && far(m)) where = "space";
     category ??= r && (r.power ?? 0) < 0 ? "Power" : "Life support";
   }
   if (refine) {
@@ -311,6 +347,17 @@ export function worksOf(
     out.modules["isru.scanner"] = { low: 15000, high: 1.5 };
     out.needs.push("isru");
     category = "Mining";
+  }
+  // KSP's survey from orbit and its overlay are that same map. Its surface analysis, which improves the map where it stands, is our localizer.
+  if (named("ModuleOrbitalScanner", "ModuleOrbitalSurveyor").length) {
+    out.modules["isru.scanner"] = { low: 15000, high: 1.5 };
+    out.needs.push("isru");
+    category ??= "Mining";
+  }
+  if (named("ModuleBiomeScanner").length) {
+    out.modules["isru.localizer"] = {};
+    out.needs.push("isru");
+    category ??= "Mining";
   }
   // USI's say what they dig apart from how: a drill with one of ours in it for all it can be set to.
   const digs = named("USI_HarvesterSwapOption").map(
@@ -359,6 +406,11 @@ export function worksOf(
       );
     } else note(`It doesn't gather ${what}: there is none to find here`);
   }
+  if (
+    named("ModuleAsteroidDrill", "ModuleCometDrill").length &&
+    !out.modules["isru.drill"]
+  )
+    note("It drills asteroids and comets: there are none here");
 
   if (named("USILS_LifeSupportRecyclerSwapOption").length) {
     note("It makes supplies last longer in KSP. Nobody needs any here yet");

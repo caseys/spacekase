@@ -1,3 +1,4 @@
+import game from "../../game.json";
 import { readGiven } from "../vessel/flames";
 import { added as worldsThere } from "../sim/added";
 import { tryWorlds } from "../sim/bodies";
@@ -29,6 +30,7 @@ import {
   isHosted,
   type Manifest,
 } from "./manifests";
+import { barred, type OurList } from "./modRegistry";
 
 /**
  * Adding a mod from a web address: a folder anywhere on the web with a plugin.json that lists its files. Parts,
@@ -56,13 +58,14 @@ const TYPES: Record<string, string> = {
 export const MOST_JSON = 16 * 1024 * 1024; // all of it is read as the game starts, and handed to its workers
 const MOST_FILES = 400;
 const MOST_FILES_ZIP = 5000; // each file from the web is a request
-const local = (u: URL) =>
+export const local = (u: URL) =>
   ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
 
 async function getFile(
   base: string,
   file: string,
   wait = 60_000,
+  redirect: RequestRedirect = "follow",
 ): Promise<Blob> {
   let r: Response;
   try {
@@ -70,6 +73,7 @@ async function getFile(
       credentials: "omit",
       referrerPolicy: "no-referrer",
       cache: "no-cache",
+      redirect,
       signal: AbortSignal.timeout(wait),
     });
   } catch {
@@ -79,17 +83,36 @@ async function getFile(
   }
   if (!r.ok)
     throw new Error(`There is no ${file} at that address (${r.status})`);
-  if (Number(r.headers.get("content-length")) > MOST)
-    throw new Error(`${file} is too big`);
-  let b: Blob;
-  try {
-    b = await r.blob();
-  } catch {
-    throw new Error(`The connection was lost getting ${file}`);
-  }
+  const most = file.endsWith(".json") || CODE.test(file) ? MOST_JSON : MOST;
+  const b = new Blob(await readUpTo(r, most, file));
   const type = TYPES[file.split(".").pop()!]; // hosts often call everything text/plain
   if (type === TYPES.glb) await checkModel(file, b);
   return b.slice(0, b.size, type);
+}
+/** A response's body, given up on once it is past `most` bytes: what the site says of its size isn't taken for it. */
+async function readUpTo(
+  r: Response,
+  most: number,
+  name: string,
+  at: (done: number, of: number) => void = () => {},
+) {
+  const of = Number(r.headers.get("content-length")) || 0;
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let done = 0;
+  const reader = r.body!.getReader();
+  try {
+    for (;;) {
+      if (Math.max(of, done) > most) break;
+      const x = await reader.read();
+      if (x.done) return chunks;
+      chunks.push(x.value);
+      at((done += x.value.length), of);
+    }
+  } catch (e) {
+    throw new Error(`The connection was lost getting ${name}`, { cause: e });
+  }
+  void reader.cancel();
+  throw new Error(`${name} is too big`);
 }
 /** A model must hold all it needs: one that points elsewhere would fetch from there every time the game loads. */
 async function checkModel(file: string, b: Blob) {
@@ -178,7 +201,7 @@ function readManifest(
   if (typeof raw.name !== "string" || !raw.name.trim())
     bad.push('"name" is missing');
   if (!Number.isInteger(raw.api)) bad.push('"api" must be a whole number');
-  for (const k of ["needs", "after"]) {
+  for (const k of ["needs", "after", "replaces"]) {
     if (raw[k] !== undefined && !words(raw[k]))
       bad.push(`"${k}" must be a list of mod ids`);
   }
@@ -246,6 +269,7 @@ function readManifest(
       api: raw.api,
       needs: raw.needs,
       after: raw.after,
+      ...(raw.replaces ? { replaces: raw.replaces } : {}),
       ...asks,
       ...(raw.options
         ? {
@@ -268,18 +292,26 @@ const AT_START = 15_000;
 /** Where a mod's files come from: a web folder, or a zip on this computer. */
 interface From {
   /** '' for a zip. */ url: string;
+  /** A folder that is watched: its mark (choices.ts). */ folder?: string;
   most: number;
   /** Given up on. */ stop?: AbortSignal;
   text(file: string): Promise<string>;
   blob(file: string): Promise<Blob>;
 }
-const onWeb = (url: string, stop?: AbortSignal): From => ({
-  stop,
-  url,
-  most: MOST,
-  text: async (f) => (await getFile(url, f, stop && AT_START)).text(),
-  blob: (f) => getFile(url, f, stop && AT_START),
-});
+const onWeb = (
+  url: string,
+  stop?: AbortSignal,
+  redirect?: RequestRedirect,
+): From => {
+  const blob = (f: string) => getFile(url, f, stop && AT_START, redirect);
+  return {
+    stop,
+    url,
+    most: MOST,
+    text: async (f) => (await blob(f)).text(),
+    blob,
+  };
+};
 const sha256 = async (b: BufferSource) =>
   [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))]
     .map((x) => x.toString(16).padStart(2, "0"))
@@ -326,18 +358,19 @@ export async function lookInto(address: string) {
     ["plugin.json", new Blob([JSON.stringify(value, null, 2)])],
   ]);
   let size = 0;
+  let json = 0;
   for (let i = 0; i < files.length; i += 6) {
     await Promise.all(
       files.slice(i, i + 6).map(async (f) => {
-        const b =
-          f.endsWith(".json") || CODE.test(f)
-            ? new Blob([await from.text(f)])
-            : await from.blob(f);
+        const text = f.endsWith(".json") || CODE.test(f);
+        const b = text ? new Blob([await from.text(f)]) : await from.blob(f);
         got.set(f, b);
         size += b.size;
+        if (text) json += b.size;
+        if (size > MOST || json > MOST_JSON)
+          throw new Error("The mod is too big");
       }),
     );
-    if (size > MOST) throw new Error("The mod is too big");
   }
   return { url, manifest, files: got, size, sum: await sum() };
 }
@@ -376,23 +409,7 @@ export async function getZip(
   }
   if (!r.ok)
     throw new Error(`There is no ${name} at that address (${r.status})`);
-  const of = Number(r.headers.get("content-length")) || 0;
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  let done = 0;
-  const reader = r.body!.getReader();
-  try {
-    for (;;) {
-      if (Math.max(of, done) > MOST_ZIP) break;
-      const x = await reader.read();
-      if (x.done) return new File(chunks, name);
-      chunks.push(x.value);
-      at((done += x.value.length), of);
-    }
-  } catch (e) {
-    throw new Error(`The connection was lost getting ${name}`, { cause: e });
-  }
-  void reader.cancel();
-  throw new Error(`${name} is too big`);
+  return new File(await readUpTo(r, MOST_ZIP, name, at), name);
 }
 async function getJson(from: From, file: string) {
   const text = await from.text(file);
@@ -431,6 +448,10 @@ export function addMod(
   const lost = lostMods().find((m) => m.id === expect && m.url === url);
   return take(onWeb(url, stop), expect, sum ?? lost?.sum);
 }
+/** A watched address on this computer, read again after a change there (watch.ts). */
+export function readAgain(id: string, url: string): Promise<Manifest> {
+  return take(onWeb(url, undefined, "error"), id, undefined, true);
+}
 /** The same from a zip of a mod's folder, such as "Export" writes. */
 export async function addZip(file: File): Promise<Manifest> {
   const { BlobReader, BlobWriter, TextWriter, ZipReader, configure } =
@@ -453,21 +474,31 @@ export async function addZip(file: File): Promise<Manifest> {
     );
   });
 }
-/** The same from a mod's folder on this computer. */
+/**
+ * The same from a mod's folder on this computer. folder: a mark for one that will be watched. watched: the id of the mod
+ * whose watched folder this is, read again after a save (watch.ts).
+ */
 export function addFolder(
   files: { path: string; file: File }[],
+  folder?: string,
+  watched?: string,
 ): Promise<Manifest> {
   const all = new Map(files.map((f) => [f.path, f.file]));
-  return addFiles([...all.keys()], (path) => {
-    const f = all.get(path);
-    return (
-      f && {
-        size: f.size,
-        text: () => f.text(),
-        blob: async (type) => f.slice(0, f.size, type),
-      }
-    );
-  });
+  return addFiles(
+    [...all.keys()],
+    (path) => {
+      const f = all.get(path);
+      return (
+        f && {
+          size: f.size,
+          text: () => f.text(),
+          blob: async (type) => f.slice(0, f.size, type),
+        }
+      );
+    },
+    folder,
+    watched,
+  );
 }
 interface Entry {
   size: number;
@@ -477,6 +508,8 @@ interface Entry {
 async function addFiles(
   names: string[],
   get: (name: string) => Entry | undefined,
+  folder?: string,
+  watched?: string,
 ): Promise<Manifest> {
   const top = modFile(names);
   if (top === null) throw new Error("There is no plugin.json in it");
@@ -487,8 +520,9 @@ async function addFiles(
       throw new Error(`${f} is too big`);
     return e;
   };
-  return take({
+  const from: From = {
     url: "",
+    folder,
     most: MOST_ZIP,
     text: async (f) => entry(f).text(),
     blob: async (f) => {
@@ -497,7 +531,8 @@ async function addFiles(
       if (type === TYPES.glb) await checkModel(f, b);
       return b;
     },
-  });
+  };
+  return take(from, watched, undefined, !!watched);
 }
 /** Asks the player whether a mod's code may run (ui/mods.ts). Until there is anybody to ask, it may not. */
 let mayRun = async (_m: Manifest) => false;
@@ -525,6 +560,28 @@ async function codeMark(
   ]);
   return sha256(new TextEncoder().encode(text));
 }
+/** The registry's list, asked before there is a game: the online part, which asks it later, isn't loaded yet. null: it can't be told. */
+async function listAtStart(): Promise<OurList | null> {
+  const g: { host: string; online?: string; sandbox?: string } = game;
+  const app =
+    location.protocol === "game:" || location.hostname === "game.localhost";
+  // (as src/online/listing.ts: the sandbox has no server, and asks the online address)
+  const origin = app
+    ? `https://${g.online || g.host}`
+    : g.sandbox && location.hostname === g.sandbox
+      ? `${location.protocol}//${g.online || g.host}`
+      : "";
+  try {
+    const r = await fetch(`${origin}/api/mods`, {
+      credentials: "omit",
+      signal: AbortSignal.timeout(5000),
+    });
+    const l = r.ok ? ((await r.json()) as OurList) : null;
+    return Array.isArray(l?.off) ? l : null;
+  } catch {
+    return null;
+  }
+}
 /** Before the game starts: get the mods from the web again that the browser has dropped. True: there are some, after a reload. */
 export async function fetchLost(): Promise<boolean> {
   const TRIED = "spacerace.mods.fetched";
@@ -536,7 +593,11 @@ export async function fetchLost(): Promise<boolean> {
     return false; // private mode
   }
   const stop = new AbortController();
-  const due = () => lostMods().filter((m) => m.url && m.off === undefined);
+  const lost = () => lostMods().filter((m) => m.url && m.off === undefined);
+  const list = lost().some((m) => m.sum) ? await listAtStart() : null;
+  // (one taken off isn't fetched: the game marks it and says why once it is up, ui/mods.ts)
+  const due = () =>
+    lost().filter((m) => !(list && m.sum && barred(list, m) !== null));
   const got = due().map((m) =>
     addMod(m.url, m.id, stop.signal).then(
       () => true,
@@ -624,8 +685,9 @@ async function take(
   source: From,
   expect?: string,
   approved?: string,
+  watched = false,
 ): Promise<Manifest> {
-  const { url } = source;
+  const { url, folder } = source;
   const { from, prints, sum } = printed(source);
   const { manifest, files } = readManifest(
     (await getJson(from, "plugin.json")).value,
@@ -642,6 +704,8 @@ async function take(
       "It has code, and that runs in your own worlds only. Open one of them and add it there",
     );
   const was = added()[id];
+  // (the registry's, added again from its own address, is held to what was approved)
+  if (url && was?.url === url) approved ??= was.sum;
   const before = lostMods().find((m) => m.id === id && m.url === url);
   // (the registry's goes over an older one from there, or from its maker's repo before it was listed)
   if (
@@ -653,7 +717,16 @@ async function take(
       `You already have "${was.manifest.name}" (${id}) from ${was.url ? "a web address" : "a file"}. Remove it first`,
     );
   }
+  // A watched one only goes over its own copy: from that address on this computer, or from that folder.
+  const itsOwn =
+    !!was &&
+    (url
+      ? was.url === url && local(new URL(url))
+      : !!folder && was.folder === folder);
+  if (watched && !itsOwn)
+    throw new Error("It was added from somewhere else since");
   const mod: HostedMod = { url, at: Date.now(), manifest, files, data: {} };
+  if (folder) mod.folder = folder;
   const blobs: [string, Blob][] = [];
   let size = 0;
   let json = 0;
@@ -746,21 +819,29 @@ async function take(
         throw new Error(`${f} uses ${u}, which isn't in "files"`);
   }
   const mark = code.length
-    ? await codeMark(mod.data, code, manifest.can)
+    ? await codeMark(mod.data, code, [
+        ...(manifest.can ?? []),
+        ...(manifest.replaces ?? []).map((id) => `replaces ${id}`),
+      ])
     : undefined;
-  // Asked once: not for a newer copy the player asks for, unless it wants to be allowed more, nor for the same code fetched again.
+  // Asked once: not for a newer copy the player asks for or one being worked on that is watched, unless it wants to be allowed more or to replace more, nor for the same code fetched again.
   // From a file, anybody's may have the same id, so there it has to be the same code.
   // One from the registry was looked at by us, and the list says what it can do.
   const agreed =
     !!approved ||
     agreedCode(id) === mark ||
-    (!!url &&
+    ((!!url || watched) &&
       !!was &&
       hasCode(was) &&
-      (manifest.can ?? []).every((g) => was.manifest.can?.includes(g)));
+      (manifest.can ?? []).every((g) => was.manifest.can?.includes(g)) &&
+      (manifest.replaces ?? []).every((g) =>
+        was.manifest.replaces?.includes(g),
+      ));
   from.stop?.throwIfAborted();
   if (mark && !agreed && !(await mayRun(manifest)))
     throw new Error("It was not added");
+  if (watched && added()[id]?.at !== was.at)
+    throw new Error("It was added from somewhere else since");
   try {
     const c = await caches.open(CACHE);
     for (const [f, b] of blobs) await c.put(keyOf(id, mod, f), new Response(b));

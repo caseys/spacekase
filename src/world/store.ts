@@ -53,6 +53,7 @@ export interface Vessel {
   rec?: Rec; // the trip it is on, as far as it can be flown again by itself (routes.ts)
   auto?: Auto; // it flies by itself: state is how it was when its present stretch began
   ferry?: Ferry; // it goes to and fro by itself until all the material is across (routes.ts)
+  lends?: true; // told to work for the base it stands at (app/othersView.ts)
   trip?: Trip; // what it has done since it last stood at home, where things have to be earned
   shield?: boolean; // absent: as the agency has it
   safe?: Safe;
@@ -80,6 +81,8 @@ export interface Before {
   t: number;
   vessels: Vessel[];
   /** The radiation everybody had taken. */ dose?: Record<string, Dose>;
+  /** What everybody had done and learnt. */
+  log?: CrewStore["log"];
   /** How long the list of what was earned was. */ earned?: number;
 }
 /** Who the sites and ships belong to. color: #rrggbb, the livery too ('': not chosen yet). */

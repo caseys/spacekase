@@ -1,6 +1,6 @@
 # %NAME%
 
-> Build a rocket. Learn to fly it. Bring friends. A spaceflight game that runs in the browser, with twenty planets and moons and orbits that work like real ones. There is an online story, which takes a membership (14 days free, then $2.99 a month), and a sandbox with every part and mods, free and without an account. Players can also bring mods, ships and saved games from Kerbal Space Program into the sandbox, and play in VR in a Meta Quest's browser.
+> Build a rocket. Learn to fly it. Bring friends. A spaceflight game that runs in the browser, with twenty planets and moons and orbits that work like real ones. It takes a membership (14 days free, then $2.99 a month), which comes with the online world and its story, a sandbox with every part and mods, and one's own worlds, ships and mods on every device. Players can also bring mods, ships and saved games from Kerbal Space Program into the sandbox, and play in VR in a Meta Quest's browser.
 
 - [Home](https://%HOST%/): what the game is, how to play it, mods and how to contribute
 - [About](https://%HOST%/about): the game, its source and who made what

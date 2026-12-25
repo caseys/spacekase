@@ -1,8 +1,9 @@
 /** Other ships on screen, everyone else's among them, and the bases built of material. */
 import { type WorldSite, type Vessel } from "../world/store";
-import { type Vec3, len, scale, norm, sub, add } from "../sim/vec";
+import { type Vec3, len, scale, norm, sub, add, dot } from "../sim/vec";
 import {
   snap,
+  craft,
   appMode,
   editor,
   partMenu,
@@ -24,7 +25,8 @@ import {
 import { online } from "./online";
 import { crewMember } from "../crew/roster";
 import { ask } from "../ui/worlds";
-import { siteById, HOME } from "../terrain/sites";
+import { siteById, HOME, placed } from "../terrain/sites";
+import { shareBeams } from "./beams";
 import {
   BODIES,
   bodyPos,
@@ -41,8 +43,12 @@ import { type MenuRow } from "../ui/partMenu";
 import {
   canShare,
   deal,
+  fed,
+  lend,
+  lends,
   marks,
   onGrid,
+  plugged,
   spared,
   type Powered,
 } from "../world/grid";
@@ -56,7 +62,10 @@ import {
 } from "../world/colony";
 import { powerOfBase } from "../terrain/base";
 import { depositAt } from "../../plugins/isru/deposits";
-import { fmtKg } from "../vessel/resources";
+import { fmtKg, type Work } from "../vessel/resources";
+import { partDef, packedUp } from "../vessel/catalog";
+import { CAPSULES } from "../render/capsuleSpec";
+import { type Idle } from "../world/live";
 import { atBody, atWorld } from "../sim/axis";
 import { elements } from "../sim/kepler";
 import { isBehind } from "../render/bodyOrbits";
@@ -69,7 +78,7 @@ import { deckAt } from "../render/pads";
 import { padOf } from "./launching";
 import { send, tellDepots } from "./simLink";
 import { cargoMoved } from "./safe";
-import { attachedAt } from "../vessel/craft";
+import { attachedAt, type Compiled } from "../vessel/craft";
 import { aimAt, html } from "./ownShips";
 import { flyAgain, routeOf } from "./routes";
 import { openMap } from "./builderMap";
@@ -517,19 +526,81 @@ export const bringTo = (id: string, kg: number) => {
 
 // ---- Power, which all that stands at a base shares (world/grid.ts) ----
 
-/** The ships that stand at a base, into its books: what they can spare its buildings, and who is aboard to lend a hand. */
-function standAt(base: WorldSite, ships: FlightSave[]) {
-  const was = live.world.stock?.[base.id]?.ships;
-  const w =
-    Math.round(
-      spared(ships as Powered[], SUN_AVG * Math.max(0, groundOf(base).sun)) /
-        100,
-    ) * 100;
-  const crew = ships.reduce((m, s) => m + (s.crew?.aboard?.length ?? 0), 0);
-  if ((was?.w ?? 0) === w && (was?.crew ?? 0) === crew) return;
+interface Standing {
+  state: FlightSave;
+  craft: Compiled | null;
+  idle?: Idle; // nobody flies it: only such a one can work for the base
+  wired: boolean; // on the base's cables (world/grid.ts, plugged)
+}
+/** Seats of its cabins that a passenger could be put into and nobody has: homes, while it stands there. */
+function seatsFree({ state, craft: c }: Standing) {
+  return (c?.parts ?? []).reduce((n, p, part) => {
+    const d = partDef(p.def);
+    if (
+      !d.crew ||
+      d.crew.sit ||
+      !attachedAt(c!, p.seg, state.stageIdx) ||
+      packedUp(p.def, state.mods?.[part]?.deploy?.at ?? 0)
+    )
+      return n;
+    const first = CAPSULES[p.def] ? 1 : 0; // (the pilot's)
+    const taken = (state.crew?.aboard ?? []).filter(
+      (x) => x.part === part && x.seat >= first,
+    ).length;
+    return n + Math.max(0, d.crew.seats - first - taken);
+  }, 0);
+}
+/** A ship nobody flies has these works from now on: what it did with the old ones up to now stays. */
+function setWorks(i: Idle, works: Work[]) {
+  const s =
+    !i.v.auto && i.v.state.mode === "landed" && i.v.state.pf
+      ? live.standing(i, worldTime())
+      : i.v.state;
+  live.dealt(i, { ...s.power!, load: { ...s.power!.load, works } });
+}
+
+/** The ships that stand at a base, into its books: what they can spare its buildings, who is aboard to lend a hand, their free seats, and what those that work for it make. Those are noted in working. */
+function standAt(base: WorldSite, ships: Standing[], working: Set<string>) {
   const b = booksAt(base.id); // (as they stood until now)
   if (!b) return;
-  if (w || crew) b.stock.ships = { w, crew };
+  const ground = groundOf(base);
+  const sun = SUN_AVG * Math.max(0, ground.sun);
+  // Only those on its cables share power with it; whoever stands by lends a hand all the same.
+  const states = ships.filter((x) => x.wired).map((x) => x.state as Powered);
+  const own = balance(b.site.built, { ...b.stock, ships: undefined }, ground);
+  const made = { material: 0, propellant: 0 };
+  for (const { idle, state } of ships) {
+    const works = state.power?.load.works;
+    if (!idle || !works || !idle.v.lends) continue;
+    const to = lend(works, true, own.fuel < own.tank);
+    made.material += to.material;
+    made.propellant += to.propellant;
+    working.add(idle.v.id);
+    if (JSON.stringify(to.works) !== JSON.stringify(works))
+      setWorks(idle, to.works);
+  }
+  const power = fed(states, sun, own.left.steady + own.left.sun * sun);
+  const tenths = (kg: number) => Math.round(kg * power * 10) / 10;
+  const w = Math.round(spared(states, sun) / 100) * 100;
+  const crew = ships.reduce(
+    (m, x) => m + (x.state.crew?.aboard?.length ?? 0),
+    0,
+  );
+  const homes = ships.reduce((m, x) => m + seatsFree(x), 0);
+  const material = tenths(made.material);
+  const propellant = tenths(made.propellant);
+  const next =
+    w || crew || homes || material || propellant
+      ? {
+          w,
+          crew,
+          ...(homes && { homes }),
+          ...(material && { material }),
+          ...(propellant && { propellant }),
+        }
+      : undefined;
+  if (JSON.stringify(b.stock.ships) === JSON.stringify(next)) return;
+  if (next) b.stock.ships = next;
   else delete b.stock.ships;
   live.keep();
 }
@@ -546,17 +617,40 @@ export function shareAtBases() {
   const t = worldTime();
   const flown = appMode === "flight" ? live.active : null;
   const s = flown && snap?.mode === "landed" ? flown.state : null;
-  const on = new Set<string>();
+  const on = new Map<string, string>();
+  const working = new Set<string>();
   for (const base of ownSites()) {
     const near = (x: FlightSave) =>
       x.body === base.body &&
       !!x.pf &&
       len(sub(norm(base.dir), norm(x.pf))) * BODIES[x.body].radius < BY_BASE;
-    const idle = [...live.idle.values()].filter(
+    // On its cables: by the pad, a building or a road. The rest of those near are with it, but make their own power.
+    const at = placed(base);
+    const wired = (x: FlightSave) => {
+      const d = sub(x.pf!, scale(at.up, dot(x.pf!, at.up)));
+      return plugged(base.built, dot(d, at.north), -dot(d, at.z));
+    };
+    const by = [...live.idle.values()].filter(
       ({ v }) => !v.auto && !on.has(v.id) && canShare(v.state) && near(v.state),
     );
-    const me = s && !on.has(flown!.id) && canShare(s) && near(s) ? s : null;
-    standAt(base, [...(me ? [me] : []), ...idle.map(({ v }) => v.state)]);
+    const idle = by.filter((i) => wired(i.v.state));
+    const mine = s && !on.has(flown!.id) && canShare(s) && near(s) ? s : null;
+    const me = mine && wired(mine) ? mine : null;
+    standAt(
+      base,
+      [
+        ...(mine ? [{ state: mine, craft, wired: !!me }] : []),
+        ...by
+          .filter((i) => !working.has(i.v.id))
+          .map((i) => ({
+            state: i.v.state,
+            craft: i.craft,
+            idle: i,
+            wired: idle.includes(i),
+          })),
+      ],
+      working,
+    );
     // Where a base doesn't work with time (home), its buildings take none of its power either.
     const b = balanceAt(base.id);
     const { sun, steady, store } = b?.left ?? powerOfBase(base.built);
@@ -570,8 +664,8 @@ export function shareAtBases() {
     };
     if (idle.length + (me ? 1 : 0) + (works.store || use ? 1 : 0) < 2) continue;
     if (!idle.length && !me) continue;
-    for (const { v } of idle) on.add(v.id);
-    if (me) on.add(flown!.id);
+    for (const { v } of idle) on.set(v.id, base.id);
+    if (me) on.set(flown!.id, base.id);
     const key = JSON.stringify([
       works,
       me && [flown!.id, marks(me)],
@@ -612,6 +706,12 @@ export function shareAtBases() {
       ),
     );
   }
+  // Those that work for a base no longer have their own tanks to fill again.
+  for (const i of live.idle.values()) {
+    const works = i.v.state.power?.load.works;
+    if (works && lends(works) && !working.has(i.v.id))
+      setWorks(i, lend(works, false, false).works);
+  }
   // Those that share no longer: it left, the base went, or it is the only one there.
   for (const i of live.idle.values())
     if (i.v.state.power?.grid && !on.has(i.v.id)) {
@@ -627,6 +727,7 @@ export function shareAtBases() {
       });
     given = null;
   }
+  shareBeams(on);
 }
 
 /** A ship nobody flies hands over what it brought. */

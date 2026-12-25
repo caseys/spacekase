@@ -17,11 +17,40 @@ window.addEventListener("message", (e) => {
   if (m.type === "load") {
     if (worker) return;
     const head = `(${layer.toString()})(${JSON.stringify({ id: m.id, can: m.can })});\n${wallParts(surface)}`;
-    worker = new Worker(URL.createObjectURL(new Blob([head + m.code])));
-    worker.onmessage = (w) => up(w.data as FromFrame);
+    // The mod's code comes after the head, so its lines are counted from there; the last line says it ran to its end.
+    const before = head.split("\n").length - 1;
+    const lineOf = (stack?: string) => {
+      for (const [, n] of (stack ?? "").matchAll(/:(\d+):\d+/g))
+        if (Number(n) > before) return Number(n) - before;
+      return undefined;
+    };
+    let ran = false;
+    worker = new Worker(
+      URL.createObjectURL(
+        new Blob([head + m.code + '\n;self.postMessage({ type: "ran" });']),
+      ),
+    );
+    worker.onmessage = (w) => {
+      const x = w.data;
+      if (x?.type === "ran") ran = true;
+      else if (x?.type === "fail")
+        up({
+          type: "fail",
+          why: String(x.why),
+          doing: x.doing,
+          line: lineOf(x.stack),
+        });
+      else up(x as FromFrame);
+    };
     worker.onerror = (w) => {
       w.preventDefault();
-      up({ type: "fail", why: w.message || "The mod's code failed to start" });
+      up({
+        type: "fail",
+        why: w.message || "The mod's code failed to start",
+        line: w.lineno > before ? w.lineno - before : undefined,
+        doing: ran ? "a timer" : "starting",
+        never: !ran,
+      });
     };
   } else worker?.postMessage(m);
 });

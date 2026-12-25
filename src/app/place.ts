@@ -2,7 +2,7 @@
  * A ship put straight where it is wanted, in a world of one's own: the ship chooser, a spot on the map, and the
  * settings' Development. The dialog and the orbits are in src/ui/place.ts; main.ts hands in how a flight begins.
  */
-import { live, snap } from "./ctx";
+import { earning, live, snap } from "./ctx";
 import {
   APART,
   askPlace,
@@ -95,6 +95,12 @@ async function putIt(h: PlaceHooks, { place, craft }: Placed) {
         : null;
     if ("ground" in place && !d)
       return h.showMsg(`No flat ground found on ${BODIES[place.ground].name}`);
+    // (The ship flown now stays: what would come back for it doesn't count.)
+    const cant = earning.on
+      ? earning.needs(craft, undefined, earning.program.now).say
+      : [];
+    if (cant.length)
+      return h.showMsg(`${craft.name} can't be placed. ${cant.join(". ")}`);
     h.leaveMap();
     if (!(await h.letGo())) return;
     h.noFlight();

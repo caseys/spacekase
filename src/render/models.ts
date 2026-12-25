@@ -6,9 +6,11 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { turnOf, wheelsOf } from "../sim/wheels";
 import { orient, type CPart } from "../vessel/craft";
 import { modulePose, moduleStates } from "../modules";
+import { FOOT_MOST } from "../modules/level";
 import { modelsLater, pluginModel, pluginModels } from "../plugins/files";
 import {
   artOf,
+  GUEST,
   PARTS,
   partDef,
   usual,
@@ -85,10 +87,17 @@ export async function loadFile(plugin: string | undefined, file: string) {
     ? await pluginModel(plugin, file)
     : assetUrl(`/models/${file}`);
   if (!url) throw new Error(`there is no models/${file} in plugin "${plugin}"`);
-  await begin;
-  return loader.loadAsync(url).finally(() => {
+  return readModel(url).finally(() => {
     if (url.startsWith("blob:")) URL.revokeObjectURL(url);
   });
+}
+/** Its file is fetched at once; only what is in it waits for the graphics chip. */
+async function readModel(url: string) {
+  const bytes = (await new THREE.FileLoader()
+    .setResponseType("arraybuffer")
+    .loadAsync(url)) as ArrayBuffer;
+  await begin;
+  return loader.parseAsync(bytes, THREE.LoaderUtils.extractUrlBase(url));
 }
 /** The models of a mod the player added that no part of it has: things for its code to put in the world. */
 export function looseModels(plugin: string): string[] {
@@ -121,16 +130,17 @@ const failed = (p: PartDef, e: unknown) =>
     e,
   );
 
-export async function preloadModels(
-  renderer: THREE.WebGPURenderer,
-  parts: PartDef[],
-) {
+/** The renderer is there (after its init): which textures it can take is known now, so models can be read. */
+export function openModels(renderer: THREE.WebGPURenderer) {
   const ktx2 = new KTX2Loader().setTranscoderPath("/basis/");
   ktx2.detectSupport(renderer); // renderer is already initialised
   loader = new GLTFLoader()
     .setKTX2Loader(ktx2)
     .setMeshoptDecoder(MeshoptDecoder);
   begun(renderer);
+}
+/** Called before there is a renderer, so that the files come meanwhile. Done some time after openModels. */
+export async function preloadModels(parts: PartDef[]) {
   await Promise.all(
     parts
       .filter((p) => p.model && !isLater(p))
@@ -154,8 +164,7 @@ export async function preloadModels(
         return;
       }
       try {
-        const url = (await pluginModel(plugin, file))!;
-        const gltf = await loader.loadAsync(url);
+        const gltf = await readModel((await pluginModel(plugin, file))!);
         cache.set(key, fullDetail(gltf.scene));
         clipsOf.set(key, gltf.animations);
       } catch (e) {
@@ -165,7 +174,7 @@ export async function preloadModels(
   );
 }
 
-// ---- Models of the mods the player added: fetched when first shown, and let go again when there are too many ------------
+// ---- Models of the mods the player added, and of parts only others have: fetched when first shown, and let go again when there are too many ------------
 /** size: about how much memory it takes, bytes. used: when it was last built from. */
 interface Later {
   size: number;
@@ -181,7 +190,9 @@ let loading = 0;
 let came = new Set<string>();
 let telling = false;
 let clock = 0;
-const isLater = (p: PartDef) => !!artOf(p) && modelsLater(artOf(p)!);
+/** Or of a mod that is off here: wanted only if another player's ship has the part. */
+const isLater = (p: PartDef) =>
+  GUEST.has(usual(p)) || (!!artOf(p) && modelsLater(artOf(p)!));
 const listeners: ((parts: Set<string>) => void)[] = [];
 const users: (() => Iterable<string>)[] = [];
 /** Told when models have come for parts that were built without: what shows them has to be built again. Parts by `usual` name. */
@@ -434,6 +445,7 @@ export function modelFor(d: PartDef): THREE.Group | null {
       },
     });
   }
+  if (d.feet) setPoser(g, { ...posers.get(g)?.moves, ...footMoves(g, d) });
   if (d.rotors) setRotors(g, body, d.rotors);
   if (d.point) setAimer(g, d);
   return g;
@@ -448,6 +460,29 @@ const posers = new WeakMap<
 export const setPoser = (g: THREE.Object3D, moves: Moves) => {
   posers.set(g, { moves, at: new Map() });
 };
+/**
+ * How a part's levelling feet are moved (modules/level.ts): each one's piece "footRise0", ... goes down by as far as it is
+ * out, and a "footPost0" (1 m long, of a foot that goes straight down) is drawn out to reach from where it was.
+ */
+export function footMoves(g: THREE.Object3D, d: PartDef): Moves {
+  const moves: Moves = {};
+  d.feet?.forEach(({ down = [0, -1, 0] }, i) => {
+    const foot = g.getObjectByName(`footRise${i}`);
+    if (!foot) return;
+    const post = g.getObjectByName(`footPost${i}`);
+    const from = foot.position.clone();
+    const way = new THREE.Vector3(...down);
+    moves[`foot${i}`] = (at) => {
+      const m = (at * FOOT_MOST) / (d.scale ?? 1);
+      foot.position.copy(from).addScaledVector(way, m);
+      if (!post) return;
+      post.visible = m > 0.01;
+      post.scale.y = Math.max(0.01, m);
+      post.position.y = -m / 2;
+    };
+  });
+  return moves;
+}
 /** Hold a part at these points of its clips, 0..1. */
 export function poseModel(g: THREE.Object3D, pose: Record<string, number>) {
   const p = posers.get(g);

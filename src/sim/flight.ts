@@ -110,7 +110,14 @@ import {
   type Brake,
   type Surface,
 } from "./aero";
-import { Contact, outline, type Met, type Rigid } from "./contact";
+import {
+  Contact,
+  outline,
+  type Met,
+  type Rigid,
+  levelLegs,
+  LEVEL_FROM,
+} from "./contact";
 import { GetUp, type Faller } from "./getUp";
 import { massItems } from "./massItems";
 import {
@@ -135,7 +142,7 @@ import { letOut, showJets, valvesOpen } from "./valves";
 import { LEAK_PUSH, aboard, leakRate } from "./boom";
 import { Driving } from "./driving";
 import { HOLDS } from "./weather";
-import { batteryLevel, shared } from "./power";
+import { batteryLevel, beamed, shared } from "./power";
 import { launchModules, moduleStates, hasWork, tickModules } from "../modules";
 import { strengthOf, tiresOf } from "../modules/tuning";
 import { scorch, stepNear } from "./nearHole";
@@ -1427,6 +1434,7 @@ export class Flight {
               charge: this.power.charge,
               cap: unmodded(() => this.power.ownCap()),
               ...(this.power.grid && { grid: this.power.grid }),
+              ...(this.power.beam && { beam: this.power.beam }),
               dead: this.power.dead,
               load: unmodded(() =>
                 this.power.powerLoad(
@@ -1557,6 +1565,7 @@ export class Flight {
     this.mpStage = -1;
     this.power.unpowered = !s.power && !s.pad?.held;
     this.power.grid = s.power?.grid;
+    this.power.beam = s.power?.beam;
     this.power.charge = s.power?.charge ?? this.power.powerCap();
     this.power.dead = !!s.power?.dead;
     this.power.powerLevel = batteryLevel(1, 0, this.power.dead); // the next step works out the rest
@@ -1604,7 +1613,33 @@ export class Flight {
       (i) => this.wheels.holds(i),
       this.wheels.open,
       this.wheels.driving.flat,
+      (i) => this.mods.get(i)?.level?.ext,
     );
+  }
+  /** Has this ship levelling feet at all? Asked once for each ship: most have none, and the step costs them nothing. */
+  private levels: { def: Flight["def"]; any: boolean } | null = null;
+  /** Levelling feet go out to the ground on the way down, until the ship has touched. */
+  private levelFeetDown(h: number) {
+    if (this.levels?.def !== this.def)
+      this.levels = {
+        def: this.def,
+        any: this.def.parts.some((p) => partDef(p.def).feet),
+      };
+    if (!this.levels.any) return;
+    if (this.meeting.touched || !(this.contact.clear < LEVEL_FROM)) return;
+    const mp = this.massProps();
+    const moved = levelLegs(
+      this.def.parts,
+      this.mods,
+      (i) => this.fitted(i),
+      this.gear,
+      this.body,
+      this.t,
+      this.rigid(mp),
+      mp.com,
+      h,
+    );
+    if (moved) this.meeting.shaped = ""; // nearGround takes its outline again
   }
   private setDown() {
     const mp = this.massProps();
@@ -1759,6 +1794,7 @@ export class Flight {
         );
       }
       left -= h;
+      this.levelFeetDown(h);
       this.engines.updateHold(h);
       this.airflow.blow();
       this.airflow.feltJolt = feels(
@@ -2947,7 +2983,8 @@ export class Flight {
   // ---- What the page is told ---------------------------------------------------------------------------------------
 
   snapshot(): Omit<Snapshot, "gen"> {
-    const load = shared(this.power.powerLoad(), this.power.grid);
+    const own = this.power.powerLoad();
+    const load = beamed(shared(own, this.power.grid), this.power.beam);
     const cap = this.power.powerCap();
     return {
       power:
@@ -2973,6 +3010,8 @@ export class Flight {
                   all: this.power.grid.all,
                 },
               }),
+              ...(this.power.beam && { beam: this.power.beam }),
+              ...(own.beam && { beams: own.beam }),
             },
       stores: this.pumps.binParts.length
         ? { kg: { ...this.stores }, room: this.pumps.bins() }

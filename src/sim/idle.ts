@@ -12,7 +12,7 @@ import {
 } from "./bodies";
 import { propagate, timeToRadius } from "./kepler";
 import { predict, type Patch } from "./predict";
-import { runPower, shared } from "./power";
+import { beamed, runPower, shared } from "./power";
 import type { FlightSave } from "./protocol";
 import { played, type Sample } from "../world/routes";
 import { fromOrbit, orbitPoint } from "../vessel/moor";
@@ -156,7 +156,7 @@ export function charged(
     return { ...p, body: BODIES[p.body] };
   };
   const { charge, prop, dry, stores } = runPower(
-    shared(s.power.load, s.power.grid),
+    beamed(shared(s.power.load, s.power.grid), s.power.beam),
     s.power.charge,
     s.power.cap + (s.power.grid?.cap ?? 0),
     s.prop,

@@ -13,6 +13,7 @@ import {
   max,
   mix,
   normalize,
+  positionView,
   pow,
   smoothstep,
   sqrt,
@@ -32,6 +33,7 @@ import { BODIES, type Body } from "../sim/bodies";
 import { Vec3, add, len, norm, scale, sub } from "../sim/vec";
 import { fixedToWorld } from "../sim/axis";
 import { setTurn } from "./turn";
+import { floorOf } from "../terrain/ground";
 
 type Node = any;
 
@@ -127,12 +129,18 @@ export class SmokeTrail {
     const ny = bakedNoise(q.add(vec2(0, e)));
     const n1 = bakedNoise(uv().mul(6.1).add(off.yx).sub(x.z.mul(1.7)));
     const lump = n0.mul(0.72).add(n1.mul(0.28));
-    // Older smoke frays: the edge eats further in and gets wispier.
+    // Thinning from the middle out, ragged by the noise, so that no puff has an outline; thicker here and there
+    // within. Older smoke frays: the noise eats further in.
     const shape = smoothstep(
       float(1),
-      float(0.25).add(x.z.mul(0.3)),
-      r.add(lump.mul(float(0.3).add(x.z.mul(0.2)))),
-    );
+      float(0.3),
+      r.add(lump.sub(0.45).mul(float(1.5).add(x.z.mul(0.4)))),
+    )
+      .mul(smoothstep(1, 0.7, r)) // (nothing left at the sprite's own edge)
+      .mul(lump.mul(1.3).add(0.45));
+    // One the eye is all but inside fades, in place of a wall across the view.
+    const size: Node = instancedDynamicBufferAttribute(sA);
+    const near = smoothstep(0, size.mul(0.6), positionView.z.negate());
     mat.colorNode = Fn(() => {
       // Sphere normal in view space, bent by the noise's slope (billows on a billow).
       const z = sqrt(max(float(1).sub(r.mul(r)), 0.04));
@@ -165,14 +173,20 @@ export class SmokeTrail {
       const glow = vec3(1, 0.5, 0.2)
         .mul(x.y.mul(x.y).mul(1.8))
         .mul(clamp(dot(nrm, U).negate().add(0.6), 0, 1));
-      return c.xyz.mul(lit).add(glow);
+      return c.xyz.mul(lit).mul(lump.mul(0.9).add(0.55)).add(glow);
     })();
     mat.opacityNode = Fn(() => {
-      const a = shape.mul(c.w);
-      If(a.lessThan(0.06), () => {
+      // (And none at the very foot of it, which the ground would slice off in a straight line.)
+      const a = shape
+        .mul(c.w)
+        .mul(near)
+        .mul(smoothstep(-0.85, -0.35, p.y))
+        .mul(1.6);
+      // (Only what can't be seen is left out: cut any higher, each thin puff ends in a hard line.)
+      If(a.lessThan(0.008), () => {
         Discard();
       });
-      return a;
+      return a.sub(0.008);
     })();
     this.mesh = new THREE.Sprite(mat);
     this.mesh.count = this.N;
@@ -422,8 +436,10 @@ export class SmokeTrail {
       } else {
         // Spill over the deck edges around the base.
         const a = Math.random() * Math.PI * 2;
-        const out = Math.min(8, pad.pad.half);
-        p = [1.5, Math.cos(a) * out, Math.sin(a) * out];
+        // (At a camp from under the stand, on the slab, to roll out and rise from there.)
+        const out = pad.pad.slab ? 1.5 : Math.min(8, pad.pad.half);
+        const up = pad.pad.slab ? floorOf(pad.pad) + 0.4 : 1.5;
+        p = [up, Math.cos(a) * out, Math.sin(a) * out];
         v = [
           (2 + Math.random() * 3) * (1 - 0.5 * hv),
           Math.cos(a) * (10 + Math.random() * 10),

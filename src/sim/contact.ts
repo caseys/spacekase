@@ -1,10 +1,22 @@
 import { groundHeight } from "../terrain/height";
 import { folds, footOf, partDef, stacks } from "../vessel/catalog";
-import { orient, type Compiled } from "../vessel/craft";
+import { orient, type Compiled, type CPart } from "../vessel/craft";
+import { levelFeet, type Foot } from "../modules/level";
+import type { ModuleStates } from "../modules/types";
+import { surfaceVelocity } from "./bodies";
 import { fixedToWorld, poleOf, worldToFixed } from "./axis";
 import { ONE_BLOW } from "./limits";
 import { spin as turnAt, type Body } from "./bodies";
-import { siteOn } from "../terrain/sites";
+import {
+  levelAt,
+  siteOn,
+  sitesBy,
+  sitesOn,
+  toPad,
+  toPlot,
+  type Placed,
+  type Strip,
+} from "../terrain/sites";
 import { limbs } from "./surroundings";
 import { wheelsOf, type Wheel } from "./wheels";
 import {
@@ -57,6 +69,8 @@ export function outline(
   ) => number = () => 1,
   /** Legs whose damper is spent: pressed all the way in, and they give no more. */
   spent?: ReadonlySet<number>,
+  /** How far each of a part's levelling feet has gone out, m. */
+  ext?: (part: number) => readonly number[] | undefined,
 ): Touch[] {
   const all: Touch[] = [];
   const ring = (part: number, at: (v: Vec3) => Vec3, y: number, r: number) => {
@@ -108,6 +122,8 @@ export function outline(
   if (gear) {
     for (const r of rods) {
       if (r.leg && r.r > 0.15 && on(r.part)) {
+        // (a part with levelling feet touches with those, below)
+        if (partDef(def.parts[r.part].def).feet) continue;
         const p = def.parts[r.part];
         const { at, travel } = footOf(partDef(p.def));
         const done = !!spent?.has(r.part);
@@ -120,6 +136,21 @@ export function outline(
       }
     }
   }
+  def.parts.forEach((p, part) => {
+    const d = partDef(p.def);
+    if (!d.feet || !on(part) || (d.kind === "leg" && !gear)) return;
+    const travel = d.foot?.travel ?? FEET_GIVE;
+    const done = !!spent?.has(part);
+    d.feet.forEach(({ at, down = DOWN }, n) => {
+      const out = (ext?.(part)?.[n] ?? 0) - (done ? travel : 0);
+      all.push({
+        c: add(p.pos, orient(p, add(at, scale(down, out)))),
+        leg: true,
+        gives: done ? 0 : travel,
+        part,
+      });
+    });
+  });
   for (const w of wheelsOf(def.parts, open)?.list ?? []) {
     if (
       on(w.part) &&
@@ -158,6 +189,87 @@ export function outline(
     }
   }
   return [...keep];
+}
+
+/** Levelling feet move only this near the ground, m. */
+export const LEVEL_FROM = 30;
+const FEET_SPEED = 1.5; // m/s a levelling foot goes in and out
+const FEET_GIVE = 0.15; // m one gives, on a part that says nothing of it
+const DOWN: Vec3 = [0, -1, 0]; // the way a foot goes, on a part that says nothing of it
+
+/**
+ * The levelling feet on the way down, h s of it: each goes toward where it meets the ground under it with the ship level
+ * (modules/level.ts), or back in going up or switched off. It isn't called once the ship has touched, so they stay as they
+ * are while it stands. True: some foot moved, and the outline is to be taken again.
+ */
+export function levelLegs(
+  parts: CPart[],
+  mods: ReadonlyMap<number, ModuleStates>,
+  on: (part: number) => boolean,
+  gear: boolean,
+  B: Body,
+  t: number,
+  b: Rigid,
+  com: Vec3,
+  h: number,
+): boolean {
+  const up = norm(b.com);
+  const climbing = dot(sub(b.v, surfaceVelocity(B, b.com)), up) > 0.5;
+  const feet: (Foot & { s: Record<string, any>; n: number })[] = [];
+  const idle: typeof feet = [];
+  for (const [i, m] of mods) {
+    const s = m.level;
+    const p = parts[i];
+    const d = p && partDef(p.def);
+    if (!s || !d?.feet || !on(i)) continue;
+    const out = s.on && !climbing && (gear || d.kind !== "leg");
+    d.feet.forEach((f, n) =>
+      (out ? feet : idle).push({
+        at: add(p.pos, orient(p, f.at)),
+        down: orient(p, f.down ?? DOWN),
+        reach: f.reach,
+        s,
+        n,
+      }),
+    );
+  }
+  const a = turnAt(B, t);
+  const want = feet.length
+    ? levelFeet(feet, (at) => {
+        const d = norm(
+          worldToFixed(B, add(b.com, qRotate(b.q, sub(at, com))), a),
+        );
+        const g = groundHeight(B.id, d, B.radius);
+        return B.radius + (B.ocean ? Math.max(0, g) : g);
+      })
+    : [];
+  let moved = false;
+  const most = FEET_SPEED * h;
+  [...feet, ...idle].forEach(({ s, n }, k) => {
+    const was: number = s.ext[n] ?? 0;
+    const to = was + Math.max(-most, Math.min(most, (want[k] ?? 0) - was));
+    if (s.ext[n] === to) return;
+    s.ext[n] = to;
+    moved ||= to !== was;
+  });
+  return moved;
+}
+
+/** Nothing of it can meet the ground in the next steps. The ground under it is only looked up below the highest there is (and what is built on that). */
+export function farUp(
+  B: Body,
+  t: number,
+  x: { com: Vec3; v: Vec3; radius: number },
+): boolean {
+  const alt = len(x.com) - B.radius;
+  const near =
+    3 * x.radius + 10 + len(sub(x.v, surfaceVelocity(B, x.com))) * 0.1;
+  return (
+    alt - (B.terrain.maxHeight + 200) > near ||
+    alt -
+      groundHeight(B.id, norm(worldToFixed(B, x.com, turnAt(B, t))), B.radius) >
+      near
+  );
 }
 
 /** The ship as the solver sees it, world axes about the body. w: rad/s, world axes; com: its center of mass. */
@@ -216,6 +328,70 @@ const SOFT: Record<Body["terrain"]["recipe"], number> = {
 };
 const TURNS = 10; // rounds of solving
 const BASE = 1; // m between the heights a slope is taken from
+
+/** How far the surface of each runway is from the planet's middle, m; 0: it isn't known to be all one height. (New sites are new objects.) */
+const paved = new WeakMap<Strip, number>();
+/** The part of a runway's plot that is its surface, less so many m at every edge. */
+const surfaceOf = (q: Strip, less: number): Strip => {
+  const long = q.hy > q.hz;
+  return {
+    y: q.y,
+    z: q.z,
+    hy: q.hy - (long ? 2 : q.side!) - less,
+    hz: q.hz - (long ? q.side! : 2) - less,
+  };
+};
+function measured(B: Body, s: Placed, q: Strip): number {
+  const over = (o: Strip) =>
+    Math.abs(o.y - q.y) < o.hy + q.hy && Math.abs(o.z - q.z) < o.hz + q.hz;
+  const L = levelAt(s, B.radius);
+  // Something else may stand on it, or another site's ground reach under it: then every place is looked up.
+  if (
+    s.strips.some((o) => o !== q && over(o)) ||
+    s.decks.some((k) => k.boxes.some(over)) ||
+    [s, ...s.pads].some((p) => {
+      const at = toPad(s, p.up);
+      return toPlot(q, at[1] * L, at[2] * L) < 80;
+    }) ||
+    sitesOn(B.id).some(
+      (o) => o !== s && len(sub(o.up, s.up)) * B.radius < o.reach + s.reach,
+    )
+  )
+    return 0;
+  // The middle and the corners: the level ground of the home island is a round of its own, not made for the runway.
+  const { hy, hz } = surfaceOf(q, 0.1);
+  const at = [
+    [0, 0],
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ].map(([a, b]) => {
+    const y = q.y + a * hy;
+    const z = q.z + b * hz;
+    const x = Math.sqrt(L * L - y * y - z * z);
+    const d = norm(add(scale(s.up, x), add(scale(s.north, y), scale(s.z, z))));
+    const g = groundHeight(B.id, d, B.radius);
+    return B.ocean ? Math.max(0, g) : g;
+  });
+  return at.every((g) => Math.abs(g - at[0]) < 1e-6) ? B.radius + at[0] : 0;
+}
+/** On a runway, clear of its edges: how far its surface is from the planet's middle, m. 0: anywhere else. Exact, and asks nothing of the terrain. */
+function runwayAt(B: Body, d: Vec3): number {
+  for (const s of sitesBy(B.id, d)) {
+    if (!s.strips.length) continue;
+    const p = toPad(s, d);
+    if (p[0] <= 0) continue;
+    const L = levelAt(s, B.radius);
+    for (const q of s.strips) {
+      if (toPlot(surfaceOf(q, BASE), p[1] * L, p[2] * L) > 0) continue;
+      let R = paved.get(q);
+      if (R === undefined) paved.set(q, (R = measured(B, s, q)));
+      return R;
+    }
+  }
+  return 0;
+}
 
 /**
  * Told each point that comes against the ground, and how fast: into it and along it, m/s; falls: how fast the middle of
@@ -338,6 +514,15 @@ export class Contact {
     ) {
       x.s = dot(sub(p, x.p0), x.n);
       if (far ? x.s > 2 : x.s < 2) return;
+    }
+    // At speed every point is over new ground at every step: on a runway that costs nothing.
+    const flat = runwayAt(B, d);
+    if (flat) {
+      x.from = p;
+      x.p0 = scale(d, flat);
+      x.n = d;
+      x.s = l - flat;
+      return;
     }
     const soft = siteOn(B.id, d, B.radius) ? 0 : SOFT[B.terrain.recipe];
     const at = (u: Vec3): Vec3 =>

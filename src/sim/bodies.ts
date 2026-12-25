@@ -28,6 +28,11 @@ export interface Orbit {
 export interface SkyLook {
   rayleigh: [number, number, number];
   mie: number;
+  /** Coloured dust under a low sun: what the Mie light is multiplied by over the sky, and close round the sun. */
+  dusk?: {
+    sky: [number, number, number];
+    halo: [number, number, number];
+  };
   hm?: number;
   ambient?: [number, number, number];
   haze?: number;
@@ -530,6 +535,8 @@ export const OCHRE = world({
     sky: {
       rayleigh: [6e-6, 5e-6, 3e-6],
       mie: 22e-6,
+      // Butterscotch, with a blue glow round a small sun, as on Mars.
+      dusk: { sky: [0.85, 0.48, 0.24], halo: [0.05, 0.09, 0.17] },
       hm: 6_000,
       ambient: [0.75, 0.5, 0.3],
       haze: 1.6,

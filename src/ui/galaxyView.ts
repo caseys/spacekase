@@ -1,6 +1,7 @@
 /**
  * galaxyView.ts: all the stars at once, as they lie round the black hole in the middle, with where you are among them. An
- * arrow at the map's edge opens it; a star pressed there takes the map to it. Drawn flat, once, over the game.
+ * arrow at the map's edge opens it; a star pressed there takes the map to it. Drawn flat, once, over the game;
+ * what twinkles in it is only styles, which the compositor runs without drawing anything again.
  */
 import voragoPicture from "./vorago.webp";
 import { snap } from "../app/ctx";
@@ -30,6 +31,19 @@ const spot = (b: Body) => bodyPos(b, 0);
 /** The picture of the black hole in the middle: light on black, to be added to what is there. */
 const hole = new Image();
 
+/** Small lights here and there over the picture, each coming and going at its own pace. */
+function twinkles() {
+  const all = document.createElement("div");
+  all.className = "gv-twinkles";
+  for (let i = 0; i < 70; i++) {
+    const s = document.createElement("s");
+    const size = 1.5 + 2 * Math.random() ** 3;
+    s.style.cssText = `left:${100 * Math.random()}%;top:${100 * Math.random()}%;width:${size}px;height:${size}px;animation-duration:${2 + 4 * Math.random()}s;animation-delay:${-6 * Math.random()}s`;
+    all.append(s);
+  }
+  return all;
+}
+
 export interface Shown {
   body: Body;
   icon: string;
@@ -49,7 +63,7 @@ export class GalaxyView {
     shut.setAttribute("aria-label", "Close");
     shut.autofocus = true; // (the stars are made anew each time, and the focus would be lost with them)
     shut.onclick = () => this.el.close();
-    this.el.append(this.dust, this.places, shut);
+    this.el.append(this.dust, twinkles(), this.places, shut);
     // The game's keys rest while it is open; Escape and M close it.
     this.el.addEventListener("keydown", (e) => {
       e.stopPropagation();

@@ -222,10 +222,19 @@ class Settled {
         i * 4,
       );
     }
+    // How far out the houses go and how high, m, with their roofs and masts.
+    let wide = 0;
+    let top = 0;
+    for (let o = 0; o < nB * 6; o += 6) {
+      const [x, z, w, d, h] = L.buildings.subarray(o, o + 5);
+      wide = Math.max(wide, Math.hypot(x, z) + (w + d) / 2);
+      top = Math.max(top, h + 0.38 * w);
+    }
     const lights = this.instanced(this.beacon, tall.length, this.tip);
     tall.forEach((o, i) => {
       const [x, z, , , h, seed] = L.buildings.subarray(o, o + 6);
       const mast = h * (0.12 + 0.2 * seed);
+      top = Math.max(top, h + mast);
       stand(x, h, z, -ang);
       m.compose(p, q, s.set(0.5, mast, 0.5));
       blocks.setMatrixAt(nB + i, m);
@@ -241,18 +250,19 @@ class Settled {
     );
     shades.instanceMatrix = blocks.instanceMatrix;
     shades.count = blocks.count;
-    shades.frustumCulled = false;
     // Roads, and the blocks between them: the same boxes, told apart by a width of 0.
     const nR = L.nRoads;
     const nP = L.plots.length / PLOT;
     const roads = this.instanced(this.rMat, nR + nP);
     const lane = roads.geometry.attributes.dims.array as Float32Array;
+    let out = 0;
     for (let i = 0; i < nR; i++) {
       const o = i * ROAD;
       // (A parkway lies on top of the streets it crosses.)
       const y = 0.25 + 0.08 * L.roads[o + 7];
       stand(L.roads[o], y, L.roads[o + 1], -L.roads[o + 4]);
       s.set(L.roads[o + 2], 0.12, L.roads[o + 3]);
+      out = Math.max(out, Math.hypot(p.x, p.z) + (s.x + s.z) / 2);
       m.compose(p, q, s);
       roads.setMatrixAt(i, m);
       lane.set(
@@ -264,10 +274,21 @@ class Settled {
       const [x, z, w, d, kind] = L.plots.subarray(i * PLOT, (i + 1) * PLOT);
       stand(x, 0.14, z, -ang);
       s.set(w, 0.12, d);
+      out = Math.max(out, Math.hypot(x, z) + (w + d) / 2);
       m.compose(p, q, s);
       roads.setMatrixAt(nR + i, m);
       lane.set([w, kind, 0, d], (nR + i) * 4);
     }
+    // None is drawn while the city is out of sight. (By hand: the shader lowers the roofs, lays the shadows down as far
+    // off as the lowest sun throws them, and swells the beacons to 22 m.)
+    const within = (m: THREE.InstancedMesh, r: number) => {
+      m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), r + 50);
+      m.frustumCulled = true;
+    };
+    within(blocks, wide + top);
+    within(lights, wide + top);
+    within(shades, wide + top / LOWEST);
+    within(roads, out);
     group.add(blocks, roads, shades, lights);
     this.group.add(group);
     group.visible = false;
@@ -287,7 +308,7 @@ class Settled {
     );
     const m = new THREE.InstancedMesh(geo, mat, cap);
     m.count = n;
-    m.frustumCulled = false;
+    m.frustumCulled = false; // (the warm-up's must be drawn wherever they are)
     return m;
   }
 

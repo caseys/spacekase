@@ -1,17 +1,9 @@
-import type {
-  CommandAnswer,
-  CommandArgs,
-  FlightState,
-  ModCtx,
-} from "../../src/plugins/api";
+import type { Parts } from "../../src/gate/surface";
+import type { BodyView, FlightState } from "../../src/plugins/api";
+import { GaveUp, Pilot, Taken } from "./pilot";
 
-// The way from a launch to an orbit, flown with the game's commands (ctx.commands), as a player or an AI agent
+// The way from a launch to an orbit, flown with the game's orders (ctx), as a player or an AI agent
 // would: look at how the ship is, give an order or two, wait a moment, look again.
-
-/** Why the autopilot gave up, to tell the player. */
-export class GaveUp extends Error {}
-/** The player has the ship, or another flight has begun: nothing to tell. */
-export class Taken extends Error {}
 
 export interface Wish {
   /** How high, m. */
@@ -45,13 +37,9 @@ const DEG = 180 / Math.PI;
  * Which way to steer for an orbit that leans so far: the push still missing between how the ship goes round the body now
  * (its ground's turning included) and how it is to go. Compass degrees; null: hardly anything is missing.
  */
-function headingFor(ctx: ModCtx, wish: Wish): number | null {
-  const f = ctx.flight;
-  const me = ctx.world.ships.find((x) => x.flying);
-  const b = me && ctx.world.bodies.find((x) => x.id === me.body);
-  if (!f || !b) return null;
-  const R = Math.hypot(...f.r);
-  const [x, y, z] = f.r.map((v) => v / R);
+function headingFor(f: FlightState, b: BodyView, wish: Wish): number | null {
+  const R = Math.hypot(...f.position);
+  const [x, y, z] = f.position.map((v) => v / R);
   const [px, py, pz] = b.pole; // a world leans: east and north are round its own axis
   const eastward = [py * z - pz * y, pz * x - px * z, px * y - py * x];
   const flat = Math.hypot(...eastward) || 1e-9; // the cosine of the latitude
@@ -61,7 +49,8 @@ function headingFor(ctx: ModCtx, wish: Wish): number | null {
     z * east[0] - x * east[2],
     x * east[1] - y * east[0],
   ];
-  const along = (d: number[]) => d.reduce((n, v, i) => n + v * f.v[i], 0);
+  const along = (d: number[]) =>
+    d.reduce((n, v, i) => n + v * f.velocity[i], 0);
   // As seen from here; an orbit that leans less than the latitude can't be had, and due east is nearest to it.
   const sin = clamp(Math.cos(wish.inclination / DEG) / flat, -1, 1);
   const speed = Math.sqrt(b.mu / (b.radius + wish.altitude));
@@ -75,7 +64,7 @@ function headingFor(ctx: ModCtx, wish: Wish): number | null {
       speed / 5,
     );
     const missing = wish.plane.map(
-      (n, i) => speed * way[i] + back * n - f.v[i],
+      (n, i) => speed * way[i] + back * n - f.velocity[i],
     );
     const to = (d: number[]) => d.reduce((n, v, i) => n + v * missing[i], 0);
     const [e, n] = [to(east), to(north)];
@@ -119,44 +108,9 @@ export function throttleFor(s: FlightState): number {
   const racing = s.pressure > 2 && full > 2.5 ? 2.5 / full : 1;
   return Math.round(clamp(Math.min(pressed, racing, hot), 0.35, 1) * 20) * 5;
 }
-/**
- * What the next stage lets go of has burnt out, to the last of its push, and there is something of the sort. Only let it go
- * with an engine running, or out of the air: else it catches up with the ship.
- */
-function dropsEmpties(ctx: ModCtx): boolean {
-  const f = ctx.flight;
-  if (!f) return false;
-  const { segments, pools, engines } = ctx.craft;
-  const off = pools.flatMap((x, i) =>
-    segments[x.seg].detach === f.stageIdx ? [i] : [],
-  );
-  return (
-    off.some((i) => pools[i].cap > 0) &&
-    off.every((i) => (f.prop[i] ?? 0) <= pools[i].cap * 1e-5) &&
-    engines.some(
-      (e) => !e.starved && !off.includes(e.pool) && (f.prop[e.pool] ?? 0) > 0,
-    )
-  );
-}
-
-/** No engine that has been lit has anything left to burn. */
-function isDry(ctx: ModCtx): boolean {
-  const f = ctx.flight;
-  if (!f) return false;
-  const { segments, pools, engines } = ctx.craft;
-  return !engines.some((e) => {
-    const { detach } = segments[e.seg];
-    return (
-      !e.starved &&
-      e.stage < f.stageIdx &&
-      (detach < 0 || detach >= f.stageIdx) &&
-      (f.prop[e.pool] ?? 0) > pools[e.pool].cap * 0.001
-    );
-  });
-}
-
 export class Ascent {
-  private s!: FlightState;
+  private readonly pilot: Pilot;
+  private body!: BodyView;
   private space = 0;
   /** What it last asked for: anything else is the player's doing. */
   private throttle = -1;
@@ -169,55 +123,40 @@ export class Ascent {
   /** It switched Auto burn on. */
   private auto = false;
   constructor(
-    private readonly ctx: ModCtx,
+    private readonly ctx: Parts,
     private readonly wish: Wish,
-    private readonly signal: AbortSignal,
+    signal: AbortSignal,
     private readonly doing: (what: string) => void,
-  ) {}
+  ) {
+    this.pilot = new Pilot(ctx, signal, doing);
+  }
 
-  private hear(a: CommandAnswer) {
-    if (this.signal.aborted) throw new Taken();
-    if (!a.state) throw new Taken();
-    if (a.state.situation === "destroyed") throw new Taken();
-    this.s = a.state;
-    return a;
+  private get s() {
+    return this.pilot.s;
   }
-  private async order(name: string, args?: CommandArgs) {
-    const a = this.hear(
-      await this.ctx.commands.run(name, args, { signal: this.signal }),
-    );
-    if (!a.ok) throw new GaveUp(a.say);
+  private order(ask: () => Promise<unknown>) {
+    return this.pilot.order(ask);
   }
-  /** Until one of these, or so many seconds. True: one of them came. */
-  private async wait(until: string[], seconds: number) {
-    const a = this.hear(
-      await this.ctx.commands.run(
-        "wait_until",
-        { until, seconds },
-        { signal: this.signal },
-      ),
-    );
-    if (!a.ok && !/^(Not yet|Stopped waiting)/.test(a.say))
-      throw new GaveUp(a.say);
-    return a.ok;
+  private wait(until: string[], seconds: number) {
+    return this.pilot.wait(until, seconds);
   }
   private async push(percent: number) {
     if (percent === this.throttle) return;
-    await this.order("throttle", { percent });
+    await this.order(() => this.ctx.ship.throttle({ percent }));
     this.throttle = percent;
   }
   private async point(pitch: number) {
-    const heading = headingFor(this.ctx, this.wish) ?? this.heading;
+    const heading = headingFor(this.s, this.body, this.wish) ?? this.heading;
     const turned = Math.abs(((heading - this.heading + 540) % 360) - 180);
     if (Math.abs(pitch - this.pitch) < 1.5 && turned < 1.5) return;
-    await this.order("point_nose", { pitch, heading });
+    await this.order(() => this.ctx.ship.pointNose({ pitch, heading }));
     this.pitch = pitch;
     this.heading = heading;
   }
   /** Shows the map, and puts the view back later. If the player has opened or closed it meanwhile, it stays so. */
   private async show(map: boolean) {
     if (map ? this.s.map : !this.map || !this.s.map) return;
-    await this.order("show_map", { open: map });
+    await this.order(() => this.ctx.screen.showMap({ open: map }));
     this.map = map;
   }
   /** Lets spent boosters go: straight along the path and at full thrust, so that they fall behind without touching. */
@@ -228,7 +167,7 @@ export class Ascent {
       await this.point(clamp(s.path_pitch, 0, 90));
       await this.wait(["pointed"], 4);
     }
-    await this.order("stage");
+    await this.order(() => this.ctx.ship.stage());
     await this.wait(["burnout"], 4);
   }
   /** Fires the next stage when nothing burns, or when it only drops what is spent. */
@@ -236,26 +175,25 @@ export class Ascent {
     const { s } = this;
     if (s.thrust_to_weight > 0.01) {
       this.dry = this.dead = 0;
-      if (dropsEmpties(this.ctx)) await this.shed();
+      if (s.next_drops_spent) await this.shed();
       return;
     }
     // Full engines that give nothing are only starting, or the burn hasn't begun.
-    if (!isDry(this.ctx)) {
+    if (s.engines_fueled) {
       if (++this.dead > PATIENCE) throw new GaveUp("No engine runs");
       return;
     }
     if (s.delta_v < 1 || s.stage >= s.stages)
       throw new GaveUp("Not enough fuel to reach orbit");
     if (++this.dry > TRIES) throw new GaveUp("No engine lights");
-    await this.order("stage");
+    await this.order(() => this.ctx.ship.stage());
     await this.wait(["thrust_to_weight > 0.01"], 4);
   }
 
   async fly(): Promise<string> {
-    this.hear(await this.ctx.commands.run("flight_state"));
-    const space = this.ctx.world.bodies.find(
-      (b) => b.name === this.s.body,
-    )!.space;
+    await this.pilot.look();
+    this.body = this.ctx.world.bodies.find((b) => b.name === this.s.body)!;
+    const { space } = this.body;
     this.space = space;
     if ((this.s.periapsis ?? -1) > space) return "Already in orbit";
     this.throttle = this.s.throttle;
@@ -265,7 +203,7 @@ export class Ascent {
       );
     if (this.s.burns)
       throw new GaveUp("Delete the burns planned first: it plans its own");
-    await this.order("sas", { mode: "stability" });
+    await this.order(() => this.ctx.ship.sas({ mode: "stability" }));
     for (let i = 0; i < 4; i++) {
       await this.climb(space);
       if (await this.coast(space)) break;
@@ -293,18 +231,19 @@ export class Ascent {
   /** Up out of the air. False: it has eaten too much of the height, so climb again. */
   private async coast(space: number) {
     this.doing("coasting up");
-    if (this.s.altitude < space) await this.order("sas", { mode: "prograde" });
+    if (this.s.altitude < space)
+      await this.order(() => this.ctx.ship.sas({ mode: "prograde" }));
     this.pitch = NaN;
     await this.show(true);
     const low = Math.max(space * 1.03, this.wish.altitude * 0.97);
     const from = this.s.time;
     while (this.s.altitude < space) {
       if (this.s.warp <= 1 && this.s.time > from + LOOK && this.s.heat < 80)
-        await this.order("warp", { rate: 5 });
+        await this.order(() => this.ctx.clock.setWarp({ rate: 5 }));
       if ((this.s.apoapsis ?? 0) < low) {
-        await this.order("warp", { rate: 1 });
+        await this.order(() => this.ctx.clock.setWarp({ rate: 1 }));
         await this.show(false);
-        await this.order("sas", { mode: "stability" });
+        await this.order(() => this.ctx.ship.sas({ mode: "stability" }));
         return false;
       }
       await this.wait(
@@ -312,23 +251,24 @@ export class Ascent {
         this.s.warp > 1 ? 10 : 3,
       );
     }
-    if (this.s.warp > 1) await this.order("warp", { rate: 1 });
+    if (this.s.warp > 1)
+      await this.order(() => this.ctx.clock.setWarp({ rate: 1 }));
     return true;
   }
   /** The player has the ship: nothing of the autopilot's may go on flying it. */
   async letGo() {
-    if (this.auto) await this.ctx.commands.run("auto_burn", { on: false });
+    if (this.auto) await this.ctx.ship.autoBurn({ on: false }).catch(() => {});
   }
   /**
    * The burn at the top flown by hand: level, and only as much up or down as keeps the height. For a ship too heavy to turn
    * in time for Auto burn: with the engines running it turns fast.
    */
   private async pushRound(space: number) {
-    await this.order("auto_burn", { on: false });
-    if (this.s.burns) await this.order("delete_burn");
-    await this.order("sas", { mode: "stability" });
+    await this.order(() => this.ctx.ship.autoBurn({ on: false }));
+    if (this.s.burns) await this.order(() => this.ctx.ship.deleteBurn());
+    await this.order(() => this.ctx.ship.sas({ mode: "stability" }));
     this.throttle = this.s.throttle;
-    const b = this.ctx.world.bodies.find((x) => x.name === this.s.body)!;
+    const b = this.body;
     const done = Math.max(space * 1.03, this.wish.altitude * 0.95);
     while ((this.s.periapsis ?? -1) < done) {
       const R = b.radius + this.s.altitude;
@@ -350,15 +290,17 @@ export class Ascent {
     for (let i = 0; i < 3 && (this.s.periapsis ?? -1) < space; i++) {
       this.doing("making the orbit round");
       if (!this.s.burns)
-        await this.order("plan_circularize", { at: "apoapsis" });
+        await this.order(() =>
+          this.ctx.ship.planCircularize({ at: "apoapsis" }),
+        );
       if (!this.s.auto_burn) {
         this.auto = true;
-        await this.order("auto_burn", { on: true });
+        await this.order(() => this.ctx.ship.autoBurn({ on: true }));
       }
       // Time to look at the orbit it will be, and for Mission Control to tell of it.
       if ((this.s.to_burn ?? 0) > 60) await this.wait(["burnDone"], LOOK);
       if ((this.s.to_burn ?? 0) > 40) {
-        await this.order("warp_to", { what: "burn" });
+        await this.order(() => this.ctx.clock.warpTo({ what: "burn" }));
         await this.wait(["warp <= 1"], 15);
       }
       while ((this.s.to_burn ?? 0) > 10) await this.wait(["to_burn < 10"], 10);
@@ -373,13 +315,13 @@ export class Ascent {
         const idle = late && this.s.thrust_to_weight < 0.01;
         waited = idle ? waited + 1 : 0;
         // (a stage let go of takes a moment to drift off, and Auto burn waits for that)
-        if (waited > 2 && !isDry(this.ctx)) {
+        if (waited > 2 && this.s.engines_fueled) {
           await this.pushRound(space);
           break;
         }
       }
     }
-    await this.order("auto_burn", { on: false });
+    await this.order(() => this.ctx.ship.autoBurn({ on: false }));
     if ((this.s.periapsis ?? -1) < space)
       throw new GaveUp("The orbit is still too low");
   }

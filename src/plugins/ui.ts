@@ -22,6 +22,7 @@ import {
   builtin,
   drop,
   entriesList,
+  entryOf,
   heardBy,
   listen,
   set,
@@ -34,7 +35,7 @@ import { LOOKS, lookNow } from "../gate/look";
 import { surface, unlisted, type Parts } from "../gate/surface";
 import { ahead } from "../gate/before";
 import { build, type CommandOpts, type Io } from "../wall/ctx";
-import { addWalls, figuresFrom } from "../gate/walled";
+import { addWalls, figuresFrom, onReplaced, replacedBy } from "../gate/walled";
 import { onPlace, place, runsIn } from "../app/places";
 import { addPanel } from "../ui/modPanels";
 import {
@@ -60,7 +61,6 @@ import {
 import { keepSettings, settingsOf } from "./settings";
 import { earned } from "./narration";
 import type { Moment } from "../app/narrator";
-import { addShot } from "../app/shots/moments";
 
 /** The narrator (app/narrator.ts), as plugins are lent it. */
 interface Narrator {
@@ -180,6 +180,9 @@ function partsOf(
       return r.off;
     },
     ask: async (gate, args) => {
+      const mute = mutes(id, gate);
+      if (mute === "refuse") throw new Error(whyMuted(id));
+      if (mute) return undefined;
       const r = await ask(builtin(id, canOf(id)), gate, args);
       if (!r.ok) throw new Error(r.say);
       return r.out;
@@ -204,6 +207,38 @@ function partsOf(
   return parts;
 }
 
+/**
+ * One of ours that another mod replaces goes on hearing the game, so that it knows how things stand if it has to take over,
+ * but nothing it says or does arrives: the values it holds are kept here meanwhile, and set again then.
+ */
+const muted = new Set<string>();
+const said = new Map<
+  string,
+  { has: Map<string, unknown>; again: () => void }
+>();
+const whyMuted = (id: string) => {
+  const by = replacedBy(id);
+  return `${(by && installed.get(by)?.name) ?? "Another mod"} does its work`;
+};
+/** What it orders is refused. What it shows comes to nothing. What it only looks at is answered. */
+function mutes(id: string, gate: string): "refuse" | "drop" | null {
+  if (!muted.has(id)) return null;
+  const g = entryOf(gate)?.group;
+  return g === "look" || g === "own" ? null : g === "show" ? "drop" : "refuse";
+}
+onReplaced(() => {
+  for (const [id, { again }] of said) {
+    const now = replacedBy(id) !== null;
+    if (now === muted.has(id)) continue;
+    if (now) {
+      muted.add(id);
+      drop(id);
+    } else {
+      muted.delete(id);
+      again();
+    }
+  }
+});
 const failed = (plugin: string, where: string, e: unknown) => {
   broke.set(plugin, `${where}: ${String(e)}`);
   drop(plugin); // what it set falls away
@@ -219,10 +254,26 @@ function withParts(id: string, ctx: UiCtx): ModCtx {
     Object.defineProperty(ctx, k, { enumerable: true, value: v });
   return ctx as ModCtx;
 }
+/** The game's commands, for a mod on the page: while it is muted, its orders are refused. */
+function commandsOf(id: string) {
+  const c = commandsFor(id);
+  const run = c.run.bind(c);
+  c.run = async (name, args, opts) =>
+    mutes(id, name)
+      ? {
+          ok: false,
+          say: whyMuted(id),
+          events: [],
+          state: instruments(),
+          question: null,
+        }
+      : run(name, args, opts);
+  return c;
+}
 export const uiHooks = new Registry<UiEventMap, ModCtx>(
   (id) =>
     withParts(id, {
-      commands: commandsFor(id),
+      commands: commandsOf(id),
       get flight() {
         return need().flight();
       },
@@ -271,8 +322,27 @@ loadSide(
     uiHooks.load(id, (p) => {
       ears.set(id, (name, fn) => p.on(name as keyof UiEventMap, (e) => fn(e)));
       const command: UiPlugin["command"] = (c) =>
-        addCommand({ ...c, run: (args) => c.run(args, uiHooks.ctx(id)) }, id);
-      const hold = (name: string, is: unknown) =>
+        addCommand(
+          {
+            ...c,
+            run: (args) => {
+              if (muted.has(id)) throw new Error(whyMuted(id));
+              return c.run(args, uiHooks.ctx(id));
+            },
+          },
+          id,
+        );
+      const has = new Map<string, unknown>();
+      said.set(id, {
+        has,
+        again: () => {
+          for (const [name, is] of has) hold(name, is);
+        },
+      });
+      const hold = (name: string, is: unknown) => {
+        if (is === null) has.delete(name);
+        else has.set(name, is);
+        if (muted.has(id)) return;
         void (
           broke.has(id)
             ? Promise.resolve({ ok: true, say: "" }) // failed: its timers may still run, and set nothing
@@ -282,37 +352,22 @@ loadSide(
           if (!r.ok && r.say !== "Nothing has changed")
             uiHooks.fail(id, `set ${name}`, new Error(r.say));
         });
+      };
       return f({
         ...p,
         panel: (panel) =>
           addPanel(id, {
             panel,
             ctx: () => uiHooks.ctx(id),
-            off: () => uiHooks.isOff(id) || !inWorld(id),
+            off: () => uiHooks.isOff(id) || muted.has(id) || !inWorld(id),
             run: (what, f) => uiHooks.attempt(id, what, f),
-          }),
-        shot: (s) =>
-          addShot(id, {
-            ...s,
-            when: () => {
-              let now = false;
-              if (!uiHooks.isOff(id) && inWorld(id))
-                uiHooks.attempt(id, `shot ${s.name}`, () => {
-                  now = s.when() === true;
-                });
-              return now;
-            },
-            view: (t) => {
-              let v: ReturnType<typeof s.view> = null;
-              uiHooks.attempt(id, `shot ${s.name}`, () => (v = s.view(t)));
-              return v;
-            },
           }),
         command,
         set: hold,
         reading: (name, description, fn) =>
           addReading(`${id}.${name}`, description, () => {
             let now: number | null = null;
+            if (muted.has(id)) return now;
             uiHooks.attempt(id, `reading ${name}`, () => {
               const v = fn(uiHooks.ctx(id));
               if (v !== null && !isNum(v))

@@ -98,8 +98,10 @@ class Soup {
       b.computeVertexNormals();
       g.add(new THREE.Mesh(b, mat));
     };
-    const plain = this.t.filter((t) => !t.glow);
+    const plain = this.t.filter((t) => !t.glow && !t.felt);
+    const felt = this.t.filter((t) => t.felt);
     if (plain.length) make(plain, PLAIN, true);
+    if (felt.length) make(felt, FELT, true);
     for (const hex of new Set(
       this.t.filter((t) => t.glow).map((t) => t.c.getHex()),
     ))
@@ -116,6 +118,15 @@ const PLAIN = new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.65,
   side: THREE.DoubleSide,
+});
+/** The red of a hat: a little light of its own, or it turns to dark red at dusk. */
+const FELT = new THREE.MeshStandardMaterial({
+  name: "felt",
+  vertexColors: true,
+  roughness: 0.65,
+  side: THREE.DoubleSide,
+  emissive: 0xc8202c,
+  emissiveIntensity: 0.4,
 });
 const SHINY = new Map();
 const shiny = (hex) => {
@@ -518,8 +529,8 @@ function hat() {
           d = ring[k],
           col = new THREE.Color(red);
         s.t.push(
-          { v: [a, d, c], c: col, glow: false },
-          { v: [a, c, b], c: col, glow: false },
+          { v: [a, d, c], c: col, glow: false, felt: true },
+          { v: [a, c, b], c: col, glow: false, felt: true },
         );
       }
     last = ring;

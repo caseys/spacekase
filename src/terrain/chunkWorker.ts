@@ -1,14 +1,25 @@
 /// <reference lib="webworker" />
 import "../plugins/buildings";
-import { CHUNK_N, ChunkRequest, ChunkResult, cubeDir, edgeRing } from "./cube";
+import {
+  CHUNK_N,
+  ChunkRequest,
+  ChunkResult,
+  FACES,
+  OF_ROAD,
+  cubeDir,
+  edgeRing,
+} from "./cube";
 import { hasBeaches, isOcean, noise3, sampleTerrain } from "./height";
 import { PLANTS, RULES, rng } from "./scatter";
 import { inTown } from "./cityLayout";
 import { townTrees } from "./townTrees";
+import { beside, paint } from "./roads";
+import { dot, sub, type Vec3 } from "../sim/vec";
 import {
   OUT,
   isBuiltOn,
   onStrip,
+  placed,
   setSites,
   siteDistance,
   underShack,
@@ -59,6 +70,7 @@ self.onmessage = (ev: MessageEvent<ChunkRequest>) => {
     scatterLevels,
     preview,
     sites,
+    roadsFrom,
   } = ev.data;
   setSites(sites);
   const N = CHUNK_N;
@@ -134,6 +146,15 @@ self.onmessage = (ev: MessageEvent<ChunkRequest>) => {
       hdat[o * 2 + 1] = beaches ? coastDist(A, D, k, m, R) : A[k];
     }
   }
+  const road = new Float32Array(nv * OF_ROAD);
+  const isRoad =
+    body === 0 &&
+    paint(road, pdir, n, cd, (R * Math.PI * size) / 4, roadsFrom.map(placed));
+  /** One of its numbers between three corners. */
+  const ofRoad = (v: number[], w: number[], c: number) =>
+    w[0] * road[v[0] * OF_ROAD + c] +
+    w[1] * road[v[1] * OF_ROAD + c] +
+    w[2] * road[v[2] * OF_ROAD + c];
   // Skirts: edge vertices pushed down, hiding cracks between detail levels.
   const drop = ((R * Math.PI * size) / 4) * 0.03 + 15;
   RING.forEach((g, r) => {
@@ -145,6 +166,8 @@ self.onmessage = (ev: MessageEvent<ChunkRequest>) => {
     }
     hdat[o * 2] = hdat[g * 2];
     hdat[o * 2 + 1] = hdat[g * 2 + 1];
+    for (let c = 0; c < OF_ROAD; c++)
+      road[o * OF_ROAD + c] = road[g * OF_ROAD + c];
   });
   // Scatter: candidates on a world-fixed grid in face coordinates (so a rock is the same
   // rock whichever tile level shows it), kept by the rule's mask, placed on the mesh triangles.
@@ -271,7 +294,11 @@ self.onmessage = (ev: MessageEvent<ChunkRequest>) => {
               rule.clear ? 30 : 0,
               rule.clear ? 330 : 0,
             ) ||
-            underShack(body, [dx, dy, dz], R)
+            underShack(body, [dx, dy, dz], R) ||
+            (isRoad &&
+              ofRoad(verts, w, 1) > 0.99 &&
+              Math.abs(ofRoad(verts, w, 0)) <
+                ofRoad(verts, w, 3) + (rule.clear ? 8 : 1.5))
           ) {
             continue;
           }
@@ -332,6 +359,35 @@ self.onmessage = (ev: MessageEvent<ChunkRequest>) => {
       else if (all.length > had) scatter.push({ kind: "tree", matrices });
     }
   }
+  // The lamps, poles and wires beside the roads: at every quality, for they are only drawn close by.
+  if (isRoad && tier <= 2) {
+    const kinds = new Map<string, number[]>();
+    const { n: fn, u: fu, v: fv } = FACES[face];
+    const within = (d: Vec3) => {
+      const s = (Math.atan(dot(d, fu) / dot(d, fn)) * 4) / Math.PI - s0;
+      const t = (Math.atan(dot(d, fv) / dot(d, fn)) * 4) / Math.PI - t0;
+      return s >= 0 && t >= 0 && s < size && t < size;
+    };
+    beside(
+      cd,
+      (R * Math.PI * size) / 5,
+      roadsFrom.map(placed),
+      (d) =>
+        siteDistance(0, d, R) < 75 ||
+        isBuiltOn(0, d, R) ||
+        inTown(d) ||
+        onStrip(0, d, R, 30, 330) ||
+        underShack(0, d, R),
+      (kind, x, y, z, at) => {
+        if (!within(at)) return;
+        let out = kinds.get(kind);
+        if (!out) kinds.set(kind, (out = []));
+        out.push(...x, 0, ...y, 0, ...z, 0, ...sub(at, center), 1);
+      },
+    );
+    for (const [kind, all] of kinds)
+      scatter.push({ kind, matrices: new Float32Array(all) });
+  }
   // Bounding sphere (box centre, max distance), so the main thread needn't scan the vertices.
   let x0 = Infinity;
   let y0 = Infinity;
@@ -366,6 +422,7 @@ self.onmessage = (ev: MessageEvent<ChunkRequest>) => {
     normal,
     pdir,
     hdat,
+    road,
     minH,
     maxH,
     bsphere: [bx, by, bz, Math.sqrt(br2)],
@@ -376,6 +433,7 @@ self.onmessage = (ev: MessageEvent<ChunkRequest>) => {
     normal.buffer,
     pdir.buffer,
     hdat.buffer,
+    road.buffer,
     ...scatter.map((x) => x.matrices.buffer),
   ]);
 };

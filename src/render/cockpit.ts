@@ -27,6 +27,7 @@ import type { Vec3 } from "../sim/vec";
 import { pilotAt, seated, seatsOf } from "./seatLegs";
 import { DockCamera } from "./dockCamera";
 import { indoorLightList, indoors } from "./sharedLights";
+import { Casters } from "./lampPool";
 import {
   CAST_LAYER,
   castTogether,
@@ -219,6 +220,7 @@ export class Cockpit {
     this.target.samples = samples;
     this.cams = [new DockCamera(samples), new DockCamera(samples)];
     this.sun.castShadow = true;
+    this.sun.shadow.autoUpdate = false; // (shade)
     seesCasts(this.sun);
     this.sun.shadow.mapSize.set(1024, 1024);
     this.sun.shadow.radius = 2;
@@ -880,6 +882,7 @@ export class Cockpit {
       far: 6,
     });
     this.sun.shadow.camera.updateProjectionMatrix();
+    this.sun.shadow.needsUpdate = true;
     this.sun.target.position.set(0, this.spec.eye[1] + 0.05, 0);
     this.scene.updateMatrixWorld(true);
     this.lit = null;
@@ -1136,8 +1139,8 @@ export class Cockpit {
     }
   }
   /**
-   * Somebody beams into their couch, seen from in here: the couch is empty, a glow gathers over it, and they are in
-   * it. who: their id, or the number of the couch (whoever is in it is the one). For a picture of it too.
+   * Somebody beams into their couch, seen from in here: the couch is empty, the shimmer stands over it, and they
+   * are in it. who: their id, or the number of the couch (whoever is in it is the one). For a picture of it too.
    */
   beamIn(who: string | number) {
     this.comings.beamIn(who);
@@ -1183,17 +1186,16 @@ export class Cockpit {
       if (!at || !seat) continue;
       const pilot = at.seat === 0;
       const s = m.who.size;
-      if (!me) {
-        const sat = {
-          at: m.group.position.set(...seat),
-          lying: LYING,
-          size: s,
-        };
-        if (!this.comings.beamed(id, at.seat, dt, sat, this.scene)) {
-          m.group.visible = false;
-          continue;
-        }
-      }
+      // Beaming in, and not there yet: posed all the same (nothing of them shows), so that they sit as they should when they are.
+      const beaming =
+        !me &&
+        !this.comings.beamed(
+          id,
+          at.seat,
+          { at: new THREE.Vector3(...seat), lying: LYING, size: s },
+          this.scene,
+          m.group,
+        );
       // The pilot's eyes go where the view is; the others lie against their couches.
       // (in a fuselage they sit lower than the eye would have it: their arms are clear of the boards)
       if (me) {
@@ -1216,7 +1218,7 @@ export class Cockpit {
         throttle: pilot ? c.throttle : 0,
         speech: speechOf(id, dt),
       });
-      if (pilot) {
+      if (pilot && !beaming) {
         flown = true;
         const l = m.handAt(0);
         standStick(this.stick, { pos: m.heldAt(), quat: this.look.ahead }, c);
@@ -1375,11 +1377,8 @@ export class Cockpit {
     const key = f ? [f.x, f.y, f.z, f.r, f.h, f.nose].join() : "";
     if (key === this.shroudKey) return;
     this.shroudKey = key;
-    if (this.shroud) {
-      this.scene.remove(this.shroud);
-      this.shroud.geometry.dispose();
-      this.shroud = null;
-    }
+    // One mesh, kept: a new one each time is held on to by its material, and one freed has its shader built anew.
+    if (this.shroud) this.shroud.visible = !!f;
     if (!f) return;
     const pts = [new THREE.Vector2(f.r, 0), new THREE.Vector2(f.r, f.h)];
     for (let i = 1; i <= 16; i++) {
@@ -1390,12 +1389,15 @@ export class Cockpit {
         ),
       );
     }
-    this.shroud = new THREE.Mesh(
-      new THREE.LatheGeometry(pts, 48),
-      this.shroudMat,
-    );
+    const shape = new THREE.LatheGeometry(pts, 48);
+    if (this.shroud) {
+      this.shroud.geometry.dispose();
+      this.shroud.geometry = shape;
+    } else {
+      this.shroud = new THREE.Mesh(shape, this.shroudMat);
+      this.scene.add(this.shroud);
+    }
     this.shroud.position.set(f.x, f.y, f.z);
-    this.scene.add(this.shroud);
   }
   private readonly shroudMat = new THREE.MeshStandardMaterial({
     color: 0x9a9c9e,
@@ -1482,7 +1484,7 @@ export class Cockpit {
     return this.blocked;
   }
   private meetsCabin() {
-    if (this.shroud) return true;
+    if (this.shroud?.visible) return true;
     this.ray.set(this.look.pos, this.sunLocal);
     if (this.ray.intersectObjects(this.apart, false).length) return true;
     const { ray } = this.ray;
@@ -1594,6 +1596,7 @@ export class Cockpit {
         }
       });
     }
+    this.sun.shadow.needsUpdate = true; // (at night too: the shadows have shaders of their own)
     this.draw();
     for (const o of culled) o.frustumCulled = true;
     for (const [m, on, self] of was) {
@@ -1618,8 +1621,34 @@ export class Cockpit {
       this.target.setSize(1, 1);
   }
 
+  private readonly casters = new Casters(3e-3); // (a texel of the sun's map)
+  /** Where the sun stood when its shadow was last drawn, and when that was (ms). */
+  private readonly shadeSun = new THREE.Vector3();
+  private shadeAt = -Infinity;
+  /** The sun's shadow in here is drawn again when the sun or anything in its way has moved, and now and then all the same. */
+  private shade() {
+    const { sun } = this;
+    if (!(sun.intensity > 0)) {
+      this.shadeAt = -Infinity; // none to be seen: anew when the sun is back
+      return;
+    }
+    const now = performance.now();
+    this.casters.look(this.scene);
+    if (
+      !this.casters.changed &&
+      !this.casters.moved.length &&
+      now - this.shadeAt < 250 &&
+      this.shadeSun.distanceTo(sun.position) < 2e-3
+    )
+      return;
+    this.shadeAt = now;
+    this.shadeSun.copy(sun.position);
+    sun.shadow.needsUpdate = true;
+  }
+
   /** Draw into the target at whatever size it has: enough on its own to build the cabin's shaders. */
   draw() {
+    this.shade();
     const r = this.renderer;
     const before = r.getRenderTarget();
     const alpha = r.getClearAlpha();

@@ -1,7 +1,7 @@
 //! The account, for the game inside the app (inside.rs). That game may run anybody's mods, so it never has the login: it asks here,
-//! at an address of its own (keep/), and the answer comes back without a name or an address. On the web a page out of sight does it
-//! (keep.html): these are the same eight things, each only so often. Both go by the game's own lists (LISTS), which it brings only
-//! if it has an online part: an open game has none, and then nothing here answers.
+//! at an address of its own (keep/), and the answer comes back without a name or an address. On the web a page out of sight does it:
+//! these are the same eight things, each only so often. Both go by the game's own lists (LISTS), which it brings only if it has an
+//! online part: an open game has none, and then nothing here answers.
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::mpsc::channel;
@@ -120,7 +120,8 @@ fn order(app: &AppHandle, lists: &Lists, asked: Request<Vec<u8>>) -> Answer {
         return Err("No");
     }
     match what {
-        // Is somebody logged in, and could they be, and which terms they agreed to? Not what they are called.
+        // Is somebody logged in, and could they be, and which terms they agreed to? Not what they are called, or where they
+        // play. The account's number is given: what the game inside knows of kept worlds is filed by it.
         "who" => {
             must("who")?;
             let r = send(app, Method::GET, "/api/me", None, Vec::new())?;
@@ -128,8 +129,8 @@ fn order(app: &AppHandle, lists: &Lists, asked: Request<Vec<u8>>) -> Answer {
                 Ok(me) if r.status().is_success() => me,
                 _ => return said(&Value::Null),
             };
-            let mut out = json!({ "who": null, "test": false });
-            for k in ["account", "login", "systems", "person", "terms"] {
+            let mut out = json!({ "who": null, "test": false, "systems": [] });
+            for k in ["account", "login", "person", "terms"] {
                 if let Some(v) = me.get(k) {
                     out[k] = v.clone();
                 }
@@ -162,7 +163,7 @@ fn order(app: &AppHandle, lists: &Lists, asked: Request<Vec<u8>>) -> Answer {
             let meta = meta.filter(|_| method == Method::PUT);
             send(app, method, &to, meta, asked.into_body())
         }
-        // The KSP mods they have added, with the zips (server/modset.ts). Nothing else of the account can be reached by it.
+        // The KSP mods they have added, with the zips. Nothing else of the account can be reached by it.
         "mods" => {
             if !matches!(method, Method::GET | Method::PUT | Method::POST | Method::DELETE) || !is_mods(path, query) {
                 return Err("No");
@@ -189,7 +190,7 @@ fn order(app: &AppHandle, lists: &Lists, asked: Request<Vec<u8>>) -> Answer {
             must("out")?;
             let r = send(app, Method::POST, "/api/logout", None, Vec::new())?;
             if r.status().is_success() {
-                // (seat.ts, app/online.ts)
+                // (what this browser knew of the online world: app/online.ts)
                 account(app).then(
                     "out",
                     r#"localStorage.removeItem("spacerace.agency.v1");
@@ -204,11 +205,11 @@ fn order(app: &AppHandle, lists: &Lists, asked: Request<Vec<u8>>) -> Answer {
             must("take")?;
             said(&account(app).came.lock().unwrap().take().ok_or("Nothing came")?.into())
         }
-        // The invite a login was started from, kept for the way back to it after (sides.ts), and used for nothing else.
+        // The invite a login was started from, kept for the way back to it after, and used for nothing else.
         "back" => {
             let code = std::str::from_utf8(asked.body()).unwrap_or_default();
-            // (codeOf, visitWire.ts)
-            if code.len() != 6 || !code.bytes().all(|b| b.is_ascii_uppercase() && !b"AEIOUY".contains(&b)) {
+            // (what an invite's code looks like)
+            if code.len() != 9 || !code.bytes().all(|b| b.is_ascii_uppercase() && !b"AEIOUY".contains(&b)) {
                 return Err("No");
             }
             must("back")?;
@@ -275,7 +276,7 @@ fn is_number(s: &str) -> bool {
 fn is_sum(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
-/// The addresses of server/modset.ts, as in keep.html.
+/// The addresses there are for mods, the same ones as on the web.
 fn is_mods(path: &str, query: Option<&str>) -> bool {
     let parts: Vec<&str> = path.split('/').skip(1).collect();
     let mod_of = |q: &str| q.strip_prefix("mod=").is_some_and(|m| is_word(m, 80));
@@ -333,7 +334,7 @@ fn send(app: &AppHandle, method: Method, path: &str, meta: Option<HeaderValue>, 
     }
     Ok(out)
 }
-/// The two cookies of the login (server/session.ts), by the names they have at that address.
+/// The two cookies of the login, by the names they have at that address.
 fn login(app: &AppHandle, home: &Url) -> Vec<Cookie<'static>> {
     let before = if home.scheme() == "https" { "__Host-" } else { "" };
     let ours = |c: &Cookie| c.name().strip_prefix(before).is_some_and(|n| matches!(n, "session" | "who"));

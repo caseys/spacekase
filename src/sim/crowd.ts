@@ -6,7 +6,7 @@ import type { Compiled } from "../vessel/craft";
 import { baseOf } from "../vessel/dock";
 import { groundHeight } from "../terrain/height";
 import { BODIES, density, spin, surfaceVelocity, type Body } from "./bodies";
-import { Contact, outline, type Rigid, type Session } from "./contact";
+import { Contact, farUp, outline, type Rigid, type Session } from "./contact";
 import { Loose, isLoose } from "./loose";
 import { Statics } from "./statics";
 import { hitOn, judge, type Hit, type Struck, type Verdict } from "./impact";
@@ -148,7 +148,16 @@ interface Mate extends Body3 {
   t: number;
   /** Linked: what the solver has given it (m/s, since t0) that its pose `from` didn't have yet. */
   shove?: { dv: Vec3; t0: number; from: Pose };
+  /** Where its orbit or track last had it (led), and what of. */
+  led?: {
+    t: number;
+    state: FlightSave;
+    track: Track | null;
+    pose?: Pose;
+    at: Led;
+  };
 }
+type Led = Pick<Pose, "body" | "r" | "v" | "q">;
 
 /** m between two ships (their spheres) within which they are simulated together. */
 const ENGAGE = 3;
@@ -282,8 +291,7 @@ export class Crowd {
   readonly domes = new Domes();
   /** The pieces are others now: what was measured between the old ones says nothing. */
   forget() {
-    this.far.clear();
-    this.moved.clear();
+    this.close.clear();
   }
   /** Where the flown ship bears on others, from its center of mass; and whether anything does. */
   holds: Vec3[] = [];
@@ -302,7 +310,7 @@ export class Crowd {
 
   /** The ships within reach, as the page knows them. One that is awake keeps its own state: the page's is behind. */
   set(list: NearShip[], t: number) {
-    this.far.clear();
+    this.close.clear();
     const now = new Set(list.map((s) => s.id));
     for (const [id, x] of this.mates) {
       if (!now.has(id)) {
@@ -331,7 +339,11 @@ export class Crowd {
         }
         delete was.split; // the page has had its say: a joint still to part is found again
         this.shape(was);
-        if (other) was.com = add(was.com, qRotate(was.q, sub(was.mid, mid)));
+        // What it has lost moves its middle and changes its weight.
+        const moved = qRotate(was.q, sub(was.mid, mid));
+        was.com = add(was.com, moved);
+        was.v = add(was.v, cross(was.w, moved));
+        was.invM = 1 / was.m;
         continue;
       }
       const x: Mate = was ?? {
@@ -376,8 +388,8 @@ export class Crowd {
   }
   clear() {
     this.mates.clear();
-    this.far.clear();
-    this.moved.clear();
+    this.close.clear();
+    this.numbers.clear();
     this.held.clear();
     this.inside.clear();
     this.seen.clear();
@@ -433,11 +445,17 @@ export class Crowd {
 
   /** Where the other players' ships are now. */
   poses(list: { id: string; pose: Pose }[]) {
-    this.far.clear();
+    const put = new Set<number>();
     for (const { id, pose } of list) {
       const x = this.mates.get(id);
-      if (x) x.ship.pose = pose;
+      if (!x) continue;
+      x.ship.pose = pose;
+      put.add(this.number(x));
     }
+    // It may have been put elsewhere: what was measured to it says nothing. Between the others it still does.
+    for (const pair of this.close.keys())
+      if (put.has(Math.floor(pair / PAIR)) || put.has(pair % PAIR))
+        this.close.delete(pair);
   }
   private shape(x: Mate) {
     const { craft: c, state: s, hulls } = x.ship;
@@ -450,6 +468,29 @@ export class Crowd {
     x.radius = radiusOf(hulls, mp.com, x.on);
     x.shaped = "";
   }
+  /** Where a ship that nobody has moved is at time t, by its orbit or its track. A step asks for it several times: worked out once. */
+  private led(x: Mate, t: number): Led {
+    const { state, track, pose } = x.ship;
+    const was = x.led;
+    if (
+      was?.t === t &&
+      was.state === state &&
+      was.track === track &&
+      was.pose === pose
+    )
+      return was.at;
+    let at: Led;
+    if (pose) {
+      const h = Math.max(-30, Math.min(30, t - pose.t));
+      const { r, v } =
+        Math.abs(h) > 1e-6
+          ? propagate(pose.r, pose.v, h, BODIES[pose.body].mu)
+          : pose;
+      at = { body: pose.body, r, v, q: pose.q };
+    } else at = poseAt(state, track, t);
+    x.led = { t, state, track, pose, at };
+    return at;
+  }
   /** Put a ship that nobody has moved where it is at time t. */
   private place(x: Mate, t: number) {
     const s = x.ship.state;
@@ -458,7 +499,6 @@ export class Crowd {
     const base: Vec3 = sub(x.mid, [0, baseOf(c, s), 0]);
     x.t = t;
     if (p) {
-      const h = Math.max(-30, Math.min(30, t - p.t));
       const B = BODIES[p.body];
       if (p.landed) {
         const a = spin(B, t) - spin(B, p.t);
@@ -468,7 +508,7 @@ export class Crowd {
         x.w = spinVec(B);
         return;
       }
-      const at = Math.abs(h) > 1e-6 ? propagate(p.r, p.v, h, B.mu) : p;
+      const at = this.led(x, t);
       x.q = p.q;
       x.w = qRotate(p.q, p.w);
       x.v = at.v;
@@ -489,7 +529,7 @@ export class Crowd {
       x.com = add(x.com, scale(k.dv, t - k.t0));
       return;
     }
-    const at = poseAt(s, x.ship.track, t);
+    const at = this.led(x, t);
     const B = BODIES[at.body];
     x.q = at.q;
     x.com = add(at.r, qRotate(at.q, base));
@@ -523,7 +563,7 @@ export class Crowd {
       ? x.ship.pose.body
       : x.awake
         ? x.ship.state.body
-        : poseAt(x.ship.state, x.ship.track, t).body;
+        : this.led(x, t).body;
   }
 
   /**
@@ -690,11 +730,49 @@ export class Crowd {
     return out;
   }
   /**
-   * How far apart two pieces were when last measured, and how far their ships had moved against each other by then: they
-   * need not be measured again until that much more has been covered.
+   * The pairs of ships near each other. gone: how far they have moved against each other; far: how far apart two of their
+   * pieces were when last measured, and how far the ships had moved by then: they need not be measured again until that
+   * much more has been covered. Ships that part are forgotten: how they move from then on isn't kept.
+   * at, qa, qb: how they were to each other when last looked at; go: how much of `gone` was for the step from there.
    */
-  private far = new Map<string, number>();
-  private moved = new Map<string, number>();
+  private close = new Map<
+    number,
+    {
+      names: string;
+      gone: number;
+      far: Map<number, number>;
+      at: Vec3;
+      qa: Quat;
+      qb: Quat;
+      go: number;
+    }
+  >();
+  /** A number for each ship and piece, so that a pair of them needs no string. */
+  private numbers = new Map<string, number>();
+  private number(b: Body3) {
+    const id = (b as Mate).ship?.id ?? "";
+    let n = this.numbers.get(id);
+    if (n === undefined) this.numbers.set(id, (n = this.numbers.size));
+    return n;
+  }
+  private beside(a: Body3, b: Body3, pair: number) {
+    const at = sub(a.com, b.com);
+    let c = this.close.get(pair);
+    if (!c) {
+      const names = pairName(a, b);
+      c = { names, gone: 0, far: new Map(), at, qa: a.q, qb: b.q, go: 0 };
+      this.close.set(pair, c);
+      return c;
+    }
+    // A step may take them further than their speeds before it said: a blow in it, or another player's ship, which is put where its pose and the pushes on it have it.
+    const did =
+      len(sub(at, c.at)) +
+      turnOf(c.qa, a.q) * a.radius +
+      turnOf(c.qb, b.q) * b.radius;
+    c.gone += Math.max(0, did - c.go);
+    Object.assign(c, { at, qa: a.q, qb: b.q, go: 0 });
+    return c;
+  }
   /** The pairs of pieces of two ships that may touch within `ahead` s. */
   private pairs(
     a: Body3,
@@ -738,6 +816,7 @@ export class Crowd {
           h = Math.max(1e-7, gap / closing);
       }
     }
+    const n = all.map((b) => this.number(b));
     for (let i = 0; i < all.length; i++) {
       for (let k = i + 1; k < all.length; k++) {
         const a = all[i];
@@ -750,11 +829,10 @@ export class Crowd {
         const s = u2 > 0 ? Math.max(0, Math.min(h, -dot(from, rel) / u2)) : 0;
         if (len(add(from, scale(rel, s))) > a.radius + b.radius + MARGIN)
           continue;
-        const names = pairName(a, b);
+        const { gone, far } = this.beside(a, b, n[i] * PAIR + n[k]);
         this.pairs(a, b, h, (x, y) => {
-          const key = `${names} ${x.i} ${y.i}`;
-          const gone = this.moved.get(names) ?? 0;
-          const clear = this.far.get(key);
+          const key = x.i * PAIR + y.i;
+          const clear = far.get(key);
           if (
             clear !== undefined &&
             clear - gone >
@@ -764,7 +842,7 @@ export class Crowd {
             return;
           }
           const g = gap(x.s, y.s);
-          this.far.set(key, g.d + gone);
+          far.set(key, g.d + gone);
           if (g.d <= MARGIN) return;
           const closing =
             Math.max(0, -dot(rel, g.n)) +
@@ -1035,11 +1113,7 @@ export class Crowd {
     }
     x.v = add(x.v, scale(a, h));
     this.sessions.delete(x);
-    const h0 = groundHeight(B.id, norm(atBody(B, t, x.com)), B.radius);
-    if (
-      alt - h0 >
-      3 * x.radius + 10 + len(sub(x.v, surfaceVelocity(B, x.com))) * 0.1
-    ) {
+    if (farUp(B, t, x)) {
       x.ground.leave();
       return;
     }
@@ -1113,25 +1187,30 @@ export class Crowd {
   private contacts(all: Body3[], h: number, t: number): Point[] {
     const points: Point[] = [];
     const seen = new Set<string>();
+    const n = all.map((b) => this.number(b));
     for (let i = 0; i < all.length; i++) {
       for (let k = i + 1; k < all.length; k++) {
         const a = all[i];
         const b = all[k];
-        if (
-          (!a.invM && !b.invM) ||
-          this.bubbled(all[0], a, b) ||
-          this.loose.passes(a, b, t)
-        )
-          continue;
-        const names = pairName(a, b);
+        if (!a.invM && !b.invM) continue;
+        const pair = n[i] * PAIR + n[k];
         // All that any point of one can have moved against the other in this step.
-        const gone =
-          (this.moved.get(names) ?? 0) +
+        const go =
           (len(sub(a.v, b.v)) + len(a.w) * a.radius + len(b.w) * b.radius) * h;
-        this.moved.set(names, gone);
+        // (as pairs has it: too far apart for any of their pieces to meet)
+        if (!within(a.com, b.com, a.radius + b.radius + MARGIN + go)) {
+          this.close.delete(pair);
+          continue;
+        }
+        if (this.bubbled(all[0], a, b) || this.loose.passes(a, b, t)) continue;
+        const near = this.beside(a, b, pair);
+        const { names, far } = near;
+        const gone = (near.gone += go);
+        near.go = go;
         this.pairs(a, b, h, (x, y) => {
           const key = `${names} ${x.i} ${y.i}`;
-          const clear = this.far.get(key);
+          const own = x.i * PAIR + y.i;
+          const clear = far.get(own);
           seen.add(key);
           if (
             clear !== undefined &&
@@ -1140,7 +1219,7 @@ export class Crowd {
           )
             return;
           const g = this.loose.gapOf(a, b, x.s, y.s);
-          this.far.set(key, g.d + gone);
+          far.set(own, g.d + gone);
           if (!this.seen.has(key) && g.d < -0.05) this.inside.add(key);
           if (this.inside.has(key)) {
             if (g.d > 0.005) this.inside.delete(key);
@@ -1732,6 +1811,19 @@ const within = (a: Vec3, b: Vec3, d: number) => {
   const z = a[2] - b[2];
   return x * x + y * y + z * z <= d * d;
 };
+/** The angle between two attitudes, rad. */
+const turnOf = (p: Quat, q: Quat) => {
+  const by = (s: number) =>
+    Math.hypot(
+      p[0] - s * q[0],
+      p[1] - s * q[1],
+      p[2] - s * q[2],
+      p[3] - s * q[3],
+    );
+  return 4 * Math.asin(Math.min(1, Math.min(by(1), by(-1)) / 2));
+};
+/** Two numbers in one: a times this, and b. */
+const PAIR = 2 ** 26;
 const pairName = (a: Body3, b: Body3) =>
   `${(a as Mate).ship?.id ?? ""}/${(b as Mate).ship?.id ?? ""}`;
 const parts = new WeakMap<Point, [number, number]>();
@@ -1754,6 +1846,7 @@ const outlineOf = (x: Mate, gear: boolean) => {
     (i) => x.on(i) && !(x.broken.has(i) && isGear(partDef(c.parts[i].def))),
     wheelsOpen(s),
     x.flats,
+    (i) => s.mods?.[i]?.level?.ext, // (its levelling feet, as far out as it was left with them)
   );
 };
 const gearDown = (c: Compiled, s: FlightSave) =>

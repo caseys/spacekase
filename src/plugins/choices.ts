@@ -17,6 +17,7 @@ export interface HostedMod {
   manifest: Manifest;
   files: string[]; // every file it has: 'models/panel.glb'
   data: Record<string, unknown>; // the JSON ones, by the same names, and the code (code.ts), as text
+  folder?: string; // from a folder that is watched (watch.ts): tells it from any other
   sum?: string; // from the registry: the fingerprint of its files as they were approved
   prints?: Record<string, string>; // and of each of them
 }

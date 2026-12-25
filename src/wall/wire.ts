@@ -19,8 +19,17 @@ export type FromFrame =
   | { type: "batch"; items: ModItem[] }
   /** The answer to ping `n`. A worker that doesn't send it in time is stopped by the host. */
   | { type: "pong"; n: number }
-  /** The mod's code didn't load or threw: `why` is for its maker. */
-  | { type: "fail"; why: string };
+  /**
+   * The mod's code threw: `why`, `line` (in ui.js, if known) and `doing` (what it was handling) are for its maker. `never`: it
+   * threw before it had run to its end once, so it never started.
+   */
+  | {
+      type: "fail";
+      why: string;
+      line?: number;
+      doing?: string;
+      never?: boolean;
+    };
 
 /** From the mod to the game. */
 export type ModItem =

@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { freeObjects } from "./free";
 
 /** A mesh that is nobody's business on its own: not named, so that nothing looks it up to move it. */
 const still = (o: THREE.Object3D, named: boolean): o is THREE.Mesh => {
@@ -339,6 +340,7 @@ export function apart(root: THREE.Object3D) {
     one.removeFromParent();
     one.geometry.dispose();
   }
+  freeObjects(...was.made); // (the parts' materials live on, and would hold on to them)
   // (one that was given another look since keeps that)
   for (const [m, { look }] of was.of)
     if (!m.material.visible && unseen.get(m.material.side) === m.material)

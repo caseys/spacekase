@@ -3,6 +3,8 @@
 # --staged, before each commit: ESLint and Prettier put right what they can, in the files of the commit only. ESLint works out the types of all it reads, which
 # takes minutes for the whole game. An error that a change makes in another file is found by the whole check, before a deploy.
 cd "$(dirname "$0")/.." || exit 1
+# The whole check is heavy (gigabytes): one at a time on this computer. A commit's own check is light and doesn't wait.
+[ "$1" = --staged ] || [ -n "$TURN" ] || exec sh scripts/turn.sh sh lint/run.sh "$@"
 # The tools, the first time and whenever their list has changed.
 [ lint/node_modules/.package-lock.json -nt lint/package-lock.json ] || npm ci --prefix lint --no-audit --no-fund >/dev/null || exit 1
 # The server's bindings as types, which git doesn't keep: without them ESLint takes needed casts for needless ones.

@@ -77,6 +77,7 @@ import {
   lightsOn,
   jolt,
   setJolt,
+  renderT,
 } from "./ctx";
 import { send, showMsg, post, cutOff } from "./simLink";
 import { inside, exposedSeat } from "./viewState";
@@ -445,6 +446,7 @@ export function frameShips(f: Frame) {
         : null;
     rocket.setHeat(
       Math.min(0.1, (now - lastDust) / 1000),
+      renderT,
       snap.heat,
       up,
       snap.stageIdx,
@@ -455,6 +457,7 @@ export function frameShips(f: Frame) {
       v3(norm(r)),
       snap.ground,
       snap.thrust / Math.max(1, snap.mass),
+      snap.wet === undefined ? null : B.radius - len(r),
     );
   }
   rocket.unfed = !snap.power || snap.power.dead;

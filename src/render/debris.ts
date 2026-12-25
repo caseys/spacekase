@@ -764,6 +764,7 @@ export class Debris {
         true,
       );
       b.obj.removeFromParent();
+      freeObjects(b.obj); // (whatever the wreck didn't take of it)
     } else if (speed > BREAK_SPEED && b.inner.children.length > 1) {
       // Dry: it comes apart into its parts, which skid and tumble on, without fire.
       const w = new THREE.Vector3(...worldToFixed(B, [b.w.x, b.w.y, b.w.z], a));
@@ -800,6 +801,7 @@ export class Debris {
         );
       }
       b.obj.removeFromParent();
+      freeObjects(b.obj);
     } else {
       const w = new THREE.Vector3(...worldToFixed(B, [b.w.x, b.w.y, b.w.z], a));
       this.wreck.drop(b.obj, vFix, w, anchor, air, B.id, B.radius, a, bodyRel);
@@ -1080,8 +1082,10 @@ export class Debris {
       this.looseAt.delete(g.id);
       if (!obj) continue;
       const last = g.last;
-      if (!last) obj.removeFromParent();
-      else {
+      if (!last) {
+        obj.removeFromParent();
+        freeObjects(obj);
+      } else {
         this.place(obj, last, B, t, this.inbox.t, focus, bodyPos);
         if (!g.chaff || !this.shatter(obj, last, B, t, focus, bodyPos))
           this.handOff(obj, last, B, t, focus, bodyPos);
@@ -1172,7 +1176,9 @@ export class Debris {
   }
 
   private remove(i: number) {
-    this.list[i].obj.removeFromParent();
+    const { obj } = this.list[i];
+    obj.removeFromParent();
+    freeObjects(obj);
     this.list.splice(i, 1);
   }
 
@@ -1181,6 +1187,7 @@ export class Debris {
     this.chaff.clear();
     this.frame = null;
     for (const o of this.loose.values()) o.removeFromParent();
+    freeObjects(...this.loose.values());
     this.loose.clear();
     this.looseAt.clear();
     this.inbox = { pieces: new Map(), gone: [], t: 0 };

@@ -54,7 +54,7 @@ export class Nooks {
   private pass: Node = null;
   private film!: THREE.Mesh;
   /** Whether it is wanted now. */
-  private on = false;
+  on = false;
 
   /** depth, color: the finished world's, before the air is laid over it. */
   build(scene: THREE.Object3D, depth: Node, color: Node) {

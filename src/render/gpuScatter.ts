@@ -169,7 +169,10 @@ export interface PoolSpec {
 
 /** One scatter kind: its instance pool, cull kernel and per-LOD indirect draws. */
 /** What no blast knocks over. */
-const LOW = new Set(["pebble", "rock", "boulder", "grass", "shrub", "geyser"]);
+const LOW = new Set([
+  ...["pebble", "rock", "boulder", "grass", "shrub", "geyser"],
+  ...["lamp", "pole", "lampPole", "wire"], // (its wires would hang on in the air)
+]);
 export class ScatterPool {
   private readonly ranges: Ranges;
   private readonly inst: THREE.StorageBufferAttribute; // 4 vec4 per instance: tile-local matrix columns
@@ -249,7 +252,8 @@ export class ScatterPool {
         Return();
       }); // past the fade (view depth)
       const d = length(rel).toVar();
-      const rad = max(length(c0.xyz), length(c1.xyz))
+      const c2 = instC.element(i.mul(4).add(2));
+      const rad = max(length(c0.xyz), length(c1.xyz), length(c2.xyz))
         .mul(kitR * (spec.shadow ? 3 : 1))
         .add(spec.shadow ? 2 : 0)
         .toVar();

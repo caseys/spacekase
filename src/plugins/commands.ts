@@ -42,8 +42,10 @@ export const setCommandHost = (h: CommandHost) => {
 };
 
 const all = new Map<string, Command>();
-/** What a command that takes time is told, read at once as it runs: who asked, and how to call it off. */
-let job: { who: Who; seen: Seen; signal?: AbortSignal } | null = null;
+/** For what answer() asks: what its caller has seen, and how to call it off. Set only while it starts. */
+let job: { seen: Seen; signal?: AbortSignal } | null = null;
+/** And for a wait asked at the door itself, as a mod in a wall does, by caller. */
+const waited = new Map<string, Seen>();
 /** Old names, to the new ones. */
 const was = new Map<string, string>();
 /** A mod's is called "<mod>.<name>". */
@@ -69,7 +71,12 @@ export function addCommand(c: Command, mod?: string) {
       rate: c.rate,
       about: c.description,
     },
-    (args, who) => (name === WAIT.name ? waiting(args) : mine.run(args, who)),
+    (args, who) =>
+      name === WAIT.name
+        ? waiting(args, who)
+        : taken()
+          ? mine.run(args, who)
+          : atDoor(mine, args, who),
   );
   all.set(name, mine);
   if (old) was.set(old, name);
@@ -177,10 +184,16 @@ let running = 0;
 const GONE = 300_000;
 let gone: ReturnType<typeof setTimeout> | undefined;
 export const thinking = () => turns && running === 0 && waits.size === 0;
+/** The five minutes start over. */
+function countDown() {
+  clearTimeout(gone);
+  if (turns) gone = setTimeout(endTurns, GONE);
+}
 /** The player flies, or nobody is there any more. */
 export function endTurns() {
   if (!turns) return;
   turns = false;
+  countDown();
   host?.rest();
 }
 const TURNS: Command = {
@@ -188,8 +201,12 @@ const TURNS: Command = {
   description:
     "Whether the game stands still between your calls. On, no time passes while you think: it passes only while an order is carried out, so let it pass with wait_until. In a world of the player's own only. It ends by itself after five minutes without a call.",
   input: { on: { type: "boolean", description: "On or off" } },
-  run: ({ on }) => {
+  anywhere: true,
+  run: ({ on }, who) => {
+    if (who?.who === "mod") throw new Error("Only an agent takes turns");
     turns = on as boolean;
+    countDown();
+    host?.rest();
     return turns
       ? "The game stands still until you call. Time passes in wait_until"
       : "The game goes on while you think";
@@ -432,16 +449,46 @@ const WAIT: Command = {
       description: "Give up after this many real seconds",
     },
   },
-  run: () => {}, // (answer() has it: it takes time, and needs to know who asks)
+  run: () => {}, // (waiting() has it: it takes time, and needs to know who asks)
 };
 addCommand(WAIT);
 const isWait = (c: Command) => c.name === WAIT.name;
-/** The wait's run: it needs to know who asks, which `job` says. */
-async function waiting(args: CommandArgs) {
-  if (!host || !job) throw new Error("The game is still loading");
-  const d = await waitUntil(host, job.who, job.seen, args, job.signal);
+/** Whose job it is, if answer() asked: read once, as it starts. */
+function taken() {
+  const mine = job;
+  job = null;
+  return mine;
+}
+/** The wait's run. */
+async function waiting(args: CommandArgs, who: Who) {
+  if (!host) throw new Error("The game is still loading");
+  const mine = taken();
+  const why = host.blocked();
+  if (why) throw new Error(why);
+  if (!mine) stir();
+  const seen = mine?.seen ?? waited.get(who.id) ?? { seen: count };
+  const d = await waitUntil(host, who, seen, args, mine?.signal);
+  if (!mine) waited.set(who.id, { seen: count });
   if (!d.ok) throw new Error(d.say);
   return d.say;
+}
+/**
+ * An order given at the door itself, as a mod in a wall does, not through `commands.run`: the game stays awake behind another
+ * tab for it all the same, and `flight_state` gives the state itself, once no planned burn is still being worked out.
+ */
+function atDoor(c: Command, args: CommandArgs, who: Who) {
+  stir();
+  return c.name === "flight_state" ? settledState() : c.run(args, who);
+}
+function stir() {
+  lastRun = performance.now();
+  host?.wake();
+}
+async function settledState() {
+  if (!host) throw new Error("The game is still loading");
+  const until = performance.now() + WORKED_OUT;
+  while (!host.settled() && performance.now() < until) await pause(50);
+  return host.state();
 }
 
 // ---- Running one --------------------------------------------------------------------------------
@@ -487,12 +534,15 @@ async function carryOut(
     if (!c.readOnly && !c.anywhere && host.question())
       return {
         ok: false,
-        say: "The game asks something first: use answer_question",
+        say: host.question()?.player
+          ? "The game asks the player something first: they have to answer it"
+          : "The game asks something first: use answer_question",
       };
     host.wake();
-    job = { who, seen: caller, signal };
-    const r = await ask(who, c.name, args); // (the gate checks who may, and the arguments)
-    job = null;
+    job = { seen: caller, signal };
+    const asking = ask(who, c.name, args); // (the gate checks who may, and the arguments)
+    job = null; // (its run has read it by now, or it was refused)
+    const r = await asking;
     if (!r.ok) return { ok: false, say: r.say };
     const out = r.out;
     const done: Done =
@@ -521,7 +571,7 @@ async function answer(
   const done = await carryOut(who, caller, name, args, signal);
   if (!looks) running--;
   host?.rest();
-  if (turns) gone = setTimeout(endTurns, GONE);
+  countDown();
   lastRun = performance.now();
   const events = newsFor(caller).map((e) =>
     e.type === "message" ? e.text : e.text ? `${e.type} (${e.text})` : e.type,

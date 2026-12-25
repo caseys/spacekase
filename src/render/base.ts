@@ -40,6 +40,7 @@ import { surfaceHeight } from "../terrain/height";
 import { norm } from "../sim/vec";
 import { BODIES } from "../sim/bodies";
 import { toFx } from "./fx";
+import { freeObjects } from "./free";
 import {
   GHOST,
   Kit,
@@ -709,6 +710,14 @@ function boxy(list: Built[], R: number): THREE.BufferGeometry {
 }
 /** Where a building goes, standing on the ground, which curves away under the pad's level. */
 const turned = (b: Built, R: number) => runwayPlace(b.n, b.e, b.turn, R);
+/** Are two pieces of plain data the same? */
+function alike(a: any, b: any): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  for (const k in a) if (!alike(a[k], b[k])) return false;
+  for (const k in b) if (!(k in a)) return false;
+  return true;
+}
 /** Everything round one pad: the ways up to its deck, buildings and roads. Goes in the same turned frame as the launch gear. */
 export class BaseView {
   readonly group = new THREE.Group();
@@ -734,6 +743,8 @@ export class BaseView {
   private farKey = "";
   private highKey = "";
   private key = "";
+  /** A copy of what set() was last given, with nothing in hand (else null). */
+  private last: object | null = null;
   /** How far each building's doors are open, 0..1, and where they are going. */
   private readonly ajar = new Map<string, { now: number; to: number }>();
   private roads: THREE.Object3D | null = null;
@@ -752,6 +763,10 @@ export class BaseView {
   set(list: Built[], hand: { b: Built; ok: boolean } | null = null) {
     if (hand) GHOST.value.set(hand.ok ? 0x6be38f : 0xff5f56);
     const light = Q().pads === "light";
+    // It is asked every frame: mostly nothing has changed, which is quicker seen than written out.
+    const now = { body: this.site?.body, dir: this.site?.dir, list, light };
+    if (!hand && alike(now, this.last)) return;
+    this.last = hand ? null : structuredClone(now);
     const key = JSON.stringify([
       this.site?.body,
       this.site?.dir,
@@ -765,6 +780,11 @@ export class BaseView {
     this.roads?.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
     });
+    // (their materials live on, and would hold on to them)
+    freeObjects(
+      ...this.ground.children,
+      ...this.strips.children.filter((o) => o !== this.stripLights.sp),
+    );
     this.ground.clear();
     this.strips.clear();
     this.strips.add(this.stripLights.sp);
@@ -998,6 +1018,7 @@ export class BaseView {
     this.far.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
     });
+    freeObjects(...this.far.children, ...this.farMods.children);
     this.far.clear();
     this.farMods.clear();
     this.far.add(this.farMods);

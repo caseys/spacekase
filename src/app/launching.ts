@@ -97,6 +97,7 @@ export async function launchTime(
       ? `The sun is up in ${fmtTime(then - t)}.`
       : "Waiting for the sun isn't possible: another ship needs you before then.",
     quiet ? ["Wait for daylight", "Launch at night"] : ["Launch at night"],
+    { anyone: true },
   );
   if (n < 0) return null;
   return quiet && n === 0 ? then : t;

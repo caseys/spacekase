@@ -12,8 +12,9 @@ export function drawBurnBar(
   ship: { q: Quat; thrust: number },
   starts: number,
 ): number {
-  el.hidden = !left;
-  if (!left) return 0;
+  // (a burn of nothing has no way to turn to)
+  el.hidden = !left || !len(left);
+  if (!left || el.hidden) return 0;
   const nose = dot(qRotate(ship.q, [0, 1, 0]), norm(left));
   const off = (Math.acos(Math.max(-1, Math.min(1, nose))) * 180) / Math.PI;
   const late = !begun && starts <= 0;

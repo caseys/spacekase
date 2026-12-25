@@ -30,8 +30,33 @@ export function layer(info: { id: string; can: string[] }): void {
   const waiting = new Map<number, (a: Answer) => void>();
   const hearing = new Map<string, Set<(info: unknown) => void>>();
   let next = 0;
-  const fail = (why: unknown) =>
-    post({ type: "fail", why: String((why as Error)?.message ?? why) });
+  /** Something of the mod's threw: told to its maker, and the mod goes on. `doing`: what it was handling. */
+  const fail = (why: unknown, doing: string) =>
+    post({
+      type: "fail",
+      why: String((why as Error)?.message ?? why),
+      stack: (why as Error)?.stack,
+      doing,
+    });
+  const each = (
+    fns: Iterable<(x: unknown) => void>,
+    x: unknown,
+    on: string,
+  ) => {
+    for (const fn of fns)
+      try {
+        fn(x);
+      } catch (err) {
+        fail(err, on); // (one that throws doesn't stop the others)
+      }
+  };
+  (self as unknown as EventTarget).addEventListener(
+    "unhandledrejection",
+    (e) => {
+      e.preventDefault();
+      fail((e as PromiseRejectionEvent).reason, "a promise");
+    },
+  );
 
   const ctx = {
     id: info.id,
@@ -114,7 +139,7 @@ export function layer(info: { id: string; can: string[] }): void {
         try {
           fn();
         } catch (err) {
-          fail(err);
+          fail(err, "end");
         }
       // What it said in these is sent now, not in a frame.
       clearTimeout(timer);
@@ -130,7 +155,7 @@ export function layer(info: { id: string; can: string[] }): void {
           waiting.delete(it.id);
           w?.(it);
         } else if (it.kind === "figures") {
-          for (const fn of hearing.get("figures") ?? []) fn(it.is);
+          each(hearing.get("figures") ?? [], it.is, "figures");
         } else if (it.kind === "asked") {
           // Nothing given back, or a mod that fails, is go: the verdict is empty.
           const fn = asked.get(it.name);
@@ -152,7 +177,7 @@ export function layer(info: { id: string; can: string[] }): void {
               .then(() => fn(it.args))
               .then(verdict, (err) => {
                 verdict();
-                fail(err);
+                fail(err, it.name);
               });
         } else if (it.kind === "call") {
           const fn = own.get(it.name);
@@ -179,9 +204,9 @@ export function layer(info: { id: string; can: string[] }): void {
           console.warn(
             `[${info.id}] ${String((it.info as { say?: string })?.say)}`,
           );
-        else for (const fn of hearing.get(it.news) ?? []) fn(it.info);
+        else each(hearing.get(it.news) ?? [], it.info, it.news);
       } catch (err) {
-        fail(err);
+        fail(err, it.kind);
       }
   };
 }

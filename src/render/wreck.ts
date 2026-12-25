@@ -415,6 +415,8 @@ export class Wreck {
   private fs = new Float32Array(FRAGS);
   private fRest = new Uint8Array(FRAGS);
   private fLain = new Float32Array(FRAGS);
+  /** m each can fly before the ground has to be looked up again. */
+  private fFree = new Float32Array(FRAGS);
   private anchor: Vec3 = [0, 0, 1];
   bodyId = 0;
   private R = 1;
@@ -647,6 +649,7 @@ export class Wreck {
         .multiplyScalar(14);
       this.fs[i] = 0.3 + Math.random() * 1.1;
       this.fRest[i] = 0;
+      this.fFree[i] = 0;
       this.fLain[i] = -Math.random() * LONGER;
     }
     if (!air)
@@ -1052,34 +1055,9 @@ export class Wreck {
             wl * dt,
           ),
         );
-        const world: Vec3 = add(this.anchor, [
-          this.fp[k],
-          this.fp[k + 1],
-          this.fp[k + 2],
-        ]);
-        const d = norm(world);
-        const h =
-          len(world) -
-          this.R -
-          surfaceHeight(this.bodyId, d, this.R) -
-          0.04 * this.fs[i];
-        if (h < 0) {
-          for (let j = 0; j < 3; j++) this.fp[k + j] -= d[j] * h;
-          const vn =
-            this.fv[k] * d[0] + this.fv[k + 1] * d[1] + this.fv[k + 2] * d[2];
-          if (vn < -3) {
-            // A small bounce, losing most of its speed.
-            for (let j = 0; j < 3; j++)
-              this.fv[k + j] = (this.fv[k + j] - d[j] * vn * 1.35) * 0.35;
-            this.fw[i].multiplyScalar(0.5);
-          } else {
-            // Settle flat: thin axis (local Y) along the local vertical, random heading.
-            this.fq[i]
-              .setFromUnitVectors(Wreck.Y, this.sV.set(d[0], d[1], d[2]))
-              .multiply(qq.setFromAxisAngle(Wreck.Y, Math.random() * 6.28));
-            this.fRest[i] = 1;
-          }
-        }
+        this.fFree[i] -=
+          Math.hypot(this.fv[k], this.fv[k + 1], this.fv[k + 2]) * dt;
+        if (this.fFree[i] <= 0) this.landFrag(i);
       }
       m.compose(
         pv.set(this.fp[k], this.fp[k + 1], this.fp[k + 2]),
@@ -1094,6 +1072,40 @@ export class Wreck {
     this.still = this.fRest
       .subarray(0, this.frag.count)
       .every((r, i) => r && (this.fLain[i] <= LIE || this.fLain[i] > LIE + GO));
+  }
+
+  /** Stop fragment i, or let it bounce, if it has come to the ground. */
+  private landFrag(i: number) {
+    const k = i * 3;
+    const world: Vec3 = add(this.anchor, [
+      this.fp[k],
+      this.fp[k + 1],
+      this.fp[k + 2],
+    ]);
+    const d = norm(world);
+    const h =
+      len(world) -
+      this.R -
+      surfaceHeight(this.bodyId, d, this.R) -
+      0.04 * this.fs[i];
+    // Looking up the ground is slow. From h above it, it takes more than this to reach any slope of up to 65°.
+    this.fFree[i] = Math.max(0, h * 0.4);
+    if (h >= 0) return;
+    for (let j = 0; j < 3; j++) this.fp[k + j] -= d[j] * h;
+    const vn =
+      this.fv[k] * d[0] + this.fv[k + 1] * d[1] + this.fv[k + 2] * d[2];
+    if (vn < -3) {
+      // A small bounce, losing most of its speed.
+      for (let j = 0; j < 3; j++)
+        this.fv[k + j] = (this.fv[k + j] - d[j] * vn * 1.35) * 0.35;
+      this.fw[i].multiplyScalar(0.5);
+    } else {
+      // Settle flat: thin axis (local Y) along the local vertical, random heading.
+      this.fq[i]
+        .setFromUnitVectors(Wreck.Y, this.sV.set(d[0], d[1], d[2]))
+        .multiply(this.sQ2.setFromAxisAngle(Wreck.Y, Math.random() * 6.28));
+      this.fRest[i] = 1;
+    }
   }
 
   /** What has lain for long enough goes: pieces sink into the ground, fragments shrink. */

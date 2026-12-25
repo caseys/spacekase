@@ -81,6 +81,7 @@ export interface Shown {
   /** One's own that flies by itself: along a way flown before, with its engines on unless free. */
   track?: { play?: { free?: true } } | null;
   craft: Compiled | null;
+  /** Its craft is on the way: meanwhile it is a point with a name. */ loading?: boolean;
   /** Stand-ins for parts that aren't here. */ shown?: Compiled | null;
   /** Something else draws it. */ bare?: true;
 }
@@ -323,7 +324,7 @@ export class Fleet<I extends Shown> {
         );
       }
       const c = i.craft;
-      if (!c) {
+      if (!c && !i.loading) {
         this.show(s, "none");
         continue;
       }
@@ -337,7 +338,9 @@ export class Fleet<I extends Shown> {
       const k = i.v.state.stageIdx;
       const up = qRotate(p.q, [0, 1, 0]);
       const at = add(bodyPos(BODIES[p.body], t), p.r);
-      s.centre = add(at, scale(up, (c.top[k] - baseOf(c, i.v.state)) / 2));
+      s.centre = c
+        ? add(at, scale(up, (c.top[k] - baseOf(c, i.v.state)) / 2))
+        : at;
       s.dist = len(sub(s.centre, from));
       // Far off: no need to look again until it could have come near (ships pass at up to ~20 km/s).
       if (s.dist > POINT * 1.5) {
@@ -376,12 +379,19 @@ export class Fleet<I extends Shown> {
       keptAsOne(look.view.children[0])
     )
       look.far = null;
-    close.forEach((s, n) => {
+    let loading = 0; // (they take no place among those drawn whole or as a shape)
+    close.forEach((s, m) => {
+      const n = m - loading;
+      if (!s.i.craft) {
+        loading++;
+        this.show(s, s.dist < POINT && m < this.most.names ? "point" : "none");
+        return;
+      }
       const was = s.level;
       const whole =
         s.dist < (was === "whole" ? NEAR_KEEP : NEAR) &&
         n < Q().shipsWhole &&
-        s.i.craft!.parts.length <= this.most.parts;
+        s.i.craft.parts.length <= this.most.parts;
       const shape =
         s.dist < (was === "shape" ? SHAPE_KEEP : SHAPE) && n < this.most.shapes;
       this.show(
@@ -404,7 +414,7 @@ export class Fleet<I extends Shown> {
         this.judge(s, p, t);
         const burning = s.burning;
         if (burning && !s.fire)
-          s.fire = new NearFire(s.i.craft!, s.state, s.view!.children[0]);
+          s.fire = new NearFire(s.i.craft, s.state, s.view!.children[0]);
         if (s.fire) {
           const B = BODIES[p.body];
           s.fire.update(burning, pressureRatio(B, len(p.r) - B.radius));

@@ -4,6 +4,7 @@ import { add, type Vec3 } from "../sim/vec";
 import { chunkIndex } from "../terrain/cube";
 import { fixedToWorld } from "../sim/axis";
 import { setTurn } from "./turn";
+import { freeObjects } from "./free";
 import type { Body } from "../sim/bodies";
 
 /** A tile of the ground that is drawn: its place in the quadtree, its shape, and where its points are counted from. */
@@ -149,6 +150,7 @@ export class GroundJoin {
   private drop(key: string, j: Joined) {
     this.group.remove(j.mesh);
     j.mesh.geometry.dispose();
+    freeObjects(j.mesh); // (the ground's material lives on, and would hold on to it)
     this.made.delete(key);
   }
 

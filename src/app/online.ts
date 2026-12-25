@@ -227,6 +227,8 @@ export interface KspMods {
   tried(zip: File, pack: Pack | null): Promise<void>;
   /** The mods this zip takes things from. url: there is a copy to fetch; if not, the player gets it from its author's page. */
   needs(zip: File): Promise<KspMod[]>;
+  /** What it takes models from that isn't fetched along, as sentences: the player is told. */
+  skipped?(zip: File): Promise<string[]>;
   /** Bytes: bigger zips are neither fetched nor kept with the account. */
   limit: number;
   /** The player's mods are kept with their account. */

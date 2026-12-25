@@ -11,7 +11,8 @@ import { SMALL_FIT } from "./fit";
 import { builtOf, convertBuilding } from "./building";
 import { convertPart, type Source } from "./convert";
 import { kids, val } from "./cfg";
-import { convertRestyled, ours } from "./restyle";
+import { sayIn } from "./words";
+import { convertRestyled, ours, withJob } from "./restyle";
 import { convertRoomOnly } from "./roomOnly";
 import { MOST, type Image } from "./image";
 import { hear } from "./sounds";
@@ -286,8 +287,12 @@ async function convert(
       const node = s.node(key)!;
       const stand = await ours(s.stands.get(key));
       if (stand) {
-        // Its models are KSP's own: ours stands in, with the name and the story of the part.
+        // Its models are KSP's own: ours stands in, with the name and the story of the part, and the job its modules give it.
         for (const k of ["id", "hidden"]) delete stand[k];
+        const job = withJob(stand, node, {
+          say: sayIn(s.words),
+          densities: s.paths.densities,
+        });
         stand.name = names.get(key) ?? stand.name;
         stand.sources = [
           `Stands in for the KSP part "${val(node, "name") ?? key}", whose model is KSP's own.`,
@@ -295,8 +300,16 @@ async function convert(
         ];
         tell({
           ...about,
-          part: { id: key, data: stand, size: 0, needs: [] },
-          notes: ["Its model is one of KSP's own: a part of ours stands in"],
+          part: {
+            id: key,
+            data: { ...job.part, name: stand.name, sources: stand.sources },
+            size: 0,
+            needs: job.needs,
+          },
+          notes: [
+            "Its model is one of KSP's own: a part of ours stands in",
+            ...job.notes,
+          ],
         });
         continue;
       }

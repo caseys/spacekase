@@ -27,6 +27,29 @@
   font-size: 18px;
   font-weight: 700;
 }
+.wd-points {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.wd-points li {
+  position: relative;
+  padding-left: 22px;
+}
+.wd-points li::before {
+  content: "\2713";
+  position: absolute;
+  left: 0;
+  color: #f5a742;
+  font-weight: 800;
+}
+.wd-points b {
+  color: #fff;
+}
 .wd-text {
   color: var(--ink-dim);
   font-size: 13px;

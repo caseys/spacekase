@@ -11,7 +11,7 @@ import {
   roofsOf,
   type Built,
 } from "./base";
-import { inShack, shackSpot } from "./shack";
+import { inShack, inYard, shackSpot } from "./shack";
 import {
   APRON,
   BERTHS,
@@ -563,9 +563,9 @@ export function underShack(body: number, d: Vec3, R: number): boolean {
         const a = (b.turn * Math.PI) / 2;
         const [X, Z] = [p[1] - b.n, -p[2] - b.e];
         const m = shackSpot(b.kind, b.turn);
-        return (
-          Math.abs(X * Math.cos(a) - Z * Math.sin(a) - m.x) < 5 &&
-          Math.abs(X * Math.sin(a) + Z * Math.cos(a) - m.z) < 4.5
+        return inYard(
+          X * Math.cos(a) - Z * Math.sin(a) - m.x,
+          X * Math.sin(a) + Z * Math.cos(a) - m.z,
         );
       })
     );

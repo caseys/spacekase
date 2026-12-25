@@ -3,8 +3,8 @@ import { isOnline, modsOff, partsShared, type HostedMod } from "./choices";
 import { PLUGIN_API, installed, isActive, takeIn } from "./manifests";
 
 /**
- * Mods added while the game runs. A new one with nothing but parts, their models and sounds (a KSP pack converted here) is in at
- * once, on the page and in each worker; anything else, a mod there already, code, changes to other parts, buildings or
+ * Mods added while the game runs. A new one with nothing but code, parts, their models and sounds (a KSP pack converted here) is in at
+ * once, on the page and in each worker; anything else, a mod there already, changes to other parts, buildings or
  * worlds, waits for the game to load again.
  */
 export const canGoLive = (id: string, h: HostedMod) =>
@@ -17,7 +17,7 @@ export const canGoLive = (id: string, h: HostedMod) =>
   h.manifest.api <= PLUGIN_API &&
   (h.manifest.needs ?? []).every(isActive) &&
   h.files.every((f) =>
-    /^(parts\/[^/]+\.json|models\/[^/]+\.glb|sounds\/[^/]+\.(mp3|ogg))$/.test(
+    /^(ui\.js|parts\/[^/]+\.json|models\/[^/]+\.glb|sounds\/[^/]+\.(mp3|ogg))$/.test(
       f,
     ),
   );

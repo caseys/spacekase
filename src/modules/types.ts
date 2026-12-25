@@ -140,6 +140,12 @@ export interface Env {
   play(sound: string): void;
   /** Takes up to this many samples out of the ship's bottles and scoops (boxes: and out of its sample boxes), for this part to keep. */
   takeSamples(most: number, boxes: boolean): Sample[];
+  /** A part of the ship being flown only: tell the player something that needs seeing to. */
+  warn?(message: string): void;
+  /** The same: its battery is flat. */
+  flat?: boolean;
+  /** The same: all of a store aboard is lost and this part breaks. */
+  fail?(store: string, message: string): void;
   // ---- The ship
   landed: boolean;
   /** Afloat, not on solid ground. */

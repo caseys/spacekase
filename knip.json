@@ -15,5 +15,6 @@
   ],
   "project": ["src/**/*.ts", "plugins/**/*.ts"],
   "ignoreBinaries": ["wrangler", "stripe", "magick", "ffmpeg", "ffprobe"],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "ignoreUnresolved": ["./src/online/home/split"]
 }

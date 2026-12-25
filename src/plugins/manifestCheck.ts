@@ -1,5 +1,6 @@
 import { PLACES } from "../app/places";
 import type { Manifest } from "./manifests";
+import { REGISTRY } from "./modRegistry";
 
 const KEYS = new Set([
   "$schema",
@@ -11,6 +12,7 @@ const KEYS = new Set([
   "api",
   "needs",
   "after",
+  "replaces",
   "online",
   "can",
   "runs",
@@ -25,12 +27,17 @@ const DAY = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const words = (v: unknown) =>
   Array.isArray(v) && v.every((x) => typeof x === "string");
 
+/** The mods it stands in for, by name: "Communications". "": none. */
+export const standsFor = (m: { replaces?: string[] }) =>
+  (m.replaces ?? []).map((id) => REGISTRY.get(id)?.name ?? id).join(" and ");
 /** What a mod does beyond looking and showing, as its `can` lists it: the gate refuses it anything else. "": nothing. For the Mods list, and when one with code is added. */
-export function doesWhat(m: { can?: string[] }): string {
+export function doesWhat(m: { can?: string[]; replaces?: string[] }): string {
   const can = (m.can ?? []).filter((g) => ASKABLE.includes(g));
-  return can.length
-    ? `It can: ${can.map((g) => ({ fly: "fly the ship and send its crew out", physics: "change physics", build: "build and change your ships and bases, and hire crew", delete: "delete ships and launch sites", files: "download files" })[g as "fly"]).join(", ")}.`
+  const instead = standsFor(m);
+  const says = can.length
+    ? `It can: ${can.map((g) => ({ fly: "fly the ship and send its crew out", physics: "change physics", build: "build and change your ships and bases, hire crew, and spend what you earned", delete: "delete ships and launch sites", files: "download files" })[g as "fly"]).join(", ")}.`
     : "";
+  return [instead && `It replaces ${instead}.`, says].filter(Boolean).join(" ");
 }
 
 /**
@@ -64,7 +71,7 @@ export function checkManifest(m: Manifest): { bad: string[]; odd: string[] } {
     )
   )
     bad.push(`"runs" must be a list of these: ${PLACES.join(", ")}`);
-  for (const k of ["needs", "after", "files"] as const)
+  for (const k of ["needs", "after", "replaces", "files"] as const)
     if (x[k] !== undefined && !words(x[k]))
       bad.push(`"${k}" must be a list of names in quotes`);
   if (m.options !== undefined) {

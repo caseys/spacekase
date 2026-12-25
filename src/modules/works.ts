@@ -26,7 +26,7 @@ export interface Recipe {
 interface Settings {
   recipes: Recipe[];
   /** Never off: it has no switch. */ always: boolean;
-  /** Where it works: '' anywhere, 'ground', 'water' (afloat), or 'air' (less in thin air). */ where: string;
+  /** Where it works: '' anywhere, 'ground', 'water' (afloat), 'air' (less in thin air), or 'space' (off the ground, above the air). */ where: string;
 }
 
 const MOST = 16;
@@ -54,8 +54,8 @@ function wrong(d: Settings): string | undefined {
   ) {
     return `recipes must be a list of 1 to ${MOST}`;
   }
-  if (!["", "ground", "water", "air"].includes(d.where))
-    return 'where must be "", "ground", "water" or "air"';
+  if (!["", "ground", "water", "air", "space"].includes(d.where))
+    return 'where must be "", "ground", "water", "air" or "space"';
   const ids = new Set<string>();
   for (const r of d.recipes) {
     if (
@@ -150,7 +150,9 @@ export const converter: PartModule<Settings, { on: string; working: number }> =
       s.working = 0;
       if (d.always) s.on = d.recipes[0].id;
     },
-    about: (d) => d.recipes.map((r) => `${r.name}: ${sums(r)}`).join(". "),
+    about: (d) =>
+      d.recipes.map((r) => `${r.name}: ${sums(r)}`).join(". ") +
+      (d.where === "space" ? ". Only in space" : ""),
     actions: {
       run: {
         hide: (d) => d.always || d.recipes.length > 1,
@@ -193,6 +195,8 @@ export const converter: PartModule<Settings, { on: string; working: number }> =
               ),
         ...(r.heat ? { heat: r.heat * k } : {}),
         ...(r.spill ? { spill: r.spill } : {}),
+        // the game stops it anywhere else (sim/electric.ts)
+        ...(d.where === "space" ? { where: "space" as const } : {}),
         note: r.name,
       };
     },

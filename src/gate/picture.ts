@@ -1,5 +1,5 @@
 /**
- * picture.ts: pictures and panels a mod hands the screen as data (the plan's 4.2).
+ * picture.ts: pictures, panels and the sign a mod hands the screen as data (the plan's 4.2).
  *
  * What it is for: a walled mod has no canvas on the page. It draws on a canvas of its own and sends the picture
  * (`pictures`: an ImageBitmap, or the bytes of a PNG), then a cockpit page, a map overlay or a panel names it. It can
@@ -10,7 +10,7 @@
  *
  * Sizes: up to 16 pictures a mod, each up to 2048 by 2048, a PNG up to 4 MB.
  */
-import { setPanels, type PanelData } from "../ui/modPanels";
+import { setPanels, setSign, type PanelData } from "../ui/modPanels";
 import { add, type Caller } from "./door";
 import {
   typed,
@@ -69,6 +69,16 @@ function checkOne(name: string, p: unknown) {
   must(
     PNG.every((b, i) => bytes[i] === b),
     `"${name}" is not a PNG`,
+  );
+  // A small file can decode huge: its size is read first, from the header that has to come first (IHDR).
+  const head =
+    bytes.length >= 24
+      ? new DataView(bytes.buffer, bytes.byteOffset, 24)
+      : bad(`"${name}" is not a PNG`);
+  must(head.getUint32(12) === 0x49484452, `"${name}" is not a PNG`);
+  must(
+    head.getUint32(16) <= SIDE && head.getUint32(20) <= SIDE,
+    `"${name}" is larger than ${SIDE} by ${SIDE}`,
   );
 }
 
@@ -144,6 +154,7 @@ const picturesValue = {
   name: "pictures",
   kind: "value",
   group: "show",
+  rate: "frame",
   in: {
     images: typed<Record<string, Picture>>(
       "{ name: ImageBitmap | PNG bytes }: up to 16, each up to 2048 by 2048. A cockpit page, a map overlay or a panel names one.",
@@ -152,11 +163,6 @@ const picturesValue = {
   about:
     "Pictures the mod draws, by name, for its cockpit pages, map overlays and panels to show. Send the whole set each time; a name left out is let go.",
 } as const satisfies Entry;
-declare module "./types" {
-  interface Values extends ValuesOf<
-    typeof picturesValue | typeof panelsValue
-  > {}
-}
 add(picturesValue, (is: Fits<typeof picturesValue.in> | null, c: Caller) => {
   if (is === null) return drop(c.id);
   must(rec(is.images), "images must be an object");
@@ -175,7 +181,7 @@ const panelsValue = {
   group: "show",
   in: {
     panels: typedList<PanelData>(
-      "A list of panels: { id, title, in: [flight, map, builder], open?, about?, rows?, html?, picture?, size? }. rows are a part menu's, with `id` where a function would be; html is cleaned (no scripts, no handlers); a press on a button or row with an id is news `press`.",
+      "A list of panels: { id, title, in: [flight, map, builder], open?, about?, rows?, html?, picture?, size? }. rows are a part menu's, with `id` where a function would be (a slider with done: true is told only when let go, and with words, one for each step from min, shows those); html is cleaned (no scripts, no handlers); a press on a button or row with an id is news `press`.",
     ),
   },
   about:
@@ -186,6 +192,30 @@ add(panelsValue, (is: Fits<typeof panelsValue.in> | null, c: Caller) => {
     pictureOf(c.id, name),
   ); // (checks them first)
 });
+
+const signValue = {
+  name: "sign",
+  kind: "value",
+  group: "show",
+  in: {
+    text: {
+      type: "string",
+      description: "What it says: one line, up to 120 letters",
+    },
+    id: { type: "string", description: "What a press of it is told as" },
+  },
+  about:
+    "A sign of the mod's own at the top of the view, which is a button: what the mod is doing, and a way to stop it. A press comes back as news `press` with the id. None takes it away.",
+} as const satisfies Entry;
+add(signValue, (is: Fits<typeof signValue.in> | null, c: Caller) =>
+  setSign(c.id, is),
+);
+
+declare module "./types" {
+  interface Values extends ValuesOf<
+    typeof picturesValue | typeof panelsValue | typeof signValue
+  > {}
+}
 
 const pressNews = {
   name: "press",

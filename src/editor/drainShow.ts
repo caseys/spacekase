@@ -182,7 +182,9 @@ export class DrainShow {
             [fill, 9],
             [shell, 8],
           ] as const) {
-            const x = new THREE.Mesh(o.geometry, m);
+            const x = this.spare.get(m)?.pop() ?? new THREE.Mesh(o.geometry, m);
+            x.geometry = o.geometry;
+            x.matrixWorldNeedsUpdate = true;
             x.matrixAutoUpdate = false;
             x.matrix.multiplyMatrices(inv, o.matrixWorld);
             x.renderOrder = order;
@@ -226,8 +228,20 @@ export class DrainShow {
     }
   }
 
+  /**
+   * Tinted copies taken off, by their colour's material, to be used again: that material holds on to each one it has
+   * drawn, and freeing them would have its shader built anew at the next showing.
+   */
+  private readonly spare = new Map<THREE.Material, THREE.Mesh[]>();
+
   /** Take everything off: the tinted copies (they share the parts' shapes and the colours' materials, so nothing is freed), the numbers and the legend. */
   clear() {
+    for (const x of this.group.children as THREE.Mesh[]) {
+      const m = x.material as THREE.Material;
+      const list = this.spare.get(m);
+      if (list) list.push(x);
+      else this.spare.set(m, [x]);
+    }
     this.group.clear();
     this.tags.forEach((t) => t.el.remove());
     this.tags = [];

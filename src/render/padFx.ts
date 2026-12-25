@@ -16,7 +16,7 @@ import {
 import type { PadState } from "../sim/protocol";
 import { fxMaterial, toFx } from "./fx";
 import { HILL } from "../terrain/hill";
-import { PAD_KINDS, type PadKind } from "../terrain/ground";
+import { PAD_KINDS, type PadKind, floorOf } from "../terrain/ground";
 import { bakedNoise, NOISE_PERIOD } from "./noiseTex";
 
 type Node = any;
@@ -261,7 +261,7 @@ export class PadFx {
           const lift = Math.sqrt(firing);
           this.spawn(
             2,
-            [Math.cos(a) * d, 0.5, Math.sin(a) * d * 0.6],
+            [Math.cos(a) * d, floorOf(this.pad) + 0.3, Math.sin(a) * d * 0.6],
             [
               (Math.cos(a) * 3 + rnd(2)) * lift,
               (3 + Math.random() * 4) * lift,

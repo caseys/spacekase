@@ -13,6 +13,8 @@ import {
   partRate,
   type Grid,
   shared,
+  beamed,
+  acrossOf,
   runPower,
   type Stopped,
   sunlight,
@@ -88,6 +90,8 @@ type Ship = Pick<
 >;
 
 /** The alarm at each battery level (power.ts batteryLevel): further down sounds again. */
+/** W a mirror or relay sends on at most, of what it takes by beam. */
+const RELAY_W = 1e6;
 const POWER_ALARMS = ["Low power", "Power critical", "No power"];
 
 /** The electric charge: what makes it, what uses it, and what stands still without it. One piece of a `Flight` (`flight.power`). */
@@ -97,6 +101,10 @@ export class Electric {
   charge = 0; // Wh
   /** Its share of a base's power, while it stands there. */
   grid: Grid | undefined;
+  /** What a beam brings or takes (world/beam.ts). */
+  beam: number | undefined;
+  /** Its parts that send or take a beam, found once for a design. */
+  private beamParts?: { of: unknown; list: number[] };
   behind = 0; // s, its clock against home's
   dead = false; // the battery went flat; things come back once it has a little in it
   /** How far down the battery is (power.ts batteryLevel): 0 fine, 1 saving, 2 critical, 3 flat. Other pieces (the pad) read this. */
@@ -119,8 +127,7 @@ export class Electric {
   } {
     const list: { i: number; name: string; work: Work }[] = [];
     const idle: { i: number; name: string; why: string }[] = [];
-    if (!this.workers.length || this.unpowered || this.powerLevel >= 1)
-      return { list, idle };
+    if (!this.workers.length || this.unpowered) return { list, idle };
     const ship = this.ship.modules.shipEnv();
     const wet = this.ship.pumps.byWater;
     const parts = this.ship.def.parts;
@@ -138,6 +145,8 @@ export class Electric {
         s,
         this.ship.modules.partEnv(ship, i),
       )) {
+        // the battery is saving: only what keeps something held goes on
+        if (this.powerLevel >= 1 && name !== "contain") continue;
         let w =
           typeof dry !== "string" &&
           wet &&
@@ -165,6 +174,12 @@ export class Electric {
                     ...(w.heat ? { heat: w.heat * k } : {}),
                   };
         }
+        if (
+          typeof w !== "string" &&
+          w.where === "space" &&
+          (ship.situation !== "flying" || ship.airDensity > 0)
+        )
+          w = "Only in space";
         if (typeof w === "string") idle.push({ i, name, why: w });
         else if (shut)
           idle.push({
@@ -255,6 +270,7 @@ export class Electric {
       } else if (!d.crew || this.ship.crew.aboard.some((c) => c.part === i))
         out.use += use * (open > 0 ? 1 : 0); // an empty capsule sleeps
     }
+    this.addBeam(out);
     if (resting) return out;
     for (const [i, s] of this.ship.mods)
       if (s.deploy && s.deploy.at !== (s.deploy.open ? 1 : 0))
@@ -277,6 +293,36 @@ export class Electric {
     if (this.dead) out.use = 0;
     return out;
   }
+  /** What it can send and take a beam with, as its parts stand. */
+  private addBeam(out: PowerLoad) {
+    const parts = this.ship.def.parts;
+    if (this.beamParts?.of !== parts)
+      this.beamParts = {
+        of: parts,
+        list: parts.flatMap((p, i) => (partDef(p.def).beam ? [i] : [])),
+      };
+    const cells = acrossOf(
+      out.sun + (out.panels ?? []).reduce((m, p) => m + p.make, 0),
+    );
+    const sum = { area: cells ** 2, send: 0, dish: 0, relay: 0 };
+    for (const i of this.beamParts.list) {
+      if (!this.ship.fitted(i) || this.ship.wear.idleBroken(i)) continue;
+      const b = partDef(parts[i].def).beam!;
+      if (!(b.dish > 0)) continue;
+      sum.area += b.dish ** 2;
+      if (!this.ship.mods.get(i)?.beam?.on) continue;
+      if (b.send! > 0) sum.send += b.send!;
+      if (b.relay) sum.relay += RELAY_W;
+      if (b.send! > 0 || b.relay) sum.dish = Math.max(sum.dish, b.dish);
+    }
+    if (sum.area)
+      out.beam = {
+        takes: Math.sqrt(sum.area),
+        ...(sum.send && { send: sum.send }),
+        ...(sum.dish && { dish: sum.dish }),
+        ...(sum.relay && { relay: sum.relay }),
+      };
+  }
   powerStep(t0: number) {
     const cap = this.powerCap();
     if (this.unpowered || this.ship.mode === "destroyed" || this.ship.t <= t0)
@@ -291,12 +337,15 @@ export class Electric {
     if (this.grid && this.ship.mode !== "landed") this.join(undefined);
     const t1 = this.ship.t;
     const { list, idle } = this.workNow();
-    const load = shared(
-      this.powerLoad(
-        false,
-        list.map((x) => x.work),
+    const load = beamed(
+      shared(
+        this.powerLoad(
+          false,
+          list.map((x) => x.work),
+        ),
+        this.grid,
       ),
-      this.grid,
+      this.beam,
     );
     let cycle = Infinity;
     let at: PowerPath["at"] = () => ({

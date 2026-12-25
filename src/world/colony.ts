@@ -40,6 +40,8 @@ export interface Balance {
   /** W its buildings take of what those ships can spare, and how many aboard them lend a hand. */
   draws: number;
   aboard: number;
+  /** Of homes and makes, what is in those ships. */
+  ships: { homes: number; material: number; propellant: number };
 }
 
 export function balance(
@@ -50,7 +52,18 @@ export function balance(
   const all = (built ?? []).map((b) => buildingOf(b.kind));
   const total = (f: (b: (typeof all)[number]) => number | undefined) =>
     all.reduce((m, b) => m + (f(b) ?? 0), 0);
-  const gross = powerOfBase(built);
+  // What a beam brings is as good as a reactor's; what one takes away, the buildings never see.
+  const beam = s?.beam ?? 0;
+  const raw = powerOfBase(built);
+  const gross = {
+    ...raw,
+    steady: Math.max(0, raw.steady + beam),
+    sun: Math.max(
+      0,
+      raw.sun +
+        Math.min(0, raw.steady + beam) / (SUN_AVG * Math.max(1e-6, g.sun)),
+    ),
+  };
   const need = total((b) => b.use);
   const sun = SUN_AVG * Math.max(0, g.sun);
   const own = gross.steady + gross.sun * sun;
@@ -59,10 +72,18 @@ export function balance(
   const power = need > 0 ? Math.min(1, have / need) : 1;
   const people = peopleOf(s);
   const aboard = s?.ships?.crew ?? 0;
+  const theirs = {
+    homes: s?.ships?.homes ?? 0,
+    material: s?.ships?.material ?? 0,
+    propellant: s?.ships?.propellant ?? 0,
+  };
+  const homes = total((b) => b.homes) + theirs.homes;
   const wanted = HANDS * all.filter((b) => b.works).length;
   const hands =
     wanted > 0
-      ? ALONE + (1 - ALONE) * Math.min(1, (people + aboard) / wanted)
+      ? // With more people than homes (a ship left, a habitat went) nobody is lost, but only those with a home work.
+        ALONE +
+        (1 - ALONE) * Math.min(1, (Math.min(people, homes) + aboard) / wanted)
       : 1;
   const ore = Math.min(1, Math.max(0, g.rich) / RICH);
   const tank = total((b) => b.tank);
@@ -72,6 +93,7 @@ export function balance(
     power *
     hands *
     ore;
+  if (fuel >= tank) theirs.propellant = 0; // a full depot takes nothing from ships either
   // The buildings take theirs first: of what is made day and night, then of the sun.
   const more = Math.max(0, need - gross.steady);
   return {
@@ -81,10 +103,11 @@ export function balance(
     hands,
     ore,
     makes: {
-      material: rate("material"),
-      propellant: fuel < tank ? rate("propellant") : 0,
+      material: rate("material") + theirs.material,
+      propellant: fuel < tank ? rate("propellant") + theirs.propellant : 0,
     },
-    homes: total((b) => b.homes),
+    ships: theirs,
+    homes,
     people,
     tank,
     fuel,

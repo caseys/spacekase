@@ -22,6 +22,17 @@ export const button = (label: string, act: Doing, cls = "") => {
   return b;
 };
 
+/** A list to skim, each with what it says first. */
+export function pointsList(points: [string, string][]) {
+  const list = el("ul", "wd-points");
+  for (const [first, rest] of points) {
+    const li = el("li", "", ` ${rest}`);
+    li.prepend(el("b", "", first));
+    list.append(li);
+  }
+  return list;
+}
+
 /** In place of Go to pad while there is no launch site to go to. */
 export const FIRST_SITE = "Choose your launch site";
 
@@ -78,14 +89,15 @@ export let asked: {
   title: string;
   text: string;
   buttons: string[];
+  /** A mod or an agent may answer it too (answer_question): it only goes on with what they asked for. */ anyone: boolean;
   pick(i: number): void;
 } | null = null;
-/** Ask something: which button was pressed, or -1 if it was closed. The first button is the main one. over: the box there is now waits, and comes back. */
+/** Ask something: which button was pressed, or -1 if it was closed. The first button is the main one. over: the box there is now waits, and comes back. points: a list over the text, each with what it says first. anyone: not only the player may answer it. */
 export function ask(
   title: string,
   text: string,
   buttons: string[],
-  over = false,
+  { over = false, anyone = false, points = [] as [string, string][] } = {},
 ): Promise<number> {
   return new Promise((ok) => {
     let picked = -1;
@@ -107,11 +119,15 @@ export function ask(
       picked = i;
       close();
     };
-    const mine = { title, text, buttons, pick };
+    const said = [...points.map((p) => p.join(" ")), text].join("\n");
+    const mine = { title, text: said, buttons, anyone, pick };
     asked = mine;
     buttons.forEach((b, i) =>
       acts.prepend(button(b, () => pick(i), i ? "" : "primary")),
     );
+    if (points.length) {
+      box.append(pointsList(points));
+    }
     box.append(el("div", "wd-text", text), acts);
     acts.querySelector<HTMLButtonElement>(".primary")?.focus();
   });
@@ -161,7 +177,7 @@ export function askWorld(): Promise<{ name: string; level: Level } | null> {
   return new Promise((ok) => {
     let got: { name: string; level: Level } | null = null;
     let level: Level = "standard";
-    const { box, close } = dialog("New world", () => ok(got));
+    const { box, close } = dialog("New sandbox world", () => ok(got));
     const inp = document.createElement("input");
     const pick = el("div", "wd-pick");
     const acts = el("div", "wd-acts");

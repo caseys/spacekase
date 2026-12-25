@@ -581,6 +581,15 @@ export function doseBack(d: Record<string, Dose> | undefined) {
   }
 }
 
+export const logged = () => structuredClone(store.log);
+/** What was done and learnt since never was. */
+export function logBack(l: CrewStore["log"] | undefined) {
+  if (l) {
+    store.log = structuredClone(l);
+    keep();
+  }
+}
+
 /**
  * Something done on or round a world, by everyone in `ids` at once; far: how much more it teaches there than at home.
  * Each learns from it only the first time. crew: everybody on the ship. Returns who did, and whether they went up a level.

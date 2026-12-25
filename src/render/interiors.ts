@@ -28,6 +28,7 @@ import {
   bleached,
 } from "./airlockAlarm";
 import { lostTint } from "./lostTint";
+import { freeObjects } from "./free";
 import type { PartDef } from "../vessel/catalog";
 import { Bag, beam, C, onWall, polar, rod, TAU, type Geo, type V } from "./bag";
 import { furnishings } from "./furnishings";
@@ -786,6 +787,7 @@ export function dropInside(g: THREE.Group) {
   leaveInside(g);
   for (const m of g.children)
     if (!m.userData.kept) (m as THREE.Mesh).geometry.dispose();
+  freeObjects(g); // (the rooms' materials live on, and would hold on to it)
 }
 const habs = new Map<string, THREE.Group>();
 /** A habitat's own room, as one floats in it, for whoever sits in its seats: its end hatches shut. */

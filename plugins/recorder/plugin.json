@@ -6,5 +6,5 @@
   "runs": ["flight", "map"],
   "online": true,
   "can": ["files"],
-  "enabled": true
+  "enabled": false
 }

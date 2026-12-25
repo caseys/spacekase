@@ -110,7 +110,7 @@ export class Specks {
       const w = max(w0, d.mul(this.uPixel).mul(0.9)).toVar();
       const streak = min(
         this.uStreak.add(wisp.mul(h(6).mul(2).add(1.2))),
-        L.mul(0.05),
+        L.mul(0.002),
       ).toVar();
       const x = positionGeometry.x;
       const y = positionGeometry.y;
@@ -235,8 +235,8 @@ export class Specks {
       show && !B.star && over > 0
         ? place *
           ss(speed, 0.2, 3) *
-          (1 - 0.5 * ss(speed, 80, 500)) *
-          (1 - ss(speed, 900, 1800)) *
+          // (Fast, they would cross the sky in long lines, like rain.)
+          (1 - ss(speed, 50, 180)) *
           (1 - heat)
         : 0;
     this.amount = show

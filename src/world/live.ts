@@ -7,6 +7,8 @@ import {
   crewMember,
   doseBack,
   dosed,
+  logged,
+  logBack,
   setAway,
   useCrew,
 } from "../crew/roster";
@@ -542,6 +544,7 @@ export class LiveWorld {
       t: this.world.t,
       vessels: structuredClone(this.every),
       dose: dosed(),
+      log: logged(),
       earned: lengthOf(this.world),
     };
   }
@@ -558,6 +561,7 @@ export class LiveWorld {
     this.turn++; // what is being worked out is about ships as they no longer are
     this.fill(structuredClone(b.vessels));
     doseBack(b.dose);
+    logBack(b.log);
     cutTo(this.world, b.earned);
     this.settle();
   }
@@ -575,6 +579,15 @@ export class LiveWorld {
   /** It has another share of a base's power, or none any more. */
   dealt(i: Idle, power: FlightSave["power"]) {
     i.v.state.power = power;
+    this.put.add(i.v.id);
+  }
+  /** A beam brings it so many W from world time t on (less than 0: it sends them), or none any more. */
+  beamed(i: Idle, w: number, t: number) {
+    const s = i.v.state;
+    if (!s.power) return;
+    if (t > s.t) Object.assign(s, carryOn(s, i.track, t));
+    const { beam: _, ...own } = s.power;
+    s.power = { ...own, ...(w && { beam: w }) };
     this.put.add(i.v.id);
   }
   /** What a ship nobody flies is docked to has changed. Nothing any more (undefined): it goes on by itself from here. */

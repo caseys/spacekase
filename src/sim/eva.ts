@@ -1181,6 +1181,12 @@ export class Crew {
       o.w = [2, 1, 1];
       return s.say(`${o.name} lost their grip`);
     }
+    // A ladder that slides in takes whoever is on it along, and lets them go once there is nothing to hold.
+    o.s = Math.min(o.s, this.hi(L));
+    if (L.len < 0.5) {
+      this.pose(o, L);
+      return this.drop(o, scale(qRotate(s.q, L.out), 0.5));
+    }
     if (i.climb) {
       const u = this.ship.unwell(o);
       const want =

@@ -48,6 +48,7 @@ const FOR_SHOW = new RegExp(
     "\\w*Cryo(stat|Tank)|ModuleEngineIgnitor|ModuleCrossFeed",
     "ModuleRTAntennaPassive|ModuleSPU(Passive)?",
     "ModuleDeployableAero|RetractableLiftingSurface",
+    "ModuleResourceAutoShiftState", // (stops a joint on an empty battery and starts it again: ours does that itself, modules/joints.ts)
   ].join("|")})$`,
 );
 
@@ -63,6 +64,18 @@ const EXTRA = new RegExp(
     "BandwidthConverter|InterstellarDynamicResourceBuffer|FNWasteheat(Buffer|Explode)|KspiSuperCapacitator|(SuperLithium|AirLithium|FNBatteryGenerator)\\w*",
     "(FN|ModuleElement)RadioactiveDecay|\\w+TransmitterTag",
     "(Module)?AntimatterStorageTank|ModuleAntimatterTank|MetallicHydrogenStorageTank|FNModuleMHTank",
+    // What only says what a part draws, and turns a substance from one form into another (gas and liquid, two units of charge).
+    "(Interstellar|Generic)PowerSupply|InterstellarResourceConverter",
+    // USI's colonies and Konstruction, where our game does it by itself: bonuses, power shared by nearby bases, supply runs and the
+    // depot, a base that builds from material, scrapping, weights and welds, unpacking, and living there.
+    "MKSModule|ModuleColonyRewards|ModulePower(Coupler|Distributor)|Module(Planetary|Orbital)Logistics|ModuleLogisticsConsumer",
+    "ModuleKonstruction(Foreman|Helper)|ModuleKonFabricator|OrbitalKonstructorModule|ModuleDekonstructor|ModuleWeldablePort",
+    "ModuleWeightDistributor|ModuleCounterweight|USI_(Basic)?DeployableModule|USI_DeployableMeshModule",
+    "USILS_(Habitation|LifeSupportExtender)SwapOption|ModuleHabitation|ModuleLifeSupport(Recycler|Extender)?",
+    // Freezing crew saves their supplies and years: nobody needs or ages here, and they sit in its seats as they are.
+    "ModuleCryoFreezer",
+    // WOLF's network: our base books and supply runs do it for whatever stands at a base, and loading and pumping there are its hoppers.
+    "WOLF_(Terminal|Depot|Connector|Transporter|Converter)Module|WOLF_Hopper(Bay|Module|SwapOption)|WOLF_RecipeOption(Controller)?|USIAnimatedFuelTank",
   ].join("|")})$`,
 );
 
@@ -70,14 +83,23 @@ const EXTRA = new RegExp(
 const does = (p: Record<string, any>) =>
   !["part", "nose", "adapter", undefined].includes(p.kind) ||
   !!(p.crew || p.power || p.tire || p.fin || p.prop || p.intake) ||
-  !!(p.holds || p.locker || p.hose || p.bay) ||
+  !!(p.holds || p.locker || p.hose || p.bay || p.beam) ||
   Object.keys(p.modules ?? {}).some((m) => m !== "deploy");
+
+/** Jobs the part's other work here already does: a drill that digs the ground does not miss the asteroids there are none of, and what an analyser reads out, the ore map tells. */
+const covered = (p: Record<string, any>, m: string) =>
+  (/^Module(Asteroid|Comet)Drill$/.test(m) && !!p.modules?.["isru.drill"]) ||
+  (/^Module(AnalysisResource|AsteroidAnalysis|CometAnalysis)$/.test(m) &&
+    !!(p.modules?.["isru.scanner"] || p.modules?.["isru.localizer"]));
 
 /** lost: KSP modules of it that do nothing here. */
 export function worthOf(part: Record<string, any>, lost: readonly string[]) {
   const missed = [...new Set(lost)].filter(
     (m) =>
-      !SMALL.test(m) && !FOR_SHOW.test(m) && !(EXTRA.test(m) && does(part)),
+      !SMALL.test(m) &&
+      !FOR_SHOW.test(m) &&
+      !(EXTRA.test(m) && does(part)) &&
+      !covered(part, m),
   );
   const worth: Worth = !missed.length
     ? "works"
@@ -87,15 +109,13 @@ export function worthOf(part: Record<string, any>, lost: readonly string[]) {
   return { worth, missed };
 }
 
-/** A part of ours standing in for one whose model is KSP's own does what ours does. What the mod gave its part to do beyond that (digging, making, a lab) is missed, unless ours has work of its own. */
-export function standWorth(stand: Record<string, any>, of: Node) {
+/** A part of ours standing in for one whose model is KSP's own does what ours does, and the jobs of the mod's part that could be carried over (restyle.ts `withJob`). One that couldn't is missed, unless ours has work of its own. */
+export function standWorth(
+  stand: Record<string, any>,
+  job: { part: Record<string, any>; lost: readonly string[] },
+) {
   const works = Object.keys(stand.modules ?? {}).some((m) => m !== "deploy");
-  const jobs = kids(of, "MODULE").filter(
-    (m) =>
-      converts(m) ||
-      /Harvester|Scanner|Reactor|ScienceLab/.test(val(m, "name") ?? ""),
-  );
-  return worthOf(stand, works ? [] : jobs.map((m) => val(m, "name") ?? ""));
+  return worthOf(job.part, works ? [] : job.lost);
 }
 
 export function groupOf(p: Record<string, any>): Group | undefined {

@@ -114,6 +114,37 @@ export function face(ctx: BaseAudioContext, m: ArrayLike<number>) {
 
 /** Many and long, so whoever needs one asks for it: the planet's (nature.ts), and engines' from mods (engineVoice.ts). */
 const LATER = /^nat_|\.engine-/;
+/** Big, and heard only in some places or on some ships (or only if a mod plays them): fetched at the start, but decoded when asked for (`want`). A mod's own have a dot in their name. */
+const WANTED =
+  /^(plane_|splash_|space_radio|amb_(pad|space|hangar)|reentry_|eng_(kerolox|hydrolox|hypergolic|solid)_|air_(maxq|sonic|vapor)|wheel_|light_buzz|fire_crackle|title_|ui_menu_|ui_warn_fuel|ed_save)[a-z_]*$/;
+/** s: a sound that had to be decoded first is still played if it is no later than this. */
+const LATE = 0.25;
+/** HRTF is for what is long enough (s) and near enough (m) for its place to be made out. */
+const HRTF_LONG = 1.5;
+const HRTF_NEAR = 6;
+/** m: a panner is moved only by more than this. */
+const MOVED = 0.01;
+/** A panner, and where it was last put. */
+interface Placed {
+  pan: PannerNode;
+  put?: Point;
+}
+/** Every write to a panner costs the sound's own thread: none for what stands still. */
+function put(s: Placed, p: Point) {
+  const was = s.put;
+  if (was && Math.hypot(p.x - was.x, p.y - was.y, p.z - was.z) < MOVED) return;
+  s.put = p;
+  s.pan.positionX.value = p.x;
+  s.pan.positionY.value = p.y;
+  s.pan.positionZ.value = p.z;
+}
+/** A source as it is kept: `g` is the loudness last set. */
+interface Sounding extends Placed {
+  kind: SourceKind;
+  at: Point;
+  gain: GainNode;
+  g?: number;
+}
 class Bus {
   readonly input: GainNode; // the bus gain
   readonly hull: GainNode;
@@ -155,21 +186,21 @@ export class AudioEngine {
   voiceBus!: GainNode;
   private buses = new Map<BusName, Bus>();
   /** Where the ship's sounds come from, relative to the listener. */
-  private spot!: PannerNode;
+  private spot!: Placed;
+  /** Outside the ship as last set; null: not set yet. */
+  private spotAway: boolean | null = null;
   private spotPanned!: GainNode;
   private spotBoth!: GainNode;
   /** A headset session is on (given to `listen`). */
   private headset = false;
-  private sources = new Set<{
-    kind: SourceKind;
-    at: Point;
-    gain: GainNode;
-    pan: PannerNode;
-  }>();
+  private sources = new Set<Sounding>();
   private ranked = 0;
   private index: Record<string, Entry> = {};
   private buffers = new Map<string, AudioBuffer>();
   private loading = new Map<string, Promise<void>>();
+  /** Files of the WANTED ones as they came, not decoded: a tenth of the size or less. */
+  private packed = new Map<string, Promise<ArrayBuffer>>();
+  private wanted = new Set<string>();
   private paused = false;
   private ticks = new Set<() => void>();
   private ticker = 0;
@@ -272,22 +303,23 @@ export class AudioEngine {
     this.world = ctx.createGain();
     this.world.connect(this.master);
     // One panner for all of the ship. Stereo in, so that straight ahead it sounds as it would without one.
-    this.spot = new PannerNode(ctx, {
+    const spot = new PannerNode(ctx, {
       panningModel: "equalpower",
       rolloffFactor: 0, // direction only: how loud for the distance is world.ts's
       channelCount: 2,
       channelCountMode: "explicit",
     });
+    this.spot = { pan: spot };
     const panned = ctx.createGain();
     panned.gain.value = PANNED;
     this.spotPanned = panned;
-    this.spot.connect(panned).connect(this.world);
+    spot.connect(panned).connect(this.world);
     const both = ctx.createGain();
     this.spotBoth = both;
     both.gain.value = 1 - PANNED;
     both.connect(this.world);
     const ship = ctx.createGain();
-    ship.connect(this.spot);
+    ship.connect(spot);
     ship.connect(both);
     for (const n of WORLD_BUSES) {
       const to = n === "engines" || n === "ship" ? ship : this.world;
@@ -341,7 +373,10 @@ export class AudioEngine {
     bus("ui", s.ui);
     this.musicBus.gain.setTargetAtTime(s.music ** 2, t, 0.05);
     this.voiceBus.gain.setTargetAtTime(s.voiceVol ** 2, t, 0.05);
+    this.onLevels();
   }
+  /** Told when a volume or the mute has changed. */
+  onLevels: () => void = () => {};
   /** The Escape menu: world sound fades out and back, UI keeps working. */
   pause(on: boolean) {
     this.paused = on;
@@ -489,21 +524,22 @@ export class AudioEngine {
     const t = this.ctx.currentTime;
     const at = this.shipAt ? this.near(this.shipAt) : { x: 0, y: 0, z: 0 };
     const away = !!this.shipAt && Math.hypot(at.x, at.y, at.z) > 5;
-    if (away) {
-      // Outside the ship: heard from where it is, all of it panned.
-      this.spot.positionX.value = at.x;
-      this.spot.positionY.value = at.y;
-      this.spot.positionZ.value = at.z;
-    } else {
-      // From in or next to the ship: a couple of metres ahead, so it is heard in the middle, not from a point.
-      this.spot.positionX.value = at.x - 2 * m[8];
-      this.spot.positionY.value = at.y - 2 * m[9];
-      this.spot.positionZ.value = at.z - 2 * m[10];
-    }
+    // Outside the ship: heard from where it is, all of it panned. From in or next to it: a couple of metres ahead,
+    // so it is heard in the middle, not from a point.
+    put(
+      this.spot,
+      away
+        ? at
+        : { x: at.x - 2 * m[8], y: at.y - 2 * m[9], z: at.z - 2 * m[10] },
+    );
     const model = away && !headset ? "HRTF" : "equalpower";
-    if (this.spot.panningModel !== model) this.spot.panningModel = model;
-    this.spotPanned.gain.setTargetAtTime(away ? 1 : PANNED, t, 0.05);
-    this.spotBoth.gain.setTargetAtTime(away ? 0 : 1 - PANNED, t, 0.05);
+    const { pan } = this.spot;
+    if (pan.panningModel !== model) pan.panningModel = model;
+    if (away !== this.spotAway) {
+      this.spotAway = away;
+      this.spotPanned.gain.setTargetAtTime(away ? 1 : PANNED, t, 0.05);
+      this.spotBoth.gain.setTargetAtTime(away ? 0 : 1 - PANNED, t, 0.05);
+    }
     for (const s of this.sources) this.place(s);
     if (headset && t - this.ranked > 0.5) {
       this.ranked = t;
@@ -520,12 +556,7 @@ export class AudioEngine {
     return Math.hypot(d.x, d.y, d.z);
   }
   /** Loudness for the distance, then direction; nothing is touched for what is silent. */
-  private place(s: {
-    kind: SourceKind;
-    at: Point;
-    gain: GainNode;
-    pan: PannerNode;
-  }) {
+  private place(s: Sounding) {
     const d = this.dist(s.at);
     const ref = s.kind === "ship" ? 10 : 2;
     const g =
@@ -534,12 +565,12 @@ export class AudioEngine {
         : s.kind === "voice"
           ? voiceGain(d)
           : ref / Math.max(ref, d);
-    s.gain.gain.setTargetAtTime(g, this.ctx!.currentTime, 0.02);
+    if (g !== s.g) {
+      s.g = g;
+      s.gain.gain.setTargetAtTime(g, this.ctx!.currentTime, 0.02);
+    }
     if (g === 0) return;
-    const r = this.near(s.at);
-    s.pan.positionX.value = r.x;
-    s.pan.positionY.value = r.y;
-    s.pan.positionZ.value = r.z;
+    put(s, this.near(s.at));
   }
   /** A sound with a place of its own that moves (a voice, another ship): HRTF, loudness by `kind`. Connect to `input`. */
   source(at: Point, kind: SourceKind, bus: BusName = "effects"): Source {
@@ -553,7 +584,7 @@ export class AudioEngine {
     gain
       .connect(pan)
       .connect(kind === "aboard" ? this.voiceBus : this.input(bus));
-    const s = { kind, at, gain, pan };
+    const s: Sounding = { kind, at, gain, pan };
     this.sources.add(s);
     this.place(s);
     return {
@@ -607,14 +638,17 @@ export class AudioEngine {
   near(at: Point): Point {
     return { x: at.x - this.ear.x, y: at.y - this.ear.y, z: at.z - this.ear.z };
   }
-  /** What to connect a new sound into: the bus, through a panner if it has a place. Disconnect that when done. */
+  /** What to connect a new sound into: the bus, through a panner if it has a place. Disconnect that when done. long: how long it sounds, s. */
   dest(
     bus: BusName,
     route: Route,
     at: Point | undefined = this.struck,
+    long = Infinity,
   ): AudioNode {
     if (!at) return this.input(bus, route);
-    const p = panner(this.ctx!, this.near(at), !this.headset);
+    const hrtf =
+      !this.headset && long >= HRTF_LONG && this.dist(at) <= HRTF_NEAR;
+    const p = panner(this.ctx!, this.near(at), hrtf);
     p.connect(this.input(bus, route));
     return p;
   }
@@ -663,7 +697,7 @@ export class AudioEngine {
           },
         );
   }
-  /** Fetch + decode every sample whose id starts with `prefix` (default: all but those in LATER). Resolves when decoded. */
+  /** Fetch + decode every sample whose id starts with `prefix` (default: all but those in LATER and WANTED). Resolves when decoded. */
   async preload(prefix = ""): Promise<void> {
     if (!this.ctx) {
       this.pending.add(prefix);
@@ -676,12 +710,31 @@ export class AudioEngine {
         ? id === prefix
         : prefix
           ? id.startsWith(prefix)
-          : !LATER.test(id);
+          : !LATER.test(id) && !WANTED.test(id);
       if (asked) {
         for (const f of e.files) jobs.push(this.fetchBuf(f, !e.loop));
       }
     }
     await Promise.all(jobs);
+    if (!prefix) this.pack();
+  }
+  /** The sounds whose ids start so may be heard soon. May be said every frame. */
+  want(prefix: string) {
+    if (this.wanted.has(prefix)) return;
+    this.wanted.add(prefix);
+    void this.preload(prefix);
+  }
+  /** Fetches the WANTED ones nobody has asked for yet, so that only decoding is left to wait for. */
+  private pack() {
+    for (const [id, e] of Object.entries(this.index)) {
+      if (!WANTED.test(id)) continue;
+      for (const f of e.files) {
+        if (this.loading.has(f) || this.packed.has(f)) continue;
+        const p = this.fetchRaw(f);
+        this.packed.set(f, p);
+        p.catch(() => this.packed.delete(f)); // it is fetched again when asked for
+      }
+    }
   }
   /** Let go of a sample's decoded audio; `preload` brings it back. */
   unload(id: string) {
@@ -690,16 +743,18 @@ export class AudioEngine {
       this.loading.delete(f);
     }
   }
+  private fetchRaw(file: string): Promise<ArrayBuffer> {
+    return fetch(
+      /^(\/|data:|blob:|https?:)/.test(file) ? file : assetUrl(`/sfx/${file}`), // a plugin's is a whole URL
+    ).then((r) => r.arrayBuffer());
+  }
   private fetchBuf(file: string, mono: boolean): Promise<void> {
     if (this.buffers.has(file)) return Promise.resolve();
     let p = this.loading.get(file);
     if (!p) {
-      p = fetch(
-        /^(\/|data:|blob:|https?:)/.test(file)
-          ? file
-          : assetUrl(`/sfx/${file}`),
-      ) // a plugin's is a whole URL
-        .then((r) => r.arrayBuffer())
+      const raw = this.packed.get(file) ?? this.fetchRaw(file);
+      this.packed.delete(file); // (decoding takes it)
+      p = raw
         .then((b) => this.ctx!.decodeAudioData(b))
         .then((buf) => {
           if (this.loading.get(file) === p)
@@ -742,7 +797,26 @@ export class AudioEngine {
     if (swapped === null) return null;
     id = swapped;
     const b = this.buffer(id);
-    if (!b) return null;
+    if (!b) {
+      this.playLate(id, o);
+      return null;
+    }
+    return this.strike(b, o);
+  }
+  /** A WANTED one that nobody asked for (a mod's choice, or a surprise): decoded now, and played if that was quick. */
+  private playLate(id: string, o: PlayOpts) {
+    if (!this.index[id] || !WANTED.test(id)) return;
+    const at = o.at ?? this.struck;
+    const asked = performance.now();
+    void this.preload(id).then(() => {
+      const wait = (o.delay ?? 0) - (performance.now() - asked) / 1000;
+      const b = this.buffer(id);
+      if (!b || wait < -LATE) return;
+      if (this.paused && (o.bus ?? "effects") !== "ui") return;
+      this.strike(b, { ...o, at, delay: Math.max(0, wait) });
+    });
+  }
+  private strike(b: { buf: AudioBuffer; gain: number }, o: PlayOpts): GainNode {
     const ctx = this.ctx!;
     const src = ctx.createBufferSource();
     src.buffer = b.buf;
@@ -750,7 +824,14 @@ export class AudioEngine {
       (o.rate ?? 1) * (1 + (Math.random() * 2 - 1) * (o.jitter ?? 0.03));
     const g = ctx.createGain();
     g.gain.value = b.gain * (o.gain ?? 1);
-    const to = o.out ?? this.dest(o.bus ?? "effects", o.route ?? "hull", o.at);
+    const to =
+      o.out ??
+      this.dest(
+        o.bus ?? "effects",
+        o.route ?? "hull",
+        o.at,
+        b.buf.duration / src.playbackRate.value,
+      );
     src.connect(g).connect(to);
     src.start(ctx.currentTime + (o.delay ?? 0));
     src.onended = () => {
@@ -857,7 +938,11 @@ export class Loop {
   }
   private spawn(at: number) {
     const b = this.a.buffer(this.id);
-    if (!b) return; // not decoded yet: retry on the next tick
+    if (!b) {
+      // Not decoded yet: retry on the next tick. (One that nobody asked for, a mod's choice, is asked for here.)
+      if (WANTED.test(this.id)) this.a.want(this.id);
+      return;
+    }
     const ctx = this.a.ctx!;
     const src = ctx.createBufferSource();
     src.buffer = b.buf;

@@ -1489,6 +1489,38 @@ export function hangFrom(
   pos.needsUpdate = true;
 }
 
+/** s a canopy is still to be seen once it is down: it falls in behind them, lies there, then goes. */
+export const CANOPY_DOWN = 3.5;
+/**
+ * The canopy t s after it came down (0: still flying): over and down behind them, flat on the ground, and at the end
+ * drawn in to nothing. Call after hangFrom, which sets the lines' other ends; shoulders: how high over the ground
+ * those are, m.
+ */
+export function layCanopy(canopy: THREE.Group, t: number, shoulders: number) {
+  const k = Math.min(1, t / 1.6) ** 1.5; // slowly at first, as air leaves it
+  const left = Math.min(1, (CANOPY_DOWN - t) / 0.5);
+  const [top, lines] = canopy.children as [THREE.Mesh, THREE.LineSegments];
+  const flat = 1 - 0.9 * k;
+  const skirt = 1.7 * Math.cos(1.15); // over the dome's own middle
+  top.scale.set((1 + 0.15 * k) * left, flat, (1 + 0.15 * k) * left);
+  top.position.set(
+    0,
+    1.2 + skirt + (0.08 - shoulders - 1.2 - skirt) * k - skirt * flat,
+    -2.4 * Math.sin((k * Math.PI) / 2),
+  );
+  top.rotation.x = -1.1 * Math.sin(k * Math.PI); // one side goes over first
+  top.updateMatrix();
+  const pos = lines.geometry.attributes.position;
+  const p = new THREE.Vector3();
+  const r = 1.7 * Math.sin(1.15);
+  for (let i = 0; i < pos.count; i += 2) {
+    const a = (i / pos.count) * Math.PI * 2;
+    p.set(Math.cos(a) * r, skirt, Math.sin(a) * r).applyMatrix4(top.matrix);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  pos.needsUpdate = true;
+}
+
 /** A planted flag, 1.2 m: base at the origin, flying along +X. */
 export function buildFlag(color: string): THREE.Group {
   const c = document.createElement("canvas");

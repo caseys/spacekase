@@ -24,7 +24,7 @@ import {
   type PlanHooks,
 } from "./flightCommands";
 import { attitudeFor, flightState, noseOf } from "./flightState";
-import { shipCommands, type ShipHooks } from "./shipCommands";
+import { onlyPlayer, shipCommands, type ShipHooks } from "./shipCommands";
 import { spaceCommands, spaceNow, type SpaceHooks } from "./spaceCommands";
 import { mapCommands } from "./mapCommands";
 import { pictureCommands } from "./pictureCommands";
@@ -147,7 +147,7 @@ export function wireCommands(h: FlyingHooks) {
     {
       name: "flight_state",
       description:
-        "How the ship is now, and what has happened since the last answer. Every other command answers with this too, so it is seldom needed.",
+        "How the ship is now, and what has happened since the last answer. Every other command answers with this too, so it is seldom needed. A mod's call resolves with the state itself.",
       readOnly: true,
       run: () => {},
     },
@@ -291,6 +291,7 @@ export function wireCommands(h: FlyingHooks) {
         title: asked.title,
         text: asked.text,
         buttons: asked.buttons,
+        ...(onlyPlayer(asked) && { player: true as const }),
       },
     flight: () => simGen,
     settled: h.settled,

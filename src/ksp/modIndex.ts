@@ -9,6 +9,8 @@ export interface Indexed {
   /** The mods it takes models or pictures from. */ needs: string[];
   /** Its parts (squash) and worlds (bodyName). */ has: string[];
   /** It is only there because others need it. */ lent: boolean;
+  /** What it takes models from that isn't fetched along, and why (server/ckan.ts, unsaid): the player is told. */
+  left: [what: string, why: string][];
 }
 /** A mod in the file: id, name, sha, needs, has, and 1 if it is lent. */
 export type Line = [string, string, string, string, string, 1?];
@@ -19,6 +21,8 @@ export interface IndexFile {
     string
   >;
   /** The most downloaded first. */ mods: Line[];
+  /** By mod: what it takes models from that isn't fetched along, and why. */
+  left?: Record<string, [string, string][]>;
 }
 
 /** A version by its letters and its numbers, by turns, after its epoch (the number before a colon). */
@@ -53,13 +57,51 @@ export function later(a: string, b: string): number {
 
 const words = (s: string) => (s ? s.split(" ") : []);
 
+/** What isn't fetched along with a mod, as sentences for whoever adds it. */
+export const leftOut = (m: Pick<Indexed, "left">): string[] => {
+  const of = (why: string) =>
+    m.left.filter((x) => x[1] === why).map((x) => x[0]);
+  const all = (x: string[]) =>
+    x.length > 1 ? `${x.slice(0, -1).join(", ")} and ${x.at(-1)}` : x[0];
+  const big = of("big");
+  const many = of("many");
+  // (folders as mods name them, without what is inside)
+  const folders = (why: string) => [
+    ...new Set(of(why).map((x) => x.split("/")[0])),
+  ];
+  const shared = folders("shared");
+  const lost = folders("unknown");
+  return [
+    ...(big.length
+      ? [
+          `Some parts take models from ${all(big)}, which is too big to fetch along: add it yourself for those parts`,
+        ]
+      : []),
+    ...(many.length
+      ? [
+          `Some parts take models from ${all(many)}: too many mods to fetch along, so add those you want`,
+        ]
+      : []),
+    ...(shared.length
+      ? [
+          `Some parts take models from the folder ${all(shared)}, which several mods share: it can't be told whose, so those parts stay out`,
+        ]
+      : []),
+    ...(lost.length
+      ? [
+          `Some parts take models from the folder ${all(lost)}, which no mod we know has: those parts stay out`,
+        ]
+      : []),
+  ];
+};
+
 let all: Promise<Indexed[]> | null = null;
 export function modIndex(): Promise<Indexed[]> {
   if (!all) {
     all = (async () => {
       const r = await fetch("/ksp/mods.json");
       if (!r.ok) throw new Error(`No list of mods: ${r.status}`);
-      const { mods } = (await r.json()) as IndexFile;
+      const { mods, left } = (await r.json()) as IndexFile;
       return mods.map(([id, name, sha, needs, has, lent]) => ({
         id,
         name,
@@ -67,6 +109,7 @@ export function modIndex(): Promise<Indexed[]> {
         needs: words(needs),
         has: words(has),
         lent: !!lent,
+        left: left?.[id] ?? [],
       }));
     })();
     all.catch(() => (all = null));

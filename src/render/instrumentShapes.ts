@@ -65,6 +65,28 @@ function weatherBox(g: THREE.Group, d: PartDef, m: Mats) {
   );
 }
 
+/** A small camera looking out from the hull: a foot, a box, and a lens in its ring with a hood. */
+function hullCamera(g: THREE.Group, d: PartDef, m: Mats) {
+  const hull = -d.srfR;
+  const y = d.h / 2;
+  const front = 0.04;
+  const along = (r: number, long: number, x: number) =>
+    new THREE.CylinderGeometry(r, r, long, 24)
+      .rotateZ(Math.PI / 2)
+      .translate(x, y, 0);
+  g.add(
+    mesh(
+      m.dark,
+      box(0.012, d.h * 0.8, 0.1, [hull + 0.006, y, 0]),
+      box(front - hull, 0.08, 0.08, [(hull + front) / 2, y, 0]),
+      box(0.035, 0.008, 0.09, [front + 0.012, y + 0.044, 0]),
+    ),
+    mesh(m.metal, along(0.033, 0.016, front + 0.008)),
+    mesh(m.accent, along(0.035, 0.004, front + 0.004)),
+    mesh(m.gold, along(0.02, 0.004, front + 0.017)),
+  );
+}
+
 /** The listener: a heavy drum under a gold dome, on a rod that ends in a wide foot for the ground. */
 function listener(g: THREE.Group, d: PartDef, m: Mats) {
   const hull = -d.srfR;
@@ -168,6 +190,10 @@ function surveyBoom(g: THREE.Group, d: PartDef, m: Mats) {
 
 /** Our own instruments, by what they measure. False: none of them. All stand on the hull at x = -srfR. */
 export function addInstrumentShape(g: THREE.Group, d: PartDef, m: Mats) {
+  if (d.modules?.camera) {
+    hullCamera(g, d, m);
+    return true;
+  }
   const reads = String(d.modules?.instrument?.reads ?? "");
   if (reads.includes("pressure")) weatherBox(g, d, m);
   else if (reads.includes("quakes")) listener(g, d, m);

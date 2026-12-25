@@ -55,6 +55,7 @@ import { type ChaseCamera } from "../render/camera";
 import { type Float } from "../ui/float";
 import { type Scenes } from "./scenes";
 import { type Director } from "./shots/director";
+import type { AskedShot } from "./shots/moments";
 import { type Ribbon } from "../render/ribbon";
 import { type Menu, type ActionBar, type StagingPanel } from "../ui/hud";
 import { type VrView } from "../render/vr";
@@ -449,6 +450,8 @@ export let shots!: {
   director: Director;
   frame(dt: number): void;
   caught: (joint: THREE.Vector3, axis: THREE.Vector3) => void;
+  /** A shot asked for by a mod or an agent: null if it is on, else why not. */
+  ask: (shot: AskedShot, by: string) => string | null;
 };
 export const setShots = (v: typeof shots) => (shots = v);
 

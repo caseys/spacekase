@@ -50,6 +50,10 @@ TAURI_SIGNING_PRIVATE_KEY=~/.tauri/spacekase.key npm run release
 
 It asks for the password and makes `release/<version>/`: the app, the update and `updates.json`, the list that apps look at. The files belong where `downloads` in `app.json` says, and the list at the address in `endpoints`. That address, too, can't change once the app is given out.
 
+With `npm run release -- --draft` the files also go to GitHub, as a draft of the release `v<version>`: look at it there, then publish it. On a Mac it wants the app signed and checked by Apple first (above). The address in `endpoints` leads to the list in the newest release, and GitHub doesn't count one marked as a pre-release as that.
+
 **Friends** come into a world of one's own with no server in between (`src-tauri/src/door.rs`): the app asks the player, then the router, and makes an invite with an address and a key. Without a router that lets them through, it works in the same home, or the friend's app opens the door instead. A Mac asks once whether the app may use the local network.
+
+**Windows and Linux** are built on GitHub: Actions, App, Run workflow (`.github/workflows/app.yml` in the open repository).
 
 Not there yet: giving the app out, phones (Android gives an app's own addresses no body of a request, so `/keep/` needs another way there). Logging in is tried on a Mac only.

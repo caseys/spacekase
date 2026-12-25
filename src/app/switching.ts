@@ -249,6 +249,7 @@ export async function letGo(): Promise<boolean> {
       `${v.name} is still in the air`,
       "Leave it now and nobody is at the controls: it will most likely be lost.",
       [`Back to ${v.name}`, "Leave it"],
+      { anyone: true },
     );
     if (n !== 1) {
       setWarp(0);
@@ -453,6 +454,7 @@ export async function comingDown(i: Idle, at: number) {
       "A ship is coming down",
       `${what}. With nobody at the controls it will most likely be lost.`,
       [`Fly ${i.v.name}`, "Leave it"],
+      { anyone: true },
     )) === 0
   ) {
     void switchTo(i.v.id);
@@ -515,7 +517,7 @@ export function rollOut(c: Craft, when?: When, from?: string, lent = false) {
   return toShip(async () => {
     const no = online?.cantLaunch(c);
     if (no) return tellHere(no);
-    const paid = earning.on ? earning.needs(c) : null;
+    const paid = earning.on ? earning.needs(c, from) : null;
     if (paid?.say.length)
       return tellHere(`${c.name} can't be launched. ${paid.say.join(". ")}`);
     if (!lent && (await askLaunch(c, when, paid?.price ?? 0))) return;
@@ -535,24 +537,28 @@ export function rollOut(c: Craft, when?: When, from?: string, lent = false) {
         "Not enough propellant",
         `The depot at ${siteById(at).name} has ${fmtKg(x!.propellant)} of the ${fmtKg(x!.of!)} of propellant it takes. Launch with tanks that full?`,
         ["Launch", "Cancel"],
+        { anyone: true },
       );
       return n !== 0;
     };
     if (await tooLittle(cant)) return;
-    const instead = swapping && !!live.active && !live.active.flown;
-    if (live.active && !live.active.flown) {
-      await pauseWorld();
-      earning.home(live.active);
-      giveBack(live.active);
-      live.drop(live.active.id);
-    } // it never left: this one takes its place
+    // One that never left stands there until this one takes its place for certain.
+    const stands = live.active && !live.active.flown ? live.active : null;
+    const instead = swapping && !!stands;
     const was = live.active;
-    if (!(await letGo())) return;
+    if (stands) {
+      await pauseWorld();
+      await live.shelve();
+      forget();
+    } else if (!(await letGo())) return;
+    const back = neverLeft(stands);
     setSimGen(simGen + 1);
     setSnap(null); // the last flight no longer keeps the clock
     /** Called off: the builder, with the last ship still there to fly on. */
     const off = () => {
-      const last = was && live.idle.get(was.id)?.v;
+      const i = was && live.idle.get(was.id);
+      const last = i?.v;
+      if (last?.state.mode === "landed") live.standing(i!, live.world.t);
       if (swapping && last) return resume(last, `Back on ${last.name}`);
       if (last) live.begin(last);
       if (appMode !== "editor") main.setApp("editor");
@@ -560,6 +566,12 @@ export function rollOut(c: Craft, when?: When, from?: string, lent = false) {
     const site = siteById(from ?? live.world.site);
     if (!(await readyAt(site, c, engineerAt(site), (t) => news.push(t))))
       return off();
+    // A pad that was repaired has cost something since.
+    const short = earning.on ? earning.needs(c, site.id).say : [];
+    if (short.length) {
+      tellHere(`${c.name} can't be launched. ${short.join(". ")}`);
+      return off();
+    }
     await look();
     // (asked already for the one whose place this takes)
     const t = await launchTime(site, when ?? (instead ? "now" : undefined));
@@ -569,12 +581,19 @@ export function rollOut(c: Craft, when?: When, from?: string, lent = false) {
       await look();
     }
     vr?.go(); // again, if a question brought the player back to the page
-    const takes = lent ? undefined : await yardFor(site.id, c); // the books have moved on
+    const takes = lent
+      ? undefined
+      : await yardFor(site.id, c, back?.id === site.id ? back : undefined); // the books have moved on
     if (takes && "why" in takes) {
       tellHere(takes.why);
       return off();
     }
     if (await tooLittle(takes)) return off();
+    if (stands) {
+      earning.home(stands);
+      giveBack(stands, back);
+      live.drop(stands.id);
+    }
     if (takes) book(site.id, takes, -1);
     const took = takes && {
       id: site.id,
@@ -611,7 +630,7 @@ export async function begin(
   const v = live.add(it.name, it, (await saveOf())!);
   v.flown = start !== "pad";
   const bought = earning.on ? earning.pay(v, site) : null;
-  if (bought?.why) console.error(`"${v.name}" wasn't paid for: ${bought.why}`);
+  if (bought?.why) showMsg(`${v.name} wasn't paid for: ${bought.why}`);
   live.world.revert = unlessShared({
     vessel: v.id,
     site,

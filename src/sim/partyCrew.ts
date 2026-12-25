@@ -1,6 +1,6 @@
 import { atBody } from "./axis";
 import { BODIES, density, surfaceVelocity } from "./bodies";
-import { CHUTE_Q, canopyBy } from "./evaChute";
+import { CHUTE_Q } from "./evaChute";
 import { PACK_DV, type CrewSave, type Out } from "./eva";
 import { KitCrew } from "./kitCrew";
 import { plays } from "./players";
@@ -22,8 +22,6 @@ const APART = 0.5;
 const ALL = 2;
 /** m over the ground where the parachute opens of somebody nobody plays, and s after the jump at the earliest. */
 const OPENS = 2000;
-/** m over the ground under which it opens whatever is beside them: falling clear is for those with height to spare. */
-const LATEST = 300;
 const CLEAR = 1.5;
 /**
  * s counted down before the first jumps from a ship in flight, alarm going, and it can still be called off: up high
@@ -139,7 +137,8 @@ export class PartyCrew extends KitCrew {
         ? "Bail out! Helmets on, letting the cabin out"
         : "Bail out!",
     );
-    for (const x of others) this.pulls.set(x, CLEAR);
+    // (a moment apart, so that the canopies don't open through each other: steerClear does the rest)
+    others.forEach((x, i) => this.pulls.set(x, CLEAR + 0.25 * i));
   }
   override snapshot() {
     const s = super.snapshot();
@@ -226,6 +225,6 @@ export class PartyCrew extends KitCrew {
     if (rho < 1e-4 || 0.5 * rho * dot(wind, wind) > CHUTE_Q * 0.7) return false;
     const d = norm(atBody(B, this.ship.t, o.r));
     const high = len(o.r) - this.ship.ground(B, d).R;
-    return high < OPENS && (high < LATEST || !canopyBy(o, this.out));
+    return high < OPENS;
   }
 }

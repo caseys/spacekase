@@ -41,11 +41,13 @@ export const startFull = () => {
     return true;
   }
 };
-/** What a way to start says; none given: what it said before, and whether that is in the headset. */
-export function nameStart(b: HTMLElement, text?: string) {
+/** What a way to start says; none given: what it said before, and whether that is in the headset. leaves: it goes to another page, which would end VR. */
+export function nameStart(b: HTMLElement, text?: string, leaves = false) {
+  if (text !== undefined) b.toggleAttribute("data-leaves", leaves);
   text ??= b.dataset.text ?? b.textContent;
   b.dataset.text = text;
-  b.textContent = VR && vrFirst() ? `${text} in VR` : text;
+  b.textContent =
+    VR && vrFirst() && !b.hasAttribute("data-leaves") ? `${text} in VR` : text;
 }
 /** Beside the menu button: that choice, or on an iPhone or iPad, how to get there. Nothing where there is no way, or already there. */
 export function fullscreenChoice(root: HTMLElement) {
@@ -132,6 +134,7 @@ export interface TitleMods {
   root: HTMLElement;
   show(inFlight: boolean): void;
   mark(b: HTMLElement): HTMLElement;
+  /** Another world is chosen: its mods are shown and counted. */ chosen(): void;
   askLost(open: () => void): Promise<void>;
 }
 /** The panel of a title: the worlds, and the mods. */

@@ -11,8 +11,12 @@ export interface Field {
   /** array: of strings, or of what `items` says. */
   type: "number" | "string" | "boolean" | "array" | "object";
   description?: string;
-  /** array: of strings (not empty), of numbers (empty is fine), or of objects, of `shape` where it says (told, not checked). */
-  items?: { type: "string" | "number" | "object"; shape?: Shape };
+  /** array: of strings (not empty), of numbers (empty is fine), of lists of numbers, or of objects, of `shape` where it says (told, not checked). */
+  items?: {
+    type: "string" | "number" | "object" | "array";
+    shape?: Shape;
+    items?: { type: "number" };
+  };
   /** object: the fields it has. */
   shape?: Shape;
   optional?: boolean;
@@ -118,9 +122,11 @@ const isType = (v: unknown, f: Field) =>
     ? Array.isArray(v) &&
       (f.items?.type === "object"
         ? true
-        : f.items?.type === "number"
-          ? v.every((x) => Number.isFinite(x))
-          : v.length > 0 && v.every((x) => typeof x === "string"))
+        : f.items?.type === "array"
+          ? v.every(Array.isArray) // (the entry checks what is in them)
+          : f.items?.type === "number"
+            ? v.every((x) => Number.isFinite(x))
+            : v.length > 0 && v.every((x) => typeof x === "string"))
     : f.type === "number"
       ? Number.isFinite(v)
       : typeof v === f.type && v !== null;

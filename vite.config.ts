@@ -1,4 +1,9 @@
-import { build, defineConfig, runnerImport } from "vite";
+import {
+  build,
+  defineConfig,
+  runnerImport,
+  type IndexHtmlTransformContext,
+} from "vite";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import {
@@ -13,6 +18,7 @@ import { join, relative } from "node:path";
 import { contents, markdown, reference } from "./scripts/modDocs";
 import { filled as put, made } from "./scripts/modDocs.mjs";
 import { marks } from "./scripts/media.mjs";
+import { bundleMod } from "./scripts/bundleMod.mjs";
 
 /**
  * Content hashes of the files served from R2 (public/sfx, voice, models, basis), baked into the
@@ -49,6 +55,13 @@ const WALL_CSP =
   "default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; base-uri 'none'; frame-ancestors 'self'";
 
 /** The wall page's script: src/wall/frame.ts bundled, as it goes between <script> and </script>. */
+let wallBuilt: Promise<string> | undefined;
+let building = false;
+/**
+ * (In a build it is made once: the page's rule names it by its hash, and the game carries it, so they must be the same. A dev
+ * server makes it again each time: it may have been edited, and a page whose rule names the old one runs no mod at all.)
+ */
+const wallOnce = () => (building ? (wallBuilt ??= wallScript()) : wallScript());
 async function wallScript() {
   const r = (await build({
     configFile: false,
@@ -68,7 +81,7 @@ async function wallScript() {
 /** The game page's rule must let the wall's script run too: a srcdoc frame (src/gate/walled.ts) is held to its parent's rule as well as its own. */
 const wallHash = async () =>
   `'sha256-${createHash("sha256")
-    .update(await wallScript())
+    .update(await wallOnce())
     .digest("base64")}'`;
 
 /** wall.html: its script is src/wall/frame.ts bundled into the page (the rule allows no script from an address), and in dev it gets the rule too. */
@@ -103,7 +116,7 @@ const wallPage = () => ({
   },
 });
 
-/** /modding/ is the same page as /modding, and so for /agents and /trailer, as it is on Cloudflare; and /gift/ with any code after it (deploy/worker.js). */
+/** /modding/ is the same page as /modding, and so for /agents, /trailer and /screenshots, as it is on Cloudflare; and /gift/ with anything after it. */
 const moddingSlash = () => {
   // Braces: a function returned from configureServer is run as a later hook, and connect's use() returns one.
   const use = (s: {
@@ -115,7 +128,10 @@ const moddingSlash = () => {
   }) => {
     s.middlewares.use((req, _, next) => {
       req.url = req.url
-        ?.replace(/^\/(modding|agents|trailer)\/?(?=\?|$)/, "/$1.html")
+        ?.replace(
+          /^\/(modding|agents|trailer|screenshots)\/?(?=\?|$)/,
+          "/$1.html",
+        )
         .replace(/^\/gift\/\w*(?=\?|$)/, "/gift.html");
       next();
     });
@@ -135,12 +151,14 @@ const game = JSON.parse(read("game.json")) as {
   host: string;
   /** Where the source is, for those who play: the AGPL asks for it. Empty: it is still to come. */
   source: string;
-  /** Where the desktop app is to be downloaded. */
-  app?: string;
+  /** Where the desktop app is to be downloaded, for each kind of computer. Empty: there is none for it yet. */
+  app?: Record<string, string>;
   /** Where money can be given for work on the open source game. */
   donate?: string;
   /** The invitation to the Discord server, to talk about the game. */
   discord?: string;
+  /** The trailer at Cloudflare Stream, its address without what comes after the video's id. */
+  stream?: string;
   /** Chrome's token for the WebMCP trial (plugins/agent). */
   trial?: string;
   // Only where there is an online world:
@@ -149,12 +167,13 @@ const game = JSON.parse(read("game.json")) as {
   before?: string[];
   policies: { owner: string; contact: string; dated: string };
 };
+const apps = () => Object.entries(game.app ?? {}).filter(([, at]) => at);
 /** The privacy page and the terms are drafts until it is known who stands behind them. */
 const { owner, contact, dated } = game.policies,
   agreed = !!(owner && contact && dated);
 /** The pages beside the game, by their address. */
 const shared = game.online || game.host;
-/** Where worlds of one's own are, and so where those of other addresses go (move.html). */
+/** Where worlds of one's own are. */
 const sandbox = game.sandbox || game.host;
 const addresses = (hosts: string[]) =>
   [...new Set(hosts)].map((h) => `https://${h}`).join(" ");
@@ -284,6 +303,11 @@ const gameName = () => {
       .replaceAll("%TITLE%", `${game.title[0]}<span>${game.title[1]}</span>`)
       .replaceAll("%SANDBOX%", sandbox)
       .replaceAll("%ONLINE%", shared)
+      .replaceAll("%STREAM%", game.stream ?? "")
+      .replaceAll(
+        "%STREAMHOST%",
+        game.stream ? `https://${new URL(game.stream).host}` : "",
+      )
       .replace("%ORDERS%", () =>
         JSON.stringify(JSON.parse(read("src/online/orders.json"))),
       )
@@ -308,12 +332,19 @@ const gameName = () => {
       )
       .replaceAll("%LINKS%", links())
       // <!-- source -->said where game.json has one<!-- no source -->and where it is still to come<!-- /source -->
-      // (trailer, gallery and media, which is either, are the home page's: scripts/media.mjs)
+      // (trailer, gallery, screenshots and media, which is either of the first two, are the home page's: scripts/media.mjs)
       .replace(
-        /<!-- (source|app|donate|discord|trial|loop|trailer|gallery|media) -->(.*?)(?:<!-- no \1 -->(.*?))?<!-- \/\1 -->/gs,
+        /<!-- (source|app|donate|discord|trial|stream|loop|trailer|gallery|screenshots|media) -->(.*?)(?:<!-- no \1 -->(.*?))?<!-- \/\1 -->/gs,
         (
           _,
-          what: "source" | "app" | "donate" | "discord" | "trial" | keyof Has,
+          what:
+            | "source"
+            | "app"
+            | "donate"
+            | "discord"
+            | "trial"
+            | "stream"
+            | keyof Has,
           is: string,
           soon = "",
         ) =>
@@ -321,9 +352,12 @@ const gameName = () => {
             what === "loop" ||
             what === "trailer" ||
             what === "gallery" ||
+            what === "screenshots" ||
             what === "media"
               ? home.has[what]
-              : game[what]
+              : what === "app"
+                ? apps().length
+                : game[what]
           )
             ? is
             : (soon as string),
@@ -335,7 +369,17 @@ const gameName = () => {
           (JSON.parse(read("public/ksp/mods.json")) as { mods: object }).mods,
         ).length.toLocaleString("en"),
       )
-      .replaceAll("%APP%", game.app ?? "")
+      .replace("%APPS%", () => {
+        const kinds = JSON.parse(
+          read("src/online/home/platforms.json"),
+        ) as Record<string, { name: string; icon: string }>;
+        return apps()
+          .map(
+            ([kind, at]) =>
+              `<a href="${at}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${kinds[kind].icon}" /></svg>${kinds[kind].name}</a>`,
+          )
+          .join("\n");
+      })
       .replaceAll("%DONATE%", game.donate ?? "")
       .replaceAll("%DISCORD%", game.discord ?? "")
       .replaceAll("%TRIAL%", game.trial ?? "")
@@ -436,7 +480,7 @@ const gameName = () => {
       tags.push(
         // The name search engines show above the address, and what the game is.
         `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: game.name, url })}</script>`,
-        `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], name: game.name, description: about, url, image, genre: "Simulation", applicationCategory: "GameApplication", gamePlatform: "Web browser", operatingSystem: "Any", playMode: ["SinglePlayer", "MultiPlayer"], offers: [{ "@type": "Offer", name: "On your own", price: "0", priceCurrency: "USD" }, ...(game.online ? [{ "@type": "Offer", name: "Online, a month", price: "2.99", priceCurrency: "USD" }] : [])] })}</script>`,
+        `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": ["VideoGame", "WebApplication"], name: game.name, description: about, url, image, genre: "Simulation", applicationCategory: "GameApplication", gamePlatform: "Web browser", operatingSystem: "Any", playMode: ["SinglePlayer", "MultiPlayer"], offers: game.online ? [{ "@type": "Offer", name: `${game.name} Online, a month`, price: "2.99", priceCurrency: "USD" }] : [] })}</script>`,
       );
     return s.replace("</head>", `  ${tags.join("\n  ")}\n</head>`);
   };
@@ -467,7 +511,7 @@ const gameName = () => {
       // Read again with each page: the wall's script, which it names by its hash, may have been edited.
       let rule: Promise<string> | undefined;
       s.middlewares.use("/", async (req, res, next) => {
-        // (These pages have rules of their own: the wall's is in wallPage. The online server answers for itself.)
+        // (These have rules of their own: the wall's is in wallPage.)
         if (
           /^\/((wall|keep|move)(\.html)?(\?|$)|api\/|auth\/)/.test(
             req.url ?? "",
@@ -477,7 +521,7 @@ const gameName = () => {
         if (!rule || req.headers.accept?.includes("text/html"))
           rule = filled("_headers").then((h) => {
             const is = /Content-Security-Policy: (.*)/.exec(h)![1];
-            // (as deploy/worker.js adds it: the question whether somebody is a person)
+            // (what the live site adds to it)
             return process.env.ONLINE
               ? is.replace(
                   /(script-src|frame-src) 'self'/g,
@@ -512,6 +556,52 @@ const gameName = () => {
   };
 };
 
+/**
+ * The game itself is fetched while boot.ts is still reading what the browser keeps, and not only once that is done: main.ts, all it
+ * imports from the start, and their styles. Fetched, not run, so the mods still come first.
+ */
+const mainAhead = () => ({
+  name: "main-ahead",
+  transformIndexHtml: {
+    order: "post" as const,
+    handler(html: string, { path, bundle }: IndexHtmlTransformContext) {
+      if (path !== "/index.html" || !bundle) return;
+      const js = new Set<string>(),
+        css = new Set<string>();
+      const add = (file: string) => {
+        const c = bundle[file];
+        if (c?.type !== "chunk" || js.has(file)) return;
+        js.add(file);
+        c.viteMetadata?.importedCss.forEach((f) => css.add(f));
+        c.imports.forEach(add);
+      };
+      for (const c of Object.values(bundle))
+        if (
+          c.type === "chunk" &&
+          c.facadeModuleId?.replaceAll("\\", "/").endsWith("/src/main.ts")
+        )
+          add(c.fileName);
+      if (!js.size)
+        console.warn("main.ts is not fetched ahead: it has no file of its own");
+      const link = (attrs: Record<string, string>) => ({
+        tag: "link",
+        attrs: { ...attrs, crossorigin: true },
+        injectTo: "head" as const,
+      });
+      // (What boot.ts needs itself is in the page already.)
+      const news = (f: string) => !html.includes(`"/${f}"`);
+      return [
+        ...[...js]
+          .filter(news)
+          .map((f) => link({ rel: "modulepreload", href: `/${f}` })),
+        ...[...css]
+          .filter(news)
+          .map((f) => link({ rel: "preload", as: "style", href: `/${f}` })),
+      ];
+    },
+  },
+});
+
 /** The service worker, with the files of this build (src/offline/sw.js). After gameName: the pages and the manifest are as they will be served. */
 const offline = () => {
   let out = "";
@@ -526,12 +616,25 @@ const offline = () => {
           .update(readFileSync(join(out, f)))
           .digest("hex")
           .slice(0, 10)}`;
-      // (Not the home page's own, or a gift's: whoever plays has no use for their pictures.)
+      // (Not the home page's own, or a gift's: whoever plays has no use for their pictures. Nor three.js's copy of the texture
+      // decoder: ours in /basis/ is the one asked for.)
       const built = readdirSync(join(out, "assets"))
-          .filter((f) => !/^(home|holiday|gift)-/.test(f))
+          .filter((f) => !/^(home|holiday|gift|basis_transcoder)-/.test(f))
           .map((f) => `/assets/${f}`),
         served = Object.entries(assetHashes()).map(([f, h]) => `/${f}?v=${h}`);
       const sound = (u: string) => /^\/(sfx|voice)\/|\.mp3$/.test(u);
+      // What a game is played without: what makes mods of KSP's, and the mods' models that no part has, which only decorate.
+      const parts = readdirSync("plugins", { withFileTypes: true })
+        .map((d) => `plugins/${d.name}/parts`)
+        .filter((d) => existsSync(d))
+        .flatMap((d) => readdirSync(d).map((f) => read(`${d}/${f}`)))
+        .join("\n");
+      const rare = (u: string) => {
+        const model = /^\/assets\/(.+)-[\w-]{8}\.glb$/.exec(u)?.[1];
+        return model
+          ? !parts.includes(`"${model}.glb"`)
+          : /^\/assets\/(packWorker|webp_enc)/.test(u);
+      };
       const need = [
         ...built,
         ...served,
@@ -550,8 +653,8 @@ const offline = () => {
       );
       const lists: Record<string, unknown> = {
         __PAGES__: pages,
-        __NEED__: need.filter((u) => !sound(u)),
-        __MORE__: need.filter(sound),
+        __NEED__: need.filter((u) => !sound(u) && !rare(u)),
+        __MORE__: [...need.filter(sound), ...need.filter(rare)],
       };
       writeFileSync(
         join(out, "sw.js"),
@@ -564,60 +667,105 @@ const offline = () => {
   };
 };
 
-export default defineConfig(({ command }) => ({
-  define: {
-    __ASSET_HASHES__: JSON.stringify(command === "build" ? assetHashes() : {}),
-  },
-  resolve: {
-    // three.js addons (GLTFLoader, KTX2Loader) import 'three'; point that at the WebGPU
-    // build so loaded models share classes with the renderer.
-    alias: [
-      {
-        find: /^three$/,
-        replacement: fileURLToPath(
-          new URL(
-            "./node_modules/three/build/three.webgpu.js",
-            import.meta.url,
-          ),
-        ),
-      },
-    ],
-  },
-  worker: { format: "es" },
-  server: {
-    // (building the app writes thousands of files there, and the game itself)
-    watch: { ignored: ["**/app/src-tauri/**", "**/app/game/**"] },
-    // npm run online: the game together with the online server, on this computer.
-    ...(process.env.ONLINE && {
-      proxy: Object.fromEntries(
-        ["/api", "/auth"].map((p) => [
-          p,
-          {
-            target: `http://localhost:${process.env.ONLINE}`,
-            changeOrigin: true,
-            ws: true,
-            headers: { origin: `http://localhost:${process.env.ONLINE}` },
-          },
-        ]),
+/** This folder's worktree name, or none in the main folder. */
+const worktree = /\/\.claude\/worktrees\/([^/]+)/.exec(
+  fileURLToPath(new URL(".", import.meta.url)),
+)?.[1];
+/**
+ * The dev server's port, so that every worktree has its own and none is written down: what the
+ * app hands over (PORT, .claude/launch.json's autoPort), else 5173 in the main folder and in a
+ * worktree a number worked out from its name (scripts elsewhere work out the same). --port still wins.
+ */
+const ownPort = () =>
+  Number(process.env.PORT) ||
+  (worktree
+    ? 20000 +
+      (parseInt(
+        createHash("sha1").update(worktree).digest("hex").slice(0, 4),
+        16,
+      ) %
+        9000)
+    : 5173);
+
+export default defineConfig(async ({ command }) => {
+  building = command === "build";
+  return {
+    define: {
+      // The mods' walled page, inside the game's own code: src/gate/walled.ts.
+      __WALL__: JSON.stringify(
+        command === "build"
+          ? `<!doctype html><html><head></head><body><script>${await wallOnce()}</script></body></html>`
+          : "",
       ),
-    }),
-  },
-  plugins: [moddingSlash(), gameName(), wallPage(), offline()],
-  build: {
-    rolldownOptions: {
-      input: [
-        "index.html",
-        "wall.html",
-        // The online part's, where it is there.
-        ...["home.html", "gift.html", "move.html", "keep.html"].filter((f) =>
-          existsSync(f),
-        ),
-        ...PAGES.map((p) => `${p}.html`),
-        // The home page's, where there is one to show.
-        ...(marks().has.trailer && existsSync("trailer.html")
-          ? ["trailer.html"]
-          : []),
+      __ASSET_HASHES__: JSON.stringify(
+        command === "build" ? assetHashes() : {},
+      ),
+    },
+    resolve: {
+      // three.js addons (GLTFLoader, KTX2Loader) import 'three'; point that at the WebGPU
+      // build so loaded models share classes with the renderer.
+      alias: [
+        {
+          find: /^three$/,
+          replacement: fileURLToPath(
+            new URL(
+              "./node_modules/three/build/three.webgpu.js",
+              import.meta.url,
+            ),
+          ),
+        },
       ],
     },
-  },
-}));
+    // (the workers load the mods too, and take no plugins from below)
+    worker: { format: "es", plugins: () => [bundleMod()] },
+    // A worktree's node_modules may be the main folder's, linked: its cache and Vite's lock stay its own.
+    ...(worktree && { cacheDir: `node_modules/.vite-${worktree}` }),
+    server: {
+      port: ownPort(),
+      // (building the app writes thousands of files there, and the game itself)
+      watch: { ignored: ["**/app/src-tauri/**", "**/app/game/**"] },
+      // With ONLINE set to a port, what is asked of the game's own address goes to a server there.
+      ...(process.env.ONLINE && {
+        proxy: Object.fromEntries(
+          ["/api", "/auth"].map((p) => [
+            p,
+            {
+              target: `http://localhost:${process.env.ONLINE}`,
+              changeOrigin: true,
+              ws: true,
+              headers: { origin: `http://localhost:${process.env.ONLINE}` },
+            },
+          ]),
+        ),
+      }),
+    },
+    plugins: [
+      bundleMod(),
+      moddingSlash(),
+      gameName(),
+      wallPage(),
+      mainAhead(),
+      offline(),
+    ],
+    build: {
+      rolldownOptions: {
+        input: [
+          "index.html",
+          "wall.html",
+          // The online part's, where it is there.
+          ...["home.html", "gift.html", "move.html", "keep.html"].filter((f) =>
+            existsSync(f),
+          ),
+          ...PAGES.map((p) => `${p}.html`),
+          // The home page's, where there is one to show.
+          ...(marks().has.trailer && existsSync("trailer.html")
+            ? ["trailer.html"]
+            : []),
+          ...(marks().has.screenshots && existsSync("screenshots.html")
+            ? ["screenshots.html"]
+            : []),
+        ],
+      },
+    },
+  };
+});

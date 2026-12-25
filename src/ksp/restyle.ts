@@ -1,5 +1,11 @@
 import type { Node } from "./cfg.ts";
-import { num, val } from "./cfg.ts";
+import { kids, num, val } from "./cfg.ts";
+import { unitKg, worksOf } from "./works.ts";
+import { scienceOf } from "./science.ts";
+import { storageOf } from "./storage.ts";
+import { WATTS } from "./energy.ts";
+import { converts } from "./worth.ts";
+import type { Recipe } from "../modules/works.ts";
 import { restyled, type Patch } from "./patches.ts";
 import { PLANE_PARTS, STOCK_PARTS, squash } from "./stockParts.ts";
 import type { Converted } from "./convert.ts";
@@ -13,6 +19,11 @@ import { glbBox, sizedFin, sizedPanel, type Box } from "./areas.ts";
  * way gets the numbers of the part of ours that stands in for it, and the shape (height, joints, model, variants) from the model.
  */
 const FILES = import.meta.glob("../vessel/parts/*.json", { import: "default" });
+/** Our mods' parts, each called <mod>.<file name> as the catalog calls them: a KSP drill or ore tank is one of these. */
+const MODS: Partial<Record<string, () => Promise<unknown>>> = import.meta.glob(
+  "../../plugins/*/parts/*.json",
+  { import: "default" },
+);
 
 /** Our part that stands in for a KSP one, as its file has it. */
 export async function standIn(
@@ -21,14 +32,146 @@ export async function standIn(
   const key = squash(name);
   return ours(STOCK_PARTS.get(key) ?? PLANE_PARTS.get(key));
 }
-/** Our part of this id, as its file has it. */
+/** Our part of this id, as its file has it. art says whose model it has: a mod's, or ('') the game's. */
 export async function ours(
   id: string | undefined,
 ): Promise<Record<string, any> | undefined> {
-  const load = id && FILES[`../vessel/parts/${unscaled(id)}.json`];
+  if (!id) return undefined;
+  const [mod, ...rest] = unscaled(id).split(".");
+  const theirs = MODS[`../../plugins/${mod}/parts/${rest.join(".")}.json`];
+  const load = theirs ?? FILES[`../vessel/parts/${unscaled(id)}.json`];
   if (!load) return undefined;
   const part = structuredClone(await load()) as PartDef;
-  return scaledDef(part, scaleOf(id));
+  return { ...scaledDef(part, scaleOf(id)), art: theirs ? mod : "" };
+}
+
+/** kg a unit of what engines burn: the same names the converter takes as propellant (convert.ts). */
+const BURNS = Object.fromEntries(
+  [
+    "LiquidFuel",
+    "Oxidizer",
+    "SolidFuel",
+    "XenonGas",
+    "ArgonGas",
+    "Lithium",
+    "LqdHydrogen",
+    "LqdMethane",
+    "LqdOxygen",
+  ].map((n) => [n, unitKg(n)]),
+);
+/** A module that is a job by itself. */
+const isJob = (m: Node) =>
+  !(val(m, "name") ?? "").includes("SwapOption") &&
+  (converts(m) ||
+    /Harvester|Scanner|Reactor|ScienceLab/.test(val(m, "name") ?? ""));
+/** What the converter's reader makes of these modules, without a recipe that only draws power: nothing is gained by it. */
+function jobsOf(...[modules, ctx]: Parameters<typeof worksOf>) {
+  const did = worksOf(modules, ctx);
+  const recipes = (
+    did.modules.converter?.recipes as Recipe[] | undefined
+  )?.filter((r) => Object.keys(r.rates).length || (r.power ?? 0) < 0);
+  if (recipes?.length) did.modules.converter.recipes = recipes;
+  else delete did.modules.converter;
+  return did;
+}
+/** What the player is told a stand-in gained. */
+const DOES: Record<string, string> = {
+  converter: "converts resources",
+  "isru.drill": "digs ore",
+  "isru.processor": "makes propellant of ore",
+  "isru.scanner": "maps ore from orbit",
+  radiator: "sheds heat",
+  warp: "has a warp drive",
+  lab: "works as a lab",
+  instrument: "takes measurements",
+  counter: "counts radiation",
+  sample: "scoops samples",
+};
+
+/**
+ * Our part standing in for one whose model is KSP's own, with the job the mod gave its part: read by the converter's own
+ * readers and laid on ours. What ours does already stays as ours has it, but the mod's recipes are what its converter is for.
+ * lost: the modules that are a job and couldn't be carried.
+ */
+export function withJob(
+  stand: Record<string, any>,
+  of: Node,
+  {
+    say,
+    densities,
+  }: {
+    say: (s: string | undefined) => string | undefined;
+    densities?: Map<string, number>;
+  },
+) {
+  const modules = kids(of, "MODULE");
+  const notes: string[] = [];
+  const ctx = {
+    WATTS,
+    say,
+    densities,
+    kg: BURNS,
+    note: (s: string) => void (notes.includes(s) || notes.push(s)),
+  };
+  const did = jobsOf(modules, ctx);
+  const science = scienceOf(
+    modules,
+    (m) =>
+      kids(m, "RESOURCE")
+        .filter((r) => val(r, "name") === "ElectricCharge")
+        .reduce((s, r) => s + num(r, "rate", 0), 0) * WATTS,
+    false,
+  );
+  const had: Record<string, any> = stand.modules ?? {};
+  const got: Record<string, any> = { ...science.modules, ...did.modules };
+  if (stand.crew && modules.some((m) => val(m, "name") === "ModuleScienceLab"))
+    got.lab = { room: Math.max(1, Math.min(6, stand.crew.seats + 1)) }; // as cabin.ts has it
+  for (const k of Object.keys(got))
+    if (had[k] && k !== "converter") delete got[k];
+  const part: Record<string, any> = { ...stand };
+  if (Object.keys(got).length) part.modules = { ...had, ...got };
+  const gained = Object.keys(got).map((k) => DOES[k] ?? k);
+  if (did.power && !stand.power?.make) {
+    part.power = { ...stand.power, ...did.power };
+    gained.push("makes electricity");
+  }
+  const { locker } = storageOf(
+    modules,
+    { r: radius(stand), h: stand.h },
+    () => {},
+  );
+  if (locker && !stand.locker) {
+    part.locker = locker;
+    gained.push("holds cargo");
+  }
+  // What it fills and has no room for of its own: other parts hold it.
+  const fills = new Set<string>(got["isru.drill"] ? ["ore"] : []);
+  for (const r of got.converter?.recipes ?? [])
+    for (const [k, n] of Object.entries(r.rates as Record<string, number>))
+      if (n > 0) fills.add(k);
+  const without = [...fills].filter(
+    (k) => !stand.holds?.[k] && !(k === "propellant" && stand.prop),
+  );
+  if (without.length)
+    ctx.note(
+      `It has no store of its own for ${without.map((k) => k.replace(/^isru\./, "").replace(/-/g, " ")).join(", ")}: other parts aboard hold that`,
+    );
+  if (gained.length)
+    notes.unshift(`It also does the mod part's job: ${gained.join(", ")}`);
+  const rest = modules.filter((m) => !isJob(m));
+  const quiet = { ...ctx, note: () => {} };
+  const lost = modules.filter(isJob).flatMap((m) => {
+    const name = val(m, "name") ?? "";
+    if (name.includes("ScienceLab")) return part.modules?.lab ? [] : [name];
+    const one = jobsOf([...rest, m], quiet);
+    return one.power ||
+      Object.keys(one.modules).some((k) => k !== "radiator" && k !== "warp")
+      ? []
+      : [name];
+  });
+  // (a mod's parts need it on, as well as what the job asks for)
+  const needs = [...new Set([...did.needs, ...(stand.art ? [stand.art] : [])])];
+  return { part, needs, notes, lost };
 }
 
 /** Kinds whose size ladders are close together here: the nearest in size is a better stand-in than a table's pick. */
@@ -108,7 +251,8 @@ export function withNumbers(
   const up = made.h / stand.h;
   const out = radius(made) / radius(stand);
   const p: Record<string, any> = structuredClone(stand);
-  for (const k of ["id", "short", "look", "hidden", "srfR"]) delete p[k];
+  // (art: the model is the mod's own now)
+  for (const k of ["id", "short", "look", "hidden", "srfR", "art"]) delete p[k];
   for (const k of [
     "h",
     "rTop",
@@ -196,6 +340,7 @@ export async function convertRestyled(
         ? await glbBox(pick.model)
         : undefined,
   });
+  if (pick.art) it.needs.push(pick.art);
   return it;
 }
 

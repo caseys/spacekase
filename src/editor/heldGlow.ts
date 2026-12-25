@@ -61,6 +61,8 @@ const rim = (hex: number) => {
     );
   return m;
 };
+/** Rims taken off, by colour, to be used again: their material holds on to each one it has drawn. */
+const spares = new Map<number, THREE.Mesh[]>();
 /** Rim hulls beside every mesh of g, in the given colour; the returned function takes them off again. */
 export function rimmed(g: THREE.Object3D, hex: number): () => void {
   const meshes: THREE.Mesh[] = [];
@@ -71,8 +73,11 @@ export function rimmed(g: THREE.Object3D, hex: number): () => void {
     )
       meshes.push(o);
   });
+  let spare = spares.get(hex);
+  if (!spare) spares.set(hex, (spare = []));
   const made = meshes.map((m) => {
-    const o = new THREE.Mesh(m.geometry, rim(hex));
+    const o = spare.pop() ?? new THREE.Mesh(m.geometry, rim(hex));
+    o.geometry = m.geometry;
     o.position.copy(m.position);
     o.quaternion.copy(m.quaternion);
     o.scale.copy(m.scale);
@@ -80,7 +85,13 @@ export function rimmed(g: THREE.Object3D, hex: number): () => void {
     m.parent?.add(o);
     return o;
   });
-  return () => made.forEach((o) => o.removeFromParent());
+  // (emptied: called again, it gives none back twice)
+  return () => {
+    for (const o of made.splice(0)) {
+      o.removeFromParent();
+      spare.push(o);
+    }
+  };
 }
 
 /** Give every mesh in g an outline mesh beside it (drawn in the sign layer, so it keeps its colour). */

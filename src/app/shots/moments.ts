@@ -11,41 +11,37 @@ import {
   evaId,
   mapMode,
   planned,
+  renderFocus,
+  renderT,
   rocket,
   snap,
   warpIdx,
 } from "../ctx";
 import { WARP_LEVELS } from "../../config";
 import { BODIES, bodyPos, sunAt, surfaceVelocity } from "../../sim/bodies";
+import { atBody } from "../../sim/axis";
+import { groundUnder, MAX_HEIGHT } from "../../terrain/height";
 import { orbiting } from "../../sim/orbiting";
 import { elements } from "../../sim/kepler";
 import type { Snapshot } from "../../sim/protocol";
 import type { Patch } from "../../sim/predict";
 import type { Vec3 } from "../../sim/vec";
 import type { Footing } from "../../render/crewView";
-import type { Director, Shot, View } from "./director";
+import { THERE, type Director, type Shot, type View } from "./director";
 import { skyAhead, type SkyEvent } from "./sky";
 import { landing, takeoff } from "./ground";
 
-/** A shot of a mod's own (the plugin API's `shot`): relative to the ship, world axes, m. */
-export interface ModShot {
+/** A shot a mod or an agent asked for (the command `shot`), as data. Points are [ahead, up, side], m from the ship's middle. */
+export interface AskedShot {
   name: string;
-  /** s. */
-  length: number;
-  /** Asked every frame in flight: true at the moment to show. */
-  when(): boolean;
-  view(t: number): { eye: Vec3; look: Vec3; fov?: number } | null;
+  seconds: number;
+  /** Which way the axes lie: the way the ship travels, or its own. */
+  from: "path" | "ship";
+  eye: Vec3[];
+  /** Left out: the ship. */
+  look?: Vec3[];
+  fov?: number[];
 }
-const modShots: { id: string; shot: ModShot }[] = [];
-export function addShot(id: string, shot: ModShot) {
-  const it = { id, shot };
-  modShots.push(it);
-  return () => {
-    const i = modShots.indexOf(it);
-    if (i >= 0) modShots.splice(i, 1);
-  };
-}
-
 interface Host {
   footing(id: string): Footing | null;
   /** m above the ground under the ship. */
@@ -103,8 +99,6 @@ export class Moments {
       this.of = craft;
     }
     if (!mapMode) this.skyFrame(s); // (scenery is no reason to leave the map)
-    for (const { shot } of modShots)
-      if (shot.when()) this.director.offer(this.modShot(shot));
   }
   private reset(s: Snapshot) {
     const B = BODIES[s.body];
@@ -496,7 +490,7 @@ export class Moments {
     return {
       kind: "glow",
       length: 5,
-      begin: () => (rocket.plasma.burst = 5.5),
+      begin: () => rocket.plasmas.forEach((p) => (p.burst = 5.5)),
       view: () => {
         const { mid, up, long, far } = this.ship();
         const going = v3(snap!.v).normalize();
@@ -562,23 +556,81 @@ export class Moments {
       0,
     );
   }
-  private modShot(m: ModShot): Shot {
+  /** A mod's or an agent's shot, now if the game may show one; else why not. by: whose it is. */
+  ask(m: AskedShot, by: string) {
+    return this.director.ask(this.asked(m, `mod ${by} ${m.name}`));
+  }
+  private asked(m: AskedShot, kind: string): Shot {
+    const eye = through(m.eye);
+    const look = through(m.look ?? [[0, 0, 0]]);
+    let heading: THREE.Vector3 | null = null;
     return {
-      kind: `mod ${m.name}`,
-      length: m.length,
+      kind,
+      length: m.seconds,
       view: (t) => {
-        const v = m.view(t);
-        if (!v) return null;
-        const { mid, up } = this.ship();
+        if (!snap || snap.mode === "destroyed") return null;
+        const u = Math.min(1, Math.max(0, (t - THERE) / m.seconds));
+        const ship = this.ship();
+        const own = m.from === "ship";
+        const ahead = own ? ship.nose : (heading = this.heading(heading));
+        // (its top: away from the belly, +Z of its own)
+        const up = own
+          ? new THREE.Vector3(0, 0, -1).applyQuaternion(rocket.group.quaternion)
+          : ship.up;
+        const side = new THREE.Vector3().crossVectors(ahead, up);
+        const at = (p: THREE.Vector3) =>
+          ship.mid
+            .clone()
+            .addScaledVector(ahead, p.x)
+            .addScaledVector(up, p.y)
+            .addScaledVector(side, p.z);
+        let fov: number | undefined;
+        if (m.fov) {
+          const k = u * (m.fov.length - 1);
+          const i = Math.floor(k);
+          const next = m.fov[Math.min(i + 1, m.fov.length - 1)];
+          fov = THREE.MathUtils.lerp(m.fov[i], next, k - i);
+        }
         return {
-          eye: mid.clone().add(v3(v.eye)),
-          look: mid.clone().add(v3(v.look)),
+          eye: this.overGround(at(eye(u))),
+          look: at(look(u)),
           up,
-          fov: v.fov,
+          fov,
         };
       },
     };
   }
+  /** Level, the way the ship travels over the ground. At rest, or going straight up or down: as it was, or where its nose leans, or across the sun. */
+  private heading(was: THREE.Vector3 | null) {
+    const { up, nose } = this.ship();
+    const way = this.grounds().v().projectOnPlane(up);
+    if (way.length() > 1) return way.normalize();
+    const held = (was ?? nose).clone().projectOnPlane(up);
+    return held.lengthSq() > 0.01
+      ? held.normalize()
+      : this.side(up, this.sunWay());
+  }
+  /** No lower than a meter over the ground or the water under it. */
+  private overGround(p: THREE.Vector3) {
+    const B = BODIES[snap!.body];
+    const c = bodyPos(B, renderT);
+    const out = new THREE.Vector3(...renderFocus).add(p).sub(v3(c));
+    const r = out.length();
+    if (r > B.radius + MAX_HEIGHT[B.id] + 100) return p;
+    const under = groundUnder(B.id, atBody(B, renderT, [out.x, out.y, out.z]));
+    const low = B.radius + under + 1 - r;
+    return low > 0 ? p.addScaledVector(out.normalize(), low) : p;
+  }
+}
+/** Smoothly through the points, evenly spaced over u from 0 to 1. */
+function through(points: Vec3[]): (u: number) => THREE.Vector3 {
+  if (points.length === 1) return () => v3(points[0]);
+  const curve = new THREE.CatmullRomCurve3(
+    points.map(v3),
+    false,
+    "centripetal",
+  );
+  return (u) => curve.getPoint(u);
 }
 const smooth01 = (x: number) => {
   const k = Math.min(1, Math.max(0, x));

@@ -24,7 +24,7 @@ import {
  * Pictures (editor/thumbs.ts) go from one to the next with set(); in the cabin ease() moves a coarser head between
  * two or three of them. Its shape is in crewSkin.ts; from afar crewFaceLight.ts takes its place.
  */
-const { sin, cos, exp, max, min, PI, sqrt } = Math;
+const { abs, sin, cos, exp, max, min, PI, sqrt } = Math;
 
 /** Looking straight down the pole of a ball whose pole is the pupil: round it u, outward v. */
 function iris(color: string): THREE.CanvasTexture {
@@ -92,6 +92,9 @@ function iris(color: string): THREE.CanvasTexture {
 const shapeKey = (x: Expression) =>
   [x.smile, x.open, x.smirk, x.brow, x.knit].map((n) => n.toFixed(3)).join();
 
+/** What the eyes, brows and teeth depend on: all of it. */
+const FEATURES = Object.keys(CALM) as (keyof Expression)[];
+
 export class SculptedFace {
   readonly group = new THREE.Group();
   private readonly n: number;
@@ -115,6 +118,8 @@ export class SculptedFace {
     [Float32Array, Float32Array, Float32Array]
   >();
   private now: Expression = { ...CALM };
+  /** What the eyes, brows and teeth were last laid out for. */
+  private laid: Expression | null = null;
   private shape = "";
   private left = 0;
 
@@ -304,6 +309,10 @@ export class SculptedFace {
 
   /** Eyes, lids, brows, teeth and tongue. */
   private features(x: Expression) {
+    // Laying them out takes a while, and a calm face keeps still. (Next to what is drawn, so that small steps add up.)
+    const was = this.laid;
+    if (was && FEATURES.every((f) => abs(x[f] - was[f]) < 1e-4)) return;
+    this.laid = { ...x };
     const v = new THREE.Vector3();
     const { top, bottom, tilt, thick } = lidsOf(this.who, x);
     const R = EYE.r * 1.05;

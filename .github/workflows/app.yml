@@ -1,0 +1,57 @@
+# The app for Windows and Linux, which can't be built on a Mac: started by hand (Actions, App, Run workflow). What it makes hangs on
+# the run. If there is a draft of the release for the version in app/package.json, it also goes there; and if that draft brings the
+# game along (game.tar.gz, what app/game.mjs makes), it is the one put inside, else it is the game as it is here.
+name: App
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - on: windows-latest
+            files: nsis/*-setup.exe
+          - on: ubuntu-22.04
+            files: appimage/*.AppImage
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf file
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: npm ci && npm ci --prefix app
+      - name: Build
+        run: |
+          version="v$(node -p "require('./app/package.json').version")"
+          echo "version=$version" >> "$GITHUB_ENV"
+          own='{}'
+          if gh release download "$version" -p game.tar.gz -R "$GITHUB_REPOSITORY"; then
+            tar -xzf game.tar.gz -C app
+            own='{"build":{"beforeBuildCommand":""}}'
+          fi
+          cd app && npx tauri build --config "$own"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ runner.os }}
+          path: app/src-tauri/target/release/bundle/${{ matrix.files }}
+          if-no-files-found: error
+      - name: To the draft, if there is one
+        run: |
+          if [ "$(gh release view "$version" -R "$GITHUB_REPOSITORY" --json isDraft -q .isDraft)" = true ]; then
+            gh release upload "$version" app/src-tauri/target/release/bundle/${{ matrix.files }} --clobber -R "$GITHUB_REPOSITORY"
+          fi

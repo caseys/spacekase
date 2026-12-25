@@ -2,7 +2,7 @@
 import { compile } from "../vessel/craft";
 import { shock } from "./gusts";
 import { EXAMPLES } from "../vessel/stock";
-import { playOnline } from "../plugins/choices";
+import { isOnline, playOnline } from "../plugins/choices";
 import { goLive } from "../plugins/live";
 import { setSites } from "../terrain/sites";
 import { setTowers } from "./surroundings";
@@ -16,7 +16,7 @@ import { sendValue } from "./valueMsg";
 import { clearValues } from "./values";
 import { setFeeds } from "../vessel/feedSwitch";
 import { setFuelUse } from "../vessel/tankSwitch";
-import type { AdriftMsg, SavedMsg, ToSim } from "./protocol";
+import type { AdriftMsg, SavedMsg, Snapshot, ToSim } from "./protocol";
 import { add, conj, len, qmul, scale, sub, type Quat, type Vec3 } from "./vec";
 
 const TICK_HZ = 60;
@@ -187,6 +187,9 @@ self.onmessage = (ev: MessageEvent<ToSim>) => {
       break;
     case "target":
       flight.target = m.at;
+      break;
+    case "beam":
+      flight.power.beam = m.w || undefined;
       break;
     case "grid":
       if (flight.mode === "landed" || !m.grid)
@@ -425,9 +428,33 @@ function remember() {
   if (past.length > TICK_HZ) past.shift();
 }
 
+/** What the page was last told while the game stood still, and when. */
+let told = "";
+let toldAt = -Infinity;
+/** ms after which it is told again, though nothing has changed: what waits for something, or is told on to a passenger, goes by snapshots. */
+const AGAIN = 100;
+/** Tells the page how things are. A game that stands still says the same over and over: then only now and again. (Not in the shared world: the page draws the other players as snapshots come.) */
+function tell() {
+  const s: Snapshot = { ...flight.snapshot(), gen };
+  const still = (unmet !== null || flight.effWarp === 0) && !isOnline();
+  if (still) {
+    const now = performance.now();
+    const is = JSON.stringify(s);
+    // News is told however much it is like the last.
+    const news =
+      s.events.length || s.bumps.length || s.clashes.length || s.gone?.length;
+    if (is === told && !news && now - toldAt < AGAIN) return;
+    told = is;
+    toldAt = now;
+  } else told = "";
+  self.postMessage(s);
+}
+
 let last = performance.now();
 let acc = 0;
 const stepReal = 1 / TICK_HZ;
+/** The most ticks at a time. A computer that can't keep up gets slow motion, not a burst of ticks and then nothing to see; a meeting's beat makes up for it by itself (pace). */
+const MOST_TICKS = 3;
 
 setInterval(
   () => {
@@ -436,6 +463,7 @@ setInterval(
     if (unmet !== null && now - unmet > WAITS) unmet = null;
     if (!frozen && unmet === null) acc += Math.min(0.25, (now - last) / 1000);
     last = now;
+    acc = Math.min(acc, MOST_TICKS * stepReal);
     let stepped = false;
     while (acc >= stepReal) {
       acc -= stepReal;
@@ -443,8 +471,7 @@ setInterval(
       remember();
       stepped = true;
     }
-    if (stepped || (unmet !== null && !frozen))
-      self.postMessage({ ...flight.snapshot(), gen });
+    if (stepped || (unmet !== null && !frozen)) tell();
   },
   1000 / TICK_HZ / 2,
 );

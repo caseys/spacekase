@@ -6,6 +6,7 @@ import type {
   ModCtx,
   UiPlugin,
 } from "../../src/plugins/api";
+import { endTurns } from "../../src/plugins/commands";
 import { badge } from "./badge";
 
 // Lets an AI agent fly. Every command of the game and of other mods is offered as a WebMCP tool, which an
@@ -128,7 +129,7 @@ const told = (a: CommandAnswer) =>
     a.events.length && `since last: ${a.events.join("; ")}`,
     a.state && summary(a.state),
     a.question &&
-      `THE GAME ASKS: ${a.question.title}. ${a.question.text} [${a.question.buttons.join("] [")}]: use "answer_question"`,
+      `THE GAME ASKS: ${a.question.title}. ${a.question.text} [${a.question.buttons.join("] [")}]: ${a.question.player ? "the player has to answer it" : 'use "answer_question"'}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -153,20 +154,23 @@ const FLIES =
 
 export default (p: UiPlugin) => {
   let offered = false;
-  let game: ModCtx | undefined;
   /** The player flies, until they give the ship back. */
   let mine = false;
   let calls = new AbortController();
   const sign = badge((take) => {
     mine = take;
     if (!take) return;
-    void game?.commands.run("take_turns", { on: false }); // (it would stand still for the player too)
+    endTurns(); // (the game would stand still for the player too)
     calls.abort();
     calls = new AbortController();
   });
 
+  /** The tools there are already. */
+  const listed = new Set<string>();
   function offer(ctx: ModCtx, to: ModelContext) {
     for (const c of ctx.commands.list) {
+      if (listed.has(c.name)) continue;
+      listed.add(c.name);
       to.registerTool({
         name: c.name.replace(".", "_"), // (tool names can't hold a dot)
         description: c.description,
@@ -187,13 +191,15 @@ export default (p: UiPlugin) => {
       });
     }
   }
-  // By the time the title screen is ready (or a ship is launched) every mod has added its commands.
+  // By the time the title screen is ready (or a ship is launched) every mod on the page has added its commands. One in a wall
+  // (the autopilot) adds them once its wall has started: so they are looked for again.
   const open = (_: unknown, ctx: ModCtx) => {
     if (offered) return;
     offered = true;
-    game = ctx;
     const to = agents();
-    if (to) offer(ctx, to);
+    if (!to) return;
+    offer(ctx, to);
+    setInterval(() => offer(ctx, to), 1000);
   };
   // (with the ctx of the event: the list of commands is not in the parts)
   p.on("title", open);

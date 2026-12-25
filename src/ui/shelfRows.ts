@@ -235,7 +235,7 @@ export async function shelfRows(
     [...own, ...away],
     [
       {
-        label: "New world",
+        label: "New sandbox world",
         primary: true,
         act: async () => {
           const n = await askWorld();
@@ -253,7 +253,7 @@ export async function shelfRows(
         },
       },
       {
-        label: "Import",
+        label: "Import from KSP",
         file: true,
         act: async () => {
           await importWorld();

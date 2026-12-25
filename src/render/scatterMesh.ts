@@ -26,6 +26,7 @@ import { ScatterGPU, ScatterPool } from "./gpuScatter";
 import { sceneryPools } from "./scenery";
 import { SNOW, SNOW_COLOR, STRAW, WILT } from "./snowfall";
 import { UP, bent, lean } from "./windPush";
+import { ROADSIDE, roadsidePools } from "./roadside";
 
 // Shared geometry and materials for ground scatter, one set per body.
 // Ideas borrowed (not code) from Parallax: clumped placement, per-instance variation,
@@ -49,6 +50,7 @@ export const SCATTER_RANGE: Record<string, number> = {
   crystaltree: 1500,
   geyser: 3500,
   cactus: 1200,
+  ...ROADSIDE,
 };
 /** Past this fraction of the range, the cheaper LOD is drawn. */
 export const LOD_SWITCH = 0.3;
@@ -325,6 +327,10 @@ const CAP: Record<string, number> = {
   crystaltree: 8192,
   geyser: 1024,
   cactus: 8192,
+  lamp: 1024,
+  pole: 1024,
+  lampPole: 512,
+  wire: 1024,
 };
 
 /** leafy: snow only tops it, so its leaves show. after: moves the placed, swayed vertex further (p, plant height); lods: the levels this material is for. */
@@ -466,6 +472,7 @@ export function scatterPools(
       0.3,
     );
     pools.shrub = shrub;
+    Object.assign(pools, roadsidePools({ pool, finish: finishPool }));
   }
   Object.assign(pools, floraPools({ pool, finish: finishPool }, flora));
   Object.assign(

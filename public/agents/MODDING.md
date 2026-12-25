@@ -11,7 +11,7 @@ A folder with a `plugin.json` and, as you need them:
 - Data folders, no code: `parts/`, `models/` (.glb), `paints/`, `sounds/`, `songs/`, `decor/`, `crew/`, `suits/`, `gear/`, `items/`, `scenery/`, `worlds/`, `buildings/`, `changes/`, `air/`, `flames/`. Their formats are at the end of this page.
 - Code, as plain JavaScript: `ui.js`. No `import`, no `export`: it runs as it is, in a wall with no access to the page, with `ctx` in reach. If you write TypeScript, bundle it first: `npx esbuild ui.ts --bundle --format=iife --outfile=ui.js`.
 
-A mod a player adds runs only in the player's own worlds, never in the online world, and the player is asked once before its code runs. A script that throws is switched off until the next launch. Its `console.log` shows in the browser's developer console, in the wall's frame (choose that frame in the console's context list). When a mod refuses an action, the player sees a short message: "<mod name>: <your reason>".
+A mod a player adds runs only in the player's own worlds, never in the online world, and the player is asked once before its code runs. An error in one of its handlers is logged and the mod goes on; code that stops answering, or keeps failing, is started again, and after a few times the player is told and it stays off (the guide below has the rules). Its `console.log` shows in the browser's developer console, in the wall's frame (choose that frame in the console's context list). When a mod refuses an action, the player sees a short message: "<mod name>: <your reason>".
 
 ## Your first mod
 
@@ -61,7 +61,8 @@ Each row: the line, what it takes or gives, its permission group, its rate, what
 1. Open https://%SANDBOX%/?start=pad, where worlds of one's own are and code from added mods runs. This gives a ship on the pad in a world that is never saved.
 2. Open the menu, then **Mods**, **Find mods**, and under **Your own** add your folder (or a zip, or a web address).
 3. Reload if the game says so. Fly or build to see it.
-4. What is wrong with `plugin.json`, a data file or the code is shown in the Mods list beside the mod, and in the console.
+4. To go on working on it, let the game watch the folder (Chrome or Edge), or serve it at `http://localhost`: a saved `ui.js` runs at once, without a reload.
+5. What is wrong with `plugin.json`, a data file or the code is shown in the Mods list beside the mod, and in the console. **Mod development details** in Settings, Development adds each error with its line.
 
 If a mod stops the game from loading, open the game with `?mods=off` at the end of the address. Every mod is off, and the Mods list still works.
 

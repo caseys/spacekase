@@ -177,6 +177,8 @@ function wall(
     g.postMessage({
       type: "fail",
       why: String((e as Error)?.message ?? e),
+      stack: (e as Error)?.stack,
+      doing: "begin",
     });
 
   // Kept data comes first; begin is told once it has.
@@ -261,6 +263,9 @@ function wall(
         const bodies = (
           copy.get("bodies") as { bodies?: WhereBody[] } | undefined
         )?.bodies;
+        // (a planet or moon goes by its own orbit: nothing else has to be told first)
+        if (bodies && thing.radius !== undefined)
+          return locate(bodies, thing, time, 0);
         if (!bodies || !held) {
           watch("bodies");
           watch("ships");

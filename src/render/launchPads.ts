@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
 import { Kit, METAL, car, from, isCoarse, solid } from "./buildings";
 import type { Lamp } from "./buildings";
+import { freeObjects } from "./free";
 
 /**
  * The bigger launch pads and the towers that go with them, as models only (nothing places or moves them yet): the heavy
@@ -209,6 +210,7 @@ export function site(
       group.traverse((o) => {
         if (o instanceof THREE.Mesh) o.geometry.dispose();
       });
+      freeObjects(group);
     },
   };
 }

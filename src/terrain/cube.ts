@@ -38,6 +38,7 @@ export interface ChunkRequest {
   scatter: number; // scatter density multiplier (quality)
   scatterLevels: number; // finest levels that get scatter (quality)
   sites: Site[]; // the launch sites on this body: the ground is levelled round them
+  roadsFrom: Site[]; // those a road may come from that crosses it (roads.ts)
   preview?: string[]; // alien species to show on Tellus (?flora=…)
 }
 export interface ChunkResult {
@@ -47,6 +48,7 @@ export interface ChunkResult {
   normal: Float32Array;
   pdir: Float32Array;
   hdat: Float32Array;
+  /** m from the middle of a road (below 0: on its other side), whether there is one near (0 or 1; 2: where two meet), m along it, and m from its middle to its edge. */ road: Float32Array;
   minH: number;
   maxH: number;
   bsphere: [number, number, number, number]; // bounding sphere (centre xyz, radius) in chunk-local coordinates
@@ -94,3 +96,12 @@ export function edgeRing(): number[] {
   for (let i = N; i > 0; i--) out.push(i * n); // j = 0
   return out;
 }
+
+/** Numbers for each corner of a tile about the road there (ChunkResult.road). */
+export const OF_ROAD = 4;
+/** m between the lamps along a country road and along a highway: at every whole one of these from its start. */
+export const LAMPS = [150, 60] as const;
+/** Is corner k of a tile on a road, or within m metres of its edge? road: as roads.ts `paint` tells it. */
+export const onRoad = (road: Float32Array, k: number, m: number) =>
+  road[k * OF_ROAD + 1] > 0.99 &&
+  Math.abs(road[k * OF_ROAD]) < road[k * OF_ROAD + 3] + m;

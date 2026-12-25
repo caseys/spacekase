@@ -80,6 +80,7 @@ import p18 from "./parts/dec.S.json";
 import p19 from "./parts/dec.L.json";
 import p20 from "./parts/dec.radial.json";
 import p21 from "./parts/leg.fixed.json";
+import p21l from "./parts/leg.level.json";
 import w0 from "./parts/wheel.rover.json";
 import g20 from "./parts/gear.main.S.json";
 import g21 from "./parts/gear.nose.S.json";
@@ -239,6 +240,7 @@ import sciBottle from "./parts/sci.bottle.json";
 import sciScoop from "./parts/sci.scoop.json";
 import sciWeather from "./parts/sci.weather.json";
 import sciListener from "./parts/sci.listener.json";
+import camHull from "./parts/cam.hull.json";
 import sciBoom from "./parts/sci.boom.json";
 import hingeXS from "./parts/hinge.XS.json";
 import hingeXM from "./parts/hinge.XM.json";
@@ -635,6 +637,8 @@ export interface PartDef {
   ports?: string[];
   /** m: its ports are this size, whatever its points measure. A mod's port of a standard size is one of ours by this. */
   portSize?: number;
+  /** Power by beam (world/beam.ts). dish: m across, of what takes a beam in; send: W it can send, with its "beam" module on. relay: it sends on what it takes, and makes none. */
+  beam?: { dish: number; send?: number; relay?: true };
   /** Hatch faces on its flanks, that something fixed to its side may sit over: the middle of each (part axes) and m across. */
   flanks?: { at: [number, number, number]; size: number }[];
   /** No room of its own, but open from one end to the other. */
@@ -661,6 +665,12 @@ export interface PartDef {
   intake?: boolean | { area: number };
   /** A leg's foot as it stands open, its sole, part axes (default: our own leg's), and how far it gives, m. */
   foot?: { at: [number, number, number]; travel: number };
+  /** Feet that go out to stand level (modules/level.ts): where each is when in, part axes, how far it reaches, m, and the way it goes (unit; default: down the part). */
+  feet?: {
+    at: [number, number, number];
+    reach: number;
+    down?: [number, number, number];
+  }[];
   shape?:
     | "node"
     | "habitat"
@@ -835,6 +845,7 @@ const STOCK = [
   p19,
   p20,
   p21,
+  p21l,
   w0,
   p22,
   p28,
@@ -924,6 +935,7 @@ const STOCK = [
   sciScoop,
   sciWeather,
   sciListener,
+  camHull,
   sciBoom,
   hingeXS,
   hingeXM,

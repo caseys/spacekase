@@ -189,6 +189,8 @@ export type ToSim =
   | { type: "transfer"; from: number; to: number; on: boolean }
   /** It shares a base's power, with a battery this full (0 to 1), or no longer does. */
   | { type: "grid"; grid: Grid | null; part: number }
+  /** What a beam brings it or takes from it now, or none any more. */
+  | { type: "beam"; w: number }
   /** Part menus: fill the tanks and batteries from the fuel depot it stands beside, or stop. */
   | {
       type: "fill";
@@ -589,6 +591,8 @@ export interface FlightSave {
     dead: boolean;
     load: PowerLoad;
     grid?: Grid;
+    /** W a beam brings it; less than 0: W it sends by one (world/beam.ts). */
+    beam?: number;
   };
   stores?: Record<string, number>; // kg of each resource aboard (src/vessel/resources.ts)
   /** What is packed in lockers, where it differs from the design, by part index (src/vessel/inventory.ts). */
@@ -793,6 +797,9 @@ export interface Snapshot {
     level?: 0 | 1 | 2 | 3;
     /** It shares a base's: its name, the ships that do, and Wh of all their batteries. */
     grid?: Pick<Grid, "name" | "ships" | "all">;
+    /** What a beam brings or takes, and what the ship has to send and take one with. */
+    beam?: number;
+    beams?: PowerLoad["beam"];
   } | null;
   /** Systems that are failing, for the cockpit to glitch as a clue (sim/faults.ts). The page adds what it can see itself (battery, panels, antennas, heat, damage); leaks, radiation and damage add theirs here. Absent: none. */
   faults?: Fault[];

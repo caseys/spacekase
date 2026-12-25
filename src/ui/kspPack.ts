@@ -3,6 +3,7 @@ import { online, type KspMod } from "../app/online";
 import type { Found, Pack } from "../ksp/pack";
 import { added } from "../plugins/choices";
 import { addFolder, addMod, addZip, getZip, zipAt } from "../plugins/install";
+import { folderPicker, watchMod, type Dir } from "../plugins/watch";
 import { titled } from "./info";
 import { isMobile } from "./mobile";
 import { bigPackOk } from "./bigPack";
@@ -15,7 +16,7 @@ const BIG_PACK = 100;
 const MB = 1024 * 1024;
 type Picked = { path: string; file: File }[];
 const KSP = /\.(cfg|mu|dds|png|tga|version)$/i; // KSP's whole folder has tens of thousands of other files
-const OURS = /\.([jt]s|json|glb|png|jpe?g|webp|mp3|m4a|wav)$/i;
+const OURS = /\.([jt]s|json|glb|png|jpe?g|webp|mp3|m4a|wav|ogg)$/i;
 /** Engine flames that many mods share, and can do without: not among what they say they need. */
 const FLAMES = /^(stock)?waterfall(effects)?(?![a-z]).*\.zip$/i;
 const icon = (d: string) =>
@@ -64,6 +65,21 @@ async function walk(e: FileSystemEntry, out: Picked = []): Promise<Picked> {
   }
 }
 
+/** The same of a folder picked where the browser gives a hold on it (Chrome, Edge). */
+async function walkDir(
+  dir: FileSystemDirectoryHandle,
+  at = dir.name,
+  out: Picked = [],
+) {
+  for await (const x of dir.values()) {
+    const path = `${at}/${x.name}`;
+    if (x.kind === "directory") await walkDir(x, path, out);
+    else if (KSP.test(x.name) || OURS.test(x.name))
+      out.push({ path, file: await x.getFile() });
+  }
+  return out;
+}
+
 /**
  * "Add a mod", in the list of mods: one field for a web address, a zip or a folder, each of which may hold a mod for
  * this game or one for KSP. Ours is added as it is; of a KSP mod, tick the parts, and they are converted here.
@@ -100,9 +116,9 @@ export function addPanel(
     label: string,
     title: string,
     d: string,
-    from: HTMLInputElement,
+    act: () => void | Promise<void>,
   ) => {
-    const b = button("", () => from.click(), "dk-b");
+    const b = button("", act, "dk-b");
     b.innerHTML = icon(d);
     b.append(label);
     b.title = title;
@@ -117,13 +133,15 @@ export function addPanel(
     "Folder",
     "A mod's folder, or KSP's own GameData/Squad",
     "M2 4.5A1.5 1.5 0 013.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0114 6v5.5a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 012 11.5z",
-    folder,
+    () => pickFolder(),
   );
   folderB.classList.add("dk-folder");
   dock.append(
     link,
     address,
-    pick("Zip", "A mod's zip", "M8 11V3M4.8 6.2L8 3l3.2 3.2M3 13h10", file),
+    pick("Zip", "A mod's zip", "M8 11V3M4.8 6.2L8 3l3.2 3.2M3 13h10", () =>
+      file.click(),
+    ),
     folderB,
     go,
     file,
@@ -183,6 +201,25 @@ export function addPanel(
     folder.value = "";
     if (all.length) void openFolder(all);
   };
+  /** A hold on the folder, where the browser gives one, so it can be watched. Elsewhere the plain folder field. */
+  async function pickFolder() {
+    const picker = folderPicker();
+    // (On Windows that question refuses Program Files, where Steam puts KSP: there a mod's own menu asks for its folder.)
+    if (!picker || navigator.userAgent.includes("Windows"))
+      return folder.click();
+    let dir: Dir;
+    try {
+      dir = await picker({ mode: "read" });
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") folder.click();
+      return;
+    }
+    busy(`Opening ${dir.name}…`);
+    walkDir(dir).then(
+      (all) => openFolder(all, dir),
+      () => start(`${dir.name} couldn't be read.`),
+    );
+  }
   address.oninput = () => {
     if (below.querySelector(":scope > .mod-bad")) start();
   };
@@ -211,8 +248,9 @@ export function addPanel(
     const all = [...e.dataTransfer!.files];
     if (entry?.isDirectory) {
       busy(`Opening ${entry.name}…`);
-      walk(entry).then(openFolder, () =>
-        start(`${entry.name} couldn't be read.`),
+      walk(entry).then(
+        (all) => openFolder(all),
+        () => start(`${entry.name} couldn't be read.`),
       );
     } else if (all.length) void openAll(all);
   });
@@ -258,6 +296,7 @@ export function addPanel(
       busy("Fetching…");
       const before = added();
       const m = await addMod(from);
+      watchMod(m.id);
       address.value = "";
       changed(before[m.id] ? undefined : m.id);
       done(fetched(before, m));
@@ -309,10 +348,14 @@ export function addPanel(
     const most = all.length > 1 ? Math.max(...asks) : 0;
     void open(most ? all[asks.indexOf(most)] : all[0]);
   }
-  function openFolder(all: Picked) {
+  function openFolder(all: Picked, dir?: Dir) {
     // plugin.json right in it: one of ours
     if (all.some((f) => /^[^/]+\/plugin\.json$/.test(f.path))) {
-      return void ours(all[0].path.split("/")[0], () => addFolder(all));
+      return void ours(all[0].path.split("/")[0], async () => {
+        const m = await addFolder(all, dir && crypto.randomUUID());
+        if (dir) watchMod(m.id, dir);
+        return m;
+      });
     }
     const ksp = all.filter((f) => KSP.test(f.path));
     if (ksp.length) void open(ksp);
@@ -420,6 +463,12 @@ export function addPanel(
       const known = online || Array.isArray(f) ? null : await ckanMatch(f);
       if (zip !== mine) return;
       if (known) pack.name = known.name;
+      // What was left out for a limit is said, with the rest of what stays behind.
+      const skipped = Array.isArray(f)
+        ? []
+        : await (kspMods().skipped?.(f) ?? []);
+      if (zip !== mine) return;
+      pack.left.push(...skipped.filter((x) => !pack.left.includes(x)));
       choose(pack, left);
     } catch (e) {
       const why = (e as Error).message;

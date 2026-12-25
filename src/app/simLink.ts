@@ -63,7 +63,10 @@ export function post(m: ToSim) {
     sim.postMessage(m);
   }
   // (run elsewhere, this page's sim may still be given the ship to run ahead with: src/online/ahead.ts)
-  if (m.type === "reset" || m.type === "adopt") sendAllValues();
+  if (m.type === "reset" || m.type === "adopt") {
+    flightOver();
+    sendAllValues();
+  }
 }
 let depotsSaid: Record<string, Depot> = {};
 /** The sim is told what the fuel depots hold whenever that changes by more than a kg. some: only of these sites, the rest as before. */
@@ -87,12 +90,15 @@ export interface ValueMsg {
   is: unknown | null;
 }
 let allValues: () => Iterable<ValueMsg> = () => [];
-/** The gate says where to get every value in force: they are sent again to each new flight. */
-export const valuesFrom = (f: typeof allValues) => void (allValues = f);
+let flightOver = () => {};
+/** The gate says where to get every value in force: they are sent again to each new flight. over: first, what was for the flight before is let go. */
+export const valuesFrom = (f: typeof allValues, over: () => void) =>
+  void ((allValues = f), (flightOver = over));
 /** A value goes to this page's own sim, whoever runs the ship. Before the sim exists, wireSimLink sends them all. */
 export const sendValue = (m: ValueMsg) => void sim?.postMessage(m);
-/** Every value in force, for a sim that isn't this page's own (a ship left to itself: main.ts idleRun). */
-export const valuesNow = () => [...allValues()];
+/** Every value in force, for a sim that isn't this page's own (a ship left to itself: main.ts idleRun). The controls a mod wants are the flown ship's alone. */
+export const valuesNow = () =>
+  [...allValues()].filter((v) => v.name !== "control");
 function sendAllValues() {
   for (const m of allValues()) sim.postMessage(m);
 }

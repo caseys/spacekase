@@ -16,6 +16,8 @@ export interface RegistryMod {
   looks?: string[];
   /** Part of the game, and a mod only so that another could take its place: always on, and in no list. */
   hidden?: true;
+  /** Among the player's own from the start, on or not. */
+  listed?: true;
 }
 export const REGISTRY = new Map<string, RegistryMod>(
   (file.mods as RegistryMod[]).map((m) => [m.id, m]),
@@ -40,6 +42,7 @@ export interface OurMod {
   author: string;
   about: string;
   /** What it may do, as in its plugin.json. */ can: string[];
+  /** Ours that step aside for it, by id. Older rows have none. */ replaces?: string[];
   /** It has code. */ code: boolean;
 }
 /** One that was taken off the list: it goes off wherever it was added, and isn't added again. */

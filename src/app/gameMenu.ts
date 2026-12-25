@@ -369,8 +369,19 @@ function missionNow(): Mission | null {
 
 /** As last drawn. */
 let envNow: EnvData | null = null;
+/** When the panels were last filled, and for what: another flight, stage or state is shown at once. */
+let envAt = 0;
+let envFor = "";
 
 export function drawHud(s: Snapshot, r: Vec3, v: Vec3, t: number): EnvData {
+  followModes(s);
+  pillBar(burnLevel);
+  // (the rest is figures to be read: twelve times a second will do)
+  const now = performance.now();
+  const is = `${s.gen}|${s.stageIdx}|${s.mode}|${menu.open}`;
+  if (envNow && is === envFor && now - envAt < 1000 / 12) return envNow;
+  envAt = now;
+  envFor = is;
   const B = BODIES[s.body];
   const rm = len(r);
   const g = B.mu / (rm * rm);
@@ -448,7 +459,6 @@ export function drawHud(s: Snapshot, r: Vec3, v: Vec3, t: number): EnvData {
         : trajectoryEvents(patches, verdict),
   };
   environment.update(env);
-  followModes(s);
   const ph = phasesNow(s);
   staging.update(
     craft,
@@ -506,7 +516,6 @@ export function drawHud(s: Snapshot, r: Vec3, v: Vec3, t: number): EnvData {
     `${worst ? worst.text : orbiting ? "In orbit" : fmtTime(met)} · ${fmtDist(altitude)}${warpTxt}`,
     nodeSummary,
   );
-  pillBar(burnLevel);
   envNow = env;
   return env;
 }

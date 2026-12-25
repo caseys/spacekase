@@ -45,6 +45,8 @@ export interface PluginJson {
   needs?: string[];
   /** Mods to load after, when they are there. */
   after?: string[];
+  /** Mods it stands in for, such as `["comms"]`: their code stands still while this one is on, and their parts and other files stay. If this one is turned off or fails, they go on. See "Replace a mod of ours". (API 7) */
+  replaces?: string[];
   /** false: it stays out of the online world. Only mods built into the game ever run there. */
   online?: boolean;
   /** Switches of its own in the Mods list. */
@@ -677,6 +679,12 @@ export interface PartModules {
     /** Anywhere (""), `ground`, `water` (afloat) or `air` (less in thin air). */
     where?: "" | "ground" | "water" | "air";
   };
+  /**
+   * A warp field: while it is on, the throttle sets how fast it carries the ship the way the part's top points, up to `speed`
+   * (2e8, up to 1e9) m/s, for `watts` (50000) at full throttle. In space only, and slower near a planet. The ship's own speed stays
+   * what it was. Several add up. `label` ("Warp field"), `group`.
+   */
+  warp?: { label?: string; speed?: number; watts?: number; group?: string };
   /** Gets rid of up to `cools` (50000) W of heat, its pumps taking `power` (0) W. */
   radiator?: { cools?: number; power?: number };
   /** Draws `watts` (100, up to 1e5) while on. */
@@ -1583,6 +1591,18 @@ export interface BuildingJson {
   runway?: { long: number; wide: number; thick: number; across?: true };
   /** Where it has lamps, lit at night. */
   lamps?: Vec3[];
+  /** What it makes for its base, kg an hour on rich ground, with power and people enough: building material, or propellant for a tank. */
+  works?: { makes: "material" | "propellant"; rate: number };
+  /** W it takes of the base's power. */
+  use?: number;
+  /** W it gives the base: from cells with the sun overhead, and day and night; and Wh its batteries hold. */
+  power?: { sun: number; steady: number; store: number };
+  /** How many people can live in it. */
+  homes?: number;
+  /** kg of propellant it keeps for the base. */
+  tank?: number;
+  /** Tonnes of building material it takes to put up; left out, it goes by its plot. */
+  weighs?: number;
   /** Where the figures come from. */
   sources?: string[];
 }

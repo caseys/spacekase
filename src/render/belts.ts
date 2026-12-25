@@ -3,6 +3,7 @@ import { known } from "../science/notebook";
 import { FIELDS, offEquator, poleOf } from "../science/radiation";
 import type { Body } from "../sim/bodies";
 import type { Vec3 } from "../sim/vec";
+import { freeObjects } from "./free";
 
 /** The belts of one world in the map: every shell somebody has carried a counter through, as a thin glowing skin. The rest isn't drawn, as nobody knows it's there. */
 const ROUND = 72;
@@ -47,6 +48,7 @@ export class Belts {
     for (const m of [...this.group.children]) {
       (m as THREE.Mesh).geometry.dispose();
       m.removeFromParent();
+      freeObjects(m); // (the belts' material lives on, and would hold on to it)
     }
     const c = new THREE.Color();
     for (const { L, rate } of known(b, seen)) {

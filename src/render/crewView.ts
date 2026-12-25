@@ -27,8 +27,10 @@ import {
   CrewModel,
   buildFlag,
   buildPlaque,
+  CANOPY_DOWN,
   crewCanopy,
   hangFrom,
+  layCanopy,
   type Gesture,
   type Mood,
   type Move,
@@ -237,6 +239,7 @@ export class CrewView {
   readonly group = new THREE.Group();
   private readonly models = new Map<string, CrewModel>();
   private readonly canopies = new Map<string, THREE.Group>();
+  private readonly downFor = new Map<string, number>(); // s since their canopy came down; 0: open
   private readonly flagAt = new Map<Flag, THREE.Group>();
   private readonly lying = new LyingView();
   /** How those outside feel. */
@@ -471,7 +474,15 @@ export class CrewView {
           full * (1 - (1 - k) ** 3) * (faded.get(id) ?? 1),
         );
       }
-      can.visible = m.group.visible && !!e && e.chute > 0;
+      // (The sim folds it the moment they touch: it is drawn a little longer, falling in.)
+      const t = this.downFor.get(id);
+      if (e && e.chute > 0) this.downFor.set(id, 0);
+      else if (t !== undefined) {
+        const landed = e && e.mode !== "free";
+        if (landed && t + dt < CANOPY_DOWN) this.downFor.set(id, t + dt);
+        else this.downFor.delete(id);
+      }
+      can.visible = m.group.visible && this.downFor.has(id);
       if (id === this.worn) m.group.visible = false;
       this.placed.delete(id);
       if (!e || !w) continue;
@@ -586,7 +597,8 @@ export class CrewView {
         claimPoint(p.addScaledVector(d, 0.9), 0xfff1d6, 3, 10); // and a little spill around them
       }
       if (can.visible) {
-        const open = Math.max(0.12, Math.sqrt(e.chute));
+        const down = this.downFor.get(id)!;
+        const open = down ? 1 : Math.max(0.12, Math.sqrt(e.chute));
         m.group.updateMatrixWorld(true);
         const left = m.shoulder(0, new THREE.Vector3());
         const right = m.shoulder(1, new THREE.Vector3());
@@ -599,6 +611,12 @@ export class CrewView {
           )
           .multiply(m.group.quaternion);
         can.scale.set(open, 0.6 + 0.4 * open, open);
+        const up = new THREE.Vector3(...w.up);
+        layCanopy(
+          can,
+          down,
+          up.dot(can.position.clone().sub(m.group.position)),
+        );
         hangFrom(can, left, right);
       }
     }

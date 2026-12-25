@@ -132,6 +132,7 @@ function askAway(v: Vessel, fate: Fate, where: string) {
     `${v.name} can't stay where it is`,
     `${leftAt(v, fate, where)}. ${what} Or leave it to fly on with nobody at the controls.`,
     [`Back to ${v.name}`, button, "Leave it"],
+    { anyone: true },
   );
 }
 /** For the menu's Go to, in flight: what leaving does to a ship that can't stay where it is ("": it stays). */

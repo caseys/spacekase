@@ -7,9 +7,10 @@ import { join, relative } from "node:path";
 const root = join(import.meta.dirname, "..");
 const dist = join(root, "dist");
 const to = join(import.meta.dirname, "game");
-// Only for a site: what is for search engines, its other pages, and what keeps the game for playing without a connection.
+// Only for a site: what is for search engines, its other pages with their films and pictures, and what keeps the game for playing
+// without a connection.
 const SITE =
-  /^(sw\.js|robots\.txt|sitemap\.xml|share\.jpg|(home|gift|keep|move)\.html|voice-test)$/;
+  /^(sw\.js|robots\.txt|sitemap\.xml|share\.jpg|(home|gift|keep|move|trailer|screenshots)\.html|media|voice-test)$/;
 
 if (!process.argv.includes("--once") || !existsSync(join(to, "index.html"))) {
   execSync("npm run build", { cwd: root, stdio: "inherit" });

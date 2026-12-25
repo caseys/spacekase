@@ -1,6 +1,8 @@
 import { mendShips, mended } from "../editor/mend";
 import { added, forWorker } from "../plugins/choices";
+import { addWalls } from "../gate/walled";
 import { canGoLive, goLive } from "../plugins/live";
+import { hostedWalls } from "../plugins/manifests";
 import type { PartDef } from "../vessel/catalog";
 import type { Craft } from "../vessel/craft";
 import { markOf } from "../editor/kept";
@@ -48,6 +50,7 @@ export const liveMods =
     renew();
     if (live) {
       // (no world yet on the title)
+      addWalls(hostedWalls().filter((w) => ids.includes(w.id)));
       live.partsCame();
       live.world.plugins = [
         ...(live.world.plugins ?? []).filter((p) => !ids.includes(p.id)),

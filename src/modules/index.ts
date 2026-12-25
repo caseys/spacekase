@@ -11,8 +11,12 @@ import { MOVE_MODULES } from "./moves";
 import { hinge, piston, swivel, turntable } from "./joints";
 import { trim } from "./trim";
 import { converter, radiator } from "./works";
+import { contain } from "./contain";
 import { lights } from "./lights";
 import { warp } from "./warp";
+import { beam } from "./beam";
+import { level } from "./level";
+import { camera } from "./camera";
 import { load } from "./load";
 import { counter } from "./counter";
 import { sample } from "./sample";
@@ -40,8 +44,12 @@ const MODULES = new Map<string, { def: PartModule; plugin: string | null }>([
   ["autoOpen", { def: autoOpen, plugin: null }],
   ["converter", { def: converter, plugin: null }],
   ["radiator", { def: radiator, plugin: null }],
+  ["contain", { def: contain, plugin: null }],
   ["lights", { def: lights, plugin: null }],
   ["warp", { def: warp, plugin: null }],
+  ["beam", { def: beam, plugin: null }],
+  ["level", { def: level, plugin: null }],
+  ["camera", { def: camera, plugin: null }],
   ["load", { def: load, plugin: null }],
   ["counter", { def: counter, plugin: null }],
   ["sample", { def: sample, plugin: null }],

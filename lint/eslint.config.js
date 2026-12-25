@@ -22,6 +22,7 @@ export default defineConfig(
     "**/.wrangler/",
     ".claude/",
     ".ksp/",
+    ".shots/", // sessions' own scratch for pictures, which git ignores too
     "app/game/",
     "app/src-tauri/gen/",
     "app/src-tauri/target/",

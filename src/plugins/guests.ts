@@ -1,4 +1,4 @@
-import { GUEST, type PartDef } from "../vessel/catalog";
+import { GUEST } from "../vessel/catalog";
 import { readModules } from "../modules";
 import { keepFile, readPart } from "../vessel/partFile";
 import { withFill, withHolds } from "../vessel/versions";
@@ -49,7 +49,6 @@ const find = (id: string): PartFile | undefined => {
       : undefined)
   );
 };
-export const guestParts: PartDef[] = [];
 for (const [path, raw] of Object.entries(files)) {
   const [, , plugin, , file] = path.split("/");
   if (!REGISTRY.has(plugin) || isActive(plugin)) continue;
@@ -60,7 +59,6 @@ for (const [path, raw] of Object.entries(files)) {
     const d = readPart(value, id, plugin);
     keepFile(id, value, plugin);
     GUEST.set(id, d);
-    guestParts.push(d);
   } catch (e) {
     console.warn(
       `${path}: ${(e as Error).message}. It is drawn as a plain part for other players.`,

@@ -4,7 +4,7 @@
  * What it is for: a player's code runs in a hidden sandboxed iframe of /wall.html, never on this page. This starts
  * and stops that iframe, carries its batches to the gate's door as the mod (so the mod's permissions and the limits
  * of limits.ts hold), and carries news and answers back, one batch a frame at most. A wall that doesn't answer a
- * ping for ten seconds while the page is shown is stopped and the player is told.
+ * ping for ten seconds while the page is shown is started again, and the player is told only if that keeps happening.
  * What it owns: the walls that are running, their ping, and the size limit of a batch.
  *
  * The wire is src/wall/wire.ts. The news `gate.limit` (info `{say}`) tells the mod's maker what was refused or left out.
@@ -28,11 +28,17 @@ const MOST_BYTES = 2_000_000;
 const MOST_BINARY = 20_000_000;
 /** Messages a second from one wall: the thin layer sends a batch a frame and a pong a second. More is a mod posting by itself, and is stopped. */
 const MOST_MESSAGES = 300;
-/** Not ready this long after it was started: stopped. */
+/** Nothing heard from the mod's worker this long after it was started: stopped. */
 const SLOW_START = 60_000;
-/** Silent this long while the page is shown: stopped. */
+/** Silent this long while the page is shown, once it has been heard: stopped. */
 // (a busy computer leaves a worker waiting for seconds: that is not the mod's doing. Many games at once, played by agents: each is slower still)
 const SILENT = import.meta.env?.VITE_AGENTS_ONLINE ? 60_000 : 10_000;
+/** A wall that didn't start or went silent is started again by itself this many times in AGAIN_IN ms, before the player is told. */
+const AGAIN = 2;
+const AGAIN_IN = 300_000;
+/** Errors in its code in this many of the last ERRORS_IN seconds: it doesn't work, and is started again. Fewer: it goes on. */
+const ERRORS = 5;
+const ERRORS_IN = 10;
 /** A mod told it ends has this long, ms, to send what it keeps. */
 const END = 150;
 /** A mod's news a frame at most. */
@@ -296,6 +302,8 @@ interface Wall {
   frame: HTMLIFrameElement;
   /** The frame said "ready". */
   loaded: boolean;
+  /** The mod's worker has been heard. */
+  alive: boolean;
   /** To send when the frame is ready. */
   waiting: ToFrame[];
   out: Item[];
@@ -307,23 +315,35 @@ interface Wall {
   timer: number;
   figs: number;
   sent: string;
-  /** Told it is to stop: stopped a moment later. */
-  ending?: boolean;
+  /** Told it is to stop: stopped a moment later, for this reason. */
+  ending?: string;
   /** performance.now() of the last beat: a late one says this page was held up, not the mod. */
   beatAt: number;
-  /** Messages in the second `second`. */
+  /** Messages in the second `second`, and how many seconds in a row had too many. */
   second: number;
   msgs: number;
+  over: number;
+  /** The last seconds in which its code threw. */
+  threw: number[];
 }
 const walls = new Map<string, Wall>();
 /** The code of every wall started, so a stopped one can be switched on again. */
 const codes = new Map<string, Code>();
+/** When each mod's wall was last started again by itself, performance.now(). */
+const again = new Map<string, number[]>();
 /** Why a mod's wall is not running, for the ones that were started and stopped. */
 const stopped = new Map<string, string>();
 /** What the wall page may do: nothing is fetched, no socket opened, no script brought in (the plan's 4.1). */
 const RULE =
   "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:\">";
-const SRC = `${import.meta.env?.BASE_URL ?? "/"}wall.html`;
+declare const __WALL__: string;
+/**
+ * The wall page. A build carries it: fetched, it would be the newest deploy's, and the rule of a game page opened before that
+ * names its own build's script only, so no mod would start. (It would also be missing without a connection.) A dev server's is fetched.
+ */
+const wallPage = async () =>
+  __WALL__ ||
+  (await fetch(`${import.meta.env?.BASE_URL ?? "/"}wall.html`)).text();
 
 function send(w: Wall, m: ToFrame) {
   if (!w.loaded) w.waiting.push(m);
@@ -350,9 +370,28 @@ export interface Code {
   can?: Group[];
   /** Where it runs (`runs` in its plugin.json); all places if left out. */
   runs?: string[];
+  /** The mods whose code stands still while this one is on (`replaces` in its plugin.json). */
+  replaces?: string[];
 }
 /** Why a wall is stopped when the player has gone to a place its mod doesn't run in. */
 const AWAY = "It doesn't run here";
+/** Why a wall is stopped when the player did it. */
+const OFF = "You turned it off";
+/** Why a wall is stopped when another mod does its work. */
+const REPLACED = "Another mod does its work";
+/** The mod that does this one's work: it says so, and hasn't failed or been turned off. Null: none, so this one does it itself. */
+export const replacedBy = (id: string): string | null => {
+  for (const [by, code] of codes) {
+    const s = stopped.get(by);
+    if (
+      by !== id &&
+      code.replaces?.includes(id) &&
+      (s === undefined || s === AWAY)
+    )
+      return by;
+  }
+  return null;
+};
 /**
  * Hands over the walls of the mods that run in a wall, and starts those that run where the player is. From then on the
  * player's moves start and stop them (`onPlace`): moving between places a mod runs in never restarts it.
@@ -361,17 +400,28 @@ export function addWalls(list: { id: string; code: Code }[]) {
   for (const { id, code } of list) codes.set(id, code);
   arrive();
 }
-/** The walls for the place the player is in: those that run here start, the others end. One the player turned off, or that failed, stays off. */
+let replacing: () => void = () => {};
+/** Told whenever `replacedBy` may answer otherwise. For one listener: our own mods on the page (src/plugins/ui.ts). */
+export function onReplaced(f: typeof replacing) {
+  replacing = f;
+}
+/** The walls for the place the player is in: those that run here and that no other mod replaces start, the others end. One the player turned off, or that failed, stays off. */
 function arrive() {
   const here = place();
   for (const [id, code] of codes) {
     const s = stopped.get(id);
-    if (runsIn(code.runs, here)) {
-      if (!walls.has(id) && (s === undefined || s === AWAY))
-        startWall(id, code);
-    } else if (walls.has(id)) stopWall(id, AWAY);
-    else if (s === undefined) stopped.set(id, AWAY);
+    const idle = s === undefined || s === AWAY || s === REPLACED;
+    const why = replacedBy(id)
+      ? REPLACED
+      : runsIn(code.runs, here)
+        ? null
+        : AWAY;
+    if (why === null) {
+      if (!walls.has(id) && idle) startWall(id, code);
+    } else if (walls.has(id)) stopWall(id, why);
+    else if (idle) stopped.set(id, why);
   }
+  replacing();
 }
 if (typeof window !== "undefined") onPlace(arrive);
 let started: (id: string) => void = () => {};
@@ -396,6 +446,7 @@ export function startWall(id: string, code: Code) {
     caller: mod(id, code.can ?? []),
     frame,
     loaded: false,
+    alive: false,
     waiting: code.files
       .filter((f) => f.file === "ui.js")
       .map((f) => ({
@@ -415,19 +466,22 @@ export function startWall(id: string, code: Code) {
     beatAt: performance.now(),
     second: 0,
     msgs: 0,
+    over: 0,
+    threw: [],
   };
   walls.set(id, w);
   answered(id);
   started(id);
   // Opened from text, not by address: a worker from a blob doesn't start in a sandboxed page loaded by address (Chromium),
   // but does in one with the page as srcdoc, as the trial did. The rule of the page's header goes in as a meta, first.
-  void fetch(SRC)
-    .then((r) => r.text())
+  void wallPage()
     .then((html) => {
       if (walls.get(id) === w)
         frame.srcdoc = html.replace("<head>", `<head>${RULE}`);
     })
-    .catch(() => halt(id, "Its wall page could not be loaded"));
+    .catch(() => {
+      if (walls.get(id) === w) lapse(w, "Its wall page could not be loaded");
+    });
   document.body.append(frame);
   w.timer = window.setInterval(() => beat(w), 1000);
   // The last figures (ctx.instruments), only when they changed: four times a second at most.
@@ -451,15 +505,15 @@ function beat(w: Wall) {
     w.heard = now;
     return;
   }
-  if (!w.loaded) {
-    // Its page is still being fetched and started (a slow computer): no ping yet, and a longer wait.
-    if (now - w.heard > SLOW_START)
-      halt(w.id, "Its wall page could not be started");
+  if (!w.alive && now - w.heard > SLOW_START) {
+    // (its page and its worker start while the game itself is loading: a longer wait)
+    lapse(w, "It could not be started");
     return;
   }
-  if (now - w.heard > SILENT) {
-    halt(
-      w.id,
+  if (!w.loaded) return;
+  if (w.alive && now - w.heard > SILENT) {
+    lapse(
+      w,
       `It didn't answer for ${SILENT / 1000} seconds, so it was stopped`,
     );
     return;
@@ -481,18 +535,24 @@ function beat(w: Wall) {
  */
 export function stopWall(id: string, why = "It was turned off", told = true) {
   const w = walls.get(id);
-  if (!w || w.ending) return;
+  if (!w) return;
+  if (w.ending) {
+    // (turned off while it was leaving for a moment only: it stays off)
+    if (why !== AWAY && why !== REPLACED) w.ending = why;
+    return;
+  }
   // Told first, so that what it keeps is sent: the wall is taken away a moment later, still heard until then.
   if (told && w.loaded) {
-    w.ending = true;
+    w.ending = why;
     send(w, { type: "end" });
     setTimeout(() => {
-      finish(id, w, why);
-      if (why === AWAY) arrive(); // (the player came back in that moment)
+      finish(id, w, w.ending!);
+      arrive(); // (the player may have come back in that moment; and one it replaced takes over again)
     }, END);
     return;
   }
   finish(id, w, why);
+  arrive();
 }
 function finish(id: string, w: Wall, why: string) {
   if (walls.get(id) !== w) return;
@@ -513,10 +573,56 @@ function halt(id: string, why: string) {
   stopWall(id, why, false); // (it failed or doesn't answer: not told)
   raise({ id, kind: "stopped", why });
 }
+/** A wall that didn't start or went silent: most often the computer's doing, so it is started again, and only a mod that does it again and again is stopped. */
+function lapse(w: Wall, why: string) {
+  const { id } = w;
+  const now = performance.now();
+  const times = (again.get(id) ?? []).filter((t) => now - t < AGAIN_IN);
+  const code = codes.get(id);
+  if (!code || times.length >= AGAIN) {
+    again.delete(id);
+    halt(id, why);
+    return;
+  }
+  again.set(id, [...times, now]);
+  console.warn(`[${id}] ${why}. Started again`);
+  finish(id, w, why); // (not `stopWall`: what it replaces stays still meanwhile)
+  startWall(id, code);
+}
+/** What threw in each mod's code, for its maker: the words, how often, and when last. Kept when the mod is stopped. */
+const errors = new Map<string, Map<string, number>>();
+/** "ui.js line 12, on ships: x is undefined (4 times)", the newest last. */
+export const errorsOf = (id: string): string[] =>
+  [...(errors.get(id) ?? [])].map(([k, n]) =>
+    n > 1 ? `${k} (${n} times)` : k,
+  );
+/** The mod's code threw. One that never ran stops; one that didn't get through `begin`, or goes on throwing, is started again; else it goes on. */
+function threw(w: Wall, m: Extract<FromFrame, { type: "fail" }>) {
+  const where = Number.isFinite(m.line) ? `ui.js line ${m.line}` : "ui.js";
+  const line = `${where}, ${String(m.doing ?? "").slice(0, 60)}: ${String(m.why).slice(0, 300)}`;
+  const mine = errors.get(w.id) ?? new Map<string, number>();
+  errors.set(w.id, mine);
+  const n = (mine.get(line) ?? 0) + 1;
+  mine.delete(line);
+  mine.set(line, n);
+  if (mine.size > 8) mine.delete(mine.keys().next().value!);
+  if (n === 1) console.error(`[${w.id}] ${line}`);
+  if (m.never) return halt(w.id, "Its code has a mistake and didn't start");
+  if (m.doing === "begin") return lapse(w, "Its code failed as it began");
+  // (a promise nobody waited for is most often a refused order: told, not counted)
+  if (m.doing === "a promise") return;
+  const s = Math.floor(performance.now() / 1000);
+  if (w.threw.at(-1) !== s) w.threw.push(s);
+  while (w.threw[0] <= s - ERRORS_IN) w.threw.shift();
+  if (w.threw.length >= ERRORS) lapse(w, "Its code keeps failing");
+}
 /** The player turned it off (the warning line, or the Mods list): it stays off until it is switched on again. */
 export function turnOff(id: string) {
-  if (!walls.has(id)) stopped.set(id, "You turned it off"); // (one away is off too)
-  stopWall(id, "You turned it off");
+  if (!walls.has(id)) {
+    stopped.set(id, OFF); // (one away is off too)
+    arrive();
+  }
+  stopWall(id, OFF);
   answered(id);
 }
 /** Starts a stopped mod's wall again, with the code it had. False if there is none to start. */
@@ -524,9 +630,25 @@ export function switchOn(id: string) {
   const c = codes.get(id);
   if (!c || walls.has(id)) return false;
   answered(id);
-  if (runsIn(c.runs, place())) startWall(id, c);
-  else stopped.set(id, AWAY); // it starts when the player comes to a place it runs in
+  stopped.set(id, AWAY); // it starts now, or when the player comes to a place it runs in
+  arrive();
   return true;
+}
+/**
+ * A mod's code was saved anew (plugins/watch.ts). The wall that runs is told it ends, so what it keeps is sent, and
+ * the new code starts after it. One stopped for failing is tried again; one the player turned off stays off. What it
+ * may do is as it was.
+ */
+export function swapCode(id: string, code: string) {
+  const had = codes.get(id);
+  if (!had) return;
+  codes.set(id, { ...had, files: [{ file: "ui.js", code }] });
+  again.delete(id);
+  errors.delete(id);
+  answered(id);
+  if (walls.has(id)) return stopWall(id, AWAY); // (and so it starts again)
+  if (stopped.get(id) !== OFF) stopped.delete(id);
+  arrive();
 }
 /** Whether a mod's wall is running now. */
 export const wallRuns = (id: string) => walls.has(id);
@@ -535,7 +657,9 @@ export const hasWall = (id: string) => codes.has(id);
 /** Why a mod that has a wall isn't running it, or null (it runs, or it never had one). */
 export const stoppedWhy = (id: string) => {
   const why = stopped.get(id);
-  return walls.has(id) || why === AWAY ? null : (why ?? null);
+  return walls.has(id) || why === AWAY || why === REPLACED
+    ? null
+    : (why ?? null);
 };
 
 /** What the walls say. One handler for all: a message belongs to the wall whose frame sent it. */
@@ -549,23 +673,27 @@ if (typeof window !== "undefined")
     // A mod that posts by itself, past the thin layer, could keep this page busy: stopped.
     const sec = Math.floor(performance.now() / 1000);
     if (w.second !== sec) {
+      if (w.msgs <= MOST_MESSAGES || sec !== w.second + 1) w.over = 0;
       w.second = sec;
       w.msgs = 0;
     }
-    if (++w.msgs > MOST_MESSAGES) {
-      if (w.msgs === MOST_MESSAGES + 1)
-        halt(w.id, `It sent over ${MOST_MESSAGES} messages in a second`);
+    // (one such second is what waited while this page was held up: only a mod that goes on is stopped)
+    if (++w.msgs === MOST_MESSAGES + 1 && ++w.over >= 3) {
+      halt(w.id, `It sent over ${MOST_MESSAGES} messages a second`);
       return;
     }
     if (m.type === "ready") {
       w.loaded = true;
       w.heard = performance.now(); // (the page was being fetched until now)
       for (const x of w.waiting.splice(0)) send(w, x);
-    } else if (m.type === "pong") w.heard = performance.now();
-    else if (m.type === "batch") {
+    } else if (m.type === "pong") {
+      w.alive = true;
+      w.heard = performance.now();
+    } else if (m.type === "batch") {
+      w.alive = true;
       w.heard = performance.now();
       handle(w.caller, m.items, (it) => put(w, it), w.ears);
     } else if (m.type === "fail") {
-      halt(w.id, `It failed: ${String(m.why).slice(0, 300)}`);
+      threw(w, m);
     }
   });

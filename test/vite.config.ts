@@ -1,9 +1,11 @@
 import { readdirSync } from "node:fs";
 import { defineConfig } from "vite";
+import { bundleMod } from "../scripts/bundleMod.mjs";
 
 // The simulation, bundled for node: the tests need no browser. Those there are: online.test.ts goes with src/online.
 export default defineConfig({
   publicDir: false,
+  plugins: [bundleMod()],
   build: {
     ssr: true,
     rollupOptions: {

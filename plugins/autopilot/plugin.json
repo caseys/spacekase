@@ -3,7 +3,6 @@
   "name": "Autopilot",
   "version": "1.0.0",
   "api": 4,
-  "runs": ["flight", "map"],
   "online": false,
   "enabled": true,
   "can": ["fly"]

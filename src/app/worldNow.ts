@@ -37,7 +37,7 @@ export function needSite() {
 
 /**
  * Is there any choosing of a launch site? Online, where things are earned, there is one to begin with and no second
- * before Selene (server/system.ts refuses it).
+ * before Selene (the online world refuses it).
  */
 export const siteChoice = () =>
   !online?.playing() ||

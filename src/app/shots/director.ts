@@ -88,7 +88,7 @@ export interface Host {
 }
 
 /** s before a shot that the view takes to get there, and back. */
-const THERE = 0.6;
+export const THERE = 0.6;
 const BACK = 0.8;
 const HURRY = 0.3;
 /** s of hands off the controls before a shot may play. */
@@ -96,6 +96,10 @@ const HANDS = 3;
 /** s between any two, and between two of a kind. */
 const APART = 120;
 const KIND_APART = 600;
+/** And after any, before one that a mod or an agent asks for. */
+const ASKED_APART = 20;
+/** A frame is never told to be longer than this, s (frameCamera.ts), however long it took. */
+const LATE = 0.1;
 /** A planned burn this close, s, and it is no time to look away. */
 const NODE_NEAR = 30;
 
@@ -252,6 +256,20 @@ export class Director {
     this.tryWaiting();
     if (!this.playing && !patience) this.raise();
   }
+  /**
+   * A shot that a mod or an agent asks for: shown now if it may be, else why not. It is wanted, so engines running or the
+   * autopilot flying are no reason against it, as they are for the game's own; the player's hands are.
+   */
+  ask(shot: Shot): string | null {
+    if (!this.host.on()) return "The player has turned money shots off";
+    if (this.playing) return "Another shot is on";
+    if (performance.now() / 1000 - this.last < ASKED_APART)
+      return `Too soon: ${ASKED_APART} seconds after the last shot`;
+    const why = this.hard() ?? this.burnNear() ?? this.handsOn();
+    if (why) return `Not now: ${why}`;
+    this.start(shot);
+    return null;
+  }
   /** Plays it now, whatever the player is doing and whatever the switch says: a scene of the game's own, not a moment. */
   play(shot: Shot) {
     if (this.playing) this.stop();
@@ -300,7 +318,8 @@ export class Director {
   private hard(): string | null {
     const s = snap;
     if (!s || s.mode === "destroyed") return "no flight";
-    if (this.host.occupied() || appMode !== "flight") return "occupied";
+    if (this.host.occupied() || appMode !== "flight")
+      return "a menu or a scene is up";
     // Coming down on its engines, or a plane or rover being driven: never.
     if (s.thrust > 0 && this.sinks() && this.host.height() < 20_000)
       return "landing on engines";
@@ -311,16 +330,26 @@ export class Director {
   /** Why not with the game going on: the player is doing something. */
   private soft(): string | null {
     const s = snap!;
-    if (autoBurn || autoDock || sinking || control.hold) return "autopilot";
-    if (queue[0] && queue[0].t - s.t < NODE_NEAR) return "a burn is near";
-    if (s.thrust > 0) return "engines on";
+    if (autoBurn || autoDock || sinking || control.hold)
+      return "the autopilot is at work";
+    return (
+      this.burnNear() ?? (s.thrust > 0 ? "engines on" : null) ?? this.handsOn()
+    );
+  }
+  /** One the player flies: what flies itself needs nobody. */
+  private burnNear(): string | null {
+    const near = queue[0] && queue[0].t - snap!.t < NODE_NEAR;
+    return near && !autoBurn ? "a burn is near" : null;
+  }
+  private handsOn(): string | null {
     const hands =
       this.held.size > 0 ||
       control.pitch !== 0 ||
       control.yaw !== 0 ||
       control.roll !== 0;
     if (hands) this.hands = performance.now();
-    if (performance.now() - this.hands < HANDS * 1000) return "hands on";
+    if (performance.now() - this.hands < HANDS * 1000)
+      return "hands are on the controls";
     return null;
   }
   private sinks() {
@@ -448,13 +477,18 @@ export class Director {
       // A jump, or the speed changed at once (it hit the ground): the frame after it says how fast it goes now.
       const known =
         this.told > performance.now() / 1000 && jump.length() > 0.01;
-      if (known || (f.sure && jump.length() > 0.3 + f.v.length() * dt * 0.05)) {
+      // (after a frame that took longer than dt says, it has only gone on: no jump, and its speed is learned anew)
+      const late = dt >= LATE;
+      if (
+        known ||
+        (!late && f.sure && jump.length() > 0.3 + f.v.length() * dt * 0.05)
+      ) {
         this.slip.sub(jump);
         f.sure = false;
         this.told = 0;
       } else {
         f.v.copy(moved).divideScalar(dt);
-        f.sure = true;
+        f.sure = !late;
       }
       f.at.copy(at);
     } else this.focus = { at, v: new THREE.Vector3(), sure: false };

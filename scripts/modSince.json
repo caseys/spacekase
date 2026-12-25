@@ -1,5 +1,5 @@
 {
-  "frozen": 5,
+  "frozen": 6,
   "lines": {
     "read ship.figures": 3,
     "read ship.stores": 3,
@@ -196,6 +196,21 @@
     "ask ship.dockWithTarget": 5,
     "read world.crew": 5,
     "before world.hireCrew": 5,
-    "before world.build": 5
+    "before world.build": 5,
+    "read ship.carried": 6,
+    "hear ship.itemUsed": 6,
+    "ask ship.giveItem": 6,
+    "ask ship.takeItem": 6,
+    "read ship.parts": 6,
+    "hold ship.dockLock": 6,
+    "hold ship.noRevert": 6,
+    "hold clock.warpLimit": 6,
+    "hold hangar.prices": 6,
+    "hear hangar.saved": 6,
+    "hear screen.said": 6,
+    "hold ship.autoSteps": 6,
+    "hear ship.autoStepRun": 6,
+    "hold physics.partRate": 6,
+    "hold physics.faults": 6
   }
 }

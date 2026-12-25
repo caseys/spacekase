@@ -30,6 +30,7 @@ export class LampCone {
       transparent: true,
       depthWrite: false,
       side: THREE.DoubleSide,
+      forceSinglePass: true, // (it only adds: back and front in any order)
       blending: THREE.AdditiveBlending,
     });
     m.colorNode = uniform(color);
@@ -42,7 +43,9 @@ export class LampCone {
   }
   /** Follow a pool light: where it stands, which way, its cone and colour; its fade is its intensity. */
   follow(l: THREE.SpotLight, on: boolean) {
-    const k = on ? STRENGTH * Math.min(1, l.intensity / 450) : 0;
+    const k = on
+      ? STRENGTH * Math.min(1, (l.intensity * (l.decay < 2 ? 40 : 1)) / 450)
+      : 0;
     this.mesh.visible = k > 0;
     if (!k) return;
     this.k.value = k;

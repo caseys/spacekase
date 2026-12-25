@@ -78,6 +78,7 @@ import {
   scatterKits,
   scatterPools,
 } from "./scatterMesh";
+import { ROADSIDE, lampsLit } from "./roadside";
 import { ScatterGPU, ScatterPool, gpuScatterSupported } from "./gpuScatter";
 import { Grass, GrassTile } from "./grass";
 import { AlienFlowers, blooms } from "./alienFlowers";
@@ -108,6 +109,8 @@ import {
   CHUNK_N,
   ChunkRequest,
   ChunkResult,
+  LAMPS,
+  OF_ROAD,
   chunkIndex,
   cubeDir,
 } from "../terrain/cube";
@@ -972,6 +975,96 @@ function mapRelief(
 }
 
 /**
+ * A road, where the tile says one runs (terrain/roads.ts). In the country: old blacktop, gray and patched, with a broken line
+ * down the middle and sand along its edges. A highway: wider, darker and smoother, two lanes each way. No lines where two
+ * roads meet. From further off it is never thinner than a pixel, but fades.
+ */
+function roadAt(
+  PM: Node,
+  fw: Node,
+  dist: Node,
+): { color: Node; on: Node; big: Node; lamps: Node } {
+  const r: Node = attribute("road", "vec4");
+  const d = abs(r.x).toVar();
+  const px = max(fw, 0.02).toVar();
+  const near = smoothstep(0.985, 0.999, r.y);
+  const big = smoothstep(3.5, 4.5, r.w).toVar();
+  const rough: Node = Fn(() => {
+    const o = vec2(0).toVar();
+    const close = near.greaterThan(0).and(d.lessThan(r.w.add(8)));
+    If(close.and(dist.lessThan(900)), () => {
+      o.assign(vec2(mx_noise_float(PM.mul(0.9)), mx_noise_float(PM.mul(0.13))));
+    });
+    return o;
+  })().toVar();
+  const half = r.w.max(px.mul(0.55));
+  const thin = r.w.div(half);
+  const edge = (w: Node, soft: Node) => smoothstep(w.add(soft), w.sub(soft), d);
+  const tar = edge(half.sub(rough.x.mul(0.22)), max(px.mul(0.6), 0.08));
+  const verge = edge(
+    half.add(1.5).add(rough.x.mul(0.7)).add(rough.y.mul(0.8)),
+    max(px.mul(0.7), 0.6),
+  );
+  const stripe = (at: Node) =>
+    smoothstep(px.mul(0.6).add(0.08), 0.05, abs(d.sub(at)));
+  const broken = smoothstep(0.62, 0.56, r.z.div(12).fract());
+  const worn = smoothstep(0.9, 0.2, px)
+    .mul(rough.x.mul(0.35).add(0.75))
+    .mul(smoothstep(1.4, 1.02, r.y));
+  const middle = mix(stripe(float(0)).mul(broken), stripe(float(0.2)), big);
+  const white = max(
+    stripe(r.w.mul(0.48)).mul(broken),
+    stripe(r.w.sub(0.5)),
+  ).mul(big);
+  const wheel = exp(d.sub(1.4).abs().div(0.5).pow(2).negate()).mul(
+    big.oneMinus(),
+  );
+  const black = mix(color(0x7c7972), color(0x5d5c5a), big).mul(
+    rough.y
+      .mul(0.16)
+      .add(rough.x.mul(0.07))
+      .mul(big.mul(0.5).oneMinus())
+      .add(1)
+      .sub(wheel.mul(0.12)),
+  );
+  // The light of its lamps (roadside.ts), for those close by: as they stand along it, and to both sides alike.
+  const lamps = Fn(() => {
+    const o = float(0).toVar();
+    If(near.greaterThan(0).and(dist.lessThan(ROADSIDE.lamp)), () => {
+      const apart = mix(float(LAMPS[0]), float(LAMPS[1]), big);
+      const s = r.z.div(apart).add(0.5).fract().sub(0.5).mul(apart);
+      const c = d.sub(mix(float(2.2), float(5.2), big));
+      o.assign(
+        exp(s.mul(s).add(c.mul(c).mul(1.6)).div(-95))
+          .mul(near)
+          .mul(smoothstep(1.6, 1.1, r.y))
+          .mul(smoothstep(20, 40, r.z))
+          .mul(smoothstep(ROADSIDE.lamp, ROADSIDE.lamp * 0.75, dist)),
+      );
+    });
+    return o;
+  })();
+  return {
+    lamps,
+    big,
+    color: mix(
+      mix(
+        mix(color(0x9c8a66).mul(rough.x.mul(0.1).add(1)), black, tar),
+        color(0xd9b24a),
+        middle.mul(worn),
+      ),
+      color(0xdcdad2),
+      white.mul(worn),
+    ),
+    on: verge
+      .mul(tar.max(0.75))
+      .mul(thin)
+      .mul(near)
+      .mul(smoothstep(45_000, 20_000, dist)),
+  };
+}
+
+/**
  * Pale and dark ground where they meet: aux only fades from one to the other over tens of km. Here the line between them is
  * drawn: bays and tongues of the one in the other, with patches left standing off it, the edge sharp in places and lost in
  * others. Out of two noises, read only where the two mix; each goes as it shrinks below a pixel, so that from far off aux
@@ -1545,6 +1638,13 @@ function terrainMaterial(
       .mul(smoothstep(3_000, 8_000, dist))
       .toVar();
     land = mix(land, strung.xyz, hung);
+    const way = body.id === 0 ? roadAt(PM, fw, dist) : null;
+    if (way)
+      land = mix(
+        land,
+        way.color,
+        way.on.mul(mSnow.mul(mix(float(0.75), float(0.3), way.big)).oneMinus()), // (a highway is cleared)
+      );
     // Close detail per surface: grass clumps and blades of colour, rock tone and cracks,
     // sand ripples, soft snow.
     const dh = Fn(() => {
@@ -1583,7 +1683,7 @@ function terrainMaterial(
       });
       return o;
     })();
-    const detail = dh.x;
+    const detail = way ? mix(dh.x, float(1), way.on.mul(0.75)) : dh.x;
     // 1 below sea level. Off a beach by distance to the waterline, which is smooth where h drops off a step.
     // The map's heights drop 30 m at the coast, which blurs the line inland; its continent field (A.y) crosses 0 there smoothly.
     const wet: Node = beach
@@ -1779,6 +1879,14 @@ function terrainMaterial(
       .add(lights ? nightFar : night)
       .add(orbitLight)
       .add(
+        way
+          ? land
+              .mul(vec3(1, 0.72, 0.4))
+              .mul(way.lamps.mul(lampsLit()).mul(1.6))
+              .mul(float(1).sub(wet))
+          : vec3(0),
+      )
+      .add(
         strung.xyz
           .mul(hung.mul(float(1).sub(wet)))
           .mul(mix(float(0.3), float(2), dark)),
@@ -1928,6 +2036,9 @@ const TRUNK: Record<string, number> = {
   crystal: 0.13,
   crystaltree: 0.055,
   cactus: 0.075,
+  lamp: 0.013,
+  pole: 0.018,
+  lampPole: 0.018,
 };
 /** The farthest any ground scatter is drawn, m. */
 const SCATTER_REACH = Math.max(...Object.values(SCATTER_RANGE));
@@ -2117,6 +2228,12 @@ export class QuadTerrain {
       scatter: q.scatter,
       scatterLevels: q.scatterLevels,
       preview: FLORA_PREVIEW,
+      roadsFrom:
+        this.body.id === 0 && n.size < 15_000
+          ? sitesOn(0).filter(
+              (s) => len(sub(s.dir, n.dir)) * this.body.radius < 135_000,
+            )
+          : [],
       sites: sitesOn(this.body.id).filter(
         (s) =>
           Math.hypot(
@@ -2154,6 +2271,7 @@ export class QuadTerrain {
       ["normal", 3],
       ["pdir", 3],
       ["hdat", 2],
+      ["road", OF_ROAD],
     ] as const)
       g.setAttribute(
         name,
@@ -2175,6 +2293,7 @@ export class QuadTerrain {
       g.setAttribute("normal", new THREE.BufferAttribute(r.normal, 3));
       g.setAttribute("pdir", new THREE.BufferAttribute(r.pdir, 3));
       g.setAttribute("hdat", new THREE.BufferAttribute(r.hdat, 2));
+      g.setAttribute("road", new THREE.BufferAttribute(r.road, OF_ROAD));
       g.setIndex(this.index);
       g.boundingSphere = new THREE.Sphere(
         new THREE.Vector3(r.bsphere[0], r.bsphere[1], r.bsphere[2]),
@@ -2280,10 +2399,15 @@ export class QuadTerrain {
       (cl > R ? Math.acos(R / cl) : 0) +
       Math.acos(R / (R + MAX_HEIGHT[this.body.id]));
     const camDir: Vec3 = [viewPF[0] / cl, viewPF[1] / cl, viewPF[2] / cl];
-    // Apply a few finished tiles per frame (each builds meshes and uploads buffers).
-    for (let k = 0; k < this.applyPerFrame && this.ready.length; k++) {
+    // Apply finished tiles (each builds meshes and uploads buffers): a few each frame, and more while it takes
+    // little time, or the ground round a new place is many seconds in coming, rocks and plants last of all.
+    const from = performance.now();
+    for (let k = 0; this.ready.length;) {
       const { n, r } = this.ready.shift()!;
+      if (n.dead) continue; // (left behind: nothing to make of it)
       this.apply(n, r);
+      if (++k >= this.applyPerFrame * 4) break;
+      if (k >= this.applyPerFrame && performance.now() - from > 2) break;
     }
     this.drawn = [];
     const visit = (n: QNode) => {
@@ -2317,7 +2441,11 @@ export class QuadTerrain {
             n.iy * 2 + (q >> 1),
           ),
         );
-        n.kids.forEach((k) => this.build(k));
+        // (Their distances now: what they are queued by, and they are not walked until all four are built.)
+        for (const kid of n.kids) {
+          kid.dist = len(sub(camPF, kid.mid));
+          this.build(kid);
+        }
       } else if (merge && n.kids) {
         n.kids.forEach((k) => this.free(k));
         n.kids = null;
@@ -2455,6 +2583,7 @@ export class QuadTerrain {
           face: n.face,
           position: arr("position"),
           hdat: arr("hdat"),
+          road: arr("road"),
           normal: arr("normal"),
           pdir: arr("pdir"),
           pos: p,

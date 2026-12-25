@@ -135,6 +135,8 @@ export const markerShown = new WeakMap<
 let roofed = false;
 /** The turn last written for the black hole's marker. */
 let galaxyLean = "";
+const markP = new THREE.Vector3();
+const markQ = new THREE.Vector3();
 /** html: markup instead of text (an icon); toward: a point it should point at (rotates the icon). */
 export function marker(
   id: string,
@@ -201,11 +203,9 @@ export function marker(
     if (html) el.innerHTML = text;
     else el.textContent = text;
   }
-  const p = new THREE.Vector3(rel[0], rel[1], rel[2]).project(camera);
+  const p = markP.set(rel[0], rel[1], rel[2]).project(camera);
   if (toward) {
-    const q2 = new THREE.Vector3(toward[0], toward[1], toward[2]).project(
-      camera,
-    );
+    const q2 = markQ.set(toward[0], toward[1], toward[2]).project(camera);
     el.style.transform = `translate(-50%, -50%) rotate(${Math.atan2((q2.x - p.x) * innerWidth, (q2.y - p.y) * innerHeight).toFixed(3)}rad)`;
   }
   const visible =
@@ -218,8 +218,9 @@ export function marker(
     sh.disp = disp;
     el.style.display = disp;
   }
-  const l = `${((p.x + 1) / 2) * innerWidth}px`;
-  const t = `${((1 - p.y) / 2) * innerHeight}px`;
+  // To half a pixel: less than that moves nothing one can see, and every write is a layout.
+  const l = `${Math.round((p.x + 1) * innerWidth) / 2}px`;
+  const t = `${Math.round((1 - p.y) * innerHeight) / 2}px`;
   if (sh.l !== l) {
     sh.l = l;
     el.style.left = l;

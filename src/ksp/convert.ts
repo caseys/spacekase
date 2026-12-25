@@ -66,10 +66,13 @@ import { pictures, type Packing } from "./pictures.ts";
 import { flamesOf, unlike } from "./flames.ts";
 import { jetsOf } from "./thrusters.ts";
 import { modesOf, plainer } from "./dialects.ts";
+import { fitted } from "./perMod/interstellar.ts";
 import { rotorsOf } from "./rotors.ts";
 import { finishesOf, metalOf } from "./finish.ts";
 import { actuators, actuatorsOf, tiltsOf } from "./swivels.ts";
 import { QUIET, converts } from "./worth.ts";
+import { LEG_MODULES, legsOf } from "./legs.ts";
+import { camerasOf, isCamera } from "./cameras.ts";
 import { pointsOf, portsFor, settle, wheelRadius } from "./points.ts";
 import { bringInside } from "./interior.ts";
 import { readable, sayIn } from "./words.ts";
@@ -391,7 +394,7 @@ async function make(
   const hide = new Set<string>();
   const show = new Set<string>();
   const never = new Set<string>();
-  const modules = kids(part, "MODULE");
+  let modules = kids(part, "MODULE");
   const named = (n: string) => modules.filter((m) => val(m, "name") === n);
   let extraMass = 0;
   const tanks: [string, number, number?][] = [];
@@ -1172,6 +1175,11 @@ async function make(
     ...(rules[3] === 1 ? { srfTarget: true } : {}),
     ...(srfR !== undefined ? { srfR: round(srfR), srfY: round(srfY!) } : {}),
   };
+  modules = fitted(
+    modules,
+    { r: Math.max(p.rTop, p.rBot), h: p.h, mass: p.mass, fit },
+    src.densities,
+  );
   Object.assign(p, portsFor(named("ModuleDockingNode"), renamed, names));
   p.name = (/^#\w+$/.test(p.name) ? name : p.name).slice(0, 80);
   const hot = num(part, "skinMaxTemp", num(part, "maxTemp", 0));
@@ -1211,12 +1219,20 @@ async function make(
         note(`It doesn't hold ${what}: the pack doesn't say what that is`);
         continue;
       }
-      if (n * u < 0.001) continue; // too little to count
-      p.holds = { ...p.holds, [id]: round((p.holds?.[id] ?? 0) + n * u) };
+      // Too little to count: but of antimatter a milligram is a lot.
+      const fine = id === "antimatter" ? 9 : 4;
+      if (n * u < 10 ** (1 - fine)) continue;
+      p.holds = {
+        ...p.holds,
+        [id]: round((p.holds?.[id] ?? 0) + n * u, fine),
+      };
       if (full > 0)
         p.carries = {
           ...p.carries,
-          [id]: round(Math.min(p.holds[id], (p.carries?.[id] ?? 0) + full * u)),
+          [id]: round(
+            Math.min(p.holds[id], (p.carries?.[id] ?? 0) + full * u),
+            fine,
+          ),
         };
     }
   }
@@ -1369,7 +1385,12 @@ async function make(
       note("It may stand the wrong way round");
   } else if (!shield) Object.assign(p, liftOf(airfoils, turn));
   const turning = rotorsOf(modules, every, name);
-  const acts = actuators(modules, find, !!opener);
+  /** Our name of a point by KSP's, for a servo that carries what hangs on one. */
+  const onto = (n: string) => {
+    const k = names.get(renamed.get(n) ?? n);
+    return k && p.nodes?.[k] ? k : undefined;
+  };
+  const acts = actuators(modules, find, !!opener, onto);
   acts.forEach((m) => played.add(m));
   const ENGINE = /^ModuleEngines(FX)?$/;
   const engines = modules.filter((q) => ENGINE.test(val(q, "name") ?? ""));
@@ -1720,7 +1741,9 @@ async function make(
       }
     } else if (
       !QUIET.test(kind) &&
+      !LEG_MODULES.test(kind) &&
       !isScience(m) &&
+      !isCamera(m) &&
       kind !== "ModuleGimbal" &&
       kind !== "ModuleJettison" &&
       !played.has(m) &&
@@ -1741,7 +1764,13 @@ async function make(
     p.modules = { ...p.modules, ...does.modules };
   if (does.power) p.power = { ...p.power, ...does.power };
   if (does.category) p.category ??= does.category;
-  Object.assign(p, does.flags);
+  // (what a module says it holds is beside what its own tanks do)
+  Object.assign(p, does.flags, {
+    ...(does.flags.holds && { holds: { ...p.holds, ...does.flags.holds } }),
+    ...(does.flags.carries && {
+      carries: { ...p.carries, ...does.flags.carries },
+    }),
+  });
   needs.push(...does.needs);
   // What moves by itself, not with the animation: each by the name the game knows it by.
   const roles = new Map<Obj, string[]>();
@@ -1750,7 +1779,21 @@ async function make(
   };
   const stood = (o: Obj) => turn.clone().multiply(open.get(o)!);
   const placeOf = (o: Obj) => new Vector3().setFromMatrixPosition(stood(o));
-  const spun = tiltsOf(modules, find, placeOf, stood, p, FRAMES, note);
+  const eyes = camerasOf(modules, {
+    turn,
+    piece: (n) => {
+      const o = find(n);
+      return o && stood(o);
+    },
+    fit,
+    side: [round(Math.max(p.rTop, p.rBot) + 0.02), round(p.h / 2), 0],
+    say,
+  });
+  if (eyes) {
+    p.modules = { ...p.modules, camera: eyes };
+    p.category ??= "Utility";
+  }
+  const spun = tiltsOf(modules, find, placeOf, stood, onto, p, FRAMES, note);
   const actClips = actuatorsOf(
     modules,
     acts,
@@ -1945,6 +1988,17 @@ async function make(
       ...p.modules,
       [clip]: moveOf(m, end, keyOf(modules, m), clip),
     };
+  const legs = legsOf(modules, find, placeOf, standing, asRole, fit, note);
+  if (legs.feet) {
+    p.feet = legs.feet;
+    p.modules = { ...p.modules, ...legs.modules };
+  } else
+    // (none of its feet was found: it levels nothing)
+    lost.push(
+      ...modules
+        .map((m) => val(m, "name") ?? "")
+        .filter((n) => LEG_MODULES.test(n)),
+    );
   if (p.kind === "leg" || (p.tire && folding && opener === folding)) {
     p.modules = {
       ...p.modules,

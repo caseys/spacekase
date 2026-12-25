@@ -15,6 +15,7 @@ import { kpbs } from "./perMod/kpbs.ts";
 import { kspWheel } from "./perMod/kspWheel.ts";
 import { nearFuture } from "./perMod/nearFuture.ts";
 import { universalStorage } from "./perMod/universalStorage.ts";
+import { usi } from "./perMod/usi.ts";
 
 /**
  * Mods bring modules of their own for things KSP's do too: Firespitter's engines and tank switches, Interstellar's, Near
@@ -31,6 +32,7 @@ import { universalStorage } from "./perMod/universalStorage.ts";
  * - KSP Interstellar's and Far Future's engines, reactors, radiators and one-kind tank switches: perMod/interstellar.ts
  * - Kerbetrotter's switch of shapes (ModuleKerbetrotterMeshSwitch), only its first shape: convert.ts
  * - Bluedog's part with two shapes (ModuleBdbSymmetricalPart) and Wild Blue's pieces that come and go (WBIMeshToggle, WBIMeshHelper): `plain`
+ * - USI's colony and WOLF modules: perMod/usi.ts
  * - Universal Storage 2's switches (USSwitchControl and those it works): perMod/universalStorage.ts
  * - USI's recycler of supplies (USILS_LifeSupportRecyclerSwapOption), only a note that it does nothing here: works.ts
  * - KIS's inventories and items (ModuleKISInventory, ModuleKISItem): their storage numbers, as KSP's own two modules have them: storage.ts
@@ -53,6 +55,7 @@ const MODS: ModSupport[] = [
   nearFuture,
   kpbs,
   interstellar,
+  usi,
 ];
 
 const SWITCHES = /^(FS|BDFS|Interstellar)(Fuel|Mesh|Texture)Switch2?$/i;

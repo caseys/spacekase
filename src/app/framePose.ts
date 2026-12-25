@@ -497,7 +497,10 @@ export function frameLines(f: Frame) {
       add(bodyPos(BODIES[l.userData.body], t), l.userData.origin ?? [0, 0, 0]),
     ),
   );
-  for (const l of lines) l.layers.set(trajOn ? 0 : 31);
+  for (const l of lines) {
+    l.layers.set(trajOn ? 0 : 31);
+    l.showHidden(mapMode);
+  }
   shipOrbits(t);
   {
     const b = BODIES[mapHome ? snap.body : mapFocus];
@@ -521,6 +524,7 @@ export function frameLines(f: Frame) {
   }
   pluginLines.update(mapMode ? placedLines(t, ahead()) : [], rel);
   for (const l of shipLines) {
+    l.showHidden(mapMode);
     if (l.visible)
       place(
         l,

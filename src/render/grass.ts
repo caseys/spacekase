@@ -42,7 +42,7 @@ import { UP, bent, landChart, lean } from "./windPush";
 import { Flowers } from "./flowers";
 import { vnoise } from "./shore";
 import { Q } from "../quality";
-import { CHUNK_N } from "../terrain/cube";
+import { CHUNK_N, onRoad } from "../terrain/cube";
 import { grassAt, meadowAt } from "../terrain/scatter";
 import type { ScatterGPU } from "./gpuScatter";
 import { SNOW, SNOW_COLOR, STRAW, WILT } from "./snowfall";
@@ -63,6 +63,7 @@ export interface GrassTile {
   face: number;
   position: Float32Array;
   hdat: Float32Array;
+  road: Float32Array;
   normal: Float32Array;
   pdir: Float32Array;
   pos: Vec3;
@@ -185,7 +186,10 @@ export class Grass {
   private readonly ground = new NearTiles((t, v, R) => {
     const P = v * 3;
     const [dx, dy, dz] = [t.pdir[P], t.pdir[P + 1], t.pdir[P + 2]];
-    const grassy = grassAt(dx, dy, dz, t.hdat[v * 2], steepness(t, v), R);
+    // (None on a road: a tile's corners lie a few metres apart.)
+    const grassy = onRoad(t.road, v, 1.5)
+      ? 0
+      : grassAt(dx, dy, dz, t.hdat[v * 2], steepness(t, v), R);
     return [grassy, meadowAt(dx, dy, dz, R, grassy)];
   });
   private readonly flowers: Flowers;

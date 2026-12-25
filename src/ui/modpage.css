@@ -579,3 +579,12 @@ table.ref th {
     padding-left: 40px;
   }
 }
+
+/* A sample's whole code, folded away. */
+details {
+  margin: 0 0 0.6rem;
+}
+summary {
+  cursor: pointer;
+  padding: 0.4rem 0;
+}

@@ -40,6 +40,7 @@
    "Before": {
     "dose?": ": Record<string, Dose>",
     "earned?": ": number",
+    "log?": ": CrewStore[\"log\"]",
     "t": ": number",
     "vessels": ": Vessel[]"
    },
@@ -288,6 +289,7 @@
     "name": ": string"
    },
    "Stock": {
+    "beam?": ": number",
     "brewed?": ": Span[]",
     "dug?": ": Span[]",
     "free": ": number",
@@ -295,7 +297,7 @@
     "in": ": [t: number, kg: number][]",
     "made?": ": number",
     "people?": ": [t: number, n: number][]",
-    "ships?": ": { w: number; crew: number }"
+    "ships?": ": { w: number; crew: number; homes?: number; material?: number; propellant?: number; }"
    },
    "Stretch (src/world/routes.ts)": {
     "at": ": Sample[]",
@@ -347,6 +349,7 @@
     "guest?": ": string",
     "hose?": ": HoseTie",
     "id": ": string",
+    "lends?": ": true",
     "name": ": string",
     "open?": ": true",
     "plan?": ": FlightPlan",
@@ -477,7 +480,7 @@
     "parcels?": ": Parcels",
     "pf?": ": Vec3",
     "plugins?": ": Record<string, Record<string, any>>",
-    "power?": ": { charge: number; cap: number; dead: boolean; load: PowerLoad; grid?: Grid; }",
+    "power?": ": { charge: number; cap: number; dead: boolean; load: PowerLoad; grid?: Grid; beam?: number; }",
     "press?": ": Record<number, number>",
     "prop": ": number[]",
     "q": ": Quat",
@@ -617,6 +620,7 @@
     "out": ": Out[]"
    },
    "PowerLoad": {
+    "beam?": ": { takes: number; send?: number; dish?: number; relay?: number }",
     "bins?": ": Record<string, number>",
     "cells": ": { seg: number; make: number }[]",
     "panels?": ": Panel[]",
@@ -678,7 +682,8 @@
     "note?": ": string",
     "power": ": number",
     "rates": ": Record<string, number>",
-    "spill?": ": string[]"
+    "spill?": ": string[]",
+    "where?": ": \"space\""
    },
    "Worn (src/vessel/kit.ts)": {
     "=": "\"chute\" | \"jet\" | \"radio\""
@@ -800,7 +805,7 @@
     "hose": "1",
     "shield": "1",
     "plan": "1",
-    "...(this.world.agency.shield === false ? { off: true } : {})": "1",
+    "...(off ? { off: true } : {})": "1",
     "...(b && Object.keys(b.parts).length ? b : {})": "1"
    }
   }
@@ -819,6 +824,10 @@
   "50374e5f037d",
   "c77afea4e51c",
   "382c115d82d0",
-  "3955268e2b71"
+  "3955268e2b71",
+  "586ef1dbbdff",
+  "b69eb3ca10ed",
+  "c7bb3df18a3d",
+  "7886c8d401b6"
  ]
 }

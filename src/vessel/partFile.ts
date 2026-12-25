@@ -105,6 +105,7 @@ export const FIELDS = [
   "hatches",
   "ports",
   "portSize",
+  "beam",
   "flanks",
   "through",
   "ladder",
@@ -115,6 +116,7 @@ export const FIELDS = [
   "bay",
   "seeThrough",
   "foot",
+  "feet",
   "shape",
   "box",
   "flatSide",
@@ -662,6 +664,26 @@ export function readPart(
   }
   const wide = (v: unknown) => num(v) && v > 0 && v <= MOST.rTop;
   portsBad(raw, bad);
+  if (
+    raw.feet !== undefined &&
+    !(
+      Array.isArray(raw.feet) &&
+      raw.feet.length <= 8 &&
+      raw.feet.every(
+        (x: any) =>
+          isVec(x?.at) &&
+          num(x.reach) &&
+          x.reach > 0 &&
+          x.reach <= 10 &&
+          (x.down === undefined ||
+            (isVec(x.down) && Math.abs(Math.hypot(...x.down) - 1) < 0.01)),
+      )
+    )
+  ) {
+    bad.push(
+      '"feet" must be a list of { at, reach, down? }, 8 at most, reach 10 m at most',
+    );
+  }
   hatchesBad(raw.hatches, wide, bad);
   if (
     raw.flanks !== undefined &&

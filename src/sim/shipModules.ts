@@ -43,6 +43,7 @@ type Ship = Pick<
   | "fitted"
   | "wear"
   | "say"
+  | "realTime"
   | "stageIdx"
   | "wheels"
   | "mode"
@@ -225,7 +226,7 @@ export class ShipModules {
       const s = ship.to(name);
       return s && { ...s, dir: unorient(p, s.dir) };
     };
-    return forPart(
+    const env = forPart(
       ship,
       {
         version: () => versionOf(p.def),
@@ -254,6 +255,18 @@ export class ShipModules {
           : 0,
       play,
     );
+    const warn = (message: string) => {
+      f.realTime();
+      f.say(message);
+    };
+    return Object.assign(env, {
+      flat: f.power.dead,
+      warn,
+      fail: (store: string, message: string) => {
+        f.stores = { ...f.stores, [store]: 0 };
+        warn(`${message}. ${f.wear.damage([i])} broken`);
+      },
+    });
   }
   /** The flight starts as a ship that has just docked or come apart. */
   joined(how: "dock" | "undock", who?: DockWith) {

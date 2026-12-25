@@ -252,11 +252,25 @@ class World {
     }
   }
 
-  /** A ship with these parts may light its engines soon: the sounds they bring are loaded. */
+  /** A ship with these parts may light its engines soon: the sounds they bring, and those of what they burn, are loaded. */
   expect(parts: PartDef[]) {
-    for (const { engine: e } of parts)
-      for (const { sound } of e ? [e, ...(e.modes ?? [])] : [])
-        if (sound) this.own.ready(sound);
+    for (const { engine: e } of parts) {
+      if (!e) continue;
+      for (const m of [e, ...(e.modes ?? [])]) {
+        if (m.sound) this.own.ready(m.sound);
+        // (what each is taken to burn, and the sound that goes with it: as in render/rocket.ts and app/frameShips.ts)
+        const burns =
+          m.exhaust ?? e.exhaust ?? (e.throttleable ? "kerolox" : "solid");
+        if (burns !== "jet")
+          this.wantEngine(burns === "methalox" ? "hydrolox" : burns);
+      }
+    }
+  }
+  private wantEngine(kind: ExhaustKind) {
+    for (const s of kind === "solid" ? ["loop"] : ["lo", "hi"])
+      audio.want(`eng_${kind}_${s}`);
+    audio.want(`eng_${kind}_ignite`);
+    audio.want(`eng_${kind}_off`);
   }
   private distG = 1;
   /** How loud the ship's own sounds are for how far off it is seen from. */
@@ -297,6 +311,7 @@ class World {
     // ── engines ──
     const kind = f.kind ?? this.lastKind;
     if (f.kind) this.lastKind = f.kind;
+    if (f.thrusting) this.wantEngine(kind);
     this.thr = lerp(this.thr, f.thrusting ? clamp(f.throttle) : 0, k);
     const on = f.thrusting ? 1 : 0;
     // (Its own is there once it is loaded; until then it has the usual one.)
@@ -373,6 +388,7 @@ class World {
 
     // ── re-entry plasma ──
     const plasma = f.atmosphere ? smooth(2e4, 6e5, f.heatFlux) : 0;
+    if (f.atmosphere && f.heatFlux > 5e3) audio.want("reentry_roar"); // well before it is heard
     this.plasma.set(lerp(300, 3500, plasma), plasma * 0.5);
     this.plasmaLoop.set(plasma * 0.9);
     this.plasmaLoop.setRate(0.85 + 0.3 * plasma);
@@ -383,6 +399,8 @@ class World {
     const quiet = 1 - Math.max(on, planes) * 0.8;
     // Worlds with air and ground have their own sound; elsewhere the one pad bed. Away from home the level leaves the
     // air out, so that only the air route thins it: Ochre's is faint but there.
+    if (!f.place && ground > 0) audio.want("amb_pad_day");
+    if (f.sea && f.altitude < 5000) audio.want("splash_");
     this.ambDay.set(f.place ? 0 : ground * this.airS * 0.23 * quiet);
     if (f.place) {
       nature.update(
@@ -423,6 +441,11 @@ class World {
     // and the map view (which turns the whole world down) doesn't bury them.
     const rest = audio.musicResting;
     const lift = Math.max(1, 0.5 / this.distG);
+    if (air < 0.5) {
+      // still on the way up
+      audio.want("amb_space");
+      audio.want("space_radio");
+    }
     this.ambSpace.set((1 - this.airS) * (1 - on) * (rest ? 1 : 0.55) * lift);
     this.spaceShots.gain.setTargetAtTime(lift, ctx.currentTime, 0.2); // as the world's own gain moves (setWarpDuck)
     this.spaceT -= f.dt;
@@ -506,6 +529,7 @@ class World {
     if (!this.built) this.build();
     for (const l of this.all) l.set(0, 0.2);
     if (on) {
+      audio.want("amb_hangar");
       nature.quiet(0.6);
       aircraft.quiet();
     }

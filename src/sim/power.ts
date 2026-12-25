@@ -20,7 +20,23 @@ export interface PowerLoad {
   works?: Work[];
   bins?: Record<string, number>; // kg, by kind of store
   tanks?: { seg: number; cap: number; fuel?: string }[]; // kg, the pools propellant can be made into (seg: the pool's index, as saved; fuel: its kind)
+  /** Power by beam (world/beam.ts): m across of all that takes one in, dishes and cells; W it can send, switched on, and the dish it sends with; W it sends on of what it takes. */
+  beam?: { takes: number; send?: number; dish?: number; relay?: number };
 }
+/** W of solar cells to a m² of them: they take a beam as well as they take the sun. */
+const CELLS_W_M2 = 180;
+/** m across of a round dish as large as so many W of cells. */
+export const acrossOf = (cellsW: number) =>
+  Math.sqrt((4 / Math.PI) * Math.max(0, cellsW / CELLS_W_M2));
+/** Its load with what a beam brings it, W, or with what it sends by one (less than 0). */
+export const beamed = (p: PowerLoad, w: number | undefined): PowerLoad =>
+  w
+    ? {
+        ...p,
+        steady: p.steady + Math.max(0, w),
+        use: p.use + Math.max(0, -w),
+      }
+    : p;
 /** What a ship at a base has besides its own while it shares power there (src/world/grid.ts): its share of all, less its own. So any of these can be below 0. */
 export interface Grid {
   cap: number; // Wh

@@ -33,7 +33,8 @@ export function whatGivesWay(
   let most = 0;
   for (const f of fins) {
     const score = f.body || !fitted(f.i) ? 0 : len(sub(f.pos, com)) * f.area;
-    if (score > most) {
+    // (not one that would take somebody's seat with it)
+    if (score > most && !seats.some((x) => hanging(def, f.i).has(x))) {
       most = score;
       part = f.i;
     }

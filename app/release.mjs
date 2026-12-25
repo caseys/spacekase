@@ -1,7 +1,9 @@
 // Makes a version of the app to give out: npm run release, on a computer of each kind. The version is in package.json.
 //   TAURI_SIGNING_PRIVATE_KEY=<file with the key for updates> npm run release        (it asks for the key's password)
 // In release/<version>/ are then the app, the update, and updates.json: what the apps out there look at (src-tauri/src/updates.rs).
-// Another computer's is added to it if that folder is brought along. It sends nothing anywhere.
+// Another computer's is added to it if that folder is brought along. It sends nothing anywhere, but with
+//   npm run release -- --draft
+// the files also go to GitHub, as a draft of a release that only who works on the repository sees, until it is published there.
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
@@ -28,6 +30,11 @@ if (!conf.plugins.updater.pubkey)
 if (!process.env.TAURI_SIGNING_PRIVATE_KEY)
   stop("Where is the key for updates? TAURI_SIGNING_PRIVATE_KEY=<file>");
 
+const draft = process.argv.includes("--draft");
+const mac = process.platform === "darwin";
+if (draft && mac && !process.env.APPLE_SIGNING_IDENTITY)
+  stop("Signed by whom? APPLE_SIGNING_IDENTITY: README.md");
+
 const began = Date.now();
 execFileSync(
   "npx",
@@ -45,6 +52,17 @@ const made = readdirSync(bundle, { recursive: true })
       /\.(dmg|exe|msi|AppImage|deb|rpm|tar\.gz|sig)$/.test(f) &&
       statSync(f).mtimeMs > began,
   );
+// Without Apple's yes (notarized) other people's Macs refuse to open it.
+if (draft && mac)
+  try {
+    execFileSync(
+      "xcrun",
+      ["stapler", "validate", join(bundle, "macos", `${name}.app`)],
+      { stdio: "inherit" },
+    );
+  } catch {
+    stop("Apple hasn't checked this app: README.md");
+  }
 const to = join(here, "release", version);
 mkdirSync(to, { recursive: true });
 const arch = { arm64: "aarch64", x64: "x86_64" }[process.arch];
@@ -86,3 +104,17 @@ writeFileSync(list, `${JSON.stringify(all, null, 2)}\n`);
 console.log(
   `${name} ${version}, for ${Object.keys(all.platforms).join(", ")}: ${to}`,
 );
+
+if (draft) {
+  const [, repo] = downloads.match(/github\.com\/([^/]+\/[^/]+)\//) ?? [];
+  if (!repo) stop("downloads in app.json is no release on GitHub");
+  execFileSync(
+    "gh",
+    [
+      ...["release", "create", `v${version}`, "--repo", repo, "--draft"],
+      ...["--title", `${name} ${version}`, "--generate-notes"],
+      ...readdirSync(to).map((f) => join(to, f)),
+    ],
+    { stdio: "inherit" },
+  );
+}

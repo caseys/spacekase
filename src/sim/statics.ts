@@ -260,6 +260,10 @@ export class Statics {
     me: (s: number) => { com: Vec3; v: Vec3 },
     moving: boolean,
   ): number {
+    // At rest it has nothing to do with them, however near: not worth walking to one.
+    const now = me(0);
+    if (!moving && len(sub(now.v, surfaceVelocity(B, now.com))) < DRIFT)
+      return first;
     let s = 0;
     for (let i = 0; i < 2000 && s < first; i++) {
       const a = me(s);

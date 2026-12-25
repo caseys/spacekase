@@ -107,7 +107,7 @@ export interface WorkInputs {
   /** Numbers of the state read only by which side of these they are on (a number 0.37 and 0.38 are the same to it). */
   bands?: Record<string, number[]>;
   /** What of the ship's env it reads (a place and a body are compared by what they hold). */
-  env: Exclude<keyof Env, "play" | "takeSamples" | "to">[];
+  env: Exclude<keyof Env, "play" | "takeSamples" | "to" | "warn" | "fail">[];
 }
 
 const last = new WeakMap<

@@ -44,20 +44,6 @@ export function steerClear(o: Out, others: readonly Out[]): Vec3 {
 }
 
 /**
- * Is another's open canopy where theirs would come out, close across and just over or under? Those who left a slow or
- * falling ship are in one line, and fall past it before they pull.
- */
-export const canopyBy = (o: Out, others: readonly Out[]) =>
-  others.some((x) => {
-    if (x === o || x.body !== o.body || x.chute < 0 || x.mode !== "free")
-      return false;
-    const from = sub(o.r, x.r);
-    const up = norm(o.r);
-    const rise = dot(from, up);
-    return Math.abs(rise) < 15 && len(sub(from, scale(up, rise))) < 4;
-  });
-
-/**
  * The ripcord of an astronaut's own parachute. The same pull stows it again, packed: opened by accident, it costs
  * nothing. After landing under it, it is packed again on something firm.
  */

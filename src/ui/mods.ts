@@ -1,6 +1,7 @@
 import { verdicts } from "../sim/bodies";
 import {
   added,
+  changed,
   choose,
   chosen,
   hosted,
@@ -11,7 +12,8 @@ import {
   sharedFrom,
   type Choices,
 } from "../plugins/choices";
-import { doesWhat } from "../plugins/manifestCheck";
+import { hasCode } from "../plugins/code";
+import { doesWhat, standsFor } from "../plugins/manifestCheck";
 import {
   addMod,
   askCode,
@@ -21,6 +23,13 @@ import {
 } from "../plugins/install";
 import { findGone, keptOpen, lostMods, markOff, offWhy } from "../plugins/kept";
 import { saveZip } from "../plugins/kspPack";
+import {
+  onWatch,
+  setWatch,
+  staleMod,
+  startWatching,
+  watchState,
+} from "../plugins/watch";
 import {
   broke,
   notes,
@@ -46,6 +55,7 @@ import { onTrouble } from "../gate/limits";
 import { byMod, type Line } from "../gate/log";
 import {
   hasWall,
+  replacedBy,
   stopWall,
   stoppedWhy,
   switchOn as startAgain,
@@ -81,7 +91,7 @@ askCode(
       `Run the code in ${m.name}?`,
       `This mod has code, which runs walled off from the game and can only ask it for things. ${doesWhat(m) || "It only looks, shows things and keeps its own data."} It can't use the network${online ? ", reach your login or the online world" : ""}. Add it only if you trust who made it.`,
       ["Add it", "Cancel"],
-      true,
+      { over: true },
     )) === 0,
 );
 
@@ -97,7 +107,7 @@ const there = new Map<string, string>();
 let ours: Map<string, OurMod> | null = null;
 const isNew = (id: string) => {
   const has = added()[id];
-  if (!has) return null;
+  if (!has || watchState(id)) return null; // (a watched one is as new as its folder)
   if (has.sum || offWhy(id) !== null) {
     const now = ours?.get(id);
     return now && now.sum !== has.sum ? now.version : null;
@@ -109,22 +119,57 @@ const isNew = (id: string) => {
 /** Those that were taken off the registry's list go off here, their code at once, and the player is told, once. One that may be here again is free to be switched on. */
 function takeOff(l: OurList) {
   const fresh: string[] = [];
-  for (const [id, h] of Object.entries(added())) {
+  const has = added();
+  // (and those the browser has dropped: they aren't to be fetched again)
+  const all = [
+    ...Object.entries(has).map(([id, h]) => ({
+      id,
+      url: h.url,
+      sum: h.sum,
+      name: h.manifest.name,
+    })),
+    ...lostMods(),
+  ];
+  for (const { id, url, sum, name } of all) {
     const was = offWhy(id);
-    const why = barred(l, { id, url: h.url, sum: h.sum });
+    const why = barred(l, { id, url, sum });
     if (why === was) continue;
     markOff(id, why);
     if (why === null || was !== null) continue;
-    if (hasWall(id)) stopWall(id, "It was taken off the list");
-    fresh.push(`${h.manifest.name}: ${why}.`);
+    if (has[id] && hasCode(has[id])) {
+      stopWall(id, "It was taken off the list");
+      turnOff(id); // (one away, or not started yet, stays off too)
+    }
+    fresh.push(`${name}: ${why}.`);
   }
+  if (fresh.length) changed(); // an open list shows it
   if (fresh.length)
     void ask(
       "Taken off the list of SpaceKase mods",
       `${fresh.join("\n")}\n\nWe switched ${fresh.length > 1 ? "them" : "it"} off here. Parts stay until the game is reloaded, then ships that have them get stand-ins.`,
       ["OK"],
-      true,
+      { over: true },
     );
+}
+/** Ask the registry what was taken off. False: it can't be told now. */
+async function lookAtList() {
+  const l = await online?.ourMods.list().catch(() => null);
+  if (l) takeOff(l);
+  return !!l;
+}
+/** Has the player a mod from the registry? */
+const anyListed = () =>
+  Object.values(added()).some((h) => h.sum) || lostMods().some((m) => m.sum);
+/** For the game, once it is up: what was taken off goes off without the list of mods being opened, then and about hourly after. */
+export function watchList() {
+  let looked = 0;
+  const look = async () => {
+    if (document.hidden || Date.now() - looked < 3_600_000 || !anyListed())
+      return;
+    if (await lookAtList()) looked = Date.now();
+  };
+  void look();
+  setInterval(() => void look(), 300_000);
 }
 /** Ask the registry for its list, the catalog, and once a visit the addresses their mods came from. Only when the player looks at their mods. */
 async function lookForNew(addresses: boolean) {
@@ -168,10 +213,13 @@ const told = (l: Line) =>
     : `${l.result === "refused" ? "Refused" : "Failed"}: ${l.why ?? l.what}`;
 /** On every button that opens the list. */
 const badges: HTMLElement[] = [];
+/** How many of the player's own are on in the world they are shown for. */
+let areOn = 0;
 const count = () => {
   const late = Object.keys(added()).filter(isNew).length;
+  const news = late ? `${late} update${late === 1 ? "" : "s"}` : "";
   for (const b of badges)
-    b.textContent = late ? `${late} update${late === 1 ? "" : "s"}` : "";
+    b.textContent = [areOn || "", news].filter(Boolean).join(" · ");
 };
 
 /** Opens the list of mods over whatever there is (set by the game). zip: one to fetch and look into, as if it had been picked there. */
@@ -310,7 +358,12 @@ export function modsPanel(partsInUse: () => Set<string>, reload: () => void) {
   function oursThere(): OnOffer[] {
     const built = [...REGISTRY.values()]
       .filter((r) => !r.hidden && (installed.has(r.id) || r.url))
-      .map((r) => ({ ...r, sum: undefined, can: installed.get(r.id)?.can }));
+      .map((r) => ({
+        ...r,
+        sum: undefined,
+        can: installed.get(r.id)?.can,
+        replaces: installed.get(r.id)?.replaces,
+      }));
     const listed = [...(ours?.values() ?? [])].map((m) => ({
       ...m,
       description: m.about,
@@ -320,10 +373,12 @@ export function modsPanel(partsInUse: () => Set<string>, reload: () => void) {
       from: "SpaceKase",
       name: m.name,
       about: m.description,
-      line: REGISTRY.get(m.id)?.line,
+      line: m.replaces?.length
+        ? `Replaces ${standsFor(m)} · ${REGISTRY.get(m.id)?.line ?? inShort(m.description)}`
+        : REGISTRY.get(m.id)?.line,
       by: m.author,
       version: m.version,
-      more: doesWhat({ can: m.can }),
+      more: doesWhat(m),
       get: {
         label: "Add",
         act: () => (m.url ? get(m.id, m.url, m.sum) : takeOurs(m.id)),
@@ -462,11 +517,17 @@ export function modsPanel(partsInUse: () => Set<string>, reload: () => void) {
     REGISTRY.get(id)?.description ?? next.get(id)?.description ?? "";
   const fromWeb = (id: string) =>
     kept[id] && next.get(id) === kept[id].manifest ? kept[id] : null;
-  /** Is it one of the player's: added, or of ours one that is on from the start or was taken? */
+  /** Is it one of the player's: added, or of ours one that is there from the start or was taken? */
   const mine = (id: string) => {
     const m = next.get(id);
     if (!m || isHidden(id)) return false;
-    return !!fromWeb(id) || onByDefault(m) || want(id) || !!chosen()[taken(id)];
+    return (
+      !!fromWeb(id) ||
+      !!REGISTRY.get(id)?.listed ||
+      onByDefault(m) ||
+      want(id) ||
+      !!chosen()[taken(id)]
+    );
   };
   const itsWorlds = (id: string) =>
     want(id) ? verdicts.filter((v) => v.id.startsWith(`${id}.`)) : [];
@@ -475,6 +536,7 @@ export function modsPanel(partsInUse: () => Set<string>, reload: () => void) {
     next = coming(kept);
     const w = target();
     on = w ? modsIn(w) : modSet();
+    areOn = [...next.keys()].filter((id) => mine(id) && want(id)).length;
   }
 
   /** What stands in the way of it, in full. */
@@ -514,7 +576,13 @@ export function modsPanel(partsInUse: () => Set<string>, reload: () => void) {
             ? `from ${new URL(web.url).host}`
             : "from a file";
     const used = modsScreen.world ? shipsUsing.of(id) : 0;
+    const by = running() && want(id) ? replacedBy(id) : null;
+    if (by) return `${name(by)} does its work`;
+    if (staleMod(id)) return `${name(id)} changed. Reload the game to see it`;
+    if (watchState(id))
+      return `Watching its ${kept[id]?.url ? "address" : "folder"}: changes load as you save`;
     return [
+      m.replaces?.length ? `Replaces ${standsFor(m)}` : "",
       used ? `${ships(used)} here use${used === 1 ? "s" : ""} it` : "",
       parts
         ? `${parts} part${parts === 1 ? "" : "s"}`
@@ -663,6 +731,7 @@ export function modsPanel(partsInUse: () => Set<string>, reload: () => void) {
     const calls = byMod(id);
     const { support } = m;
     const tell = web && online?.kspMods.ask(id);
+    const watched = web ? watchState(id) : null;
     return {
       title: name(id),
       sub: by.filter(Boolean).join(" · "),
@@ -689,6 +758,16 @@ export function modsPanel(partsInUse: () => Set<string>, reload: () => void) {
             ]
           : []),
         ...options(id),
+        ...(watched === null
+          ? []
+          : [
+              {
+                kind: "toggle",
+                label: "Watch for changes",
+                on: watched,
+                act: () => void setWatch(id, !watched).then(() => draw()),
+              } as const,
+            ]),
         ...(web && isNew(id)
           ? [does(`Update to v${isNew(id)}`, () => update(id))]
           : web?.url && offWhy(id) === null
@@ -1009,6 +1088,8 @@ export function modsPanel(partsInUse: () => Set<string>, reload: () => void) {
   };
   onSwitches(redraw); // what came from another player
   onTrouble(redraw); // a mod stopped, or was let be
+  onWatch(redraw); // a mod being worked on was saved
+  startWatching();
   return {
     root,
     show(inFlight: boolean) {
@@ -1020,11 +1101,17 @@ export function modsPanel(partsInUse: () => Set<string>, reload: () => void) {
       void bringBack();
     },
     take,
+    /** Another world is chosen on the title: its mods are the ones shown, and counted. */
+    chosen() {
+      forWorld = "";
+      void lookAtWorlds();
+    },
     /** Ask for the mods the browser has dropped. open: show this list. */
     async askLost(open: () => void) {
       const LATER = "spacerace.mods.later";
       await findGone();
-      const all = lostMods();
+      if (lostMods().some((m) => m.sum)) await lookAtList();
+      const all = lostMods().filter((m) => offWhy(m.id) === null);
       const ids = all.map((m) => m.id).join();
       try {
         if (sessionStorage.getItem(LATER) === ids) return;
@@ -1042,8 +1129,9 @@ export function modsPanel(partsInUse: () => Set<string>, reload: () => void) {
       );
       if (i === 0) open();
     },
-    /** A button that opens the list: it says when mods the player added have newer versions. */
+    /** A button that opens the list: it says how many are on, and when mods the player added have newer versions. */
     mark(b: HTMLElement) {
+      readAll();
       const n = el("span", "mod-count");
       b.append(n);
       badges.push(n);

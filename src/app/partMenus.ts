@@ -73,7 +73,14 @@ import { hasInside } from "../render/interiors";
 import { isGuest } from "../crew/roster";
 import { isComputer, brokenText } from "../vessel/breaking";
 import { canMend } from "../crew/skill";
-import { RESOURCES, fmtKg, STORES, GOODS } from "../vessel/resources";
+import {
+  RESOURCES,
+  fmtKg,
+  STORES,
+  GOODS,
+  PROPELLANT,
+} from "../vessel/resources";
+import { kindOk } from "../vessel/propellants";
 import { atBody } from "../sim/axis";
 import { MATERIAL, left } from "../world/stock";
 import { play as jobSound } from "../audio/jobs";
@@ -397,6 +404,14 @@ function powerRows(i: number, b: NonNullable<Snapshot["power"]>): MenuRow[] {
       kind: "info",
       text: `${b.grid ? "Its share: making" : "Making"} ${fmtW(b.make)}, using ${fmtW(b.use)}`,
     });
+    if (b.beam)
+      rows.push({
+        kind: "info",
+        text:
+          b.beam > 0
+            ? `${fmtW(b.beam)} of that comes by beam`
+            : `${fmtW(-b.beam)} of that goes out by beam`,
+      });
   }
   return rows;
 }
@@ -899,6 +914,7 @@ export function partMenuFor(i: number, hatch = false) {
   if (s.power && !still) rows.push(...powerRows(i, s.power));
   const work = s.works?.[i];
   for (const text of work?.text ?? []) rows.push({ kind: "info", text });
+  if (work) rows.push(...workForRows(s, work.rates));
   for (const store of Object.keys(d.holds ?? {})) {
     const here = Object.entries(s.stores?.kg ?? {}).filter(
       ([id, kg]) => kg > 0.5 && RESOURCES.get(id)?.store === store,
@@ -1022,6 +1038,34 @@ export function partMenuFor(i: number, hatch = false) {
     sub: p.ship ?? (d.name.startsWith(d.short) ? "" : d.short),
     rows: rows.concat(readValues("part_menu").flatMap((v) => v.rows[i] ?? [])),
   };
+}
+
+/** For a drill or converter that makes material or propellant, at a base: the whole ship may work for the base. */
+function workForRows(s: Snapshot, rates: Record<string, number>): MenuRow[] {
+  const v = live.active;
+  const base =
+    s.mode === "landed"
+      ? baseBy(s.body, norm(atBody(BODIES[s.body], s.t, s.r)))
+      : undefined;
+  const makes = Object.entries(rates).some(
+    ([id, r]) =>
+      !(r < 0) &&
+      (id === MATERIAL || id === PROPELLANT || kindOk(id, () => true)),
+  );
+  if (!v || !base || !(makes || v.lends)) return [];
+  const row: MenuRow = {
+    kind: "toggle",
+    label: `Work for ${base.name}`,
+    on: !!v.lends,
+    act: () => {
+      if (v.lends) delete v.lends;
+      else v.lends = true;
+      live.keep();
+    },
+  };
+  return v.lends
+    ? [row, { kind: "info", text: "It does, once you fly something else" }]
+    : [row];
 }
 
 export function wirePartMenus(hooks: PartMenusHooks) {

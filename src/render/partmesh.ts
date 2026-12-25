@@ -24,7 +24,7 @@ import {
 } from "../vessel/catalog";
 import { glossy, shineAs, shineLike, skyReflection } from "./shine";
 import { mirrorsCrew } from "./crewMirror";
-import { modelFor, onModels, setPoser, setWheel } from "./models";
+import { footMoves, modelFor, onModels, setPoser, setWheel } from "./models";
 import { applyPaint, forgetSurfaces, inStyle, tellSurfaces } from "./paints";
 import { decorate, decorateShell } from "./decor";
 import { read } from "../gate/page";
@@ -2324,6 +2324,20 @@ function stockPart(d: PartDef, up = 1): THREE.Group {
       padJoint.position.copy(foot);
       padJoint.add(pad);
       slide.add(padJoint);
+      if (d.feet) {
+        // The levelling leg: the pad goes down on a strut of its own (footMoves).
+        const rise = new THREE.Group();
+        rise.name = "footRise0";
+        rise.add(pad);
+        const post = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 1, 10),
+          RCS_GREY(),
+        );
+        post.name = "footPost0";
+        post.castShadow = post.receiveShadow = true;
+        post.visible = false;
+        padJoint.add(rise, post);
+      }
       const pivot = new THREE.Group();
       pivot.name = "legPivot";
       pivot.position.copy(top);
@@ -2345,6 +2359,7 @@ function stockPart(d: PartDef, up = 1): THREE.Group {
       setPoser(g, {
         deploy: (at) => setLegFold(pivot, 1 - (out = at), press),
         press: (m) => setLegFold(pivot, 1 - out, (press = m)),
+        ...footMoves(g, d),
       });
       break;
     }

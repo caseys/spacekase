@@ -24,8 +24,16 @@ export interface Stock {
   brewed?: Span[];
   fuel?: [t: number, kg: number][];
   people?: [t: number, n: number][];
-  /** The ships that stand there now, as they were when last dealt with (app/othersView.ts): W they can spare the buildings, and how many are aboard to lend a hand. */
-  ships?: { w: number; crew: number };
+  /** The ships that stand there now, as they were when last dealt with (app/othersView.ts): W they can spare the buildings, how many are aboard to lend a hand, their free seats as homes, and the kg an hour of those that work for the base. */
+  ships?: {
+    w: number;
+    crew: number;
+    homes?: number;
+    material?: number;
+    propellant?: number;
+  };
+  /** W that beams bring it, as last dealt out (app/beams.ts); less than 0: W it sends by one. */
+  beam?: number;
 }
 
 const T: Record<OwnKind, number> = {
@@ -99,7 +107,7 @@ const worked = (l: Span[] | undefined) =>
   (l ?? []).reduce((m, [, , kg]) => m + kg, 0);
 /** A day of world time, s: as long as a stretch of work grows before another begins. */
 const STRETCH = 86_400;
-/** kg made from world time `from` to `to`: on to the stretch that ended there, or a new one. The oldest are joined. */
+/** kg made from world time `from` to `to`: on to the stretch that ended there at the same rate, or a new one, so that going back into it takes exactly its share. The oldest are joined. */
 export function make(
   s: Stock,
   what: "dug" | "brewed",
@@ -109,7 +117,10 @@ export function make(
 ) {
   const l = (s[what] ??= []);
   const last = l.at(-1);
-  if (last?.[1] === from && to - last[0] <= STRETCH) {
+  const same =
+    !!last &&
+    Math.abs(last[2] * (to - from) - kg * (last[1] - last[0])) < to - from;
+  if (last && same && last[1] === from && to - last[0] <= STRETCH) {
     last[1] = to;
     last[2] += kg;
   } else l.push([from, to, kg]);
@@ -153,6 +164,15 @@ export function afford(s: Stock | undefined, built: Built[]): Built[] {
   while (n > 0 && standing(built.slice(0, n)) > brought) n--;
   return n < built.length ? built.slice(0, n) : built;
 }
+function soundShips(x: Stock["ships"]) {
+  const ok = (n: unknown): n is number =>
+    typeof n === "number" && n >= 0 && n < 1e9;
+  if (!x || !ok(x.w) || !ok(x.crew)) return {};
+  const ships: NonNullable<Stock["ships"]> = { w: x.w, crew: x.crew };
+  for (const k of ["homes", "material", "propellant"] as const)
+    if (ok(x[k])) ships[k] = x[k];
+  return { ships };
+}
 /** From a file. A base from before there was material keeps what it has. */
 export function soundStock(x: unknown, built: Built[] | undefined): Stock {
   const s = x as Stock | undefined;
@@ -188,10 +208,6 @@ export function soundStock(x: unknown, built: Built[] | undefined): Stock {
     ...spans("brewed"),
     ...(Array.isArray(s.fuel) && { fuel: list(s.fuel) }),
     ...(Array.isArray(s.people) && { people: list(s.people) }),
-    ...(s.ships &&
-      kg(s.ships.w) &&
-      kg(s.ships.crew) &&
-      s.ships.w >= 0 &&
-      s.ships.crew >= 0 && { ships: { w: s.ships.w, crew: s.ships.crew } }),
+    ...soundShips(s.ships),
   };
 }

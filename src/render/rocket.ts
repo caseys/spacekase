@@ -86,10 +86,11 @@ interface Lamp {
   halo: LampHalo;
 }
 const STROBE_PERIOD = 1.3;
-/** A lamp's real light: its strength (candela) and cone (rad; undefined: the usual). */
-const BEAMS: Record<string, [number, number | undefined]> = {
+const CROSSES = 0.6; // s the glow of re-entry takes from one end of a ship to the other
+/** A lamp's real light: its strength (candela), cone (rad; undefined: the usual) and whether it is a soft one. */
+const BEAMS: Record<string, [number, number | undefined, boolean?]> = {
   landing: [450, undefined],
-  flood: [600, 1.1],
+  flood: [600, 1.1, true],
   dock: [300, 0.3],
 };
 const _attach = new THREE.Vector3();
@@ -428,6 +429,7 @@ export class RocketView {
     up: new THREE.Vector3(0, 1, 0),
     fill: 0,
     landed: false,
+    sea: null,
     thrustAcc: 0,
     hits: 0,
   };
@@ -445,7 +447,11 @@ export class RocketView {
   /** Where the oncoming air comes from, vessel axes. */
   private readonly oncoming = new THREE.Vector3(0, 1, 0);
   /** (a shot of the first glow asks it for a shower of sparks) */
-  readonly plasma = takePlasma();
+  /** The glow of re-entry at the tail and at the nose: the one fades as the other comes, as the ship swings round. */
+  readonly plasmas = [takePlasma(), takePlasma()];
+  private noseward: number | null = null; // 0: the tail meets the air, 1: the nose
+  private flux = 0; // the sim's, eased: it jumps with the end that leads
+  private heatT = 0; // the game's clock when last drawn
   /** The heat shield's glowing chunks, swept back along the hull. */
   private readonly chunks: HeatChunks;
   /** Incandescent tail face, coloured by skin temperature: a heat shield's own dish (unit radius and rise), flattened on a flat end. */
@@ -618,12 +624,17 @@ export class RocketView {
       this.air,
     );
     toFx(this.hotFace);
-    this.group.add(this.plasma.group, this.hotFace, this.chunks.mesh);
+    this.group.add(
+      ...this.plasmas.map((p) => p.group),
+      this.hotFace,
+      this.chunks.mesh,
+    );
   }
 
   /** Re-entry glow on the end meeting the airflow; upstream is the oncoming-air direction in vessel axes. */
   setHeat(
     dt: number,
+    t: number,
     h: Snapshot["heat"],
     upstream: THREE.Vector3 | null,
     k: number,
@@ -634,7 +645,7 @@ export class RocketView {
     if (this.broken) {
       this.hotFace.visible = false;
       this.chunks.clear();
-      this.plasma.update(dt, 0, 0, null, 1);
+      for (const p of this.plasmas) p.update(dt, 0, 0, null, 1);
       return;
     } // the wreck has its own fire
     const mid = (c.top[k] + c.bottom[k]) / 2;
@@ -647,39 +658,61 @@ export class RocketView {
       );
     }
     const base = gear ? c.bottom[k] : c.bottomStowed[k];
+    // By the game's clock, so that it takes as long on film as in play.
+    const step = THREE.MathUtils.clamp(t - this.heatT, 0, 0.1) / CROSSES;
+    this.heatT = t;
     const top = h.lead > 0;
-    this.plasma.group.position.set(
-      0,
-      top ? c.top[k] - base : c.bottomStowed[k] - base,
-      0,
+    const want = top ? 1 : 0;
+    this.noseward ??= want;
+    this.noseward += THREE.MathUtils.clamp(want - this.noseward, -step, step);
+    this.flux += (h.flux - this.flux) * Math.min(1, 2 * step);
+    // The face at the tail glows with its own heat, whichever end leads.
+    const face = c.heatBot[k];
+    const glow = THREE.MathUtils.smoothstep(h.bot, 650, 1400);
+    const tail = c.bottomStowed[k] - base;
+    this.chunks.shed(
+      dt,
+      h,
+      top,
+      top ? c.heatTop[k] : face,
+      tail,
+      this.oncoming,
     );
-    // A shield's face glows from ~650 K (dull red) to white-orange; it sits just proud of the hull end and its seams.
-    const T = top ? h.top : h.bot;
-    const face = (top ? c.heatTop : c.heatBot)[k];
-    const glow = THREE.MathUtils.smoothstep(T, 650, 1400);
-    this.chunks.shed(dt, h, top, face, c.bottomStowed[k] - base, this.oncoming);
-    this.hotFace.visible = glow > 0.002 && !top; // a shield is flat; a nose isn't, and glows in the plasma's own film
+    this.hotFace.visible = glow > 0.002; // a shield is flat; a nose isn't, and glows in the plasma's own film
     if (this.hotFace.visible) {
       const m = this.hotFace.material;
-      hotColor(T, m.color).multiplyScalar(1.2 + 1.3 * glow);
-      m.opacity = Math.min(1, 0.35 + glow);
+      hotColor(h.bot, m.color).multiplyScalar(1.2 + 1.3 * glow);
+      m.opacity = Math.min(1, 0.35 + glow) * Math.min(1, 20 * glow);
       const r = face.id <= -2 ? (0.6 * face.rn) / 0.4 : face.rn; // fairing: rn is 0.4 × shell radius
       const rise = face.shield
         ? partDef(c.parts[face.id].def).h * DISH.rise
         : 1e-4;
       this.hotFace.scale.set(r * DISH.r, rise, r * DISH.r);
-      this.hotFace.position.set(0, c.bottomStowed[k] - base - 0.012, 0);
+      this.hotFace.position.set(0, tail - 0.012, 0);
     }
     const R = Math.max(0.5, Math.sqrt(c.area[k] / Math.PI));
-    const edge = this.edges(k)[top ? 0 : 1];
-    const tip = top ? c.top[k] : c.bottomStowed[k];
-    this.plasma.update(dt, h.flux, T, upstream, R, {
-      R: edge.R,
-      tip: THREE.MathUtils.clamp(face.rn / edge.R, 0.06, 1),
-      L: Math.abs(tip - edge.y) / edge.R,
-      taper: edge.taper,
-      len: (c.top[k] - c.bottomStowed[k]) / edge.R,
-      nose: top,
+    const nose = this.noseward * this.noseward * (3 - 2 * this.noseward);
+    this.plasmas.forEach((p, end) => {
+      const share = end ? nose : 1 - nose;
+      const edge = this.edges(k)[end ? 0 : 1];
+      const tip = end ? c.top[k] : c.bottomStowed[k];
+      const rn = (end ? c.heatTop : c.heatBot)[k].rn;
+      p.group.position.set(0, end ? c.top[k] - base : tail, 0);
+      p.update(
+        dt,
+        this.flux * share,
+        650 + ((end ? h.top : h.bot) - 650) * share,
+        share > 0 ? upstream : null,
+        R,
+        {
+          R: edge.R,
+          tip: THREE.MathUtils.clamp(rn / edge.R, 0.06, 1),
+          L: Math.abs(tip - edge.y) / edge.R,
+          taper: edge.taper,
+          len: (c.top[k] - c.bottomStowed[k]) / edge.R,
+          nose: !!end,
+        },
+      );
     });
   }
 
@@ -1043,6 +1076,7 @@ export class RocketView {
             (BEAMS[l.type] ?? BEAMS.landing)[0],
             (BEAMS[l.type] ?? BEAMS.landing)[1],
             l,
+            (BEAMS[l.type] ?? BEAMS.landing)[2],
           );
         }
         const facing = Math.max(
@@ -1109,7 +1143,9 @@ export class RocketView {
     up: THREE.Vector3,
     landed: boolean,
     thrustAcc = 0,
+    sea: number | null = null,
   ) {
+    this.air.sea = sea;
     this.air.vAir.copy(vAir);
     this.air.up.copy(up);
     this.air.landed = landed;
@@ -1566,7 +1602,7 @@ export class RocketView {
     for (const f of this.flames) releasePlume(f.plume);
     this.fires.dispose();
     releaseVapor(this.vapor);
-    releasePlasma(this.plasma);
+    this.plasmas.forEach(releasePlasma);
     this.group.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
     });

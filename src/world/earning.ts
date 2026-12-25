@@ -57,16 +57,16 @@ export class Earning {
 
   /**
    * What there is to build the next ship with. A ship that hasn't left the pad is made anew when another takes its
-   * place, so what was paid for it counts as there.
+   * place, so what was paid for it counts as there (held: the launch of that other one is under way).
    */
   get now(): Standing {
-    const v = this.live.active;
+    const v =
+      this.live.active ?? [...this.live.idle.values()].find((i) => i.held)?.v;
     const e = v && !v.flown ? this.coming(v) : null;
     return e ? standing([...this.program.list, e]) : this.program.now;
   }
-  needs(c: Craft): Needs {
-    const { site } = this.live.world;
-    const x = this.now;
+  /** What stands between the agency and this ship at a site. x: the standing it is asked of. */
+  needs(c: Craft, site = this.live.world.site, x = this.now): Needs {
     const bill = billToPay(c);
     const { steps, short, say } = cantBuild(x, bill, site);
     return {

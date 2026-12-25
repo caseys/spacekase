@@ -65,10 +65,13 @@ export function fromDeck(s: Placed, pf: Vec3): Vec3 {
   return [dot(s.up), dot(s.north), dot(s.z)];
 }
 
+/** (Its site is made anew with every change there: this stays.) */
+const keyOf = (s: Placed) => `${s.body} ${s.id} ${s.own ?? ""}`;
 /** The pads nobody is at: deck and tower, without the lights and the water. The one in use is main.ts's own, as is what stands round the pads of its site. */
 export class SparePads {
   readonly group = new THREE.Group();
   private readonly made: {
+    /** Whose it is, also while hidden. */ key: string;
     pad: THREE.Group;
     deck: THREE.Object3D;
     gear: PadGear;
@@ -95,33 +98,45 @@ export class SparePads {
       .filter((x) => x.m < PAD_SIGHT)
       .sort((a, b) => a.m - b.m)
       .slice(0, 10);
-    for (let i = this.made.length; i < list.length; i++) {
-      const deck = createLaunchPad();
-      const pad = new THREE.Group();
-      const gear = new PadGear();
-      const base = new BaseView(true);
-      pad.add(deck, this.stand(gear), this.stand(base));
-      gear.update(null, 10); // arms away, clamps open
-      this.made.push({ pad, deck, gear, base });
-      this.group.add(pad);
-    }
-    this.made.forEach((m, i) => {
-      const s = list[i]?.s;
-      m.pad.visible = !!s;
-      if (!s) return;
+    const wanted = new Set(list.map((x) => keyOf(x.s)));
+    for (const m of this.made) m.pad.visible = false;
+    let built = false;
+    for (const { s, m: far } of list) {
+      const key = keyOf(s);
+      let m = this.made.find((x) => x.key === key);
+      if (!m) {
+        // One a frame, the nearest first: each takes long to build.
+        if (built) continue;
+        built = true;
+        m = this.made.find((x) => !wanted.has(x.key)) ?? this.make();
+        m.key = key;
+      }
+      m.pad.visible = true;
       // A heavy pad beside another is drawn with that one's buildings: only its tower is missing.
       const all = !s.own && s !== site;
       m.base.group.visible = all;
       if (all) {
         m.base.site = s;
         m.base.set(s.built ?? []);
-        m.base.from(list[i].m);
+        m.base.from(far);
       }
       m.deck.visible = all && s.pad.level === 2; // (a smaller one is drawn with the buildings)
       m.gear.setVehicle(plan, s.pad);
-      m.gear.from(list[i].m);
+      m.gear.from(far);
       place(m.pad, deckAt(s, t));
       turnToSite(m.pad, s, t);
-    });
+    }
+  }
+  private make() {
+    const deck = createLaunchPad();
+    const pad = new THREE.Group();
+    const gear = new PadGear();
+    const base = new BaseView(true);
+    pad.add(deck, this.stand(gear), this.stand(base));
+    gear.update(null, 10); // arms away, clamps open
+    const m = { key: "", pad, deck, gear, base };
+    this.made.push(m);
+    this.group.add(pad);
+    return m;
   }
 }

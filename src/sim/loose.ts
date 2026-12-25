@@ -3,7 +3,7 @@ import { partDef } from "../vessel/catalog";
 import type { Compiled } from "../vessel/craft";
 import { qAbout, spinVec, turnedAbout, atBody, qBodyTurn } from "./axis";
 import { density, spin, surfaceVelocity, type Body } from "./bodies";
-import { Contact, type Session } from "./contact";
+import { Contact, farUp, type Session } from "./contact";
 import type { Body3, NearShip } from "./crowd";
 import {
   gap,
@@ -32,7 +32,6 @@ import {
   scale,
   sub,
 } from "./vec";
-import { groundHeight } from "../terrain/height";
 
 /**
  * Loose pieces: parts torn off a ship (collide-everything-plan.md). Each is a solid body in the crowd's solver: hit by
@@ -410,11 +409,7 @@ export class Loose {
       );
     }
     p.v = add(p.v, scale(a, h));
-    const h0 = groundHeight(B.id, norm(atBody(B, t, p.com)), B.radius);
-    if (
-      alt - h0 >
-      3 * p.radius + 10 + len(sub(p.v, surfaceVelocity(B, p.com))) * 0.1
-    ) {
+    if (farUp(B, t, p)) {
       p.ground.leave();
       return null;
     }

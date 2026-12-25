@@ -73,16 +73,23 @@ function balanceHtml(b: Balance) {
   const makes = (["material", "propellant"] as const)
     .filter((w) => b.makes[w] > 0)
     .map((w) => `${fmtKg(b.makes[w])} of ${w}`);
+  const theirs = b.ships.material + b.ships.propellant;
   return [
     b.need || b.have
       ? line("Power", `${fmtW(b.need)} of ${fmtW(b.have)}`, b.need > b.have)
       : "",
-    makes.length ? line("Makes", `${makes.join(" and ")} an hour`) : "",
+    makes.length
+      ? line(
+          "Makes",
+          `${makes.join(" and ")} an hour${theirs ? `, ${fmtKg(theirs)} of it by ships` : ""}`,
+        )
+      : "",
     b.tank ? line("Propellant", `${fmtKg(b.fuel)} of ${fmtKg(b.tank)}`) : "",
     b.homes || b.people || b.aboard
       ? line(
           "People",
-          `${b.people} of ${b.homes} homes${b.aboard ? `, ${b.aboard} aboard ships` : ""}`,
+          `${b.people} of ${b.homes} homes${b.ships.homes ? ` (${b.ships.homes} in ships)` : ""}${b.aboard ? `, ${b.aboard} aboard ships` : ""}`,
+          b.people > b.homes,
         )
       : "",
   ].join("");
@@ -1031,7 +1038,9 @@ export class InfraTab {
       const k = buildingOf(x.kind);
       return [k.works, k.use, k.homes, k.tank, k.power].some(Boolean);
     });
-    at.innerHTML = b && works ? balanceHtml(b) : "";
+    const ships =
+      !!b && b.ships.homes + b.ships.material + b.ships.propellant > 0;
+    at.innerHTML = b && (works || ships) ? balanceHtml(b) : "";
     const s = this.sel === PAD ? null : this.selected();
     const note = this.root.querySelector(".in-work");
     if (note) note.textContent = b && s ? holding(b, buildingOf(s.kind)) : "";

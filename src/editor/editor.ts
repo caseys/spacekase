@@ -1682,8 +1682,9 @@ export class Editor {
     }
     if (!c.moved) {
       this.putBack();
-      // Held without moving: show it in the part panel.
-      if (this.craft.parts.some((q) => q.id === c.id)) {
+      // Held without moving: a click held long to the Auto tab, else show it in the part panel.
+      const p = this.craft.parts.find((q) => q.id === c.id);
+      if (p && !this.autoTab.pick(p)) {
         this.select(c.id, false);
         this.openInfo();
       }

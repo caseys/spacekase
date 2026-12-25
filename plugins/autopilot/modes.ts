@@ -1,4 +1,5 @@
-import type { FlightState, ModCtx } from "../../src/plugins/api";
+import type { Parts } from "../../src/gate/surface";
+import type { FlightState } from "../../src/plugins/api";
 import type { Pilot } from "./pilot";
 
 // The autopilot's modes in orbit: what each costs, worked out from the flight state alone (asked many times a second), and
@@ -111,24 +112,25 @@ export function planesCost(s: FlightState): Cost | null {
 export async function flyTrip(p: Pilot, trip: Trip) {
   await p.clear();
   for (const b of trip.burns)
-    await p.order("plan_burn", {
-      in_seconds: Math.max(LEAD, Math.round(b.in)),
-      prograde: Math.round(b.prograde * 10) / 10,
-      ...(b.normal ? { normal: b.normal } : {}),
-    });
+    await p.order(() =>
+      p.ctx.ship.planBurn({
+        in_seconds: Math.max(LEAD, Math.round(b.in)),
+        prograde: Math.round(b.prograde * 10) / 10,
+        ...(b.normal ? { normal: b.normal } : {}),
+      }),
+    );
   await p.flyBurns();
 }
 
 /** Matches the target's plane: the game's own planner, at the cheaper crossing. */
 export async function flyPlanes(p: Pilot) {
   await p.clear();
-  await p.order("plan_to_target", { what: "planes" });
+  await p.order(() => p.ctx.ship.planToTarget({ what: "planes" }));
   await p.flyBurns();
 }
 
 /** The body the ship goes round, as a Body. */
-export function bodyOf(ctx: ModCtx): Body | null {
-  const me = ctx.world.ships.find((x) => x.flying);
-  const b = me && ctx.world.bodies.find((x) => x.id === me.body);
+export function bodyOf(ctx: Parts, s: FlightState): Body | null {
+  const b = ctx.world.bodies?.find((x) => x.name === s.body);
   return b ? { mu: b.mu, radius: b.radius, soi: b.soi } : null;
 }

@@ -809,15 +809,18 @@ export class NavCluster {
     bind(this.thrKnobHit, true);
   }
 
+  /** When figures were last written, and whether this update writes them. */
+  private saidAt = 0;
+  private say = true;
   private txt(key: string, node: Element, s: string) {
-    if (this.cache.get(key) !== s) {
+    if (this.say && this.cache.get(key) !== s) {
       this.cache.set(key, s);
       node.textContent = s;
     }
   }
   /** As txt, with the trailing unit as a small label. */
   private txtU(key: string, node: HTMLElement, s: string) {
-    if (this.cache.get(key) !== s) {
+    if (this.say && this.cache.get(key) !== s) {
       this.cache.set(key, s);
       putU(node, s);
     }
@@ -843,6 +846,10 @@ export class NavCluster {
   }
 
   update(d: NavData) {
+    // (figures to be read: twelve times a second will do. Arcs, bars and the knob move every frame)
+    const at = performance.now();
+    this.say = at - this.saidAt >= 1000 / 12;
+    if (this.say) this.saidAt = at;
     const orbit = d.speedMode === "orbit";
     this.txt(
       "sl",
@@ -910,7 +917,7 @@ export class NavCluster {
     // throttle
     const t = Math.max(0, Math.min(1, d.throttle));
     const g10 = Math.round(Math.min(99, d.gforce) * 10);
-    if (this.cache.get("g") !== g10) {
+    if (this.say && this.cache.get("g") !== g10) {
       this.cache.set("g", g10);
       this.gVal.textContent = (g10 / 10).toFixed(1);
       this.gVal.parentElement!.classList.toggle("hi", g10 >= 40);
@@ -1087,7 +1094,7 @@ export class NavCluster {
     // Beside the button: the climb rate, or the heading (near straight up or down a compass heading means nothing).
     this.cls("rateOn", this.rateRow, "show", held);
     this.cls("aimOn", this.aimOut, "show", !held && !!d.aim);
-    if (!held && d.aim) {
+    if (this.say && !held && d.aim) {
       const { hdg, pit, off } = d.aim;
       const steep = Math.abs(pit) > 80;
       const txt = steep

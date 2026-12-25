@@ -4,13 +4,14 @@
  *
  * What it is for: a walled mod can't write to the save or the browser, so the host keeps it. Each mod's `world` goes with the
  * world's save (an online world sends it along) and its `settings` stay in the player's browser for every world, as before.
- * What it owns: the values `kept_world` and `kept_settings`, the command `kept` that gives both back at start, and the news
+ * What it owns: the values `kept_world`, `kept_settings` and `numbers` (what a mod measures, for others to read), the command `kept` that gives both back at start, and the news
  * `alarm`. (The alarm commands are in src/app/worldCommands.ts, in this group.) main.ts says where the world's data lives.
  */
 import { keepSettings, settingsOf } from "../plugins/settings";
+import { addReading } from "../plugins/commands";
 import { installed, optionOn } from "../plugins/manifests";
 import { add, type Caller } from "./door";
-import type { NewsOf } from "./shape";
+import { maybe, typed, type NewsOf, type ValuesOf } from "./shape";
 import type { Entry } from "./table";
 
 /** The most one of them may be. */
@@ -80,6 +81,60 @@ add(
     need().keep();
   },
 );
+/** The most numbers of one mod. */
+const MOST_NUMBERS = 20;
+/** Each mod's numbers as it last said them, and how to take each away. */
+const numbers = new Map<
+  string,
+  Map<string, { now: number | null; off: () => void }>
+>();
+const NUMBERS = {
+  name: "numbers",
+  kind: "value",
+  group: "own",
+  in: {
+    values: typed<Record<string, number | null>>(
+      "{ name: a number, or null for none now }",
+    ),
+    about: maybe(
+      typed<Record<string, string>>("{ name: what it is, and its unit }"),
+    ),
+  },
+  about:
+    "Numbers of the mod's own, in the flight state as `<id>.<name>`: an AI agent is told them, and `waitUntil` compares them like the game's (\"autopilot.on < 1\"). At most 20. One left out is gone.",
+} as const satisfies Entry;
+declare module "./types" {
+  interface Values extends ValuesOf<typeof NUMBERS> {}
+}
+add(NUMBERS, (is, c) => {
+  const id = owner(c);
+  const mine = numbers.get(id) ?? new Map();
+  numbers.set(id, mine);
+  const now = Object.entries((is?.values ?? {}) as Record<string, unknown>);
+  if (now.length > MOST_NUMBERS)
+    throw new Error(`At most ${MOST_NUMBERS} numbers`);
+  for (const [name, v] of now)
+    if (!/^[\w-]{1,20}$/.test(name) || (v !== null && !Number.isFinite(v)))
+      throw new Error(`"${name}" must be a number or null, its name short`);
+  for (const [name, n] of mine)
+    if (!now.some(([k]) => k === name)) {
+      n.off();
+      mine.delete(name);
+    }
+  for (const [name, v] of now) {
+    const had = mine.get(name);
+    if (had) had.now = v;
+    else {
+      const n = { now: v as number | null, off: () => {} };
+      n.off = addReading(
+        `${id}.${name}`,
+        String(is.about?.[name] ?? name).slice(0, 200),
+        () => n.now,
+      );
+      mine.set(name, n);
+    }
+  }
+});
 add(
   {
     name: "kept_settings",

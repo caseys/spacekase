@@ -38,6 +38,8 @@ export interface PadKind {
     e: number,
   ];
 }
+/** The ground round what a ship stands on, m from the deck: below it at a camp, whose deck is only a stand. */
+export const floorOf = (pad: PadKind) => (pad.slab ?? pad.raise) - pad.raise;
 export const PAD_KINDS: readonly PadKind[] = [
   {
     level: 0,

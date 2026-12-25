@@ -8,7 +8,7 @@
  */
 const PAGES = __PAGES__; // path → html
 const NEED = __NEED__; // what the game can't start or draw without: all of it, or this worker isn't installed
-const MORE = __MORE__; // sound and voices: when the game has loaded, as far as it gets
+const MORE = __MORE__; // sound and voices, then decorations and what makes mods of KSP's: when the game has loaded, as far as it gets
 const CACHE = "spacerace-files",
   PATIENCE = 5000;
 const all = new Set([...NEED, ...MORE]);

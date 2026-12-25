@@ -105,9 +105,11 @@ export default (p: UiPlugin) => {
     if (now.getDate() === day) return;
     day = now.getDate();
     const y = now.getMonth() < 2 ? now.getFullYear() - 1 : now.getFullYear();
+    const through =
+      (now.getTime() - new Date(y, 2, 1).getTime()) / (365.25 * 86_400_000); // from March 1, so December starts winter
     clock.set("calendar", {
-      through:
-        (now.getTime() - new Date(y, 2, 1).getTime()) / (365.25 * 86_400_000), // from March 1, so December starts winter
+      // (The game's own leaves hang on into winter: by 0.87 the last are off the trees and out of the air.)
+      through: through >= 0.75 ? Math.max(through, 0.87) : through,
     });
   };
   // And in winter it is always snowing a little, between the spells too, as a least the game's own weather may go over.

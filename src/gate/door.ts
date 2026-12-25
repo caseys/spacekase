@@ -82,7 +82,8 @@ function tooOften(c: Caller, e: Entry, data: unknown): string | null {
   if (!e.rate) return null;
   const key = `${c.id}\n${e.name}`;
   const at = performance.now();
-  const sent = JSON.stringify(data ?? null);
+  // (only "change" looks: what is sent may be megabytes of pictures)
+  const sent = e.rate === "change" ? JSON.stringify(data ?? null) : "";
   const last = lastRun.get(key);
   const rate = e.rate;
   if (rate === "alone") {
@@ -169,11 +170,24 @@ export function set(c: Caller, name: string, is: unknown): Promise<Result> {
     else mine.set(c.id, is);
     if (mine.size) held.set(name, mine);
     else held.delete(name);
-    let n = 0;
-    for (const m of held.values()) if (m.has(c.id)) n++;
-    countValues(c.id, n);
+    recount(c.id);
     return out;
   });
+}
+function recount(id: string) {
+  let n = 0;
+  for (const m of held.values()) if (m.has(id)) n++;
+  countValues(id, n);
+}
+/** A value that holds no longer, whoever set it: it can be set again. */
+export function lapse(name: string) {
+  const ids = [...(held.get(name)?.keys() ?? [])];
+  held.delete(name);
+  for (const id of ids) {
+    lastRun.delete(`${id}\n${name}`);
+    entries.get(name)?.run(null, { who: "mod", id });
+    recount(id);
+  }
 }
 /** Every caller's value for a name, as the sim is given them when a flight starts. */
 /** @public Not used until a later lane. */

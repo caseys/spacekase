@@ -30,7 +30,15 @@ import type { Contact, Met, Rigid } from "./contact";
 import { damageOf } from "./damage";
 import { asBlow, difficulty, takes } from "./difficulty";
 import { SAFE_SPEED } from "./limits";
-import { OneBlow, leaving, strike, type Blow } from "./knock";
+import {
+  OneBlow,
+  divides,
+  hanging,
+  joint,
+  leaving,
+  strike,
+  type Blow,
+} from "./knock";
 import {
   against,
   landingLimits,
@@ -70,6 +78,7 @@ type Ship = Pick<
   | "prop"
   | "tanks"
   | "pumps"
+  | "stores"
   | "chutes"
   | "mode"
   | "syncLanded"
@@ -618,12 +627,34 @@ export class Wear {
   }
   /** One wing or fin gives way to the air. */
   tearOff(part: number, load: number) {
+    const why = `too much air on it (${load.toFixed(1)}x)`;
+    const off = this.comesAway(part, why);
+    if (!off?.length) return;
     this.ship.realTime();
-    this.ship.emit({ type: "tornOff", parts: [part] });
-    this.ship.say(
-      `${this.breakOff([part]).join(", ")} torn off: too much air on it (${load.toFixed(1)}x)`,
-    );
+    this.ship.emit({ type: "tornOff", parts: off });
+    this.ship.say(`${this.breakOff(off).join(", ")} torn off: ${why}`);
     this.wobble(part);
+  }
+  /**
+   * What goes when this part gives way: it and all that hangs on it. With somebody's seat among that the ship parts at the
+   * joint by it instead (empty: nothing else to do), as under g (tearing.ts gGives). Null: it can't, and holds.
+   */
+  comesAway(part: number, why: string): number[] | null {
+    const s = this.ship;
+    // (all of the ship hangs on its first part)
+    if ((s.def.parts[part].on ?? -1) < 0) return [part];
+    const fitted = (i: number) => s.fitted(i);
+    const off = [...hanging(s.def, part)].filter(fitted);
+    const seats = s.crew.aboard.map((p) => p.part);
+    if (!seats.some((x) => off.includes(x))) return off;
+    const k = s.docked.dock ? -1 : joint(s.def, part, fitted);
+    if (k < 0 || divides(s.def, k, seats)) return null;
+    if (this.maySplit()) {
+      s.realTime();
+      s.emit({ type: "split", part: k });
+      s.say(`Broke apart: ${why}`);
+    }
+    return [];
   }
   /** Something big gone from one side: the ship is turned by it, and is harder to hold (its fins do less now). */
   private wobble(part: number | undefined) {
@@ -648,9 +679,12 @@ export class Wear {
       (i) => this.ship.fitted(i),
     );
     if (part < 0) return false;
+    const off = this.comesAway(part, "too hot");
+    if (!off) return false;
     this.ship.burnedAt = this.ship.t;
-    this.ship.emit({ type: "tornOff", parts: [part] });
-    this.ship.say(`${this.breakOff([part]).join(", ")} burned off: too hot`);
+    if (!off.length) return true;
+    this.ship.emit({ type: "tornOff", parts: off });
+    this.ship.say(`${this.breakOff(off).join(", ")} burned off: too hot`);
     return true;
   }
   /** These parts are gone. Their names. */
@@ -660,6 +694,8 @@ export class Wear {
     const fresh = [...new Set(parts)].filter(
       (p) => this.ship.def.parts[p] && !this.ship.lost.has(p),
     );
+    // Kg in each part, before any of it is gone.
+    const levels = [...this.ship.tanks.sync(this.ship.def, this.ship.prop)];
     // Each with what hangs on it: two wings gone at once are two pieces.
     const by = new Map<number, number[]>();
     for (const p of fresh) {
@@ -675,9 +711,9 @@ export class Wear {
       parts,
       items: massItems(this.ship.def, (i) => parts.includes(i), {
         prop: this.ship.prop,
-        tank: this.ship.tanks.sync(this.ship.def, this.ship.prop),
-        stores: {},
-        bins: {},
+        tank: levels,
+        stores: this.ship.stores,
+        bins: this.ship.pumps.bins(),
         mono: 0,
         held: this.ship.pumps.packed,
       }),
@@ -685,12 +721,23 @@ export class Wear {
     for (const p of parts) {
       if (this.ship.lost.has(p)) continue;
       const bins = this.ship.pumps.bins();
+      // Its propellant goes with it.
+      if (this.ship.fitted(p) && levels[p] > 0) {
+        const { pool } = this.ship.def.parts[p];
+        const left = this.ship.prop[pool] - levels[p];
+        this.ship.prop[pool] = left > 1e-5 ? left : 0; // (no crumb to burn on)
+      }
+      levels[p] = 0;
       this.ship.lost.add(p);
       this.ship.pumps.keepStores(bins);
       torn.push(partDef(this.ship.def.parts[p].def).name);
       this.ship.def.chutes.forEach((c, i) => {
         if (c.part === p) this.ship.chutes.chuteT[i] = -Infinity;
       });
+    }
+    if (fresh.length) {
+      this.ship.tanks.touch();
+      this.ship.tanks.sync(this.ship.def, this.ship.prop, levels);
     }
     if (fresh.length && this.ship.mode !== "destroyed") {
       for (const { parts, items } of pieces) this.shed(parts, items);

@@ -122,6 +122,7 @@ export class VrGlobe {
     toneMapped: false,
   });
   private dots: Dot[] = [];
+  private readonly spare: THREE.Mesh[] = [];
   /** The site whose dot the beam is at. */
   private aimed: Site | null = null;
   private readonly sign = new Glass(0.34, 0.096, 974);
@@ -261,7 +262,8 @@ export class VrGlobe {
       this.dropDots();
       for (const site of this.host.ownSites()) {
         if (this.first || site.body !== body) continue;
-        const mesh = new THREE.Mesh(this.dotGeo, this.dotPaint);
+        const mesh =
+          this.spare.pop() ?? new THREE.Mesh(this.dotGeo, this.dotPaint);
         const dir = vecOf(norm(site.dir), new THREE.Vector3());
         mesh.position.copy(dir).multiplyScalar(1.004);
         this.ball.add(mesh);
@@ -417,6 +419,7 @@ export class VrGlobe {
   private dropDots() {
     for (const { mesh, tag } of this.dots) {
       mesh.removeFromParent();
+      this.spare.push(mesh); // (used again: the dots' paint holds on to each one it has drawn)
       tag.mesh.removeFromParent();
       tag.mesh.geometry.dispose();
       const m = tag.mesh.material as THREE.MeshBasicMaterial;

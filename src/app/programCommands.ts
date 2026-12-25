@@ -97,6 +97,7 @@ export function programCommands(): Command[] {
     },
     {
       name: "learn_step",
+      group: "build",
       description:
         "Learn something with science, which opens its parts. read_program lists what there is.",
       anywhere: true,
@@ -134,6 +135,7 @@ export function programCommands(): Command[] {
     },
     {
       name: "turn_down_job",
+      group: "build",
       description: "Turn down a job, so that another comes. It costs nothing.",
       anywhere: true,
       input: {

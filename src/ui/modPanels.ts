@@ -457,6 +457,17 @@ const idOf = (v: unknown) => {
   return v as string;
 };
 
+/** A slider's value in words, from those given: one for each step from min. */
+function wordsFor(r: RowData) {
+  const words = r.words as unknown[];
+  must(Array.isArray(words) && words.length <= 1000, "words needs a list");
+  words.forEach((w) => str(w, "words", 40));
+  const min = numb(r.min, "min");
+  const step = numb(r.step, "step");
+  return (v: number) =>
+    (words[Math.round((v - min) / step)] as string | undefined) ?? "";
+}
+
 /** A data row made into a menu row. Only what is known is taken; what is done is a press with the row's id. */
 function rowFrom(mod: string, r: RowData): MenuRow {
   must(typeof r === "object" && r !== null, "A row is an object");
@@ -556,6 +567,10 @@ function rowFrom(mod: string, r: RowData): MenuRow {
           name: str(o.name, "an option's name"),
         })),
         set: (v) => press(id, v)(),
+        about:
+          r.about === undefined
+            ? undefined
+            : (r.about as unknown[]).map((a) => str(a, "about", 1000)),
       };
     }
     case "slider": {
@@ -570,7 +585,9 @@ function rowFrom(mod: string, r: RowData): MenuRow {
         max: opt("max"),
         step: opt("step"),
         unit: r.unit === undefined ? undefined : str(r.unit, "unit", 10),
-        set: (v) => press(id, v)(),
+        show: r.words === undefined ? undefined : wordsFor(r),
+        set: flag(r.done) ? () => {} : (v) => press(id, v)(),
+        done: flag(r.done) ? (v) => press(id, v)() : undefined,
       };
     }
     default:
@@ -711,6 +728,35 @@ interface Live {
   remove: () => void;
 }
 const live = new Map<string, Map<string, Live>>();
+
+// ---- A walled mod's sign ------------------------------------------------------------------------------------
+/** Each mod's sign, one under another at the top of the view. */
+const signs = new Map<string, HTMLButtonElement>();
+let signBox: HTMLDivElement | null = null;
+/** What a mod's sign says now (null: it has none). A press of it is news `press` with its id. */
+export function setSign(mod: string, is: { text: string; id: string } | null) {
+  let sign = signs.get(mod);
+  if (!is) {
+    sign?.remove();
+    signs.delete(mod);
+    return;
+  }
+  must(/^.{1,120}$/.test(is.text), "text must be one line of 1 to 120 letters");
+  const id = idOf(is.id);
+  if (!sign) {
+    if (!signBox) {
+      signBox = document.createElement("div");
+      signBox.className = "mod-signs";
+      document.body.append(signBox);
+    }
+    sign = document.createElement("button");
+    sign.type = "button";
+    signs.set(mod, sign);
+    signBox.append(sign);
+  }
+  if (sign.textContent !== is.text) sign.textContent = is.text;
+  sign.onclick = () => void tell("press", { id }, mod);
+}
 
 /**
  * A walled mod's panels, as it last said them (null: none, or the mod is off). Checks them first and throws why not.

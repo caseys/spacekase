@@ -143,13 +143,14 @@ export function firstParts(root: HTMLElement, asks: TitleAsks) {
       panel.starts.classList.remove("none");
       pad.hidden = builder.hidden = true;
       back.hidden = false;
-      nameStart(back, name);
+      nameStart(back, name, true);
     },
     /** The starts for this world, and above them what was left there. away: as elsewhere in leftThere. */
     async offer(shelf: BrowserStore, chosen: Choice | undefined, away = "") {
       elsewhere = false;
       const { saved, created } = chosen ?? {};
       modsScreen.title = { shelf, id: chosen?.id };
+      asks.mods.chosen();
       const left = chosen
         ? await leftThere(shelf, chosen, away)
         : { say: ["Build a rocket and fly it"] };

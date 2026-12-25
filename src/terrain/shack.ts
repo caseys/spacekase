@@ -13,6 +13,15 @@ import { isRunway, type Built, type Solid } from "./base";
 export const SHACK = { along: 5, deep: 4, high: 2.4 };
 /** The doorway, in the shack's own axes (its middle at 0, 0, its front to +z): x from, x to, and how high. */
 export const DOORWAY = { x0: -1.9, x1: -0.9, h: 2 };
+/** The parking lot beside it: its middle, shack's axes, and half its size; the road goes off from its back. */
+export const LOT = { x: -13, z: -1, hx: 8, hz: 6 };
+/** Is it at the shack, or on its lot, or just round them (shack's axes)? */
+export const inYard = (x: number, z: number) =>
+  (Math.abs(x) < 5 && Math.abs(z) < 4.5) ||
+  (x < 5 &&
+    x > LOT.x - LOT.hx - 1.5 &&
+    z < Math.max(4.5, LOT.z + LOT.hz + 1) &&
+    z > LOT.z - LOT.hz - 3);
 /** Where the radio set sits on the desk, shack's axes, and how near a hand must be. */
 export const RADIO = { x: 1, z: -SHACK.deep / 2 + 0.25, reach: 1.3 };
 

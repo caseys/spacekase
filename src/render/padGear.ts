@@ -1,5 +1,6 @@
 import { STUMP } from "../world/padHurt";
 import { breakOff } from "./padWreck";
+import { freeObjects } from "./free";
 import { glossy } from "./shine";
 import * as THREE from "three/webgpu";
 import { exp, float, length, smoothstep, uniform, uv } from "three/tsl";
@@ -313,6 +314,11 @@ export class PadGear {
       this.car.o.visible = this.car.cables.visible = false;
     for (const o of this.group.children) {
       if (o === this.rig?.group || !o.visible) continue;
+      // (A camp's thin lines cut through leave their middles hanging on nothing: they go whole.)
+      if (pad.slab && (o as THREE.Mesh).material === this.hose) {
+        o.visible = false;
+        continue;
+      }
       out.push(...breakOff(o, this.group, y));
     }
     return out;
@@ -337,6 +343,7 @@ export class PadGear {
       o.traverse((m) => {
         if (m instanceof THREE.Mesh) m.geometry.dispose();
       });
+      freeObjects(o); // (the gear's paints live on, and would hold on to it)
     }
     this.arms = [];
     this.slide = [];

@@ -148,7 +148,7 @@ import {
   type Vessel,
   type World,
 } from "./world/store";
-import { modsPanel, modsScreen, shipsUsing } from "./ui/mods";
+import { modsPanel, modsScreen, shipsUsing, watchList } from "./ui/mods";
 import { ShipPicker } from "./ui/shipPicker";
 import { ask, inlineList, inPane, type Row } from "./ui/worlds";
 import { oldFlags } from "./render/crewView";
@@ -209,8 +209,13 @@ import { atBody, sinLat } from "./sim/axis";
 import { clearPushes } from "./render/windPush";
 import { tremor } from "./render/tremor";
 import { Cities } from "./render/cities";
-import { onModels, preloadModels, usingModels } from "./render/models";
-import { guestParts } from "./plugins/guests";
+import {
+  onModels,
+  openModels,
+  preloadModels,
+  usingModels,
+} from "./render/models";
+import "./plugins/guests";
 import { loadPaints } from "./render/paints";
 import { loadDecor } from "./render/decor";
 import { loadCrewMods } from "./crew/mods";
@@ -260,6 +265,7 @@ import { lockedWhy, ordersNow, read as readValues } from "./gate/page";
 import { setAlarmHost } from "./plugins/alarms";
 import { Ahead } from "./render/ahead";
 import { Sky } from "./render/sky";
+import { beamIn } from "./render/beam";
 import { Cockpit } from "./render/cockpit";
 import { Float } from "./ui/float";
 import { CAPSULES } from "./render/capsuleSpec";
@@ -926,17 +932,17 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.setClearColor(0x000000, 1); // opaque: the atmosphere's blend keeps destination alpha
 renderer.xr.enabled = VR;
+// The files of the models and paints come while the graphics chip is asked for.
+const modelsIn = preloadModels(PARTS);
+const paintsIn = loadPaints();
 await renderer.init();
 renderer.shadowMap.enabled = true;
 const shaders = new Ahead(renderer);
 setupVivid(renderer);
-await Promise.all([
-  preloadModels(renderer, [...PARTS, ...guestParts]),
-  loadPaints(),
-]);
+openModels(renderer);
+await Promise.all([modelsIn.then(loadCrewMods), paintsIn]);
 loadScenery();
 loadDecor();
-await loadCrewMods();
 
 // ---- Scene, camera, VR and the desk at the pad ----
 setScene(new THREE.Scene());
@@ -1536,6 +1542,33 @@ if (import.meta.env.DEV) {
       goBack,
       goHangar,
       flyOn,
+      /**
+       * Somebody beams into that couch of the cabin flown (an empty one), as a friend who comes aboard does: for a
+       * picture of it with nobody else there. Their id: send({ type: "unboard", ids: [id] }) takes them off again.
+       */
+      beamAboard: (seat: number) => {
+        if (!snap) return null;
+        // (not "guest:with:": whoever plays along is put off again by the online game, which knows nobody of that name)
+        const id = `guest:film:0:${seat}`;
+        const part = rocket.cabinPart();
+        send({
+          type: "join",
+          id,
+          name: crewMember(id)!.name,
+          role: "cadet",
+          part,
+          seat,
+        });
+        crewView.have(id);
+        const ids = [...snap.crew.aboard, ...snap.crew.out].map((c) => c.id);
+        cockpit.setCrew([...ids, id], cockpit.seat);
+        cockpit.beamIn(id); // (a second take: the cabin has their figure already)
+        // (from outside it is seen as the online game shows it: about the middle of the part they come into)
+        if (!inside())
+          beamIn(rocket.group, rocket.inGroup(craft.parts[part].pos));
+        audio.play("beam_in", { bus: "ui" });
+        return id;
+      },
       /** A ship straight into orbit (or at a place given as { body, r, v }), in the world that's open. */
       orbit: (c = loadCurrentCraft(), at: StartAt = "orbit") =>
         alone(async () => {
@@ -3610,5 +3643,6 @@ titleAgain = title.ready({
 });
 trackScreens();
 void online?.opened(!straightIn);
+watchList();
 lockPageZoom();
 keepAwake();

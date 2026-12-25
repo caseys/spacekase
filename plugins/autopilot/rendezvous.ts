@@ -1,6 +1,5 @@
-import type { FlightState, ModCtx } from "../../src/plugins/api";
-import { GaveUp } from "./ascent";
-import type { Pilot } from "./pilot";
+import type { FlightState } from "../../src/plugins/api";
+import { GaveUp, type Pilot } from "./pilot";
 import { there, type Place } from "../../src/sim/steering";
 
 /** Stop this far off, m. */
@@ -20,11 +19,11 @@ export const canMeetUp = (s: FlightState) =>
   s.target_distance !== null &&
   s.target_distance < NEAR;
 
-const seen = (ctx: ModCtx, s: FlightState): Place => ({
+const seen = (s: FlightState): Place => ({
   d: s.target_position as Place["d"],
   v: s.target_velocity as Place["v"],
   axis: (s.target_port?.axis as Place["axis"]) ?? null,
-  at: ctx.clock.time,
+  at: s.world_time,
   off: OFF,
 });
 
@@ -34,13 +33,13 @@ export async function flyRendezvous(
   aim: (place: Place | null) => void,
 ) {
   await p.look();
-  if (p.s.warp > 1) await p.order("warp", { rate: 1 });
-  await p.order("auto_burn", { on: false });
+  if (p.s.warp > 1) await p.order(() => p.ctx.clock.setWarp({ rate: 1 }));
+  await p.order(() => p.ctx.ship.autoBurn({ on: false }));
   try {
     for (;;) {
-      const s = p.ctx.ship.figures;
-      if (!s || !canMeetUp(s)) throw new GaveUp("The target is too far off");
-      const at = seen(p.ctx, s);
+      const { s } = p;
+      if (!canMeetUp(s)) throw new GaveUp("The target is too far off");
+      const at = seen(s);
       if (there(at, at.at)) return;
       aim(at);
       const d = s.target_distance ?? 0;

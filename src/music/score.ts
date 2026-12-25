@@ -299,6 +299,8 @@ const SEASONAL = new Set<MusicState>([
 const WORLDLY = new Set<MusicState>([...SEASONAL, "orbit", "coast"]);
 const DRIVEN = new Set<MusicState>(["ascent", "reentry", "landing"]); // drums follow the world's pattern
 const DRONE = ["D1", "A1", "D2"];
+/** s the score goes on unheard before it stops: longer than its slowest fade out (a break's 8 s). */
+const UNHEARD = 10;
 let last: { s: MusicState; tension: number } | null = null;
 class Score {
   private out!: import("tone").Gain;
@@ -316,6 +318,10 @@ class Score {
   private resting = false;
   private hushed = false;
   private background = false;
+  private asleep = false;
+  private sleepTimer = 0;
+  private roar!: import("tone").Noise;
+  private step = 0;
   private bells!: import("tone").PolySynth;
   private sting!: {
     hit: import("tone").MembraneSynth;
@@ -471,7 +477,7 @@ class Score {
     this.bells.connect(this.g.bell);
 
     // noise: riser / re-entry roar
-    new T.Noise("pink").connect(this.nfilt).start();
+    this.roar = new T.Noise("pink").connect(this.nfilt).start();
     this.nfilt.Q.value = 1.2;
     this.nfilt.connect(this.g.noise);
 
@@ -504,14 +510,13 @@ class Score {
     const tp = T.getTransport();
     tp.bpm.value = 76;
     tp.timeSignature = 4;
-    let step = 0;
     new T.Loop((time) => {
       if (this.mix.pad < 0.01) return;
       const c = this.chordSet[this.chordIdx++ % this.chordSet.length];
       pad.triggerAttackRelease(c, "4m", time, 0.6);
     }, "4m").start(0);
     new T.Loop((time) => {
-      const s = step++;
+      const s = this.step++;
       if ((this.mix.epic ?? 0) > 0.02) {
         if (s % 8 === 0) {
           const c =
@@ -571,6 +576,42 @@ class Score {
       this.set(this.pending.s, this.pending.tension);
       this.pending = null;
     }
+    this.heed();
+  }
+
+  /** Can any of it be heard? */
+  private get heard() {
+    const { muted, master, music } = audio.settings;
+    return !this.hushed && !this.resting && !muted && master > 0 && music > 0;
+  }
+  /** What decides whether it is heard has changed. Unheard for a while, it stops: its oscillators and reverbs are work all the time. */
+  heed() {
+    if (!this.built) return;
+    if (this.heard) this.rouse();
+    else if (!this.asleep && !this.sleepTimer)
+      this.sleepTimer = window.setTimeout(() => this.sleep(), UNHEARD * 1000);
+  }
+  /** What runs all the time. The rest is played by the transport's loops, and a reverb without input goes idle. */
+  private get always() {
+    return [...this.drones, ...this.high.osc, this.roar];
+  }
+  private sleep() {
+    this.sleepTimer = 0;
+    this.asleep = true;
+    this.T.getTransport().stop();
+    const t = this.T.immediate();
+    for (const s of this.always) s.stop(t);
+  }
+  /** Levels, keys and tempo were set all along, so it comes back as it should be by now, from the start of a bar. */
+  private rouse() {
+    clearTimeout(this.sleepTimer);
+    this.sleepTimer = 0;
+    if (!this.asleep) return;
+    this.asleep = false;
+    const t = this.T.immediate(); // at once, while whatever silenced it is still down: no click
+    for (const s of this.always) s.start(t);
+    this.step = 0;
+    this.T.getTransport().start();
   }
   private padF!: import("tone").Filter;
 
@@ -659,7 +700,7 @@ class Score {
           2,
         ),
       );
-      if (m.pad > 0)
+      if (m.pad > 0 && !this.asleep)
         this.pad.triggerAttackRelease(this.chordSet[0], "4m", undefined, 0.6);
     }
     const T = this.T;
@@ -724,7 +765,7 @@ class Score {
     this.at = { song: 0, note: 0, start: T.now() + 1.5 };
   }
   private playSongs() {
-    if (this.hushed) return;
+    if (this.hushed || this.asleep) return;
     const now = this.T.now();
     for (;;) {
       const s = this.songs[this.at.song % Math.max(1, this.songs.length)];
@@ -761,6 +802,7 @@ class Score {
     this.hushed = on;
     if (!this.built) return;
     this.quiet.gain.rampTo(on ? 0 : 1, on ? 0.4 : 2);
+    this.heed();
     if (on) this.tune?.bell.releaseAll();
     else if (this.songs.length)
       this.at = { song: this.at.song + 1, note: 0, start: this.T.now() + 1.5 };
@@ -788,7 +830,9 @@ class Score {
   setResting(on: boolean) {
     if (on === this.resting) return;
     this.resting = on;
-    if (this.built) this.rest.gain.rampTo(on ? 0 : 1, on ? 8 : 2);
+    if (!this.built) return;
+    this.rest.gain.rampTo(on ? 0 : 1, on ? 8 : 2);
+    this.heed();
   }
 
   /** Tab or window not focused, or the Escape menu open: music at half level. */
@@ -808,6 +852,11 @@ class Score {
 
   play(s: Sting) {
     if (!this.built) return;
+    if (this.asleep) {
+      // (a break may end with this very moment; if it doesn't, it stops again)
+      this.rouse();
+      this.heed();
+    }
     const { hit, pad, noise } = this.sting;
     const T = this.T;
     const t = T.now();

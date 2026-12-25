@@ -42,8 +42,9 @@ export interface ShipHooks {
   chooseSite: (id: string) => void;
 }
 
-/** Questions only the player answers: `answer_question` would let whoever asked to delete say "Delete" itself. */
-const players = new WeakSet<object>();
+/** Not for a mod or an agent to answer: neither about what they asked for, nor a box that only says OK. */
+export const onlyPlayer = (q: NonNullable<typeof asked>) =>
+  !q.anyone && !q.buttons.every((b) => b === "OK" || b === "Close");
 /** A mod's or the agent's wish to delete (or to replace) is put to the player first; no answer in 30 seconds is Keep. Throws if kept. */
 export async function deleteAsked(
   who: Caller | undefined,
@@ -51,18 +52,18 @@ export async function deleteAsked(
   verb: "delete" | "replace" = "delete",
 ) {
   if (who?.who !== "mod" && who?.who !== "agent") return;
+  // ("Keep" first: the player's next Enter lands on it)
   const q = ask(`${who.id} wants to ${verb} ${what}`, "", [
-    verb === "delete" ? "Delete" : "Replace",
     "Keep",
+    verb === "delete" ? "Delete" : "Replace",
   ]);
   const mine = asked;
-  if (mine) players.add(mine);
   const timer = setTimeout(() => {
-    if (asked === mine) mine?.pick(1);
+    if (asked === mine) mine?.pick(0);
   }, 30000);
   const i = await q;
   clearTimeout(timer);
-  if (i !== 0) throw new Error("The player kept it");
+  if (i !== 1) throw new Error("The player kept it");
 }
 
 /** A mod's data on a saved ship: it goes with the design (src/gate/own.ts). */
@@ -410,13 +411,13 @@ export function shipCommands(h: ShipHooks): Command[] {
       name: "answer_question",
       was: "answer",
       description:
-        "Answer what the game asks, by one of the buttons it gave. If it is for the player to decide, ask them first.",
+        "Answer what the game asks about a launch or leaving a ship, by one of the buttons it gave, or close a box that only says OK. Other questions are for the player.",
       input: {
         button: { type: "string", description: "The button, word for word" },
       },
       run: async ({ button }) => {
         if (!asked) throw new Error("The game asks nothing now");
-        if (players.has(asked))
+        if (onlyPlayer(asked))
           throw new Error("That one is for the player to answer");
         const i = asked.buttons.indexOf(button as string);
         if (i < 0)

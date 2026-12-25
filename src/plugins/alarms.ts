@@ -14,7 +14,7 @@ export interface Alarm {
   lead: number;
   /** The ship it is about: its name; nothing: the world. */
   ship?: string;
-  /** The mod that made it. */
+  /** The mod that made it, or "agent". */
   by?: string;
   /** Gone off, or ticked off. */
   done: boolean;

@@ -7,7 +7,7 @@
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: default-src 'self'; script-src 'self' blob: 'unsafe-eval' %WALLHASH%; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://%ONLINE%; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://%ONLINE% data: blob: https: http://localhost:* http://127.0.0.1:*; frame-src 'self' %OTHERS%; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' blob: 'unsafe-eval' %WALLHASH%; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://%ONLINE%; media-src 'self' data: blob: %STREAMHOST%; font-src 'self' data:; connect-src 'self' wss://%ONLINE% data: blob: https: http://localhost:* http://127.0.0.1:*; frame-src 'self' %OTHERS%; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 
 # Built files have a hash in their name: a browser never has to ask about one again.
 /assets/*

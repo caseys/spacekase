@@ -4,7 +4,14 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import posters from "./shack/posters.webp";
 import { Kit, METAL } from "./buildings";
 import type { Light } from "./runway";
-import { BENCH, DOORWAY, RADIO, SHACK, shackLevel } from "../terrain/shack";
+import {
+  BENCH,
+  DOORWAY,
+  LOT,
+  RADIO,
+  SHACK,
+  shackLevel,
+} from "../terrain/shack";
 
 const TIN = 0x8fa89a;
 const INSIDE = 0xd9cfb4;
@@ -424,6 +431,7 @@ export function radioShack(
   });
 
   k.room = 0;
+  parking(k, x, z, y, ground);
   // ---- The mast at the back corner, a lattice of three legs' worth in one thin tube, guyed to the ground ----
   const [mx, mz] = [x + hw - 0.5, z - hd - 0.3];
   const tall = 9;
@@ -470,3 +478,131 @@ export function radioShack(
   };
 }
 const TAR_LINE = 0x3b3d41;
+
+const GRAVEL = 0x8f8674;
+/** The lot beside it: gravel with a few bays, a path to the door, a sign, and the van. */
+function parking(
+  k: Kit,
+  x: number,
+  z: number,
+  y: number,
+  ground: (x: number, z: number) => number,
+) {
+  const { hx, hz } = LOT;
+  const [lx, lz] = [x + LOT.x, z + LOT.z];
+  /** Laid on the ground piece by piece, m over it. */
+  const lay = (
+    x0: number,
+    x1: number,
+    z0: number,
+    z1: number,
+    over: number,
+    color: number,
+    piece = 2,
+  ) => {
+    const nx = Math.max(1, Math.round((x1 - x0) / piece));
+    const nz = Math.max(1, Math.round((z1 - z0) / piece));
+    const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz)
+      .rotateX(-Math.PI / 2)
+      .translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++)
+      p.setY(i, ground(p.getX(i), p.getZ(i)) + over);
+    g.computeVertexNormals();
+    k.add(g, color, { rough: 0.95 });
+  };
+  lay(lx - hx, lx + hx, lz - hz, lz + hz, 0.07, GRAVEL);
+  lay(lx + hx - 0.1, x - 0.7, z + 2.35, z + 3.75, 0.06, GRAVEL);
+  // Bays along the shack's side of it, with a sleeper to stop at in each.
+  const old = 0xd8d2c0;
+  for (let i = 0; i < 5; i++) {
+    const a = lx - 6.4 + i * 3.2;
+    lay(a - 0.05, a + 0.05, lz + 0.8, lz + 5.6, 0.085, old, 2.4);
+    if (i === 4) continue;
+    const [sx, sz] = [a + 1.6, lz + 5.5];
+    k.box(1.9, 0.16, 0.2, sx, ground(sx, sz) + 0.04, sz, PLANK);
+  }
+  // The sign where the road comes in.
+  const [px, pz] = [lx + 4.6, lz - hz - 1.2];
+  const g = ground(px, pz);
+  for (const s of [-0.8, 0.8]) k.box(0.1, 2, 0.1, px + s, g, pz, PLANK);
+  k.box(2.1, 0.75, 0.07, px, g + 1.25, pz, 0x2b5a63);
+  k.box(1.9, 0.55, 0.08, px, g + 1.35, pz, TRIM);
+  k.box(1.2, 0.09, 0.09, px - 0.1, g + 1.68, pz, 0xc8472e);
+  k.box(1.5, 0.07, 0.09, px, g + 1.48, pz, DARK);
+  van(k, lx - 1.6, ground(lx - 1.6, lz + 3) + 0.08, lz + 2.9);
+  void y;
+}
+/** A round little van in two colors, its nose to +z. */
+function van(k: Kit, x: number, y: number, z: number) {
+  const [low, high] = [0x2f7f86, 0xf0e6cd];
+  const body = (
+    w: number,
+    h: number,
+    long: number,
+    up: number,
+    color: number,
+    round: number,
+  ) => {
+    const s = new THREE.Shape();
+    const [a, b, r] = [w / 2, h, round];
+    s.moveTo(-a, 0);
+    s.lineTo(a, 0);
+    s.lineTo(a, b - r);
+    s.quadraticCurveTo(a, b, a - r, b);
+    s.lineTo(-a + r, b);
+    s.quadraticCurveTo(-a, b, -a, b - r);
+    const g = new THREE.ExtrudeGeometry(s, {
+      depth: long - 0.24,
+      bevelSize: 0.1,
+      bevelThickness: 0.12,
+      bevelSegments: 3,
+      curveSegments: 5,
+    }).translate(x, y + up, z - long / 2 + 0.12);
+    k.add(g, color, { rough: 0.3, metal: 0.1 });
+  };
+  body(1.6, 0.72, 4.3, 0.38, low, 0.06);
+  body(1.54, 0.86, 4.1, 1.16, high, 0.3);
+  k.box(1.76, 0.05, 4.34, x, y + 1.13, z, STEEL, METAL);
+  const glass = { rough: 0.1, metal: 0.4 };
+  const pane = 0x23323a;
+  for (const s of [-1, 1]) {
+    for (const [at, long] of [
+      [1.35, 0.8],
+      [0.35, 0.95],
+      [-0.75, 0.95],
+      [-1.62, 0.55],
+    ])
+      k.box(0.03, 0.46, long, x + s * 0.875, y + 1.28, z + at, pane, glass);
+    for (const at of [1.3, -1.3])
+      for (const [r, w, c] of [
+        [0.33, 0.2, 0x1d1e20],
+        [0.18, 0.22, high],
+        [0.07, 0.24, STEEL],
+      ])
+        k.add(
+          new THREE.CylinderGeometry(r, r, w, 18)
+            .rotateZ(Math.PI / 2)
+            .translate(x + s * 0.74, y + 0.33, z + at),
+          c,
+        );
+    k.add(
+      new THREE.CylinderGeometry(0.13, 0.13, 0.06, 14)
+        .rotateX(Math.PI / 2)
+        .translate(x + s * 0.56, y + 0.82, z + 2.17),
+      0xfff3cf,
+      { rough: 0.15 },
+    );
+    k.box(0.12, 0.2, 0.04, x + s * 0.68, y + 0.75, z - 2.16, 0xb3271c);
+    k.box(0.66, 0.44, 0.04, x + s * 0.36, y + 1.3, z + 2.07, pane, glass);
+  }
+  k.box(1.0, 0.4, 0.04, x, y + 1.32, z - 2.06, pane, glass);
+  for (const e of [2.24, -2.24])
+    k.box(1.74, 0.14, 0.1, x, y + 0.42, z + e, 0xd9dcdc, METAL);
+  // What the club takes along: a rack, with a ladder and a box on it.
+  for (const e of [-1.1, 0, 1.1])
+    k.box(1.4, 0.04, 0.05, x, y + 2.08, z + e, STEEL, METAL);
+  for (const s of [-0.18, 0.18])
+    k.box(0.05, 0.05, 3, x + 0.4 + s, y + 2.12, z, WOOD);
+  k.box(0.6, 0.3, 0.9, x - 0.35, y + 2.12, z - 0.5, 0x8a3a2a);
+}

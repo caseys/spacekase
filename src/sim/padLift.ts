@@ -28,6 +28,7 @@ const A = 1.4; // m/s²
 const DOOR_T = 1.1; // s for its doors to open or shut
 const CALL = 3; // m from where it is called
 const WAIT = 0.5; // s from stepping in to its doors shutting
+const STAY = 5; // s it stands open for whoever is there, before it goes to one who calls it from the other end
 
 const lifted = (b: Box, y: number): Box => ({
   ...b,
@@ -58,6 +59,8 @@ export class PadLift {
   /** Its rider has stepped out since it last came: whoever steps in now is taken. */
   private armed = true;
   private inT = 0;
+  /** How long it has stood open. */
+  private openT = 0;
   /** It has only just been made (a world loaded, another pad): whoever is in its shaft is where it is. */
   private fresh = true;
   walls: Box[] = [];
@@ -89,21 +92,23 @@ export class PadLift {
           this.armed = false;
         }
       } else this.inT = 0;
-      if (!anyIn) {
-        const k = (1 - end) as 0 | 1;
-        const c = L.calls[k];
-        const ly = k ? L.y1 : L.y0;
-        if (
-          people.some(
-            ({ feet: [x, fy, z], vr }) =>
-              !vr &&
-              Math.abs(fy - ly) < 1.2 &&
-              Math.hypot(x - c.x, z - c.z) < CALL,
-          )
-        )
-          this.to = k;
-      }
-    }
+      this.openT = this.door >= 1 ? this.openT + dt : 0;
+      const waits = (k: 0 | 1) =>
+        people.some(
+          ({ feet: [x, fy, z], vr }) =>
+            !vr &&
+            Math.abs(fy - (k ? L.y1 : L.y0)) < 1.2 &&
+            Math.hypot(x - L.calls[k].x, z - L.calls[k].z) < CALL,
+        );
+      const other = (1 - end) as 0 | 1;
+      if (
+        !anyIn &&
+        this.openT > 0 &&
+        waits(other) &&
+        (this.openT > STAY || !waits(end))
+      )
+        this.to = other;
+    } else this.openT = 0;
     const long = Math.max(0.1, L.y1 - L.y0);
     const left = Math.abs(this.to - this.at) * long;
     if (left > 0) {

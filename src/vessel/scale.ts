@@ -38,6 +38,7 @@ const AREA = new Set([
   "thrustVac",
   "watts",
   "makes",
+  "flow",
   "rate",
   "motor",
   "brake",

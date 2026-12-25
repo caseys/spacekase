@@ -3,7 +3,7 @@ import { spaceDirector } from "./space";
 import * as THREE from "three/webgpu";
 import { addSettings, onOff } from "../../ui/quickSettings";
 import { Director, type Host } from "./director";
-import { Moments } from "./moments";
+import { Moments, type AskedShot } from "./moments";
 import { playSequence, sequenceDirector, spotsOf } from "./sequence";
 import type { CrewView } from "../../render/crewView";
 
@@ -54,5 +54,6 @@ export function moneyShots(host: Omit<Host, "on"> & { crew: CrewView }) {
     /** The port magnets have caught: joint and the port's axis, scene axes. */
     caught: (joint: THREE.Vector3, axis: THREE.Vector3) =>
       moments.caught(joint, axis),
+    ask: (shot: AskedShot, by: string) => moments.ask(shot, by),
   };
 }

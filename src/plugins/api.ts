@@ -20,7 +20,6 @@ import type { MapTab } from "../ui/modTabs";
 import type { Look, Panel } from "../ui/modPanels";
 import type { Design } from "../vessel/shipPlan";
 import type { Earned, NarratorLine, NarratorMoment } from "./narration";
-import type { ModShot } from "../app/shots/moments";
 import type { PageNews, Parts } from "../gate/surface";
 
 // The plugin API: what a mod is given (events, ctx) and what it may say (p.set, commands). No hooks: the game never calls a mod and waits.
@@ -229,6 +228,11 @@ export type FlightState = {
   paused: boolean;
   /** Since it stood on the pad. */
   time: number;
+  /** The world's clock, the one ctx.clock.time and ctx.world.positionAt go by (API 7). */
+  world_time: number;
+  /** Where it is from the middle of the body, m, and how it moves round it, m/s; world axes, as ctx.world's (API 7). */
+  position: number[];
+  velocity: number[];
   /** To ignition, while it counts down. */
   countdown: number | null;
   /** The place under it, degrees: north and east are positive. */
@@ -266,6 +270,10 @@ export type FlightState = {
   stage: number;
   stages: number;
   next_stage: string | null;
+  /** What the next stage lets go of has burnt out, to the last of its push, while an engine it keeps still has fuel (API 7). */
+  next_drops_spent: boolean;
+  /** An engine that has been lit, and is still aboard, has something left to burn (API 7). */
+  engines_fueled: boolean;
   /** Left in the stage that burns, or will next, percent. */
   fuel: number;
   /** Left in all, in space. */
@@ -332,14 +340,15 @@ export interface BurnState {
   problem: string | null;
 }
 export interface CommandField {
-  /** array: of strings. */
+  /** array: of strings, or of what `items` says. */
   type: "number" | "string" | "boolean" | "array" | "object";
   description: string;
   optional?: boolean;
   enum?: string[];
   min?: number;
   max?: number;
-  items?: { type: "string" };
+  /** array: of numbers, or of lists of numbers, where not of strings. */
+  items?: { type: "string" | "number" | "array"; items?: { type: "number" } };
 }
 export type CommandArgs = Record<string, unknown>;
 /** What to say, or a picture: a data: address of a JPEG or PNG. */
@@ -373,8 +382,13 @@ export interface CommandAnswer {
   events: string[];
   /** Null: nothing is being flown. */
   state: FlightState | null;
-  /** What the game asks the player and waits to be told: the command `answer` does. */
-  question: { title: string; text: string; buttons: string[] } | null;
+  /** What the game asks and waits to be told: the command `answer_question` does. player: only the player can answer it. */
+  question: {
+    title: string;
+    text: string;
+    buttons: string[];
+    player?: true;
+  } | null;
 }
 export interface Commands {
   readonly list: Required<Omit<Command, "run" | "group" | "rate">>[];
@@ -394,7 +408,7 @@ export interface CrewAction {
   gesture?: "kneel" | "work" | "wave" | "thumb";
   act(): void;
 }
-export type { Earned, NarratorLine, NarratorMoment, ModShot, Undo };
+export type { Earned, NarratorLine, NarratorMoment, Undo };
 export type {
   CockpitPage,
   Design,
@@ -466,13 +480,6 @@ export type UiPlugin<K extends Kept = Kept> = PluginApi<
     condition: string,
     fn: (state: FlightState, ctx: ModCtx<K>) => void,
   ): Undo;
-  /**
-   * A money shot of your own: when() is asked every frame in flight, and when it says true the game shows it from
-   * outside, as with its own (unless the player is busy, or turned them off). view(): where the view stands and what it
-   * looks at, relative to the middle of the ship, world axes, m; t: s into the shot. null ends it. Returns a function
-   * that takes it away.
-   */
-  shot(s: ModShot): Undo;
   /** three.js, for building shapes and materials. */
   readonly three: typeof THREE;
 };

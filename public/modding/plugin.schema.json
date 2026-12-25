@@ -37,6 +37,11 @@
       "items": { "type": "string" },
       "description": "Mods to load after, when they are there."
     },
+    "replaces": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Mods it stands in for, such as [\"comms\"]: their code stands still while this one is on, and their parts and other files stay. If this one is turned off or fails, they go on. API 7."
+    },
     "can": {
       "type": "array",
       "items": { "enum": ["fly", "physics", "build", "delete", "files"] },

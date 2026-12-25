@@ -219,6 +219,7 @@ export function initMusic() {
     }
   }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   audio.onSong = (on) => score.hush(on);
+  audio.onLevels = () => score.heed();
   audio.onUnlock(() => {
     setInterval(restTick, 1000);
     enabled = true;

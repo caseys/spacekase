@@ -270,6 +270,12 @@ export const surface = [
   line(
     "ship",
     "ask",
+    "hold_stick",
+    "await ctx.ship.holdStick({ seconds: 1, pitch: 20 })",
+  ),
+  line(
+    "ship",
+    "ask",
     "point_nose",
     "await ctx.ship.pointNose({ pitch: 90, heading: 90 }) (autopilot)",
   ),
@@ -299,7 +305,12 @@ export const surface = [
     "press_button",
     "await ctx.ship.pressButton({ button: 1 }) (agent)",
   ),
-  line("ship", "ask", "flight_state", "await ctx.ship.flightState() (agent)"),
+  line(
+    "ship",
+    "ask",
+    "flight_state",
+    "const s = await ctx.ship.flightState() (autopilot)",
+  ),
   line(
     "ship",
     "ask",
@@ -574,7 +585,7 @@ export const surface = [
     "clock",
     "ask",
     "wait_until",
-    'await ctx.clock.waitUntil({ what: "alarm" }) (agent)',
+    'await ctx.clock.waitUntil({ until: ["burnout"], seconds: 15 }) (autopilot)',
   ),
   line(
     "clock",
@@ -635,6 +646,25 @@ export const surface = [
     "ask",
     "set_buttons",
     'await ctx.hangar.setButtons({ buttons: { 1: { name: "Lights", does: [{ part: 3, action: "lamp" }] } } }) (agent)',
+  ),
+  line("hangar", "ask", "read_program", "await ctx.hangar.readProgram()"),
+  line(
+    "hangar",
+    "ask",
+    "learn_step",
+    'await ctx.hangar.learnStep({ step: "docking" })',
+  ),
+  line(
+    "hangar",
+    "ask",
+    "upgrade_building",
+    'await ctx.hangar.upgradeBuilding({ building: "assembly" })',
+  ),
+  line(
+    "hangar",
+    "ask",
+    "turn_down_job",
+    "await ctx.hangar.turnDownJob({ job })",
   ),
 
   // ---- physics: the values of the plan's 3.1
@@ -882,6 +912,12 @@ export const surface = [
   line("screen", "ask", "screenshot", "await ctx.screen.screenshot() (agent)"),
   line(
     "screen",
+    "ask",
+    "shot",
+    'await ctx.screen.shot({ name: "flyby", seconds: 5, eye: [[-20, 6, 12], [30, 4, 12]] })',
+  ),
+  line(
+    "screen",
     "hold",
     "camera",
     'ctx.screen.set("camera", { position, rotation, fov: 60 }) (recorder)',
@@ -946,6 +982,12 @@ export const surface = [
   line(
     "screen",
     "hold",
+    "sign",
+    'ctx.screen.set("sign", { text: "Autopilot: climbing · Take the controls", id: "take" }) (autopilot)',
+  ),
+  line(
+    "screen",
+    "hold",
     "keys",
     'ctx.screen.set("keys", { codes: ["KeyX"] }) (autopilot)',
   ),
@@ -975,6 +1017,12 @@ export const surface = [
     "ask",
     "options",
     "JSON.parse(await ctx.mod.options()).stations (comms)",
+  ),
+  line(
+    "mod",
+    "hold",
+    "numbers",
+    'ctx.mod.set("numbers", { values: { on: flying ? 1 : 0 } })',
   ),
   line(
     "mod",
@@ -1118,12 +1166,18 @@ export type Parts = { readonly [P in Part]: PartOf<P> };
 // ---- the check -----------------------------------------------------------------------------------------------
 /**
  * In dev: what is wrong between the table and the lines, as text for the console, or "". Every entry open to mods
- * needs a line, and every line an entry of its kind (a read may be news or a value kept).
+ * needs a line, and every line an entry of its kind (a read may be news or a value kept). `take_turns` is the agent's alone: it
+ * stops the game between two calls of whoever plays, and a mod isn't who plays.
  */
 export function unlisted(entries: Entry[], all: readonly Line[] = plain) {
   const by = new Map(entries.map((e) => [e.name, e]));
   const none = entries
-    .filter((e) => e.group !== "account" && !e.name.includes("."))
+    .filter(
+      (e) =>
+        e.group !== "account" &&
+        !e.name.includes(".") &&
+        e.name !== "take_turns",
+    )
     .filter((e) => !all.some((l) => l.gate === e.name))
     .map((e) => e.name);
   const kinds = {
@@ -1157,13 +1211,15 @@ const tsType = (f: Field): string =>
     : f.enum
       ? f.enum.map((e) => JSON.stringify(e)).join(" | ")
       : f.type === "array"
-        ? f.items?.type === "number"
-          ? "number[]"
-          : f.items?.shape
-            ? `${tsShape(f.items.shape)}[]`
-            : f.items?.type === "object"
-              ? "unknown[]"
-              : "string[]"
+        ? f.items?.type === "array"
+          ? "number[][]"
+          : f.items?.type === "number"
+            ? "number[]"
+            : f.items?.shape
+              ? `${tsShape(f.items.shape)}[]`
+              : f.items?.type === "object"
+                ? "unknown[]"
+                : "string[]"
         : f.type === "object"
           ? f.shape
             ? tsShape(f.shape)

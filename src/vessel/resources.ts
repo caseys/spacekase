@@ -49,6 +49,8 @@ export interface Work {
   heat?: number;
   /** What it makes of these is thrown out when there is no room. */
   spill?: string[];
+  /** It works only there: in space, above the air and off the ground. */
+  where?: "space";
 }
 export const fmtKg = (kg: number) =>
   kg < 1000

@@ -72,12 +72,14 @@ export async function clearFor(
   site: Placed,
   say: (text: string) => void,
 ): Promise<boolean> {
-  const other = onPad(site)?.v;
+  const there = onPad(site);
+  const other = there?.held ? undefined : there?.v; // (held: the new one takes its place)
   if (other) {
     const n = await ask(
       `${other.name} is on the pad at ${site.name}`,
       "The pad has to be clear to launch. Recovering a ship takes it out of the world and brings its crew home.",
       ["Recover it and launch", "Cancel"],
+      { anyone: true },
     );
     if (n !== 0) return false;
     giveBack(other);
@@ -86,8 +88,8 @@ export async function clearFor(
   if (!earning.on) return true;
   const old: Vessel[] = [];
   const wrecks: Vessel[] = [];
-  for (const { v } of live.idle.values()) {
-    const made = down(v) && live.craftOf(v);
+  for (const { v, held } of live.idle.values()) {
+    const made = !held && down(v) && live.craftOf(v);
     if (!made) continue;
     const it = compile(made);
     if (made.name === c.name && wingsOf(it) && !v.auto && !v.ferry) old.push(v);
@@ -99,6 +101,7 @@ export async function clearFor(
       `${busy.map((v) => v.name).join(", ")}: still out there`,
       "You fly one plane of each design at a time. The old one comes home first, with its crew and all it carries, and what it is worth comes back.",
       ["Bring it home and launch", "Cancel"],
+      { anyone: true },
     );
     if (n !== 0) return false;
   }

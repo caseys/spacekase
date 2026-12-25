@@ -3,6 +3,7 @@
   "mods": [
     {
       "id": "agent",
+      "hidden": true,
       "name": "AI pilot (MCP)",
       "version": "1.0.0",
       "author": "SpaceKase",
@@ -11,6 +12,7 @@
     },
     {
       "id": "autopilot",
+      "hidden": true,
       "name": "Autopilot",
       "version": "1.0.0",
       "author": "SpaceKase",
@@ -43,6 +45,7 @@
     },
     {
       "id": "holidays",
+      "listed": true,
       "name": "Holidays",
       "version": "1.0.0",
       "author": "SpaceKase",
@@ -84,6 +87,7 @@
     },
     {
       "id": "reach",
+      "listed": true,
       "name": "Reach",
       "version": "1.0.0",
       "author": "SpaceKase",
@@ -92,6 +96,7 @@
     },
     {
       "id": "recorder",
+      "listed": true,
       "name": "Flight recorder",
       "version": "1.0.0",
       "author": "SpaceKase",
@@ -100,6 +105,7 @@
     },
     {
       "id": "reminders",
+      "listed": true,
       "name": "Reminders",
       "version": "1.0.0",
       "author": "SpaceKase",
