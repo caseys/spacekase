@@ -212,7 +212,9 @@ class Helpers {
   /** One more of them, up to a few: each has a connection to the graphics chip of its own. */
   private hire() {
     const cores = navigator.hardwareConcurrency || 4; // (Safari never says more than 8)
-    const most = cores < 8 ? Math.max(1, cores - 2) : 8;
+    // (A phone may take the graphics away from a page that holds many connections at once.)
+    const most =
+      navigator.maxTouchPoints > 1 ? 2 : cores < 8 ? Math.max(1, cores - 2) : 8;
     if (this.all.length >= most) return false;
     const limits: Record<string, number> = {};
     for (const k in this.device.limits)

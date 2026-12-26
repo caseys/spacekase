@@ -13,6 +13,8 @@ import {
   setMode,
   setPart,
   setRes,
+  autoLimit,
+  frameLimit,
   settings,
   graphicsChanged,
   type AA,
@@ -185,15 +187,15 @@ export function graphicsSettings(away: () => boolean, rateShown: boolean) {
         GRAPHICS,
         "", // (named below, once the screen is known)
         () => {
-          const usual = rateFor(screenHz, "auto");
+          const usual = rateFor(screenHz, autoLimit());
           return ratesOf(screenHz).map((r) => [
             r === usual ? "auto" : r === screenHz ? "max" : r,
             String(Math.round(r)),
           ]);
         },
         () => {
-          const r = rateFor(screenHz, settings.fps);
-          return r === rateFor(screenHz, "auto")
+          const r = rateFor(screenHz, frameLimit());
+          return r === rateFor(screenHz, autoLimit())
             ? "auto"
             : r === screenHz
               ? "max"

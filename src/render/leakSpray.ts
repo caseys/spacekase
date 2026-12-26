@@ -23,8 +23,9 @@ import {
   vec2,
   vec4,
 } from "three/tsl";
-import { LIQUID_LAYER, fxMaterial, liquid, toFx } from "./fx";
+import { LIQUID_LAYER, fxMaterial, toFx } from "./fx";
 import type { GasHaze } from "./gasHaze";
+import { blobAt } from "./liquid";
 import type { VentAir } from "./venting";
 import { Vec3, add, cross, norm, scale, sub as minus } from "../sim/vec";
 
@@ -148,6 +149,7 @@ export interface LeakHole {
 
 export class LeakSpray {
   readonly mesh = new THREE.Group();
+  private readonly wet: THREE.Sprite;
   private pos = new Float32Array(N * 3);
   /** Width, height, how it is turned, and its shape. */
   private form = new Float32Array(N * 4);
@@ -199,8 +201,6 @@ export class LeakSpray {
     );
     // a flake of ice: a hard-edged sliver
     const shard = step(abs(q.x).mul(2.4).add(abs(q.y)), 0.48);
-    // a blob of liquid: fades out smoothly to nothing (Wyvill's curve)
-    const blob = d.mul(d).oneMinus().max(0).pow(3);
     // Two sprites over the same numbers, each showing only its kind (form.w: under 0, a liquid's).
     const made = (wet: boolean) => {
       const mat = fxMaterial(new THREE.SpriteNodeMaterial(), "over");
@@ -211,7 +211,7 @@ export class LeakSpray {
       mat.rotationNode = form.z;
       mat.colorNode = tint.xyz;
       mat.opacityNode = wet
-        ? blob.mul(tint.w)
+        ? blobAt(q).mul(tint.w)
         : mix(
             mix(mix(dot, bubble, step(0.5, form.w)), wisp, step(1.5, form.w)),
             shard,
@@ -223,11 +223,11 @@ export class LeakSpray {
       sprite.renderOrder = 6;
       return sprite;
     };
-    const wet = made(true);
-    this.mesh.add(made(false), wet);
+    this.wet = made(true);
+    this.mesh.add(made(false), this.wet);
     this.mesh.visible = false;
     toFx(this.mesh);
-    wet.layers.set(LIQUID_LAYER);
+    this.wet.layers.set(LIQUID_LAYER);
   }
 
   private one(h: LeakHole, look: Look, air: VentAir, dt: number, wet: boolean) {
@@ -312,7 +312,7 @@ export class LeakSpray {
     if (dt > 0) this.emit(dt, holes, air, haze, !!eye);
     this.mesh.position.copy(where);
     this.mesh.visible = this.alive > 0;
-    liquid.value = eye && this.alive > 0 ? 1 : 0;
+    this.wet.visible = !!eye;
     if (this.alive <= 0) return;
     this.alive -= dt;
     const away = eye ? this.away.copy(eye.quaternion).invert() : null;
@@ -428,7 +428,7 @@ export class LeakSpray {
   }
 
   clear() {
-    liquid.value = 0;
+    this.mesh.visible = false;
     this.life.fill(0);
     this.form.fill(0);
     this.alive = 0;

@@ -56,7 +56,9 @@ export interface Quality {
   lampShadows: number; // how many of them, the nearest, cast shadows (0 = none). Each is a texture in everything lit, which has 16 in all: 4 at most
   lampCones: boolean; // a faint beam in the air from each lamp that holds a real light (render/lampCones.ts)
   pads: "light" | "full"; // the heavy launch pads and their tower close by: without glass and small parts; or all of it
+  padWater: "streaks" | "liquid"; // the launch pad's water (render/padFx.ts): separate drops; or blobs that join into one liquid, in a pass of their own
   shipsWhole: number; // ships nobody flies drawn whole at once, the nearest first; any more are one plain grey shape (render/fleet.ts)
+  fps: number; // frames drawn a second while the player's limit is left at auto (0: about 60, ui/pace.ts)
 }
 
 export const PRESETS: Record<Preset, Quality> = {
@@ -109,7 +111,9 @@ export const PRESETS: Record<Preset, Quality> = {
     lampShadows: 0,
     lampCones: false,
     pads: "light",
+    padWater: "streaks",
     shipsWhole: 4,
+    fps: 0,
   },
   medium: {
     sky: "full",
@@ -160,7 +164,9 @@ export const PRESETS: Record<Preset, Quality> = {
     lampShadows: 1,
     lampCones: true,
     pads: "full",
+    padWater: "liquid",
     shipsWhole: 8,
+    fps: 30,
   },
   high: {
     sky: "full",
@@ -211,7 +217,9 @@ export const PRESETS: Record<Preset, Quality> = {
     lampShadows: 4,
     lampCones: true,
     pads: "full",
+    padWater: "liquid",
     shipsWhole: 12,
+    fps: 0,
   },
   ultra: {
     sky: "full",
@@ -262,7 +270,9 @@ export const PRESETS: Record<Preset, Quality> = {
     lampShadows: 4,
     lampCones: true,
     pads: "full",
+    padWater: "liquid",
     shipsWhole: 12,
+    fps: 0,
   },
 };
 const KEY = "spacerace.quality.v1";
@@ -427,6 +437,11 @@ export function setAA(a: typeof settings.aa) {
   keep("spacerace.aa.v2", a);
   graphicsChanged();
 }
+/** What a limit left at auto comes to on the level drawn with. */
+export const autoLimit = (): Limit => Q().fps || "auto";
+/** The limit frames are drawn by. */
+export const frameLimit = (): Limit =>
+  settings.fps === "auto" ? autoLimit() : settings.fps;
 export function setFps(f: typeof settings.fps) {
   settings.fps = f;
   keep("spacerace.fps.v1", String(f));

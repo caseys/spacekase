@@ -268,6 +268,12 @@ function licenses() {
     .join("\n    ");
 }
 
+/** A picture for shared links (public/). Networks keep one for as long as its address is the same: that changes with it. */
+const pictured = (name: string) =>
+  `/${name}.jpg?v=${createHash("sha1")
+    .update(readFileSync(`public/${name}.jpg`))
+    .digest("hex")
+    .slice(0, 8)}`;
 /** The name and address in game.json, put into the pages and the files below; and for each page that has a description, what search engines and shared links show. */
 /** The modding guide, as HTML (scripts/modDocs.ts). */
 const guide = () => markdown(read("plugins/README.md"));
@@ -448,21 +454,31 @@ const gameName = () => {
     const film = path === "/trailer.html" ? marks().put : null;
     const at = (p: string) => `https://${game.host}${p}`;
     const url = at(path.replace(/(index|home)?\.html$/, "")),
-      image = at(film?.POSTER ?? "/share.jpg");
+      image = at(
+        film?.POSTER ??
+          pictured(
+            path === "/screenshots.html" ? "share-screenshots" : "share",
+          ),
+      ),
+      seen = film
+        ? `A moment of the ${game.name} trailer`
+        : path === "/screenshots.html"
+          ? `Six pictures of ${game.name}: a ship over a coast, a city at night, a black hole, glowing flowers, a sunset on ice and three of the crew`
+          : `One of the crew on a spacewalk in ${game.name}. Build a rocket. Learn to fly it. Bring friends.`;
     const tags = [
       `<link rel="canonical" href="${url}" />`,
       ...Object.entries({
         type: film ? "video.other" : "website",
         site_name: game.name,
+        locale: "en_US",
         title,
         description: about,
         url,
         image,
+        "image:type": "image/jpeg",
         "image:width": film?.FILMWIDTH ?? "1200",
         "image:height": film?.FILMHEIGHT ?? "630",
-        "image:alt": film
-          ? `A moment of the ${game.name} trailer`
-          : `A rocket in ${game.name}`,
+        "image:alt": seen,
         ...(film && {
           video: at(film.HD),
           "video:type": "video/mp4",
@@ -470,7 +486,24 @@ const gameName = () => {
           "video:height": film.FILMHEIGHT,
         }),
       }).map(([k, v]) => `<meta property="og:${k}" content="${v}" />`),
-      '<meta name="twitter:card" content="summary_large_image" />',
+      ...Object.entries({
+        "twitter:card": "summary_large_image",
+        "twitter:title": title,
+        "twitter:description": about,
+        "twitter:image": image,
+        "twitter:image:alt": seen,
+      }).map(([k, v]) => `<meta name="${k}" content="${v}" />`),
+      // (what a page says itself stands)
+      ...(s.includes('name="robots"')
+        ? []
+        : ['<meta name="robots" content="max-image-preview:large" />']),
+      ...(s.includes('name="theme-color"')
+        ? []
+        : ['<meta name="theme-color" content="#04060c" />']),
+      '<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />',
+      ...(s.includes('rel="apple-touch-icon"')
+        ? []
+        : ['<link rel="apple-touch-icon" href="/apple-touch-icon.png" />']),
     ];
     if (film)
       tags.push(

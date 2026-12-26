@@ -53,7 +53,7 @@ import { smaa } from "three/addons/tsl/display/SMAANode.js";
 import { Q, antialias } from "../quality";
 import { CloudHistory } from "./cloudHistory";
 import { GodRays } from "./godRays";
-import { FX_LAYER, LIQUID_LAYER, anyFx, liquid, sunWorld } from "./fx";
+import { FX_LAYER, LIQUID_LAYER, anyFx, sunWorld } from "./fx";
 import { liquidOver } from "./liquid";
 import { VIVID, lift, strong, toScreen, tone, wideCanvas } from "./vivid";
 import { quatOf } from "./turn";
@@ -576,11 +576,15 @@ export class Sky {
     wetPass.autoClearDepth = false;
     const wetCol = wetPass.getTextureNode("output");
     const drawWet = wetPass.updateBefore.bind(wetPass);
-    wetPass.updateBefore = (frame) =>
-      liquid.value ? drawWet(frame) : undefined;
+    const uWet = uniform(0);
+    wetPass.updateBefore = (frame) => {
+      const any = anyFx(scene, LIQUID_LAYER);
+      uWet.value = any ? 1 : 0;
+      return any ? drawWet(frame) : undefined;
+    };
     const wet = (uv: Node, under: Node): Node => {
       const c = vec3(under).toVar();
-      If(liquid.greaterThan(0.5), () => {
+      If(uWet.greaterThan(0.5), () => {
         c.assign(liquidOver(wetCol, uv, under, sceneCol));
       });
       return c;
@@ -1805,7 +1809,8 @@ export class Sky {
         keep.assign(t.keep);
         add.assign(t.add);
       }
-      const base = col.mul(keep).add(add);
+      // (liquids under the effects: a pad's water would show through its smoke)
+      const base = wet(uv, col.mul(keep).add(add));
       // Effects over everything; clouds in front of the vessel (seen from far below/above) hide them.
       const fx = fxAt(uv);
       const occ = select(
@@ -1813,12 +1818,9 @@ export class Sky {
         c.a,
         float(1),
       );
-      const world = wet(
-        uv,
-        base
-          .mul(float(1).sub(float(1).sub(fx.a).mul(occ)))
-          .add(fx.rgb.mul(occ)),
-      );
+      const world = base
+        .mul(float(1).sub(float(1).sub(fx.a).mul(occ)))
+        .add(fx.rgb.mul(occ));
       // The cabin over it all (premultiplied; clear where the windows are), before tone mapping.
       const cab = texture(cabin, uv);
       return vec4(
@@ -1836,7 +1838,7 @@ export class Sky {
       // (the world first: the effects' pass needs its depth)
       const seen = sceneCol.sample(uv).rgb.toVar();
       const fx = fxAt(uv);
-      const world = wet(uv, seen.mul(fx.a).add(fx.rgb));
+      const world = wet(uv, seen).mul(fx.a).add(fx.rgb);
       const cab = texture(cabin, uv);
       return vec4(
         world

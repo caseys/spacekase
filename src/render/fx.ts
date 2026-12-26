@@ -1,5 +1,4 @@
 import * as THREE from "three/webgpu";
-import { uniform } from "three/tsl";
 
 /**
  * Transparent effects (plume, smoke, vapor, fire) render in their own pass on this layer, depth-tested
@@ -8,10 +7,8 @@ import { uniform } from "three/tsl";
  * faint edges (depth), which made the plume look like an opaque balloon.
  */
 export const FX_LAYER = 2;
-/** Liquids (leakSpray.ts): drawn as soft blobs into a picture of their own, which the sky lays over as one surface. */
+/** Liquids (leakSpray.ts, padFx.ts): drawn as soft blobs into a picture of their own, which the sky lays over as one surface. */
 export const LIQUID_LAYER = 3;
-/** 1 while any liquid is about: its pass isn't drawn otherwise. */
-export const liquid = uniform(0);
 
 /** The way to the sun (world axes), kept current by the sky. */
 export const sunWorld = new THREE.Vector3(0, 1, 0);
@@ -78,16 +75,16 @@ function draws(o: THREE.Object3D) {
 }
 /**
  * Is any effect to be seen in this scene, wherever the camera looks? The effects' pass isn't drawn otherwise. It knows
- * those that went through toFx only: a copy of one (clone) has to go through it too.
+ * those that went through toFx only: a copy of one (clone) has to go through it too. The same for the liquids, by their layer.
  */
-export function anyFx(scene: THREE.Object3D): boolean {
+export function anyFx(scene: THREE.Object3D, layer = FX_LAYER): boolean {
   for (const ref of all) {
     const o = ref.deref();
     if (!o) {
       all.delete(ref);
       continue;
     }
-    if (!(o.layers.mask & (1 << FX_LAYER)) || !draws(o)) continue;
+    if (!(o.layers.mask & (1 << layer)) || !draws(o)) continue;
     let p: THREE.Object3D | null = o;
     while (p?.visible && p !== scene) p = p.parent;
     if (p === scene && p.visible) return true;

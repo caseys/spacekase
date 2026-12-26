@@ -93,8 +93,9 @@ if (process.argv.includes("--finish")) {
 
 const draft = process.argv.includes("--draft");
 const mac = process.platform === "darwin";
-if (draft && mac && !process.env.APPLE_SIGNING_IDENTITY)
-  stop("Signed by whom? APPLE_SIGNING_IDENTITY: README.md");
+if (draft && mac)
+  for (const x of ["SIGNING_IDENTITY", "API_KEY", "API_ISSUER", "API_KEY_PATH"])
+    if (!env[`APPLE_${x}`]) stop(`APPLE_${x} is missing: README.md`);
 
 const began = Date.now();
 execFileSync(
@@ -123,6 +124,16 @@ if (draft && mac)
     );
   } catch {
     stop("Apple hasn't checked this app: README.md");
+  }
+// The download round it is looked at by itself too, which building leaves out.
+if (draft && mac)
+  for (const f of made.filter((x) => x.endsWith(".dmg"))) {
+    const { APPLE_API_KEY_PATH, APPLE_API_KEY, APPLE_API_ISSUER } = env;
+    run("xcrun", [
+      ...["notarytool", "submit", f, "--wait", "--key", APPLE_API_KEY_PATH],
+      ...["--key-id", APPLE_API_KEY, "--issuer", APPLE_API_ISSUER],
+    ]);
+    run("xcrun", ["stapler", "staple", f]); // (fails if Apple said no)
   }
 mkdirSync(to, { recursive: true });
 const arch = { arm64: "aarch64", x64: "x86_64" }[process.arch];

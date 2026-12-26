@@ -8,6 +8,7 @@ import {
   cos,
   float,
   If,
+  length,
   max,
   mix,
   screenSize,
@@ -19,6 +20,11 @@ import {
 } from "three/tsl";
 
 type Node = any;
+/** One blob, q from -0.5 to 0.5 across its sprite: it fades out smoothly to nothing (Wyvill's curve). */
+export function blobAt(q: Node): Node {
+  const d = length(q).mul(2);
+  return d.mul(d).oneMinus().max(0).pow(3);
+}
 /** The density a surface shows at, and how soft its edge is. */
 const AT = 0.5;
 const SOFT = 0.12;
@@ -33,9 +39,20 @@ export function liquidOver(
   under: Node,
   behind: Node,
 ): Node {
+  // (out of step from place to place, or drops side by side sway as one)
   const wob = vec2(
-    sin(uv.y.mul(90).add(time.mul(6))),
-    cos(uv.x.mul(70).sub(time.mul(5))),
+    sin(
+      uv.y
+        .mul(90)
+        .add(time.mul(6))
+        .add(sin(uv.x.mul(53)).mul(2.5)),
+    ),
+    cos(
+      uv.x
+        .mul(70)
+        .sub(time.mul(5))
+        .add(sin(uv.y.mul(31)).mul(2.5)),
+    ),
   ).mul(0.0022);
   const at = uv.add(wob);
   const thick = (p: Node) => max(tex.sample(p).a, 1e-4).log().negate();

@@ -293,7 +293,14 @@ import {
   chosen as crewChosen,
 } from "./crew/roster";
 import { setWindowShine } from "./render/partmesh";
-import { Q, antialias, pixelRatio, onGraphics, settings } from "./quality";
+import {
+  Q,
+  antialias,
+  frameLimit,
+  pixelRatio,
+  onGraphics,
+  settings,
+} from "./quality";
 import { gfxInfo } from "./ui/graphicsSettings";
 import { surfaceHeight } from "./terrain/height";
 import { RocketView } from "./render/rocket";
@@ -3404,7 +3411,7 @@ const pace = new Pace();
 function frame() {
   const f = theFrame;
   // The player's limit. (A headset keeps its own pace.)
-  const due = pace.due(settings.fps);
+  const due = pace.due(frameLimit());
   if (menu.open) menu.showRate(pace.screen);
   if (!due && !vr?.on) {
     if (appMode === "flight") steer();

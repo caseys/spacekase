@@ -18,7 +18,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEYyM0YyQjA1NzI4Q0M5REUKUldUZXlZeHlCU3MvOG5POGFsWWVnMXJrcEpzb29HOElVWFl0VlpQazNlTFluOWlaV1ZoTm1xaEMK",
       "requireSignedVersion": true,
       "endpoints": ["https://spacekase.modcard.app/app/updates.json"],
       "windows": { "installMode": "quiet" }

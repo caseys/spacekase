@@ -2,7 +2,7 @@ import * as THREE from "three/webgpu";
 import { studio } from "../editor/thumbs";
 import { launchModules, modulePose, moduleStates } from "../modules";
 import { freeObjects } from "../render/free";
-import { settings } from "../quality";
+import { frameLimit } from "../quality";
 import { haveModels, poseModel, restWheel } from "../render/models";
 import { buildFairing, buildPart, buildShroud } from "../render/partmesh";
 import { partDef } from "../vessel/catalog";
@@ -191,7 +191,7 @@ export class ShipPreviews {
     const loop = (now: number) => {
       if (this.over) return;
       this.raf = requestAnimationFrame(loop);
-      if (!this.pace.due(settings.fps)) return;
+      if (!this.pace.due(frameLimit())) return;
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
       for (const i of this.turning) this.all[i].angle += TURN * dt;

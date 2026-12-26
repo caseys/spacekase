@@ -134,6 +134,7 @@ import { placedLines } from "../gate/lines";
 import { onPad } from "./launching";
 import { lightBase } from "../render/base";
 import { cloudSize } from "../render/smoke";
+import { Q } from "../quality";
 import { hurtOf, tellTowers } from "./padRepair";
 import { evaSnap } from "./evaControls";
 import { shipOrbits } from "./othersView";
@@ -623,6 +624,7 @@ export function framePad(f: Frame) {
         firing,
         Math.max(0, Math.min(1, (padSun + 0.15) * 4)),
         camera,
+        !vr?.on && Q().padWater === "liquid",
       );
   }
   // For the later phases.
