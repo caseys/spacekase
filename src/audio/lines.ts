@@ -595,15 +595,7 @@ const LINES: Record<string, Rule> = {
 };
 
 /** Lines with no take yet: shown as words only until they are recorded (scripts/voice-manifest.json). */
-export const UNRECORDED: Record<string, string> = {
-  wing_low: "You're low. You'll come down short of the runway.",
-  wing_left: "You're left of the runway. Ease over to the right.",
-  wing_right: "You're right of the runway. Ease over to the left.",
-  touchdown_off: "Down in one piece. Shame about missing the runway.",
-  wing_long: "You're long. Go around, or brake hard.",
-  wing_off_left: "You're running off to the left. Steer right.",
-  wing_off_right: "You're running off to the right. Steer left.",
-};
+export const UNRECORDED: Record<string, string> = {};
 
 export const lessonLine = (id: string) => /^(room|map)_/.test(id);
 /**

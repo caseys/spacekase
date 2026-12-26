@@ -1,0 +1,29 @@
+{
+  "id": "wing.long.S",
+  "name": "Long wing, small",
+  "short": "Long wing",
+  "kind": "fin",
+  "category": "Wings",
+  "look": "white",
+  "desc": "A long, slender wing for a glider: it floats far and rolls slowly. Put one on each side.",
+  "mass": 52,
+  "prop": 0,
+  "h": 1.05,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "fin": {
+    "shape": "plate",
+    "span": 7.6,
+    "tip": 0.5,
+    "sweep": 0.25,
+    "area": 5.89,
+    "flap": 0.12,
+    "turn": 15
+  },
+  "sources": ["Training gliders (public figures, rounded): about 16 m across."]
+}

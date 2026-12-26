@@ -258,7 +258,6 @@ export function frameShips(f: Frame) {
   const {
     now,
     B,
-    dt,
     r,
     q,
     t,
@@ -325,17 +324,16 @@ export function frameShips(f: Frame) {
       setCableGen(snap.gen);
       winchCable.clear();
     }
-    const dropped = winchCable.dropping;
-    const end = winchCable.update(
+    const pulled = winchCable.taut;
+    winchCable.update(
       on,
-      dt * (snap.effWarp || 0),
       (d) => B.radius + surfaceHeight(B.id, d, B.radius),
       (p) => atWorld(B, t, p),
     );
     // Off the hook: a small jolt, to be felt.
-    if (winchCable.dropping && !dropped) setJolt(Math.max(jolt, 0.3));
-    if (end) {
-      place(winchCable.group, add(bodyPos(B, t), atWorld(B, t, end)));
+    if (pulled && !winchCable.taut) setJolt(Math.max(jolt, 0.3));
+    if (on) {
+      place(winchCable.group, add(bodyPos(B, t), atWorld(B, t, on.hook)));
       winchCable.group.visible = !mapMode;
     }
   }

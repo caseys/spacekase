@@ -80,8 +80,8 @@ export class Winch {
     this.cable = { at, pull: 0, t: this.ship.t };
     this.ship.say(
       this.ship.input.sas === "off"
-        ? "Up you go. SAS is off, so fly it yourself: lift the nose with {pitchUp}. {stage} lets go of the cable"
-        : "Up you go: it climbs by itself. {stage} lets go of the cable",
+        ? "Up you go. SAS is off, so fly it yourself: lift the nose with {pitchUp}. The cable lets go by itself at the top"
+        : "Up you go: it climbs, and the cable lets go at the top, all by itself. {stage} drops it sooner",
     );
     this.ship.emit({ type: "winch", on: true });
   }

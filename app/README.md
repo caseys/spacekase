@@ -48,7 +48,7 @@ A new version: put its number into `package.json`, then
 TAURI_SIGNING_PRIVATE_KEY=~/.tauri/spacekase.key npm run release
 ```
 
-It asks for the password and makes `release/<version>/`: the app, the update and `updates.json`, the list that apps look at. The files belong where `downloads` in `app.json` says, and the list at the address in `endpoints`. That address, too, can't change once the app is given out.
+It asks for the password first, and makes `release/<version>/`: the app, the update and `updates.json`, the list that apps look at. The files belong where `downloads` in `app.json` says, and the list at the address in `endpoints`. That address, too, can't change once the app is given out.
 
 With `npm run release -- --draft` the files also go to GitHub, as a draft of the release `v<version>`: look at it there, then publish it. On a Mac it wants the app signed and checked by Apple first (above). The address in `endpoints` leads to the list in the newest release, and GitHub doesn't count one marked as a pre-release as that. Then run the workflow App there, for Windows and Linux, and when it is done `npm run release -- --finish`, with the same key: it signs those two and completes the list.
 

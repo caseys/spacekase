@@ -616,18 +616,28 @@ function gull(): Craft {
   autoStage(c);
   return c;
 }
-/** The club's glider: a seat, wings, a tail and wheels. The winch pulls it up. */
+/** The club's glider: a seat in the nose, long slender wings, and a T tail far back on a thin boom. The winch pulls it up. */
 function finch(): Craft {
   const c: Craft = { name: "Finch", parts: [], told: true };
   const seat = stackOn(c, null, "cockpit.open");
   stackOn(c, seat, "nose.XM", "top");
   const cone = stackOn(c, seat, "fuse.tail");
-  for (const a of [0, Math.PI]) onSide(c, seat, "wing.straight.S", a, 0.7, 1);
-  for (const a of [0, Math.PI]) onSide(c, cone, "tail.plane.S", a, 0.3, 2);
-  onSide(c, cone, "tail.fin.S", BACK, 0.3, 0);
-  onSide(c, seat, "gear.nose.S", BELLY, 1.6, 0);
+  const boom = stackOn(c, cone, "fuse.boom");
+  for (const a of [0, Math.PI]) onSide(c, seat, "wing.long.S", a, 0.65, 1);
+  onSide(c, boom, "tail.fin.S", BACK, 0.1, 0);
+  const fin = c.parts.at(-1)!;
+  for (const a of [0, Math.PI]) {
+    onSide(c, boom, "tail.plane.S", a, 0.1, 2);
+    // (on the fin's top)
+    const half = c.parts.at(-1)!;
+    half.parent = fin.id;
+    half.pos = [Math.sign(half.pos[0]) * 0.02, half.pos[1], half.pos[2]];
+    half.pos[1] = fin.pos[1] - 0.05;
+    half.pos[2] = fin.pos[2] - 1.55;
+  }
+  onSide(c, seat, "gear.nose.S@leg=short", BELLY, 1.6, 0);
   for (const a of [-0.35, 0.35])
-    onSide(c, seat, "gear.main.S", BELLY + a, 0.35, 3);
+    onSide(c, cone, "gear.main.S@leg=short", BELLY + a, 1.6, 3);
   autoStage(c);
   return c;
 }

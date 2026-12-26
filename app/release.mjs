@@ -12,11 +12,15 @@ import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   readdirSync,
+  rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
 const here = import.meta.dirname;
@@ -37,6 +41,34 @@ if (!key)
 
 const run = (what, args) =>
   execFileSync(what, args, { cwd: here, stdio: "inherit" });
+
+// The key's password is asked for once, here, and tried at once: else it is only wanted, and found wrong, minutes into the building.
+const PASSWORD = "TAURI_SIGNING_PRIVATE_KEY_PASSWORD";
+process.env[PASSWORD] ??= execFileSync(
+  "bash",
+  [
+    "-c",
+    'read -rsp "Password of the key for updates, then Enter (nothing shows as you type): " p; echo >&2; printf %s "$p"',
+  ],
+  { stdio: ["inherit", "pipe", "inherit"], encoding: "utf8" },
+);
+env[PASSWORD] = process.env[PASSWORD];
+/** Signs a file for this version: the signature is put beside it. */
+const sign = (f, stdio = "inherit") =>
+  execFileSync(
+    "npx",
+    ["tauri", "signer", "sign", "-f", key, "--app-version", version, f],
+    { cwd: here, stdio, env },
+  );
+const trial = mkdtempSync(join(tmpdir(), "key-"));
+try {
+  writeFileSync(join(trial, "try"), "try");
+  sign(join(trial, "try"), "pipe");
+} catch (e) {
+  stop(`The key can't be used with that password: ${e.stderr}`);
+} finally {
+  rmSync(trial, { recursive: true });
+}
 const [, repo] = downloads.match(/github\.com\/([^/]+\/[^/]+)\//) ?? [];
 const to = join(here, "release", version);
 const list = join(to, "updates.json");
@@ -75,14 +107,7 @@ if (process.argv.includes("--finish")) {
       ...[...of, ...had],
     ]);
     const f = readdirSync(to).find((x) => x.endsWith(like.slice(1)));
-    execFileSync(
-      "npx",
-      [
-        ...["tauri", "signer", "sign", "-f", key, "--app-version", version],
-        join(to, f),
-      ],
-      { cwd: here, stdio: "inherit", env },
-    );
+    sign(join(to, f));
     some[kind] = f;
   }
   onList(some);
@@ -100,13 +125,40 @@ if (draft && mac)
 const began = Date.now();
 execFileSync(
   "npx",
-  ["tauri", "build", "--config", '{"bundle":{"createUpdaterArtifacts":true}}'],
+  [
+    ...["tauri", "build", ...(mac ? ["--bundles", "app"] : [])],
+    ...["--config", '{"bundle":{"createUpdaterArtifacts":true}}'],
+  ],
   { cwd: here, stdio: "inherit" },
 );
 
 const target =
   process.env.CARGO_TARGET_DIR ?? join(here, "src-tauri", "target");
 const bundle = join(target, "release", "bundle");
+// The Mac's download is made here: Tauri has the Finder lay out its window, which now and then doesn't answer or won't let go of it.
+// How it is laid out is in dmg.DS_Store, from one that did work.
+if (mac) {
+  const cpu = process.arch === "arm64" ? "aarch64" : process.arch;
+  const dmg = join(bundle, "dmg", `${name}_${version}_${cpu}.dmg`);
+  const inside = mkdtempSync(join(tmpdir(), "dmg-"));
+  mkdirSync(join(bundle, "dmg"), { recursive: true });
+  run("ditto", [
+    join(bundle, "macos", `${name}.app`),
+    join(inside, `${name}.app`),
+  ]);
+  symlinkSync("/Applications", join(inside, "Applications"));
+  copyFileSync(
+    join(here, "src-tauri/icons/dmg.DS_Store"),
+    join(inside, ".DS_Store"),
+  );
+  run("hdiutil", [
+    ...["create", "-volname", name, "-srcfolder", inside],
+    ...["-fs", "HFS+", "-format", "UDZO", "-ov", dmg],
+  ]);
+  rmSync(inside, { recursive: true });
+  const who = env.APPLE_SIGNING_IDENTITY;
+  if (who) run("codesign", ["--force", "--timestamp", "-s", who, dmg]);
+}
 const made = readdirSync(bundle, { recursive: true })
   .map((f) => join(bundle, f))
   .filter(

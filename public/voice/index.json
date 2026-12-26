@@ -900,7 +900,7 @@
   "files": [
    "winch_on.mp3"
   ],
-  "text": "Cable's on. Keep the wings level and let the winch do the work."
+  "text": "Cable's on. Keep the wings level and let the winch do the work. It lets go by itself at the top."
  },
  "winch_off": {
   "files": [
@@ -1051,6 +1051,54 @@
    "space_entry.mp3"
   ],
   "text": "Here comes the air. Nose up high, belly first, and hold it till she slows."
+ },
+ "space_skip": {
+  "files": [
+   "space_skip.mp3"
+  ],
+  "text": "We're skipping back up. Bank her over, and she'll come down."
+ },
+ "wing_low": {
+  "files": [
+   "wing_low.mp3"
+  ],
+  "text": "You're low. You'll come down short of the runway."
+ },
+ "wing_left": {
+  "files": [
+   "wing_left.mp3"
+  ],
+  "text": "You're left of the runway. Ease over to the right."
+ },
+ "wing_right": {
+  "files": [
+   "wing_right.mp3"
+  ],
+  "text": "You're right of the runway. Ease over to the left."
+ },
+ "touchdown_off": {
+  "files": [
+   "touchdown_off.mp3"
+  ],
+  "text": "Down in one piece. Shame about missing the runway."
+ },
+ "wing_long": {
+  "files": [
+   "wing_long.mp3"
+  ],
+  "text": "You're long. Go around, or brake hard."
+ },
+ "wing_off_left": {
+  "files": [
+   "wing_off_left.mp3"
+  ],
+  "text": "You're running off to the left. Steer right."
+ },
+ "wing_off_right": {
+  "files": [
+   "wing_off_right.mp3"
+  ],
+  "text": "You're running off to the right. Steer left."
  },
  "hazard_part": {
   "files": [

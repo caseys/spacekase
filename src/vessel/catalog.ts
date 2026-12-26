@@ -90,6 +90,7 @@ import g24 from "./parts/gear.main.M.json";
 import g25 from "./parts/gear.main.H.json";
 import g26 from "./parts/gear.nose.H.json";
 import a0 from "./parts/wing.straight.S.json";
+import wingLong from "./parts/wing.long.S.json";
 import a1 from "./parts/wing.straight.L.json";
 import a2 from "./parts/wing.swept.S.json";
 import a3 from "./parts/wing.swept.L.json";
@@ -111,6 +112,7 @@ import b2 from "./parts/intake.side.json";
 import g40 from "./parts/fuse.tank.json";
 import g40L from "./parts/fuse.tank.L.json";
 import g41 from "./parts/fuse.tail.json";
+import fuseBoom from "./parts/fuse.boom.json";
 import g42 from "./parts/fuse.cabin.json";
 import g43 from "./parts/fuse.hold.json";
 import shNose from "./parts/cockpit.shuttle.json";
@@ -1085,6 +1087,7 @@ const STOCK = [
   v8,
   v9,
   a0,
+  wingLong,
   a1,
   a2,
   a3,
@@ -1118,6 +1121,7 @@ const STOCK = [
   g40,
   g40L,
   g41,
+  fuseBoom,
   g42,
   g43,
   shNose,

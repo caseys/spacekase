@@ -39,5 +39,27 @@
       "openAtLaunch": true
     }
   },
+  "versions": {
+    "leg": {
+      "name": "Leg",
+      "options": {
+        "long": {
+          "name": "Long"
+        },
+        "short": {
+          "name": "Short",
+          "set": {
+            "tire": {
+              "hub": [0.42, 0.3, 0],
+              "travel": 0.1
+            }
+          },
+          "add": {
+            "mass": -3
+          }
+        }
+      }
+    }
+  },
   "sources": ["Light aircraft landing gear (public figures, rounded)."]
 }

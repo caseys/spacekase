@@ -772,7 +772,7 @@
   {
     "id": "winch_on",
     "trigger": "Flying on wings (src/audio/pilot.ts)",
-    "text": "Cable's on. Keep the wings level and let the winch do the work.",
+    "text": "Cable's on. Keep the wings level and let the winch do the work. It lets go by itself at the top.",
     "variants": 1
   },
   {
@@ -929,6 +929,48 @@
     "id": "space_skip",
     "trigger": "Flying on wings (src/audio/pilot.ts)",
     "text": "We're skipping back up. Bank her over, and she'll come down.",
+    "variants": 1
+  },
+  {
+    "id": "wing_low",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "You're low. You'll come down short of the runway.",
+    "variants": 1
+  },
+  {
+    "id": "wing_left",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "You're left of the runway. Ease over to the right.",
+    "variants": 1
+  },
+  {
+    "id": "wing_right",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "You're right of the runway. Ease over to the left.",
+    "variants": 1
+  },
+  {
+    "id": "touchdown_off",
+    "trigger": "A plane down off its runway (src/audio/voice.ts)",
+    "text": "Down in one piece. Shame about missing the runway.",
+    "variants": 1
+  },
+  {
+    "id": "wing_long",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "You're long. Go around, or brake hard.",
+    "variants": 1
+  },
+  {
+    "id": "wing_off_left",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "You're running off to the left. Steer right.",
+    "variants": 1
+  },
+  {
+    "id": "wing_off_right",
+    "trigger": "Flying on wings (src/audio/pilot.ts)",
+    "text": "You're running off to the right. Steer left.",
     "variants": 1
   },
   {

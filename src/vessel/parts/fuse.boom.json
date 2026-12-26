@@ -1,0 +1,20 @@
+{
+  "id": "fuse.boom",
+  "name": "Tail boom",
+  "short": "Boom",
+  "kind": "adapter",
+  "category": "Aircraft",
+  "look": "white",
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "desc": "A long, thin end for a light plane's tail cone: it puts the tail surfaces far back, where small ones do.",
+  "mass": 14,
+  "prop": 0,
+  "h": 2.6,
+  "rTop": 0.25,
+  "rBot": 0.13,
+  "srfR": 0.25,
+  "sources": ["Training gliders (public figures, rounded)."]
+}
