@@ -10,8 +10,8 @@
 
 <!-- Code, art, sound or music that isn't yours: where it is from, and its license. Otherwise: none. -->
 
-## Agreement
+## SpaceKase Online (optional)
 
-<!-- Read CONTRIBUTOR_AGREEMENT.md. If you agree, take this comment's arrows away and fill in your name:
-I have read CONTRIBUTOR_AGREEMENT.md and agree to it, for this contribution and later ones. [your full name]
--->
+- [ ] SpaceKase Online may use this too. I have read and agree to [CONTRIBUTOR_AGREEMENT.md](https://github.com/caseys/spacekase/blob/main/CONTRIBUTOR_AGREEMENT.md), for this pull request only.
+
+<!-- It is up to you. The online game pays for much of the work on this one. Either way your change stays open here, and you keep your copyright. Ticked, it can go into main; unticked, into the community branch. -->

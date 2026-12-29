@@ -9,7 +9,7 @@ You may not need to change the game at all: parts, paints, sounds and behaviour 
 By the seat of its pants. Casey decides what gets in, and how. There is no roadmap yet.
 
 - **Every change needs a review by Fable**, Anthropic's Claude model, before it is taken in. Have it review your change, fix what it finds, and put its review in the pull request.
-- **Your work may end up in the online game too.** That is what the contributor agreement below is for.
+- **You choose whether the online game may use your work.** Without that it goes into the `community` branch: see [Where your change goes](#where-your-change-goes).
 - **What is released here stays open.** The license can't be taken back from a version that is out.
 
 ## Running it
@@ -37,14 +37,23 @@ What each check covers, case by case, is in [docs/ARCHITECTURE.md](docs/ARCHITEC
 
 Keep a pull request to one thing, and say how you tried it out.
 
+## Where your change goes
+
+SpaceKase Online is made from `main` and isn't open source. It pays for much of the work on this game, so we hope you let it use your change. But that is up to you, for each pull request, with one box in its form.
+
+| Your choice                   | Where it goes | What that means                                                                                                              |
+| ----------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| SpaceKase Online may use it   | `main`        | It is in this game, in the online one and in the apps. You agree to the [online agreement](CONTRIBUTOR_AGREEMENT.md) for it. |
+| It may not, or you didn't say | `community`   | It is under this project's public license alone. The online game and the apps we give out never have it.                     |
+
+- **`community` is the whole game:** everything in `main`, with these changes on top. `main` is merged into it regularly. To play it, check it out and run it as above.
+- **Both are reviewed the same way,** and Casey decides what is merged into either.
+- **You can change your mind later** and let the online game use it: say so in the pull request. Whoever else wrote part of it has to agree as well.
+- **The online agreement is still a draft.** Until it is final, nothing by others goes into `main`. A change meant for it can wait, or go into `community` first.
+- **A mod needs none of this.** It can live in your own repository, under your own license.
+
 ## License of contributions
 
 You keep the copyright to what you write. By submitting a contribution you confirm that you have the right to, and you license it under the same terms as the rest of the code: the GNU Affero General Public License, version 3, with the additional permissions for mods and app stores in [LICENSING.md](LICENSING.md).
-
-The online version of SpaceKase is built from this game and isn't open source. So a change can only be taken in here with the [contributor agreement](CONTRIBUTOR_AGREEMENT.md), which lets the project's owner use your work there too. You agree by putting its sentence in your pull request.
-
-The agreement is still a draft. Until it is final, pull requests are welcome and get looked at, but can't be merged.
-
-If you'd rather not agree, your change can still be a mod, or a version of your own.
 
 If your contribution includes someone else's work, or any art, sound or music, say where it comes from and what its license is.

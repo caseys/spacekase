@@ -1,10 +1,10 @@
-# The checks in CONTRIBUTING.md, on every pull request and whatever comes to main. Free while the repository is public; it doesn't
+# The checks in CONTRIBUTING.md, on every pull request and whatever comes to main or community. Free while the repository is public; it doesn't
 # run in a private one. This is for the open game alone: in the repository it is made from, no check runs by itself.
 name: Check
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, community]
   workflow_dispatch:
 permissions:
   contents: read
