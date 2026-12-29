@@ -1,0 +1,7 @@
+{
+  "model": "snowman.glb",
+  "instead": ["shrub", "rock"],
+  "share": 0.05,
+  "size": 1.5,
+  "option": "winter"
+}

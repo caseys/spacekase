@@ -1,0 +1,31 @@
+{
+  "name": "Orbital ore scanner",
+  "short": "Scanner",
+  "desc": "Maps the ore under its orbit, a band at a time. Fly over the poles and the world turns under you until all of it is done. It keeps going while you do something else.",
+  "mass": 60,
+  "h": 1.2,
+  "rTop": 0.2,
+  "rBot": 0.2,
+  "srfR": 0.06,
+  "model": "scanner.glb",
+  "power": {
+    "use": 90
+  },
+  "srf": true,
+  "category": "Mining",
+  "modules": {
+    "deploy": {
+      "label": "Scanner open",
+      "seconds": 6,
+      "openSound": "legs_deploy",
+      "closeSound": "legs_deploy"
+    },
+    "isru.scanner": {
+      "low": 15000,
+      "high": 1.5
+    }
+  },
+  "sources": [
+    "Orbital neutron and infrared spectrometers (Lunar Prospector, MRO): public figures; swath and mass are game values."
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "comms",
+  "name": "Communications",
+  "version": "1.0.0",
+  "api": 4,
+  "runs": ["flight", "map"],
+  "online": true,
+  "enabled": true,
+  "options": [
+    {
+      "id": "stations",
+      "name": "Ground stations all round Tellus"
+    }
+  ],
+  "can": ["fly"]
+}

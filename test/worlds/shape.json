@@ -1,0 +1,998 @@
+{
+ "version": {
+  "world": 1,
+  "flight": 2,
+  "design": 1,
+  "rows": 7
+ },
+ "shapes": {
+  "world": {
+   "After": {
+    "=": "\"home\" | \"scrap\" | \"stay\""
+   },
+   "Agency": {
+    "body?": ": string",
+    "color": ": string",
+    "id": ": string",
+    "name": ": string",
+    "second?": ": string",
+    "shield?": ": boolean"
+   },
+   "Along (src/sim/suborbital.ts)": {
+    "a": ": number",
+    "nose": ": Vec3",
+    "r": ": Vec3",
+    "t": ": number",
+    "v": ": Vec3"
+   },
+   "Antenna": {
+    "=": "(typeof ANTENNAE)[number]"
+   },
+   "Auto": {
+    "crew?": ": CCrew[]",
+    "give?": ": number",
+    "own?": ": FlightSave",
+    "route": ": string",
+    "short": ": boolean",
+    "spot": ": [n: number, e: number]",
+    "stores?": ": Record<string, number>",
+    "t0": ": number",
+    "then?": ": After",
+    "windows?": ": Windows"
+   },
+   "Away": {
+    "flags?": ": Flag[]",
+    "flight?": ": Pick<World, \"active\" | \"revert\" | \"t\">",
+    "routes?": ": Far[]",
+    "sites?": ": WorldSite[]",
+    "stock?": ": Record<string, Stock>"
+   },
+   "Before": {
+    "dose?": ": Record<string, Dose>",
+    "earned?": ": number",
+    "log?": ": CrewStore[\"log\"]",
+    "t": ": number",
+    "vessels": ": Vessel[]"
+   },
+   "BuildingHurt": {
+    "=": "[t: number, level: number, kg: number]"
+   },
+   "BuildingKind": {
+    "=": "OwnKind | ModKind"
+   },
+   "Built": {
+    "e": ": number",
+    "id": ": string",
+    "kind": ": BuildingKind",
+    "n": ": number",
+    "open?": ": true",
+    "room?": ": [ number, number, ]",
+    "turn": ": number"
+   },
+   "BurnKind": {
+    "=": "| \"manual\" | \"circularize\" | \"capture\" | \"planes\" | \"intercept\" | \"transfer\" | \"return\" | \"align\" | \"meet\" | \"match\""
+   },
+   "CCrew": {
+    "air?": ": number",
+    "dv?": ": number",
+    "grey?": ": number",
+    "id": ": string",
+    "level?": ": number",
+    "name": ": string",
+    "o2?": ": number",
+    "part": ": number",
+    "queasy?": ": number",
+    "role": ": string",
+    "seat": ": number",
+    "torn?": ": boolean",
+    "used?": ": boolean"
+   },
+   "CoreKind": {
+    "=": "| \"height\" | \"orbit\" | \"air\" | \"soil\" | \"sea\" | \"dust\" | \"far\" | \"hop\" | \"ferry\" | \"tour\" | \"flyby\" | \"haul\" | \"supply\" | \"weather\" | \"fuel\" | \"ore\""
+   },
+   "CrewLook": {
+    "gear?": ": string[]",
+    "outfit?": ": string"
+   },
+   "CrewMember": {
+    "antenna": ": Antenna",
+    "bio": ": string",
+    "eyes": ": string",
+    "freckles": ": boolean",
+    "gear?": ": string[]",
+    "guest?": ": true",
+    "id": ": string",
+    "name": ": string",
+    "outfit?": ": string",
+    "role": ": Role",
+    "size": ": number",
+    "skin": ": string",
+    "suit?": ": string",
+    "trim?": ": string"
+   },
+   "CrewRecord": {
+    "done?": ": Record<string, number>",
+    "evas": ": number",
+    "flags": ": number",
+    "reports": ": number",
+    "samples": ": number",
+    "xp?": ": number"
+   },
+   "CrewStore": {
+    "cream?": ": Record<string, number>",
+    "dose?": ": Record< string, Dose >",
+    "first?": ": string",
+    "hired": ": CrewMember[]",
+    "log": ": Record<string, CrewRecord>",
+    "looks?": ": Record<string, CrewLook>",
+    "names?": ": Record<string, string>",
+    "roles?": ": Record<string, Role>",
+    "vessels?": ": Record<string, string>"
+   },
+   "Design (src/world/store.ts)": {
+    "craft": ": Craft",
+    "hash": ": string",
+    "v?": ": number"
+   },
+   "Dose": {
+    "d": ": number",
+    "rest?": ": true",
+    "t": ": number"
+   },
+   "Far": {
+    "coasts?": ": FlightSave[]",
+    "cost": ": number",
+    "craft": ": Craft",
+    "down?": ": Stretch",
+    "end": ": FlightSave",
+    "fast?": ": number",
+    "from": ": string",
+    "hop?": ": undefined",
+    "id": ": string",
+    "lost?": ": true",
+    "orbit?": ": FlightSave",
+    "out?": ": FlightSave",
+    "sent": ": number",
+    "ship": ": string",
+    "spare": ": number",
+    "t": ": number",
+    "t0": ": number",
+    "to": ": string",
+    "up": ": Stretch"
+   },
+   "Ferry": {
+    "back": ": string",
+    "out": ": string"
+   },
+   "Flag": {
+    "at": ": Vec3",
+    "body": ": number",
+    "by": ": string",
+    "color": ": string",
+    "face": ": Vec3",
+    "name": ": string",
+    "plaque?": ": { site: string; t: number; text: string; }"
+   },
+   "FlightPlan": {
+    "hop?": ": { from: string; name: string; to: Vec3; f: Suborbital; again: number; }",
+    "nodes": ": PlannedBurn[]",
+    "ship": ": string | null",
+    "target": ": number | null",
+    "trip?": ": TripNote | null"
+   },
+   "FlightRecord": {
+    "checkpoint_returns": ": number",
+    "crew": ": string[]",
+    "fuel_used_kg": ": number",
+    "launches": ": number",
+    "most_g": ": number",
+    "most_heat?": ": number",
+    "most_stress?": ": number",
+    "parts_broken": ": string[]",
+    "placements": ": number",
+    "put_backs": ": number",
+    "recoveries": ": number",
+    "ships_lost": ": { ship: string; why: string; crew: string[] }[]",
+    "suit_air_used_s?": ": number",
+    "takeoff?": ": { flight: string; ship: string; body: string; latitude: number; longitude: number; most_ground_m: number; }",
+    "time_flown_s": ": number"
+   },
+   "GroundSpot": {
+    "at": ": Vec3",
+    "body": ": number",
+    "id": ": string",
+    "name": ": string"
+   },
+   "HoseTie": {
+    "out": ": boolean",
+    "what": ": string",
+    "with": ": string"
+   },
+   "Hurt": {
+    "kind": ": number",
+    "pad": ": number",
+    "t": ": number",
+    "tower": ": number"
+   },
+   "Impact": {
+    "body": ": number",
+    "dir": ": Vec3",
+    "long?": ": number",
+    "r": ": number",
+    "seed": ": number",
+    "t": ": number",
+    "way?": ": Vec3"
+   },
+   "InOrbit": {
+    "body": ": number",
+    "flies?": ": true",
+    "r": ": Vec3",
+    "v": ": Vec3"
+   },
+   "Item (src/vessel/items.ts)": {
+    "id": ": string",
+    "kept?": ": Record<string, number | string | boolean>",
+    "n": ": number"
+   },
+   "JobKind": {
+    "=": "CoreKind | (string & {})"
+   },
+   "Leg": {
+    "dv": ": number",
+    "t": ": number",
+    "t0": ": number",
+    "t1": ": number"
+   },
+   "Level (src/sim/bodies.ts)": {
+    "=": "\"easy\" | \"standard\" | \"hard\""
+   },
+   "Load": {
+    "=": "Record<string, number>"
+   },
+   "Lying": {
+    "at": ": Vec3",
+    "bare?": ": true",
+    "body": ": number",
+    "by?": ": string",
+    "gone?": ": number",
+    "goneBy?": ": string",
+    "id": ": string",
+    "kept?": ": Item[\"kept\"]",
+    "n": ": number",
+    "t": ": number",
+    "thing": ": string"
+   },
+   "Mark (src/world/store.ts)": {
+    "extends": "extends Before",
+    "label": ": string",
+    "save": ": FlightSave"
+   },
+   "ModKind": {
+    "=": "`${string}.${string}`"
+   },
+   "OnGround": {
+    "body": ": number",
+    "ground": ": Vec3"
+   },
+   "OwnKind": {
+    "=": "keyof typeof BUILDINGS"
+   },
+   "Pick": {
+    "=": "| { at: \"worn\"; w: Worn } | { at: \"free\"; i: number } | { at: \"hands\" } | { at: \"ground\"; ref: string } | { at: \"part\"; part: number; i: number }"
+   },
+   "PlannedBurn": {
+    "extends": "extends PlanNode",
+    "hand": ": boolean",
+    "kind": ": BurnKind",
+    "post?": ": { body: number; r: Vec3; v: Vec3; dv: Vec3 }",
+    "recipe": ": Recipe | null"
+   },
+   "PlanNode": {
+    "nm": ": number",
+    "pg": ": number",
+    "rd": ": number",
+    "t": ": number"
+   },
+   "Rec": {
+    "body": ": number",
+    "coasts?": ": FlightSave[]",
+    "down?": ": Stretch",
+    "end?": ": FlightSave",
+    "fast?": ": number",
+    "from": ": string",
+    "next?": ": FlightSave",
+    "orbit?": ": FlightSave",
+    "out?": ": FlightSave",
+    "people?": ": number",
+    "to?": ": number",
+    "up": ": Stretch",
+    "upT?": ": number"
+   },
+   "Recipe (src/sim/queue.ts)": {
+    "=": "| { kind: \"circularize\"; ap: boolean; body: number; after?: number } | { kind: \"capture\"; ap: boolean; body: number; after?: number } | { kind: \"planes\" | \"intercept\"; target: number; after?: number } | { kind: \"align\" | \"meet\" | \"match\"; ship: string; after?: number } | { kind: \"transfer\""
+   },
+   "Revert": {
+    "craft": ": Craft",
+    "launch": ": Before",
+    "marks?": ": Mark[]",
+    "orbit?": ": (Before & { save: FlightSave }) | null",
+    "placed?": ": InOrbit",
+    "placedOn?": ": OnGround",
+    "site?": ": string",
+    "spot?": ": string",
+    "took?": ": { id: string; material: number; propellant: number; fill?: number; mono?: number; }",
+    "vessel": ": string"
+   },
+   "Role": {
+    "=": "\"pilot\" | \"engineer\" | \"scientist\" | \"commander\" | \"cadet\""
+   },
+   "Run (src/world/routes.ts)": {
+    "away?": ": boolean",
+    "every?": ": number",
+    "go?": ": { t0: number; windows?: Windows }",
+    "load?": ": Load",
+    "low?": ": number",
+    "next?": ": number",
+    "note?": ": string",
+    "once?": ": true",
+    "ship?": ": string",
+    "then?": ": After",
+    "who?": ": string[]"
+   },
+   "Safe": {
+    "label": ": string",
+    "pieces?": ": string[]",
+    "was": ": Vessel"
+   },
+   "Sample (src/progress/jobs.ts)": {
+    "body": ": number",
+    "dir": ": [number, number, number]",
+    "h": ": number",
+    "kind": ": \"air\" | \"dust\" | \"soil\" | \"sea\"",
+    "region?": ": string",
+    "t": ": number"
+   },
+   "Sample (src/world/routes.ts)": {
+    "=": "[ t: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, qx: number, qy: number, qz: number, qw: number, ]"
+   },
+   "Site": {
+    "body": ": number",
+    "built?": ": Built[]",
+    "dir": ": Vec3",
+    "height": ": number",
+    "id": ": string",
+    "name": ": string"
+   },
+   "Stock": {
+    "beam?": ": number",
+    "brewed?": ": Span[]",
+    "dug?": ": Span[]",
+    "free": ": number",
+    "fuel?": ": [t: number, kg: number][]",
+    "full?": ": true",
+    "hurt?": ": Record<string, BuildingHurt>",
+    "in": ": [t: number, kg: number][]",
+    "made?": ": number",
+    "people?": ": [t: number, n: number][]",
+    "ships?": ": { w: number; crew: number; homes?: number; material?: number; propellant?: number; }"
+   },
+   "Stretch (src/world/routes.ts)": {
+    "at": ": Sample[]",
+    "states": ": [t: number, s: FlightSave][]"
+   },
+   "Suborbital": {
+    "arrive": ": number",
+    "at": ": Along[]",
+    "dv": ": number",
+    "land": ": Leg",
+    "leave": ": Leg",
+    "orbit?": ": boolean",
+    "top": ": number"
+   },
+   "Trip (src/audio/mission.ts)": {
+    "=": "\"land\" | \"orbit\" | \"small\""
+   },
+   "Trip (src/progress/trip.ts)": {
+    "away?": ": true",
+    "from?": ": Vec3",
+    "goods?": ": number",
+    "jobs?": ": JobKind[]",
+    "moon?": ": true",
+    "of?": ": string",
+    "off?": ": true",
+    "orbit?": ": true",
+    "ore?": ": number",
+    "ring?": ": true",
+    "roll?": ": Vec3",
+    "sampled?": ": number",
+    "samples?": ": Sample[]",
+    "stood?": ": true",
+    "top": ": number"
+   },
+   "TripNote": {
+    "beenDown": ": boolean",
+    "captured": ": boolean",
+    "said": ": string[]",
+    "trip": ": Trip | null",
+    "visited": ": boolean"
+   },
+   "Vec3 (src/sim/vec.ts)": {
+    "=": "[number, number, number]"
+   },
+   "Vessel": {
+    "after?": ": { route: string; then?: After } & Pick<Run, \"go\" | \"next\">",
+    "auto?": ": Auto",
+    "debris?": ": true",
+    "design": ": string",
+    "ferry?": ": Ferry",
+    "flown": ": boolean",
+    "guest?": ": string",
+    "hose?": ": HoseTie",
+    "id": ": string",
+    "lends?": ": true",
+    "letBe?": ": string[]",
+    "name": ": string",
+    "open?": ": true",
+    "person?": ": true",
+    "plan?": ": FlightPlan",
+    "rec?": ": Rec",
+    "rolledOut": ": number",
+    "safe?": ": Safe",
+    "shield?": ": boolean",
+    "state": ": FlightSave",
+    "trip?": ": Trip"
+   },
+   "Window (src/sim/transfer.ts)": {
+    "in": ": number",
+    "name?": ": string",
+    "out": ": number",
+    "td": ": number",
+    "tof": ": number"
+   },
+   "Windows": {
+    "best": ": Window[]",
+    "f0": ": number",
+    "f1": ": number",
+    "in": ": Float32Array",
+    "nd": ": number",
+    "nf": ": number",
+    "out": ": Float32Array",
+    "t0": ": number",
+    "t1": ": number"
+   },
+   "World (src/world/store.ts)": {
+    "active": ": string | null",
+    "agency": ": Agency",
+    "away?": ": Away",
+    "craters?": ": Impact[]",
+    "created": ": number",
+    "crew": ": CrewStore",
+    "data?": ": Record<string, Record<string, any>>",
+    "fallen?": ": Vessel",
+    "flags": ": Flag[]",
+    "format": ": number",
+    "help?": ": boolean",
+    "hurt?": ": Record<string, Hurt>",
+    "id": ": string",
+    "level": ": Level",
+    "mods?": ": Record<string, boolean>",
+    "name": ": string",
+    "orbits?": ": number",
+    "plugins": ": { id: string; version: string; name?: string; worlds?: number[]; from?: string; }[]",
+    "record?": ": FlightRecord",
+    "revert": ": Revert | null",
+    "routes?": ": Far[]",
+    "rules?": ": { earn?: boolean }",
+    "runs?": ": Record<string, Run>",
+    "saved": ": number",
+    "site": ": string",
+    "sites": ": WorldSite[]",
+    "spots?": ": GroundSpot[]",
+    "stock?": ": Record<string, Stock>",
+    "strip?": ": true",
+    "stripTurned?": ": true",
+    "swaps?": ": Record<string, string>",
+    "t": ": number",
+    "things?": ": Lying[]"
+   },
+   "WorldSite": {
+    "agency": ": string",
+    "begun?": ": boolean",
+    "data?": ": Record<string, Record<string, any>>",
+    "extends": "extends Site",
+    "founded?": ": number"
+   },
+   "Worn (src/vessel/kit.ts)": {
+    "=": "\"chute\" | \"jet\" | \"radio\""
+   }
+  },
+  "flight": {
+   "ActValue": {
+    "=": "boolean | number | string"
+   },
+   "AttachNode": {
+    "=": "string"
+   },
+   "Bob": {
+    "density": ": number",
+    "draft": ": number",
+    "lean": ": Vec3",
+    "low": ": number",
+    "tall": ": number",
+    "turn": ": Vec3",
+    "under": ": boolean",
+    "vy": ": number",
+    "y": ": number"
+   },
+   "CabinSave": {
+    "filling?": ": number",
+    "pumping?": ": { id: string; board: boolean; left: number }",
+    "used?": ": number"
+   },
+   "CCrew": {
+    "air?": ": number",
+    "dv?": ": number",
+    "grey?": ": number",
+    "id": ": string",
+    "level?": ": number",
+    "name": ": string",
+    "o2?": ": number",
+    "part": ": number",
+    "queasy?": ": number",
+    "role": ": string",
+    "seat": ": number",
+    "torn?": ": boolean",
+    "used?": ": boolean"
+   },
+   "CrewSave": {
+    "aboard": ": CCrew[]",
+    "auto?": ": true",
+    "cabin?": ": CabinSave",
+    "out": ": Out[]"
+   },
+   "Deal": {
+    "amount": ": number",
+    "id": ": string",
+    "ship?": ": string",
+    "what": ": string"
+   },
+   "FlightMode": {
+    "=": "\"landed\" | \"flight\" | \"rails\" | \"destroyed\""
+   },
+   "FlightSave": {
+    "behind?": ": number",
+    "bob?": ": Bob",
+    "body": ": number",
+    "broken?": ": number[]",
+    "burned?": ": number[]",
+    "chuteT": ": number[]",
+    "crew?": ": CrewSave",
+    "dock?": ": Moored",
+    "eaten?": ": [number, number][]",
+    "engAuto?": ": [ number, boolean, ][]",
+    "engLeast?": ": [ number, number, ][]",
+    "engLimit": ": [number, number][]",
+    "engMode?": ": [ number, number, ][]",
+    "engOff": ": number[]",
+    "engStarts?": ": [ number, number, number, ][]",
+    "felt?": ": Vec3",
+    "flats?": ": number[]",
+    "float?": ": Floating",
+    "fuels?": ": string[]",
+    "fumes?": ": number",
+    "gh?": ": number",
+    "haze?": ": number",
+    "inv?": ": Record<number, Item[]>",
+    "leaks?": ": import(\"./leaks\").LeakSave",
+    "left?": ": true",
+    "lost": ": number[]",
+    "mode": ": Exclude<FlightMode, \"destroyed\">",
+    "mods?": ": Record<number, ModuleStates>",
+    "orbited": ": boolean",
+    "pad": ": PadState | null",
+    "parcels?": ": Parcels",
+    "pf?": ": Vec3",
+    "plugins?": ": Record<string, Record<string, any>>",
+    "power?": ": { charge: number; cap: number; dead: boolean; load: PowerLoad; grid?: Grid; beam?: number; }",
+    "press?": ": Record<number, number>",
+    "prop": ": number[]",
+    "q": ": Quat",
+    "qpf?": ": Quat",
+    "r": ": Vec3",
+    "rcsOn": ": boolean",
+    "rcsProp": ": number",
+    "runs?": ": Run[]",
+    "sas": ": SasMode",
+    "shield?": ": true",
+    "stageIdx": ": number",
+    "staging?": ": { of: number; hot?: number; waits?: [number, number][] }",
+    "stores?": ": Record<string, number>",
+    "strength": ": number",
+    "t": ": number",
+    "tank?": ": number[]",
+    "tBot": ": number",
+    "throttle": ": number",
+    "thrown?": ": number[]",
+    "thrustDv": ": Vec3",
+    "tTop": ": number",
+    "unlit?": ": true",
+    "v": ": Vec3",
+    "ver": ": number",
+    "w": ": Vec3",
+    "wet?": ": number",
+    "worn?": ": Record<number, number>",
+    "wound?": ": number[]"
+   },
+   "Floating": {
+    "age": ": number",
+    "calm": ": number",
+    "under": ": boolean",
+    "v": ": Vec3",
+    "w": ": Vec3"
+   },
+   "Got (src/vessel/cargo.ts)": {
+    "a": ": string",
+    "left": ": number",
+    "n": ": number",
+    "ship": ": string"
+   },
+   "Grid": {
+    "all": ": number",
+    "cap": ": number",
+    "name": ": string",
+    "panels?": ": Panel[]",
+    "ships": ": number",
+    "steady": ": number",
+    "sun": ": number",
+    "use": ": number"
+   },
+   "Hop (src/sim/gait.ts)": {
+    "foot": ": number",
+    "leap?": ": true",
+    "v": ": number",
+    "v0": ": number",
+    "y": ": number"
+   },
+   "Item (src/vessel/items.ts)": {
+    "id": ": string",
+    "kept?": ": Record<string, number | string | boolean>",
+    "n": ": number"
+   },
+   "Kept (src/sim/gait.ts)": {
+    "runs": ": boolean",
+    "t": ": number"
+   },
+   "Kit": {
+    "hands?": ": Item",
+    "items": ": Item[]",
+    "took?": ": Took[]",
+    "worn": ": Worn[]"
+   },
+   "LeakSave": {
+    "air?": ": [number, number]",
+    "cabin?": ": number",
+    "cabinAt?": ": number",
+    "fuel?": ": [number, number][]",
+    "sealed?": ": number[]"
+   },
+   "ModuleStates": {
+    "=": "Record<string, Record<string, any>>"
+   },
+   "Moored": {
+    "off": ": Vec3",
+    "to": ": Tie[]"
+   },
+   "Out (src/sim/eva.ts)": {
+    "air?": ": number",
+    "body": ": number",
+    "cast?": ": true",
+    "chute": ": number",
+    "cooked?": ": true",
+    "down?": ": number",
+    "dv": ": number",
+    "face": ": Vec3",
+    "flung?": ": true",
+    "foul?": ": number",
+    "from": ": { part: number; seat: number }",
+    "graceT": ": number",
+    "gv": ": Vec3",
+    "haul?": ": number",
+    "heat?": ": number",
+    "hop?": ": Hop",
+    "hull": ": boolean",
+    "id": ": string",
+    "jet": ": Vec3",
+    "kept?": ": Kept",
+    "kit?": ": Kit",
+    "ladder": ": number",
+    "lamp": ": boolean",
+    "ledge?": ": Top | null",
+    "level?": ": number",
+    "line?": ": { part: number; reel?: true }",
+    "look?": ": number",
+    "match": ": boolean",
+    "mode": ": \"ground\" | \"free\" | \"ladder\" | \"swim\" | \"tumble\"",
+    "name": ": string",
+    "o2": ": number",
+    "pack": ": boolean",
+    "pf": ": Vec3",
+    "q": ": Quat",
+    "queasy?": ": number",
+    "r": ": Vec3",
+    "role": ": string",
+    "s": ": number",
+    "still": ": number",
+    "torn": ": boolean",
+    "used": ": boolean",
+    "v": ": Vec3",
+    "w": ": Vec3",
+    "work?": ": { part: number; left: number }"
+   },
+   "Out (src/vessel/cargo.ts)": {
+    "a": ": string",
+    "amount": ": number",
+    "deal?": ": Deal",
+    "id": ": string",
+    "n": ": number",
+    "what": ": string"
+   },
+   "PadState": {
+    "armsAway": ": boolean",
+    "deluge": ": boolean",
+    "heat?": ": number",
+    "held": ": boolean",
+    "seq": ": number",
+    "vent": ": boolean"
+   },
+   "Panel (src/sim/aims.ts)": {
+    "face": ": Vec3",
+    "make": ": number",
+    "turns?": ": Turn[]"
+   },
+   "Parcels": {
+    "got": ": Got[]",
+    "n": ": number",
+    "out": ": Out[]"
+   },
+   "PowerLoad": {
+    "beam?": ": { takes: number; send?: number; dish?: number; relay?: number }",
+    "bins?": ": Record<string, number>",
+    "cells": ": { seg: number; make: number }[]",
+    "panels?": ": Panel[]",
+    "steady": ": number",
+    "sun": ": number",
+    "tanks?": ": { seg: number; cap: number; fuel?: string }[]",
+    "use": ": number",
+    "works?": ": Work[]"
+   },
+   "Quat": {
+    "=": "[number, number, number, number]"
+   },
+   "Row (src/sim/buttonRuns.ts)": {
+    "a?": ": ActValue",
+    "b": ": ActValue",
+    "k": ": string",
+    "part": ": number",
+    "takes": ": number",
+    "wait": ": number"
+   },
+   "Run (src/sim/buttonRuns.ts)": {
+    "at": ": number",
+    "done": ": boolean[]",
+    "n": ": number",
+    "on": ": boolean",
+    "rows": ": Row[]"
+   },
+   "SasMode": {
+    "=": "| \"off\" | \"stability\" | \"prograde\" | \"retrograde\" | \"maneuver\" | \"target\" | \"body\" | \"radialout\" | \"radialin\" | \"normal\" | \"antinormal\" | \"detranslate\" | \"plane\" | \"climb\""
+   },
+   "Tie": {
+    "a": ": string",
+    "end": ": AttachNode",
+    "id": ": string",
+    "part": ": number",
+    "since": ": number",
+    "sure?": ": true"
+   },
+   "Took": {
+    "id": ": string",
+    "n": ": number",
+    "ship": ": string"
+   },
+   "Top": {
+    "pf": ": Vec3",
+    "solid": ": boolean"
+   },
+   "Turn (src/sim/aims.ts)": {
+    "at": ": string",
+    "axis": ": Vec3",
+    "face": ": Vec3",
+    "range?": ": [number, number]"
+   },
+   "Vec3 (src/sim/vec.ts)": {
+    "=": "[number, number, number]"
+   },
+   "Work (src/vessel/resources.ts)": {
+    "heat?": ": number",
+    "note?": ": string",
+    "power": ": number",
+    "rates": ": Record<string, number>",
+    "spill?": ": string[]",
+    "where?": ": \"space\""
+   },
+   "Worn (src/vessel/kit.ts)": {
+    "=": "\"chute\" | \"jet\" | \"radio\""
+   }
+  },
+  "design": {
+   "ActValue": {
+    "=": "boolean | number | string"
+   },
+   "AttachNode": {
+    "=": "string"
+   },
+   "Craft": {
+    "bundle?": ": number[]",
+    "crew?": ": Record<number, (string | null)[]>",
+    "data?": ": Record<string, Record<string, any>>",
+    "labels?": ": Record< number, string >",
+    "loose?": ": { parts: LoosePart[]; pos: Vec3 }[]",
+    "name": ": string",
+    "parts": ": CraftPart[]",
+    "ships?": ": Record<number, ShipMark>",
+    "theme?": ": string",
+    "told?": ": true"
+   },
+   "CraftPart": {
+    "act?": ": PartAct[]",
+    "by?": ": AttachNode",
+    "color?": ": string",
+    "cover?": ": KeptShell",
+    "docked?": ": AttachNode",
+    "feeds?": ": boolean",
+    "grab?": ": { at: Vec3; dir: Vec3 }",
+    "held?": ": true",
+    "hot?": ": boolean",
+    "id": ": number",
+    "inv?": ": Item[]",
+    "least?": ": number",
+    "limit?": ": number",
+    "lock?": ": true",
+    "mirror?": ": boolean | \"x\"",
+    "mod?": ": ModuleStates",
+    "mode?": ": string",
+    "node": ": AttachNode",
+    "once?": ": string",
+    "paint?": ": string",
+    "parent": ": number",
+    "part": ": string",
+    "pitch?": ": number",
+    "plate?": ": 1 | 2",
+    "pos": ": Vec3",
+    "pri?": ": number",
+    "roll?": ": number",
+    "rot": ": number",
+    "ship?": ": number",
+    "shroud?": ": boolean",
+    "stage": ": number",
+    "sym": ": number",
+    "valve?": ": true"
+   },
+   "KeptShell": {
+    "h": ": number",
+    "r": ": number"
+   },
+   "LoosePart": {
+    "act?": ": PartAct[]",
+    "by?": ": AttachNode",
+    "color?": ": string",
+    "feeds?": ": boolean",
+    "inv?": ": Item[]",
+    "least?": ": number",
+    "limit?": ": number",
+    "mod?": ": ModuleStates",
+    "mode?": ": string",
+    "node": ": AttachNode",
+    "once?": ": string",
+    "paint?": ": string",
+    "parent": ": number",
+    "part": ": string",
+    "pitch": ": number",
+    "rel": ": Vec3",
+    "roll": ": number",
+    "rot": ": number",
+    "valve?": ": true"
+   },
+   "ModuleStates": {
+    "=": "Record<string, Record<string, any>>"
+   },
+   "PartAct": {
+    "b": ": number",
+    "k": ": string",
+    "label?": ": string",
+    "to?": ": [ ActValue, ActValue, ]",
+    "v?": ": number | string",
+    "wait?": ": number"
+   },
+   "ShipMark": {
+    "name": ": string",
+    "off?": ": number[]",
+    "pitch": ": number",
+    "pos": ": Vec3",
+    "roll": ": number",
+    "root": ": number",
+    "rot": ": number",
+    "told?": ": true"
+   },
+   "Vec3 (src/sim/vec.ts)": {
+    "=": "[number, number, number]"
+   }
+  },
+  "rows": {
+   "common": {
+    "v": "1",
+    "format": "1",
+    "name": "1",
+    "created": "1",
+    "active": "1",
+    "plugins": "1",
+    "crew": "1",
+    "flags": "1",
+    "spots": "1",
+    "data": "1",
+    "orbits": "1",
+    "site": "1",
+    "home": "1",
+    "swaps": "1",
+    "fallen": "1",
+    "crafts": "1"
+   },
+   "ship": {
+    "v": "1",
+    "state": "1",
+    "rolledOut": "1",
+    "flown": "1",
+    "trip": "1",
+    "hose": "1",
+    "letBe": "1",
+    "shield": "1",
+    "plan": "1",
+    "open": "1",
+    "debris": "1",
+    "person": "1",
+    "safe": "1",
+    "crafts": "1",
+    "...(off ? { off: true } : {})": "1",
+    "...(b && Object.keys(b.parts).length ? b : {})": "1"
+   }
+  }
+ },
+ "schema": [
+  "3db4f06902d8",
+  "811da0606063",
+  "f085b1751336",
+  "7cf28193c0b8",
+  "256d80fedb52",
+  "80c880ba7af7",
+  "f509a66f1733",
+  "3c6f857a0124",
+  "fd7a5c62e1d4",
+  "688c81a438b2",
+  "50374e5f037d",
+  "c77afea4e51c",
+  "382c115d82d0",
+  "3955268e2b71",
+  "586ef1dbbdff",
+  "b69eb3ca10ed",
+  "c7bb3df18a3d",
+  "7886c8d401b6",
+  "9d3fa604c6cd",
+  "e12be81b3d0c",
+  "44094554cf40",
+  "0cb74d281302",
+  "37411a646a6d",
+  "ac320d34d384",
+  "f29504db9406",
+  "71859e30b9b6"
+ ]
+}

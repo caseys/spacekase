@@ -1,0 +1,26 @@
+{
+  "id": "piston.XM",
+  "name": "Piston 1.2 m",
+  "short": "Piston",
+  "era": 3,
+  "kind": "part",
+  "category": "Robotics",
+  "desc": "A powered telescope. It goes in line, and pushes everything on its top away from what is under it. Set how far in the builder's Auto tab.",
+  "mass": 240,
+  "h": 1.4,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "modules": {
+    "piston": {
+      "reach": 2.2,
+      "watts": 900,
+      "hold": 150000
+    }
+  },
+  "sources": ["Made-up part. The figures are game values."]
+}

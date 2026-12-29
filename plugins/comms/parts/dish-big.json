@@ -1,0 +1,30 @@
+{
+  "name": "Umbrella dish 3 m",
+  "short": "Big dish",
+  "category": "Communications",
+  "desc": "Twelve ribs that open like a flower. It reaches all the way to Magnus and Rime.",
+  "mass": 90,
+  "h": 2.0,
+  "rTop": 0.35,
+  "rBot": 0.35,
+  "srf": true,
+  "srfR": 0.06,
+  "model": "dish-big.glb",
+  "power": {
+    "use": 110
+  },
+  "modules": {
+    "deploy": {
+      "label": "Dish open",
+      "seconds": 8,
+      "openSound": "legs_deploy",
+      "closeSound": "legs_deploy"
+    },
+    "comms.antenna": {
+      "range": 1500000000000.0
+    }
+  },
+  "sources": [
+    "Game ranges. Deep-space missions pair a whip or patch antenna for near home with a steerable dish of 1 to 4 m (NASA Deep Space Network, public figures)."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "light.dock",
+  "name": "Docking spotlight",
+  "short": "Spotlight",
+  "kind": "light",
+  "look": "dark",
+  "desc": "A narrow beam to see a port by. In flight it turns to look the way the nearest docking port faces; put it beside the port.",
+  "mass": 6,
+  "packs": { "volume": 8 },
+  "prop": 0,
+  "h": 0.28,
+  "rTop": 0.12,
+  "rBot": 0.12,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.09,
+  "light": {
+    "type": "dock",
+    "color": "#e8f0ff"
+  },
+  "power": {
+    "use": 100
+  },
+  "sources": ["Spacecraft and aircraft LED lamps (public figures, rounded)."]
+}

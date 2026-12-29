@@ -1,0 +1,30 @@
+{
+  "id": "rcs.quad",
+  "look": "white",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "RCS block, 4-way",
+  "short": "RCS ×4",
+  "era": 2,
+  "kind": "rcs",
+  "desc": "Four 440 N thrusters: up, down and both ways round the hull. Place four around the rocket (4× symmetry), well away from its middle. Burns monopropellant from the capsule or any monopropellant tank.",
+  "mass": 45,
+  "packs": { "volume": 14 },
+  "h": 0.4,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "srfR": 0.05,
+  "rcs": {
+    "F": 440,
+    "dirs": [
+      [0, 1, 0],
+      [0, -1, 0],
+      [0, 0, 1],
+      [0, 0, -1]
+    ]
+  },
+  "sources": ["Apollo service module R-4D quads: 4 × 440 N per block."]
+}

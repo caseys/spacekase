@@ -1,0 +1,42 @@
+{
+  "id": "fuse.bay.L",
+  "name": "Spaceplane cargo bay",
+  "short": "Cargo bay",
+  "kind": "part",
+  "category": "Structure",
+  "look": "white",
+  "desc": "9 m of spaceplane hull, 5.5 m across, with two doors on top that open, radiators inside them. A 3.7 m tank or payload fits inside, on the stand at its bottom; the air doesn't reach it while the doors are shut. Two make a long bay.",
+  "mass": 3200,
+  "prop": 0,
+  "h": 9,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "box": [2.75, 2.15],
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 2.75,
+  "maxTemp": 1900,
+  "shape": "shuttlebay",
+  "bay": true,
+  "lift": { "area": 10 },
+  "nodes": {
+    "inside": {
+      "at": [0, 0.15, 0],
+      "dir": [0, 1, 0],
+      "size": 1.85
+    }
+  },
+  "modules": {
+    "deploy": {
+      "label": "Bay doors",
+      "seconds": 8,
+      "closedAtLaunch": true,
+      "sturdy": true
+    }
+  },
+  "sources": [
+    "Made-up part, after the Space Shuttle orbiter's payload bay and its doors (public figures, rounded). The figures are game values."
+  ]
+}

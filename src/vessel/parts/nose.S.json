@@ -1,0 +1,23 @@
+{
+  "id": "nose.S",
+  "name": "Nose cone 1.8 m",
+  "short": "Nose cone",
+  "kind": "nose",
+  "look": "white",
+  "desc": "Aerodynamic cap for a 1.8 m stack.",
+  "mass": 150,
+  "massAt": [0, -0.25, 0],
+  "prop": 0,
+  "h": 2,
+  "rTop": 0,
+  "rBot": 0.9,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "sources": [
+    "Generic ogive cap.",
+    "Its weight sits low: the skin of a hollow cone has its middle a third of the way up, and a rounded one's nearer half: about three eighths here. A game estimate."
+  ]
+}

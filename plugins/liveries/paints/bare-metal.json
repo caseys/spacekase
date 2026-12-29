@@ -1,0 +1,20 @@
+{
+  "name": "Bare metal",
+  "surfaces": {
+    "skin": {
+      "color": "#a9aeb6",
+      "roughness": 0.3,
+      "metalness": 0.85
+    },
+    "hull": {
+      "color": "#a9aeb6",
+      "roughness": 0.3,
+      "metalness": 0.85
+    },
+    "band": {
+      "color": "#7d828a",
+      "roughness": 0.35,
+      "metalness": 0.85
+    }
+  }
+}

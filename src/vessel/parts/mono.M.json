@@ -1,0 +1,22 @@
+{
+  "id": "mono.M",
+  "look": "white",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "name": "Monoprop tank 2.4 m",
+  "short": "Monopropellant",
+  "kind": "mono",
+  "desc": "2.5 t of monopropellant for thrusters.",
+  "mass": 240,
+  "mono": 2500,
+  "h": 0.8,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "srfR": 1.2,
+  "sources": [
+    "Hydrazine ~1,004 kg/m³; ~30% of the bay is structure and pressurant."
+  ]
+}

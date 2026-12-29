@@ -1,0 +1,24 @@
+{
+  "id": "light.landing",
+  "name": "Landing light",
+  "short": "Landing light",
+  "kind": "light",
+  "look": "dark",
+  "desc": "Floodlight aimed down and out to light the ground under a lander. Toggle with U.",
+  "mass": 8,
+  "packs": { "volume": 10 },
+  "prop": 0,
+  "h": 0.32,
+  "rTop": 0.14,
+  "rBot": 0.14,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.1,
+  "light": {
+    "type": "landing",
+    "color": "#fff4e0"
+  },
+  "sources": ["Lander floodlights: a few hundred watts of LED, ~60° beam."]
+}

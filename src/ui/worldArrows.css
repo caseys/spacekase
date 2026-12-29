@@ -1,0 +1,52 @@
+/* The builder's map: the name of the world, and the arrows to the others. */
+.wa-arrow,
+.wa-name {
+  position: fixed;
+  z-index: 5;
+  display: none;
+  color: var(--ink);
+}
+body.browsing:not(.infra) :is(.wa-arrow:not([hidden]), .wa-name) {
+  display: block;
+}
+.wa-arrow {
+  top: 50%;
+  width: clamp(52px, 9vw, 96px);
+  height: clamp(96px, 22vh, 180px);
+  transform: translateY(-50%);
+  padding: 0 0 0.12em;
+  font: 300 clamp(64px, 11vw, 120px) / 1 var(--font-family);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+  background: none;
+  border: 0;
+  border-radius: 16px;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.wa-arrow:hover {
+  background: rgba(89, 210, 255, 0.14);
+  opacity: 1;
+}
+.wa-arrow:focus-visible {
+  outline: 2px solid var(--accent);
+  opacity: 1;
+}
+.wa-back {
+  left: calc(8px + env(safe-area-inset-left));
+}
+.wa-on {
+  right: calc(8px + env(safe-area-inset-right));
+}
+.wa-name {
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  font: 600 clamp(26px, 4.5vw, 44px) / 1.1 var(--font-family);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .wa-name {
+    bottom: calc(160px + env(safe-area-inset-bottom));
+  }
+}

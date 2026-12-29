@@ -1,0 +1,194 @@
+/* The about page: static, in the title screen's colours (src/ui/splash.css). */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: #c9d8ee;
+  background: radial-gradient(
+      120% 70vh at 50% 0,
+      #12305a 0%,
+      #081428 45%,
+      #03060d 100%
+    )
+    no-repeat #03060d;
+  font:
+    400 17px/1.6 "Inter",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+main {
+  width: min(720px, 100%);
+  margin: 0 auto;
+  padding: calc(24px + env(safe-area-inset-top))
+    calc(22px + env(safe-area-inset-right))
+    calc(48px + env(safe-area-inset-bottom))
+    calc(22px + env(safe-area-inset-left));
+}
+a {
+  color: #7fd6ff;
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: #fff;
+}
+a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.play {
+  display: inline-block;
+  padding: 10px 0;
+  font-weight: 600;
+  text-decoration: none;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin: 28px 0 36px;
+}
+header img {
+  flex: none;
+  border-radius: 36px;
+  box-shadow:
+    0 0 0 1px rgba(140, 190, 255, 0.25),
+    0 20px 60px rgba(0, 0, 0, 0.5);
+}
+h1 {
+  margin: 0;
+  font-size: clamp(38px, 9vw, 64px);
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #e6efff;
+}
+h1 span {
+  color: #ffb347;
+}
+header p {
+  margin: 14px 0 0;
+  font-size: 19px;
+  line-height: 1.5;
+  color: #e6efff;
+}
+.dedication {
+  padding: 26px 0;
+  border: solid rgba(140, 170, 210, 0.25);
+  border-width: 1px 0;
+}
+.dedication p {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.5;
+  font-style: italic;
+  color: #ffd9a3;
+  text-wrap: balance;
+}
+h2 {
+  margin: 44px 0 12px;
+  font-size: 24px;
+  line-height: 1.25;
+  color: #fff;
+}
+p,
+ul {
+  margin: 0 0 16px;
+}
+ul {
+  padding-left: 22px;
+}
+li {
+  margin-bottom: 6px;
+}
+.features {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 32px;
+  padding: 0;
+  list-style: none;
+}
+.features li {
+  margin: 0;
+}
+.features b {
+  display: block;
+  color: #fff;
+}
+footer {
+  margin-top: 52px;
+  font-size: 14px;
+  color: #8fa5c4;
+}
+@media (max-width: 560px) {
+  header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  header img {
+    width: 112px;
+    height: 112px;
+    border-radius: 24px;
+  }
+  .features {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+/* Pages to read: privacy, terms, licenses. */
+.text h1 {
+  margin: 24px 0 16px;
+  font-size: clamp(34px, 8vw, 48px);
+  letter-spacing: 0.02em;
+}
+.text h2 {
+  margin-top: 36px;
+  font-size: 21px;
+}
+.text li b {
+  color: #fff;
+}
+.lead {
+  font-size: 20px;
+  line-height: 1.5;
+  color: #e6efff;
+}
+.dated {
+  font-size: 15px;
+  color: #8fa5c4;
+}
+details {
+  border-top: 1px solid rgba(140, 170, 210, 0.25);
+}
+summary {
+  padding: 14px 0;
+  cursor: pointer;
+  color: #fff;
+  font-weight: 600;
+}
+summary span {
+  display: block;
+  font-weight: 400;
+  font-size: 15px;
+  color: #8fa5c4;
+}
+summary:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+details pre {
+  margin: 0 0 20px;
+  font:
+    400 13px/1.55 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

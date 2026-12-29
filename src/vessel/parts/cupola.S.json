@@ -1,0 +1,39 @@
+{
+  "id": "cupola.S",
+  "prop": 0,
+  "name": "Cupola",
+  "short": "Cupola",
+  "desc": "Seven windows to look out of, at home and at the work outside. Fix it to a side of a station node, or there is no way into it.",
+  "mass": 800,
+  "h": 1.4,
+  "rTop": 0.7,
+  "rBot": 0.7,
+  "srfR": 0.4,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "shape": "cupola",
+  "hatches": {
+    "surface": 0.72
+  },
+  "kind": "part",
+  "category": "Station",
+  "look": "white",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ],
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 10
+    },
+    "deploy": {
+      "label": "Shutters open",
+      "seconds": 3,
+      "startOpen": true,
+      "sturdy": true
+    }
+  }
+}

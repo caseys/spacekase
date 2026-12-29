@@ -1,0 +1,16 @@
+{
+  "name": "Deckchair",
+  "colors": {
+    "main": "#f0524f",
+    "limbs": "#f0524f",
+    "trim": "#ffffff",
+    "boots": "#f3ead6",
+    "gloves": "#f3ead6",
+    "helmet": "#fff8ea",
+    "rim": "#f0524f",
+    "pack": "#f3ead6",
+    "belt": "#2f6f9f"
+  },
+  "cloth": "deckchair.png",
+  "size": 0.12
+}

@@ -1,0 +1,31 @@
+{
+  "id": "dock.shielded",
+  "look": "dark",
+  "prop": 0,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Shielded docking port 1.2 m",
+  "short": "Shielded port",
+  "kind": "dock",
+  "shape": "dockshield",
+  "desc": "A 1.2 m docking port under a nose cover that eases it through the air. Open the cover before docking.",
+  "mass": 260,
+  "h": 0.4,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "srfR": 0.6,
+  "modules": {
+    "deploy": {
+      "label": "Nose cover",
+      "seconds": 2,
+      "startOpen": false,
+      "closedAtLaunch": true,
+      "sturdy": true
+    }
+  },
+  "sources": ["Estimate: the plain 1.2 m port and a light cover."],
+  "hatches": { "top": 0.6, "bottom": 0.6 },
+  "through": true
+}

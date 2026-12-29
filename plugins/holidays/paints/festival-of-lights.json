@@ -1,0 +1,13 @@
+{
+  "name": "Festival of lights",
+  "size": 3,
+  "surfaces": {
+    "skin": {
+      "image": "festival-of-lights.png",
+      "roughness": 0.5
+    },
+    "band": {
+      "color": "#dfe6ee"
+    }
+  }
+}

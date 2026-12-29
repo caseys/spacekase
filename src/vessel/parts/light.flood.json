@@ -1,0 +1,27 @@
+{
+  "id": "light.flood",
+  "name": "Wide floodlight",
+  "short": "Floodlight",
+  "kind": "light",
+  "look": "dark",
+  "desc": "A broad panel lamp that washes what is in front of it: a base, a work area, a station. On with the lights switch.",
+  "mass": 11,
+  "packs": { "volume": 12 },
+  "prop": 0,
+  "h": 0.3,
+  "rTop": 0.24,
+  "rBot": 0.24,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.08,
+  "light": {
+    "type": "flood",
+    "color": "#fff4e0"
+  },
+  "power": {
+    "use": 200
+  },
+  "sources": ["Spacecraft and aircraft LED lamps (public figures, rounded)."]
+}

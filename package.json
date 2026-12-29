@@ -1,0 +1,41 @@
+{
+  "name": "spacekase",
+  "private": true,
+  "version": "0.0.1",
+  "license": "SEE LICENSE IN LICENSING.md",
+  "type": "module",
+  "imports": {
+    "#course": {
+      "types": "./server/course.d.ts",
+      "default": "./src/world/course.ts"
+    }
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "sh test/run.sh",
+    "lint": "sh lint/run.sh --fix",
+    "lint:check": "sh lint/run.sh",
+    "sfx": "node scripts/gen-sfx.mjs",
+    "docs": "node scripts/modDocs.mjs",
+    "worlds": "node scripts/worlds.mjs",
+    "fleet": "node scripts/fleet.mjs",
+    "ksp:survey": "vite build --config scripts/ksp/vite.config.mjs && node node_modules/.survey/survey.js"
+  },
+  "dependencies": {
+    "@jsquash/webp": "^1.5.0",
+    "@zip.js/zip.js": "^2.27.0",
+    "meshoptimizer": "~1.1.1",
+    "onnxruntime-web": "1.31.1",
+    "three": "^0.187.0",
+    "tone": "^15.1.22",
+    "wasm-media-encoders": "^0.7.0"
+  },
+  "devDependencies": {
+    "@echogarden/espeak-ng-emscripten": "0.3.5",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

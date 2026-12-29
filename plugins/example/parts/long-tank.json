@@ -1,0 +1,9 @@
+{
+  "like": "tank.kM4",
+  "name": "Kerolox tank 2.4 × 8 m, extra long",
+  "short": "Extra long",
+  "desc": "Twice as long as the one it is made from.",
+  "h": "*2",
+  "mass": "+90%",
+  "prop": "*2"
+}

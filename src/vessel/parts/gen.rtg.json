@@ -1,0 +1,27 @@
+{
+  "id": "gen.rtg",
+  "name": "Radioisotope generator",
+  "short": "Generator",
+  "era": 4,
+  "kind": "part",
+  "category": "Power",
+  "look": "dark",
+  "desc": "Warm plutonium in a finned can. A small, steady supply that needs no sun and never stops: for a probe going far out, or a long night.",
+  "mass": 57,
+  "packs": { "volume": 40 },
+  "h": 1.1,
+  "rTop": 0.21,
+  "rBot": 0.21,
+  "srfR": 0.28,
+  "power": {
+    "make": 300,
+    "source": "nuclear"
+  },
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "sources": [
+    "GPHS-RTG (Galileo, Cassini): about 300 W when new, 57 kg, 1.14 m long (public figures)."
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "extensions": [".ts", ".js", ".mjs"],
+  "exclude_directories": [
+    "/dist",
+    "/node_modules",
+    "/.claude",
+    "/.wrangler",
+    "/.ksp",
+    "/public"
+  ]
+}

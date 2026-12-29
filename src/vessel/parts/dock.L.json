@@ -1,0 +1,21 @@
+{
+  "id": "dock.L",
+  "prop": 0,
+  "name": "Large docking port",
+  "short": "Large port",
+  "desc": "A 1.8 m port with a wide passage, for station modules. It only fits another large port.",
+  "mass": 420,
+  "h": 0.5,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "look": "dark",
+  "sources": ["Common Berthing Mechanism class, ~1.27 m passage."],
+  "kind": "dock",
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

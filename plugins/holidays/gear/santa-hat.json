@@ -1,0 +1,7 @@
+{
+  "name": "Santa hat",
+  "model": "hat.glb",
+  "at": "head",
+  "size": 0.165,
+  "lift": -0.055
+}

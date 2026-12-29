@@ -1,0 +1,26 @@
+{
+  "id": "chute.stackM",
+  "look": "white",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "name": "Parachute, stackable 2.4 m",
+  "short": "Parachute",
+  "kind": "chute",
+  "desc": "A parachute in a 2.4 m ring, with a passage through it.",
+  "mass": 600,
+  "h": 0.55,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "srfR": 1.2,
+  "chute": {
+    "cdA": 3400,
+    "maxQ": 1800,
+    "radius": 36
+  },
+  "sources": ["Estimate, scaled from the Soyuz and Apollo parachutes."],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

@@ -1,0 +1,22 @@
+{
+  "id": "tank.hXM4",
+  "name": "Hydrolox tank 1.2 × 4 m",
+  "short": "Hydrolox tank",
+  "kind": "tank",
+  "look": "steel",
+  "desc": "1.2 m × 4 m hydrogen/LOX tank. 1.6 t propellant, 170 kg dry.",
+  "mass": 170,
+  "prop": 1600,
+  "fuel": "hydrolox",
+  "h": 4,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.6,
+  "sources": [
+    "As the other hydrolox tanks: about 350 kg of propellant per m³ of cylinder, about 10% dry."
+  ]
+}

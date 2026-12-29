@@ -1,0 +1,23 @@
+{
+  "id": "tank.h6",
+  "name": "Hydrolox tank 1.8 × 6 m",
+  "short": "Hydrolox tank",
+  "kind": "tank",
+  "look": "steel",
+  "desc": "1.8 m × 6 m liquid hydrogen/LOX balloon tank, Centaur class. 5.3 t propellant, 0.53 t dry. Hydrogen is light: huge tanks, best Isp.",
+  "mass": 530,
+  "prop": 5300,
+  "fuel": "hydrolox",
+  "h": 6,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "sources": [
+    "LH2/LOX bulk density ~361 kg/m³ at O/F 6 (LH2 70.8, LOX 1141 kg/m³), 3% ullage.",
+    "Centaur III: ~21 t propellant for ~2.2 t dry, so ~10% dry fraction."
+  ]
+}

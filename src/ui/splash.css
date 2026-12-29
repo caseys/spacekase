@@ -1,0 +1,779 @@
+/* Title screen: static HTML, so it shows while the renderer and models load. */
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: clip;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    120% 90% at 50% 115%,
+    #12305a 0%,
+    #081428 38%,
+    #03060d 72%
+  );
+  font-family:
+    "Inter",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color: #e6efff;
+  transition:
+    opacity 0.7s ease,
+    visibility 0s linear 0.7s;
+}
+/* The loading screen (title/front.ts): under its words a line that grows and shrinks, so that a slow load is seen to go on. */
+.loading-mark {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 22px);
+  width: 56px;
+  height: 2px;
+  margin-left: -28px;
+  background: currentColor;
+  opacity: 0.7;
+  animation: loading-mark 1.1s ease-in-out infinite alternate;
+}
+.loading-mark[hidden] {
+  display: none;
+}
+@keyframes loading-mark {
+  from {
+    transform: scaleX(0.12);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+#splash.gone {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.sp-stars {
+  position: absolute;
+  inset: -50%;
+  opacity: 0.75;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 33% 42%, #cfe0ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 57% 12%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 71% 63%, #ffe9c9 50%, transparent 51%),
+    radial-gradient(1px 1px at 86% 28%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 24% 77%, #dfe9ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 46% 88%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 93% 81%, #cfe0ff 50%, transparent 51%);
+  background-size: 340px 300px;
+  animation: sp-drift 140s steps(1400) infinite; /* a quarter of a pixel, ten times a second */
+}
+@keyframes sp-drift {
+  to {
+    transform: translate(340px, 150px);
+  }
+}
+/* The planet's limb: a lit arc with a thin blue atmosphere, sun just over the edge. */
+.sp-planet {
+  position: absolute;
+  left: 50%;
+  top: 68vh;
+  width: 240vmax;
+  height: 240vmax;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 0%,
+    #2c6a8f 0%,
+    #163d5c 6%,
+    #0a1a2c 22%,
+    #050b14 45%
+  );
+  box-shadow:
+    0 -2px 6px rgba(140, 210, 255, 0.9),
+    0 -10px 40px rgba(89, 170, 255, 0.55),
+    0 -40px 120px rgba(60, 130, 255, 0.25);
+}
+.sp-planet::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  width: 46vmin;
+  height: 28px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    closest-side,
+    rgba(255, 236, 200, 0.95),
+    rgba(255, 190, 110, 0.35) 45%,
+    transparent
+  );
+  filter: blur(2px);
+}
+/* What mods put on the title (src/plugins/title.ts): behind the words, in front, and on the logo. */
+.sp-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#splash > .sp-layer {
+  overflow: clip;
+}
+/* The name at the top, and under it the panel, which has all the height there is above the links at the foot. */
+.sp-main {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: calc(max(56px, 9vh) + env(safe-area-inset-top)) 12px
+    calc(76px + env(safe-area-inset-bottom));
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.sp-kicker {
+  font-size: 12px;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: #8fb4dc;
+  font-weight: 600;
+  padding-left: 0.42em;
+}
+.sp-title {
+  position: relative;
+  margin: 0;
+  font-size: clamp(48px, min(8vw, 13vh), 104px);
+  line-height: 0.9;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding-left: 0.08em;
+  background: linear-gradient(180deg, #ffffff 0%, #cfe2ff 55%, #7ea7d8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 40px rgba(120, 180, 255, 0.18);
+}
+.sp-words {
+  font-weight: inherit;
+}
+.sp-words span {
+  background: linear-gradient(180deg, #ffd59a 0%, #ffb347 55%, #e0782a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+/* The ways to start, in what they start, and over them what there is to go on with. */
+.sp-starts {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+.sp-from {
+  display: grid;
+  gap: 4px;
+  margin-top: -4px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #b9c9e6;
+  overflow-wrap: anywhere;
+}
+.sp-from b {
+  color: #eef4ff;
+}
+.sp-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sp-btns[hidden] {
+  display: none;
+}
+#splash .sp-start {
+  flex: 1 1 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  font: 700 14px/1 var(--font-family);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #1a1206;
+  background: linear-gradient(180deg, #ffc56b, #ff9d2e);
+  box-shadow:
+    0 0 0 1px rgba(255, 200, 120, 0.6),
+    0 6px 22px rgba(255, 150, 40, 0.3);
+  transition: box-shadow 0.15s ease;
+}
+#splash .sp-start[hidden] {
+  display: none;
+}
+#splash .sp-start:hover {
+  color: #1a1206;
+  box-shadow:
+    0 0 0 1px rgba(255, 220, 150, 0.9),
+    0 8px 28px rgba(255, 150, 40, 0.5);
+}
+#splash .sp-start.sp-alt {
+  color: #dbe7ff;
+  background: rgba(120, 160, 210, 0.14);
+  box-shadow: 0 0 0 1px rgba(150, 185, 235, 0.45);
+}
+#splash .sp-start.sp-alt:hover {
+  color: #fff;
+  background: rgba(120, 160, 210, 0.24);
+}
+#splash .sp-start:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* No world yet: in the middle. */
+.sp-starts.none {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 26px 24px 28px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #b9c9e6;
+}
+.sp-starts.none .sp-from {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #eef4ff;
+}
+.sp-starts.none .sp-start {
+  flex: none !important;
+  min-width: 220px;
+  margin-top: 12px;
+}
+.sp-loading {
+  min-height: 46px;
+  display: grid;
+  place-items: center;
+  font:
+    600 13px/1 ui-monospace,
+    Menlo,
+    monospace;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: #8a9bb5;
+}
+
+/* The panel: a tab for each place to play, and the mods. */
+.sp-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: min(560px, 100%);
+  margin-top: 14px;
+  text-align: left;
+  border: 1px solid rgba(140, 170, 210, 0.22);
+  border-radius: 16px;
+  background: rgba(10, 18, 32, 0.93);
+}
+/* The mods take the height there is. */
+.sp-panel:has(> .sp-mods:not([hidden])) {
+  flex: 1 1 auto;
+  max-height: 760px;
+}
+.sp-tabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-bottom: 1px solid rgba(140, 170, 210, 0.16);
+}
+.sp-tabs button {
+  flex: 1 1 0;
+  height: 44px;
+  padding: 0 6px;
+  font: 600 14px/1 var(--font-family);
+  white-space: nowrap;
+  color: #8fb4dc;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.sp-tabs button[hidden] {
+  display: none;
+}
+.sp-tabs button:hover {
+  color: #fff;
+}
+.sp-tabs button[aria-selected="true"] {
+  color: #fff;
+  background: rgba(120, 160, 210, 0.26);
+}
+.sp-tabs button:focus-visible,
+.sp-mods button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.sp-tabs button:has(.mod-count:not(:empty)) {
+  flex-grow: 1.5;
+}
+
+/* A list of worlds, here and in the menu: the one that is on is lit, press another to open it. */
+.sp-worlds {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+.sp-panel > .sp-worlds {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+}
+.sp-panel > .sp-worlds[hidden],
+.sp-mods[hidden] {
+  display: none;
+}
+.sp-rows {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.sp-panel .sp-rows {
+  min-height: 0;
+  max-height: 372px;
+  padding: 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.sp-panel .sp-rows.more {
+  -webkit-mask: linear-gradient(#000 calc(100% - 44px), transparent);
+  mask: linear-gradient(#000 calc(100% - 44px), transparent);
+}
+.sp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+.sp-row.on {
+  border-color: rgba(255, 190, 100, 0.65);
+  background: rgba(120, 160, 210, 0.08);
+}
+.sp-worlds button {
+  font: 600 13px/1 var(--font-family);
+  color: #cfe0ff;
+  background: none;
+  border: 0;
+  border-radius: 11px;
+  cursor: pointer;
+}
+.sp-worlds button:hover:not(:disabled) {
+  background: rgba(120, 160, 210, 0.16);
+  color: #fff;
+}
+.sp-worlds button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.sp-worlds button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.sp-worlds .sp-row-main {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 46px;
+  padding: 8px 6px 8px 14px;
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  text-align: left;
+}
+.sp-panel .sp-row-main {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.sp-row-main b {
+  font-size: 14px;
+  line-height: 1.2;
+  color: #e6efff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-panel .sp-row.on .sp-row-main b {
+  font-size: 16px;
+}
+.sp-row-main span {
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 500;
+  color: #8fb4dc;
+}
+.sp-row-main span.warn {
+  color: #ffc98a;
+}
+.sp-worlds .sp-row-more {
+  width: 44px;
+  height: 44px;
+  font-size: 18px;
+}
+.sp-foot {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.sp-panel .sp-foot {
+  padding: 6px;
+  border-top: 1px solid rgba(140, 170, 210, 0.16);
+}
+.sp-foot button {
+  flex: 1 1 0;
+  height: 44px;
+  padding: 0 4px;
+}
+/* Where they are kept, once for all of them: small, under the panel. */
+.sp-kept {
+  display: flex;
+  justify-content: center;
+  gap: 0 6px;
+  font-size: 12px;
+  line-height: 24px;
+  color: #8fb4dc;
+}
+.sp-panel .sp-kept {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+}
+.sp-worlds .sp-kept button {
+  font-size: 12px;
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sp-mods {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.sp-mods .menu-mods {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  width: auto;
+  box-sizing: border-box;
+  padding: 10px 16px 12px;
+}
+.sp-mods button {
+  font: 600 13px/1 var(--font-family);
+  color: #e6efff;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(140, 170, 210, 0.3);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.sp-mods button:hover:not(:disabled) {
+  background: rgba(89, 210, 255, 0.14);
+}
+.sp-mods button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sp-mods button.primary {
+  background: rgba(89, 210, 255, 0.2);
+  border-color: rgba(89, 210, 255, 0.6);
+}
+.sp-mods .tog {
+  flex: none;
+  width: 56px;
+  text-align: center;
+}
+.sp-mods .tog.on,
+.sp-mods .opt.on {
+  background: rgba(107, 227, 143, 0.2);
+  border-color: #6be38f;
+}
+.sp-mods .mod-links button {
+  font-size: 11.5px;
+  padding: 8px 10px;
+}
+.sp-mods .opt:not(.on) {
+  color: #8a9bb5;
+}
+/* Privacy and the other pages, in the bottom corner, where there is room beside the list. */
+.sp-pages {
+  position: absolute;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  font-size: 12px;
+  color: #6f86a6;
+}
+.sp-pages a {
+  padding: 8px 2px;
+  color: #8fb4dc;
+  text-decoration: none;
+}
+.sp-share {
+  padding: 8px 0 8px 2px;
+  font: inherit;
+  color: #8fb4dc;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.sp-share[hidden] {
+  display: none;
+}
+.sp-share:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.sp-share:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.sp-share:not([hidden]) + a::before {
+  content: "· ";
+}
+.sp-pages a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.sp-pages a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Which version this is: in the very corner, under all else that is down there. */
+.sp-build {
+  position: absolute;
+  right: calc(6px + env(safe-area-inset-right));
+  bottom: calc(1px + env(safe-area-inset-bottom));
+  font:
+    10px/10px ui-monospace,
+    Menlo,
+    monospace;
+  color: #6f86a6;
+  pointer-events: none;
+}
+/* The steps into VR (render/vrLog.ts) are kept off the title: they ran over its foot. */
+body:has(#splash:not(.gone)) #vr-say {
+  display: none;
+}
+
+/* Menu button (top-right): opens the menu as a settings panel above the title */
+.sp-gear {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  right: calc(16px + env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  color: var(--accent);
+  background: rgba(13, 22, 36, 0.6);
+  border: 1px solid rgba(140, 170, 210, 0.3);
+  border-radius: 12px;
+  transition: background 0.15s;
+}
+.sp-gear[hidden] {
+  display: none;
+}
+.sp-gear svg {
+  width: 22px;
+  height: 22px;
+}
+.sp-gear:hover {
+  background: rgba(255, 179, 71, 0.16);
+}
+.sp-full {
+  position: absolute;
+  z-index: 1;
+  top: calc(16px + env(safe-area-inset-top));
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  color: #cfe0ff;
+  font: 600 13px/1 var(--font-family);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.sp-full {
+  right: calc(72px + env(safe-area-inset-right));
+}
+.sp-full[hidden] {
+  display: none;
+}
+.sp-full input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #ffb347;
+  cursor: pointer;
+}
+.sp-full:hover {
+  color: #fff;
+}
+:is(.sp-full, .sp-full input):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+body.title-menu #menu {
+  z-index: 110;
+}
+:is(body.title-menu, body:has(#splash)) .part-menu {
+  z-index: 120;
+}
+
+/* Phones upright: one line at the top, the choice of full screen at the foot over the links, and the main way on has a line of its own. */
+@media (max-width: 620px) {
+  .sp-kicker {
+    display: none;
+  }
+  .sp-main {
+    gap: 8px;
+    padding-top: calc(80px + env(safe-area-inset-top));
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+  .sp-title {
+    font-size: min(50px, 13vw);
+  }
+  #splash .sp-start {
+    height: 48px;
+  }
+  .sp-start[data-go="back"] {
+    flex-basis: 100% !important;
+  }
+  .sp-full {
+    top: auto;
+    right: 0;
+    left: 0;
+    width: max-content;
+    margin: 0 auto;
+    bottom: calc(38px + env(safe-area-inset-bottom));
+  }
+  .sp-pages {
+    right: 0;
+    left: 0;
+    text-align: center;
+  }
+}
+/* Low windows, and phones on their side: the name between the two corners, and all of the panel scrolls. */
+@media (max-height: 620px) and (min-width: 621px) {
+  .sp-kicker {
+    display: none;
+  }
+  .sp-main {
+    gap: 6px;
+    padding-top: calc(20px + env(safe-area-inset-top));
+    padding-bottom: calc(44px + env(safe-area-inset-bottom));
+  }
+  .sp-title {
+    font-size: 40px;
+  }
+  .sp-panel {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+  .sp-panel > :is(.sp-worlds, .sp-mods) {
+    flex: none;
+  }
+  .sp-panel .sp-rows {
+    max-height: none;
+    overflow: visible;
+  }
+  .sp-panel .sp-kept {
+    position: static;
+    padding-bottom: 6px;
+  }
+}
+/* The menu of a world: a finger's worth each. */
+body:has(#splash) #partMenu button {
+  min-height: 38px;
+}
+
+/* Over the title and the game, while settings are taken up (src/app/applying.ts): the menu's own panel. */
+#applying {
+  display: none;
+  position: fixed;
+  inset: 0;
+  /* (over the loading screen of a start pressed meanwhile, which is at 101) */
+  z-index: 102;
+  place-items: center;
+  background: #03060c;
+}
+.applying #applying {
+  display: grid;
+}
+#applying > div {
+  display: grid;
+  gap: 10px;
+  width: min(300px, 86vw);
+  box-sizing: border-box;
+  padding: 22px;
+  text-align: center;
+  color: var(--ink);
+  font: var(--font-ui);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: 14px;
+}
+#applying b {
+  font-size: 18px;
+}
+#applying small {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#applying i {
+  display: none;
+  height: 3px;
+  margin: 6px 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #59d2ff, transparent) 0 0 /
+    50% 100% no-repeat rgba(120, 160, 210, 0.16);
+  animation: applying 1.6s ease-in-out infinite alternate;
+}
+#applying.busy i {
+  display: block;
+}
+@keyframes applying {
+  to {
+    background-position: 100% 0;
+  }
+}
+#applying button {
+  padding: 13px 12px;
+  color: var(--ink);
+  font: 600 13px/1 var(--font-family);
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+#applying button[hidden] {
+  display: none;
+}
+#applying button.primary {
+  background: rgba(89, 210, 255, 0.2);
+  border-color: rgba(89, 210, 255, 0.6);
+}

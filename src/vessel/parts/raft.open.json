@@ -1,0 +1,39 @@
+{
+  "id": "raft.open",
+  "name": "Life raft, inflated",
+  "short": "Raft",
+  "kind": "part",
+  "category": "Utility",
+  "look": "dark",
+  "desc": "The raft, blown up: four can sit in it.",
+  "mass": 14,
+  "prop": 0,
+  "h": 0.4,
+  "rTop": 1.1,
+  "rBot": 1.1,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 0.3,
+  "shape": "raft",
+  "hidden": true,
+  "tough": true,
+  "crew": {
+    "seats": 4,
+    "hatch": [0, 0.5, 0],
+    "sit": {
+      "at": [0.55, 0.22, 0],
+      "up": [0, 1, 0],
+      "face": [-1, 0, 0],
+      "more": [
+        { "at": [-0.55, 0.22, 0], "face": [1, 0, 0] },
+        { "at": [0, 0.22, 0.55], "face": [0, 0, -1] },
+        { "at": [0, 0.22, -0.55], "face": [0, 0, 1] }
+      ]
+    }
+  },
+  "sources": [
+    "Aircraft and marine liferafts: a four-person raft is about 2 m across."
+  ]
+}

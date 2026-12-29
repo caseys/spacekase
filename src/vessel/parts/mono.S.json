@@ -1,0 +1,22 @@
+{
+  "id": "mono.S",
+  "look": "white",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "name": "Monoprop tank 1.8 m",
+  "short": "Monopropellant",
+  "kind": "mono",
+  "desc": "1.4 t of hydrazine for the RCS thrusters, shared by every thruster still attached.",
+  "mass": 140,
+  "mono": 1400,
+  "h": 0.8,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "sources": [
+    "Hydrazine ~1,004 kg/m³; ~30% of the bay is structure and pressurant."
+  ]
+}

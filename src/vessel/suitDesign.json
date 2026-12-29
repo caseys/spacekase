@@ -1,0 +1,15 @@
+{
+  "name": "Suit",
+  "parts": [
+    {
+      "id": 1,
+      "part": "own.suit",
+      "parent": -1,
+      "node": "top",
+      "pos": [0, 0, 0],
+      "rot": 0,
+      "stage": -1,
+      "sym": 0
+    }
+  ]
+}

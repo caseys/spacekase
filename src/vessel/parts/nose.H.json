@@ -1,0 +1,23 @@
+{
+  "id": "nose.H",
+  "name": "Nose cone 4.85 m",
+  "short": "Nose cone",
+  "kind": "nose",
+  "look": "white",
+  "desc": "An aerodynamic cap for a 4.85 m stack.",
+  "mass": 1000,
+  "massAt": [0, -0.65, 0],
+  "prop": 0,
+  "h": 5.2,
+  "rTop": 0,
+  "rBot": 2.425,
+  "top": false,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 2.425,
+  "sources": [
+    "Estimate, scaled from the other nose cones.",
+    "Its weight sits low: the skin of a hollow cone has its middle a third of the way up, and a rounded one's nearer half: about three eighths here. A game estimate."
+  ]
+}

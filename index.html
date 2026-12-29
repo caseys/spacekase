@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" style="background: #000; color-scheme: dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <!-- Already dark: tells dark-mode extensions (Noir, Dark Reader) to leave the page alone. -->
+    <meta name="color-scheme" content="dark" />
+    <meta name="darkreader-lock" />
+    <!-- trial -->
+    <!-- AI agents get the game's tools in Chrome without a switch (plugins/agent): game.json has the token. -->
+    <meta http-equiv="origin-trial" content="%TRIAL%" />
+    <!-- /trial -->
+    <title>%NAME%: build a rocket and fly it</title>
+    <meta
+      name="description"
+      content="Build a rocket. Learn to fly it. Bring friends. A spaceflight game with orbits that work like real ones and a crew that mostly means well."
+    />
+    <meta name="theme-color" content="#000000" />
+    <!-- Home Screen app: opens full screen with no Safari chrome (and no swipe-down-to-exit). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="%NAME%" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/ui/splash.css" />
+    <!-- Every other style sheet of the game, here and not with the game's code: the title's questions and menus are drawn with them before that has loaded. -->
+    <link rel="stylesheet" href="/src/ui/sheets.css" />
+    <script src="/applying.js"></script>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="markers"></div>
+    <div id="node"></div>
+    <div id="msg"></div>
+    <!-- Over the title, while settings are taken up (src/app/applying.ts). -->
+    <div id="applying" class="busy" role="status">
+      <div>
+        <b>Applying settings</b>
+        <i></i>
+        <button type="button" class="primary" hidden>Back into VR</button>
+        <button type="button" hidden>Stay on this page</button>
+      </div>
+    </div>
+    <!-- title -->
+    <div id="splash">
+      <div class="sp-stars"></div>
+      <div class="sp-planet"></div>
+      <label class="sp-full" hidden
+        ><input type="checkbox" />Start in full screen</label
+      >
+      <button class="sp-full sp-ios" type="button" hidden>Full screen?</button>
+      <button class="sp-gear" hidden title="Settings" aria-label="Settings">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M7 8h10M7 12h10M7 16h10" />
+        </svg>
+      </button>
+      <div class="sp-main">
+        <div class="sp-kicker">Build · Launch · Orbit</div>
+        <h1 class="sp-title"><b class="sp-words">%TITLE%</b></h1>
+        <div class="sp-loading">Loading…</div>
+        <div class="sp-btns" hidden>
+          <button class="sp-start" data-go="pad">Launch pad</button>
+          <button class="sp-start sp-alt" data-go="hangar">Builder</button>
+        </div>
+        <div class="sp-build">%BUILD%</div>
+      </div>
+      <nav class="sp-pages">
+        <button class="sp-share" type="button" hidden>Share</button>
+        %LINKS%
+      </nav>
+    </div>
+    <!-- /title -->
+    <noscript
+      ><p>
+        %NAME% is a game about building rockets and flying them, in your
+        browser. It needs JavaScript. <a href="/about">About the game</a>
+      </p></noscript
+    >
+    <script type="module" src="/src/boot.ts"></script>
+  </body>
+</html>

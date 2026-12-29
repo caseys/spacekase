@@ -1,0 +1,33 @@
+{
+  "id": "bay.H",
+  "kind": "part",
+  "category": "Structure",
+  "look": "white",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "name": "Open bay 4.85 m",
+  "short": "Open bay",
+  "desc": "Two decks with room between them, open all round. Batteries, tanks and instruments stand inside, out of the way.",
+  "mass": 1900,
+  "h": 4.4,
+  "rTop": 2.425,
+  "shape": "openbay",
+  "nodes": {
+    "bottom2": {
+      "at": [0, 0.1, 0],
+      "dir": [0, 1, 0],
+      "size": 0.3
+    },
+    "top2": {
+      "at": [0, 4.3, 0],
+      "dir": [0, -1, 0],
+      "size": 0.3
+    }
+  },
+  "sources": ["Made-up part. The figures are game values."],
+  "rBot": 2.425,
+  "srfR": 2.425
+}

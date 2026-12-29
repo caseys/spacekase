@@ -1,0 +1,7 @@
+{
+  "name": "Signal orange",
+  "surfaces": {
+    "skin": { "color": "#e8641f", "roughness": 0.5 },
+    "band": { "color": "#16171a" }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "ladder.fixed",
+  "name": "Ladder",
+  "short": "Ladder",
+  "kind": "part",
+  "category": "Utility",
+  "look": "steel",
+  "desc": "Rungs for the crew to climb outside. Stack several in line with the hatch, down to the ground.",
+  "mass": 8,
+  "packs": { "volume": 6 },
+  "prop": 0,
+  "h": 1.5,
+  "rTop": 0.05,
+  "rBot": 0.05,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.08,
+  "ladder": {
+    "base": [0, 0, 0],
+    "up": [0, 1, 0],
+    "out": [1, 0, 0],
+    "len": 1.5
+  },
+  "sources": [
+    "Fixed aluminium ladder, ~5 kg/m (Apollo LM descent-leg ladder class)."
+  ]
+}

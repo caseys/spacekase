@@ -1,0 +1,29 @@
+{
+  "id": "sci.counter",
+  "name": "Radiation counter",
+  "short": "Counter",
+  "era": 3,
+  "kind": "part",
+  "category": "Science",
+  "look": "steel",
+  "desc": "A small tube that clicks when radiation goes through it. Wherever it is carried goes into the notebook, so the belts round a world show on the map.",
+  "mass": 4,
+  "packs": { "volume": 3 },
+  "h": 0.34,
+  "rTop": 0.09,
+  "rBot": 0.09,
+  "srfR": 0.06,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "modules": {
+    "counter": {
+      "label": "Counter",
+      "watts": 2
+    }
+  },
+  "sources": [
+    "Geiger-Müller counters on early satellites (Explorer 1 and 3 found Earth's belts with one); mass rounded."
+  ]
+}

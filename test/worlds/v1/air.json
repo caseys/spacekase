@@ -1,0 +1,278 @@
+{
+ "facts": {
+  "name": "air",
+  "level": "standard",
+  "t": 0,
+  "agency": {
+   "id": "m6hsk5gbzb88",
+   "name": "My space agency",
+   "color": ""
+  },
+  "sites": [
+   {
+    "id": "home",
+    "name": "Home island",
+    "body": 0,
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "height": 40,
+    "agency": "m6hsk5gbzb88",
+    "built": [
+     {
+      "id": "strip0",
+      "kind": "gravel",
+      "n": 0,
+      "e": -160,
+      "turn": 0
+     }
+    ]
+   }
+  ],
+  "crew": {
+   "hired": [
+    {
+     "id": "c1",
+     "name": "Ada",
+     "role": "pilot"
+    }
+   ],
+   "log": {}
+  },
+  "flags": [],
+  "stock": {},
+  "data": {
+   "progress": {
+    "money": 1234,
+    "learned": [
+     "a",
+     "b"
+    ]
+   },
+   "story": {
+    "notes": [
+     "n1"
+    ]
+   }
+  },
+  "designs": [
+   {
+    "hash": "d1",
+    "craft": {
+     "name": "Pathfinder I",
+     "parts": [
+      {
+       "id": 1,
+       "part": "pod.capsule",
+       "parent": -1,
+       "node": "top",
+       "pos": [
+        0,
+        0,
+        0
+       ],
+       "rot": 0,
+       "stage": -1,
+       "sym": 0
+      },
+      {
+       "id": 2,
+       "part": "chute.main",
+       "parent": 1,
+       "node": "top",
+       "pos": [
+        0,
+        2.6,
+        0
+       ],
+       "rot": 0,
+       "stage": 3,
+       "sym": 0
+      },
+      {
+       "id": 3,
+       "part": "shield.S",
+       "parent": 1,
+       "node": "bottom",
+       "pos": [
+        0,
+        -0.3,
+        0
+       ],
+       "rot": 0,
+       "stage": -1,
+       "sym": 0
+      },
+      {
+       "id": 4,
+       "part": "dec.S",
+       "parent": 3,
+       "node": "bottom",
+       "pos": [
+        0,
+        -0.6,
+        0
+       ],
+       "rot": 0,
+       "stage": 2,
+       "sym": 0
+      },
+      {
+       "id": 5,
+       "part": "tank.k2",
+       "parent": 4,
+       "node": "bottom",
+       "pos": [
+        0,
+        -2.6,
+        0
+       ],
+       "rot": 0,
+       "stage": -1,
+       "sym": 0
+      },
+      {
+       "id": 6,
+       "part": "gen.cell",
+       "parent": 5,
+       "node": "surface",
+       "pos": [
+        1.1,
+        -1.8000000000000003,
+        0
+       ],
+       "rot": 0,
+       "stage": -1,
+       "sym": 0
+      },
+      {
+       "id": 7,
+       "part": "eng.k1",
+       "parent": 5,
+       "node": "bottom",
+       "pos": [
+        0,
+        -4.800000000000001,
+        0
+       ],
+       "rot": 0,
+       "stage": 1,
+       "sym": 0,
+       "limit": 0.15
+      },
+      {
+       "id": 8,
+       "part": "dec.S",
+       "parent": 7,
+       "node": "bottom",
+       "pos": [
+        0,
+        -5.1000000000000005,
+        0
+       ],
+       "rot": 0,
+       "stage": 1,
+       "sym": 0
+      },
+      {
+       "id": 9,
+       "part": "tank.k2",
+       "parent": 8,
+       "node": "bottom",
+       "pos": [
+        0,
+        -7.1000000000000005,
+        0
+       ],
+       "rot": 0,
+       "stage": -1,
+       "sym": 0
+      },
+      {
+       "id": 10,
+       "part": "eng.k1",
+       "parent": 9,
+       "node": "bottom",
+       "pos": [
+        0,
+        -9.3,
+        0
+       ],
+       "rot": 0,
+       "stage": 0,
+       "sym": 0,
+       "limit": 0.35
+      },
+      {
+       "id": 11,
+       "part": "fin.delta",
+       "parent": 9,
+       "node": "surface",
+       "pos": [
+        0.6505382386916237,
+        -7,
+        -0.6505382386916236
+       ],
+       "rot": 0.7853981633974483,
+       "stage": -1,
+       "sym": 1
+      },
+      {
+       "id": 12,
+       "part": "fin.delta",
+       "parent": 9,
+       "node": "surface",
+       "pos": [
+        -0.6505382386916236,
+        -7,
+        -0.6505382386916237
+       ],
+       "rot": 2.356194490192345,
+       "stage": -1,
+       "sym": 1
+      },
+      {
+       "id": 13,
+       "part": "fin.delta",
+       "parent": 9,
+       "node": "surface",
+       "pos": [
+        -0.6505382386916239,
+        -7,
+        0.6505382386916236
+       ],
+       "rot": -2.356194490192345,
+       "stage": -1,
+       "sym": 1
+      },
+      {
+       "id": 14,
+       "part": "fin.delta",
+       "parent": 9,
+       "node": "surface",
+       "pos": [
+        0.6505382386916235,
+        -7,
+        0.6505382386916239
+       ],
+       "rot": -0.7853981633974485,
+       "stage": -1,
+       "sym": 1
+      }
+     ]
+    }
+   }
+  ],
+  "ships": [
+   {
+    "id": "s1",
+    "name": "Ranger",
+    "design": "d1",
+    "aboard": []
+   }
+  ]
+ },
+ "file": "{\"kind\":\"spacerace world\",\"world\":{\"id\":\"air\",\"name\":\"air\",\"format\":1,\"level\":\"standard\",\"orbits\":2,\"created\":1,\"saved\":1,\"t\":0,\"active\":null,\"plugins\":[],\"crew\":{\"hired\":[{\"id\":\"c1\",\"name\":\"Ada\",\"role\":\"pilot\"}],\"log\":{}},\"flags\":[],\"sites\":[{\"id\":\"home\",\"name\":\"Home island\",\"body\":0,\"dir\":[1,0,0],\"height\":40,\"agency\":\"m6hsk5gbzb88\",\"built\":[{\"id\":\"strip0\",\"kind\":\"gravel\",\"n\":0,\"e\":-160,\"turn\":0}]}],\"strip\":true,\"revert\":{\"vessel\":\"s1\",\"craft\":{\"name\":\"Pathfinder I\",\"parts\":[{\"id\":1,\"part\":\"pod.capsule\",\"parent\":-1,\"node\":\"top\",\"pos\":[0,0,0],\"rot\":0,\"stage\":-1,\"sym\":0},{\"id\":2,\"part\":\"chute.main\",\"parent\":1,\"node\":\"top\",\"pos\":[0,2.6,0],\"rot\":0,\"stage\":3,\"sym\":0},{\"id\":3,\"part\":\"shield.S\",\"parent\":1,\"node\":\"bottom\",\"pos\":[0,-0.3,0],\"rot\":0,\"stage\":-1,\"sym\":0},{\"id\":4,\"part\":\"dec.S\",\"parent\":3,\"node\":\"bottom\",\"pos\":[0,-0.6,0],\"rot\":0,\"stage\":2,\"sym\":0},{\"id\":5,\"part\":\"tank.k2\",\"parent\":4,\"node\":\"bottom\",\"pos\":[0,-2.6,0],\"rot\":0,\"stage\":-1,\"sym\":0},{\"id\":6,\"part\":\"gen.cell\",\"parent\":5,\"node\":\"surface\",\"pos\":[1.1,-1.8000000000000003,0],\"rot\":0,\"stage\":-1,\"sym\":0},{\"id\":7,\"part\":\"eng.k1\",\"parent\":5,\"node\":\"bottom\",\"pos\":[0,-4.800000000000001,0],\"rot\":0,\"stage\":1,\"sym\":0,\"limit\":0.15},{\"id\":8,\"part\":\"dec.S\",\"parent\":7,\"node\":\"bottom\",\"pos\":[0,-5.1000000000000005,0],\"rot\":0,\"stage\":1,\"sym\":0},{\"id\":9,\"part\":\"tank.k2\",\"parent\":8,\"node\":\"bottom\",\"pos\":[0,-7.1000000000000005,0],\"rot\":0,\"stage\":-1,\"sym\":0},{\"id\":10,\"part\":\"eng.k1\",\"parent\":9,\"node\":\"bottom\",\"pos\":[0,-9.3,0],\"rot\":0,\"stage\":0,\"sym\":0,\"limit\":0.35},{\"id\":11,\"part\":\"fin.delta\",\"parent\":9,\"node\":\"surface\",\"pos\":[0.6505382386916237,-7,-0.6505382386916236],\"rot\":0.7853981633974483,\"stage\":-1,\"sym\":1},{\"id\":12,\"part\":\"fin.delta\",\"parent\":9,\"node\":\"surface\",\"pos\":[-0.6505382386916236,-7,-0.6505382386916237],\"rot\":2.356194490192345,\"stage\":-1,\"sym\":1},{\"id\":13,\"part\":\"fin.delta\",\"parent\":9,\"node\":\"surface\",\"pos\":[-0.6505382386916239,-7,0.6505382386916236],\"rot\":-2.356194490192345,\"stage\":-1,\"sym\":1},{\"id\":14,\"part\":\"fin.delta\",\"parent\":9,\"node\":\"surface\",\"pos\":[0.6505382386916235,-7,0.6505382386916239],\"rot\":-0.7853981633974485,\"stage\":-1,\"sym\":1}]},\"launch\":{\"t\":0,\"vessels\":[{\"id\":\"s1\",\"name\":\"Ranger\",\"design\":\"d1\",\"state\":{\"ver\":1,\"t\":0,\"body\":0,\"r\":[637140,0,0],\"v\":[0,0,-186.8809842131885],\"q\":[0.5,0.5,0.5,-0.5],\"stageIdx\":0,\"prop\":[0,5100,5100],\"chuteT\":[{\"num\":\"NaN\"}],\"rcsOn\":false,\"rcsProp\":60,\"tTop\":260,\"tBot\":260,\"thrustDv\":[0,0,0],\"mods\":{\"0\":{\"gyro\":{\"on\":true,\"most\":100},\"comms.antenna\":{}},\"1\":{\"autoOpen\":{\"on\":false}},\"6\":{\"engine\":{\"swings\":true,\"swing\":100,\"own\":false,\"at\":100}},\"9\":{\"engine\":{\"swings\":true,\"swing\":100,\"own\":false,\"at\":100}}},\"crew\":{\"aboard\":[],\"out\":[]},\"mode\":\"landed\",\"pf\":[637140,0,0],\"qpf\":[0.5,0.5,0.5,-0.5],\"gh\":40,\"w\":[0,0,0],\"strength\":1,\"lost\":[],\"engOff\":[],\"engLimit\":[[6,0.15],[9,0.35]],\"pad\":{\"seq\":-1,\"held\":true,\"deluge\":false,\"vent\":true,\"armsAway\":false},\"throttle\":0,\"sas\":\"stability\",\"orbited\":false,\"power\":{\"charge\":3000,\"cap\":3000,\"dead\":false,\"load\":{\"use\":0,\"steady\":0,\"sun\":0,\"cells\":[{\"seg\":1,\"make\":1000}]}}},\"rolledOut\":0,\"flown\":true}]},\"marks\":[{\"t\":5,\"label\":\"Climb\",\"vessels\":[{\"id\":\"s1\",\"name\":\"Ranger\",\"design\":\"d1\",\"state\":{\"ver\":1,\"t\":10.000000000000076,\"body\":0,\"r\":[637137.2592776138,0,-1868.8071625060513],\"v\":[-0.5481440842417474,0,-186.88018032566458],\"q\":[0.5007327427293434,0.4992661818697009,0.4992661818697009,-0.5007327427293434],\"stageIdx\":0,\"prop\":[0,5100,5100],\"chuteT\":[{\"num\":\"NaN\"}],\"rcsOn\":false,\"rcsProp\":60,\"tTop\":260,\"tBot\":260,\"thrustDv\":[0,0,0],\"mods\":{\"0\":{\"gyro\":{\"on\":true,\"most\":100},\"comms.antenna\":{}},\"1\":{\"autoOpen\":{\"on\":false}},\"6\":{\"engine\":{\"swings\":true,\"swing\":100,\"own\":false,\"at\":100}},\"9\":{\"engine\":{\"swings\":true,\"swing\":100,\"own\":false,\"at\":100}}},\"crew\":{\"aboard\":[],\"out\":[]},\"mode\":\"landed\",\"pf\":[637140,0,0],\"qpf\":[0.5,0.5,0.5,-0.5],\"gh\":40,\"w\":[0,0,0],\"strength\":1,\"lost\":[],\"engOff\":[],\"engLimit\":[[6,0.15],[9,0.35]],\"pad\":{\"seq\":-1,\"held\":true,\"deluge\":false,\"vent\":true,\"armsAway\":false},\"throttle\":0,\"sas\":\"stability\",\"orbited\":false,\"power\":{\"charge\":3000,\"cap\":3000,\"dead\":false,\"load\":{\"use\":0,\"steady\":0,\"sun\":0,\"cells\":[{\"seg\":1,\"make\":1000}]}}},\"rolledOut\":0,\"flown\":true}],\"save\":{\"ver\":1,\"t\":10.000000000000076,\"body\":0,\"r\":[637137.2592776138,0,-1868.8071625060513],\"v\":[-0.5481440842417474,0,-186.88018032566458],\"q\":[0.5007327427293434,0.4992661818697009,0.4992661818697009,-0.5007327427293434],\"stageIdx\":0,\"prop\":[0,5100,5100],\"chuteT\":[{\"num\":\"NaN\"}],\"rcsOn\":false,\"rcsProp\":60,\"tTop\":260,\"tBot\":260,\"thrustDv\":[0,0,0],\"mods\":{\"0\":{\"gyro\":{\"on\":true,\"most\":100},\"comms.antenna\":{}},\"1\":{\"autoOpen\":{\"on\":false}},\"6\":{\"engine\":{\"swings\":true,\"swing\":100,\"own\":false,\"at\":100}},\"9\":{\"engine\":{\"swings\":true,\"swing\":100,\"own\":false,\"at\":100}}},\"crew\":{\"aboard\":[],\"out\":[]},\"mode\":\"landed\",\"pf\":[637140,0,0],\"qpf\":[0.5,0.5,0.5,-0.5],\"gh\":40,\"w\":[0,0,0],\"strength\":1,\"lost\":[],\"engOff\":[],\"engLimit\":[[6,0.15],[9,0.35]],\"pad\":{\"seq\":-1,\"held\":true,\"deluge\":false,\"vent\":true,\"armsAway\":false},\"throttle\":0,\"sas\":\"stability\",\"orbited\":false,\"power\":{\"charge\":3000,\"cap\":3000,\"dead\":false,\"load\":{\"use\":0,\"steady\":0,\"sun\":0,\"cells\":[{\"seg\":1,\"make\":1000}]}}}}]},\"stock\":{},\"agency\":{\"id\":\"m6hsk5gbzb88\",\"name\":\"My space agency\",\"color\":\"\"},\"site\":\"home\",\"data\":{\"progress\":{\"money\":1234,\"learned\":[\"a\",\"b\"]},\"story\":{\"notes\":[\"n1\"]}}},\"vessels\":[{\"id\":\"s1\",\"name\":\"Ranger\",\"design\":\"d1\",\"state\":{\"ver\":1,\"t\":10.000000000000076,\"body\":0,\"r\":[637137.2592776138,0,-1868.8071625060513],\"v\":[-0.5481440842417474,0,-186.88018032566458],\"q\":[0.5007327427293434,0.4992661818697009,0.4992661818697009,-0.5007327427293434],\"stageIdx\":0,\"prop\":[0,5100,5100],\"chuteT\":[{\"num\":\"NaN\"}],\"rcsOn\":false,\"rcsProp\":60,\"tTop\":260,\"tBot\":260,\"thrustDv\":[0,0,0],\"mods\":{\"0\":{\"gyro\":{\"on\":true,\"most\":100},\"comms.antenna\":{}},\"1\":{\"autoOpen\":{\"on\":false}},\"6\":{\"engine\":{\"swings\":true,\"swing\":100,\"own\":false,\"at\":100}},\"9\":{\"engine\":{\"swings\":true,\"swing\":100,\"own\":false,\"at\":100}}},\"crew\":{\"aboard\":[],\"out\":[]},\"mode\":\"landed\",\"pf\":[637140,0,0],\"qpf\":[0.5,0.5,0.5,-0.5],\"gh\":40,\"w\":[0,0,0],\"strength\":1,\"lost\":[],\"engOff\":[],\"engLimit\":[[6,0.15],[9,0.35]],\"pad\":{\"seq\":-1,\"held\":true,\"deluge\":false,\"vent\":true,\"armsAway\":false},\"throttle\":0,\"sas\":\"stability\",\"orbited\":false,\"power\":{\"charge\":3000,\"cap\":3000,\"dead\":false,\"load\":{\"use\":0,\"steady\":0,\"sun\":0,\"cells\":[{\"seg\":1,\"make\":1000}]}}},\"rolledOut\":0,\"flown\":true}],\"designs\":[{\"hash\":\"d1\",\"craft\":{\"name\":\"Pathfinder I\",\"parts\":[{\"id\":1,\"part\":\"pod.capsule\",\"parent\":-1,\"node\":\"top\",\"pos\":[0,0,0],\"rot\":0,\"stage\":-1,\"sym\":0},{\"id\":2,\"part\":\"chute.main\",\"parent\":1,\"node\":\"top\",\"pos\":[0,2.6,0],\"rot\":0,\"stage\":3,\"sym\":0},{\"id\":3,\"part\":\"shield.S\",\"parent\":1,\"node\":\"bottom\",\"pos\":[0,-0.3,0],\"rot\":0,\"stage\":-1,\"sym\":0},{\"id\":4,\"part\":\"dec.S\",\"parent\":3,\"node\":\"bottom\",\"pos\":[0,-0.6,0],\"rot\":0,\"stage\":2,\"sym\":0},{\"id\":5,\"part\":\"tank.k2\",\"parent\":4,\"node\":\"bottom\",\"pos\":[0,-2.6,0],\"rot\":0,\"stage\":-1,\"sym\":0},{\"id\":6,\"part\":\"gen.cell\",\"parent\":5,\"node\":\"surface\",\"pos\":[1.1,-1.8000000000000003,0],\"rot\":0,\"stage\":-1,\"sym\":0},{\"id\":7,\"part\":\"eng.k1\",\"parent\":5,\"node\":\"bottom\",\"pos\":[0,-4.800000000000001,0],\"rot\":0,\"stage\":1,\"sym\":0,\"limit\":0.15},{\"id\":8,\"part\":\"dec.S\",\"parent\":7,\"node\":\"bottom\",\"pos\":[0,-5.1000000000000005,0],\"rot\":0,\"stage\":1,\"sym\":0},{\"id\":9,\"part\":\"tank.k2\",\"parent\":8,\"node\":\"bottom\",\"pos\":[0,-7.1000000000000005,0],\"rot\":0,\"stage\":-1,\"sym\":0},{\"id\":10,\"part\":\"eng.k1\",\"parent\":9,\"node\":\"bottom\",\"pos\":[0,-9.3,0],\"rot\":0,\"stage\":0,\"sym\":0,\"limit\":0.35},{\"id\":11,\"part\":\"fin.delta\",\"parent\":9,\"node\":\"surface\",\"pos\":[0.6505382386916237,-7,-0.6505382386916236],\"rot\":0.7853981633974483,\"stage\":-1,\"sym\":1},{\"id\":12,\"part\":\"fin.delta\",\"parent\":9,\"node\":\"surface\",\"pos\":[-0.6505382386916236,-7,-0.6505382386916237],\"rot\":2.356194490192345,\"stage\":-1,\"sym\":1},{\"id\":13,\"part\":\"fin.delta\",\"parent\":9,\"node\":\"surface\",\"pos\":[-0.6505382386916239,-7,0.6505382386916236],\"rot\":-2.356194490192345,\"stage\":-1,\"sym\":1},{\"id\":14,\"part\":\"fin.delta\",\"parent\":9,\"node\":\"surface\",\"pos\":[0.6505382386916235,-7,0.6505382386916239],\"rot\":-0.7853981633974485,\"stage\":-1,\"sym\":1}]}}]}"
+}

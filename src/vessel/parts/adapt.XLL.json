@@ -1,0 +1,21 @@
+{
+  "id": "adapt.XLL",
+  "name": "Adapter 3.7 → 6 m, widening",
+  "short": "Adapter",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "6 m on top, 3.7 m below.",
+  "mass": 1400,
+  "prop": 0,
+  "h": 2.4,
+  "rTop": 3.0,
+  "rBot": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.85,
+  "sources": ["Estimate, scaled from the other adapter cones."],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

@@ -1,0 +1,58 @@
+{
+  "name": "Hover pad 1.8 m",
+  "short": "Hover pad",
+  "kind": "part",
+  "category": "Utility",
+  "look": "steel",
+  "shape": "flywheel",
+  "desc": "Pushes the ship up off the ground, harder the nearer it is: an example of a part whose behaviour is written in its file, with no code. Put it under the stack, switch it on, and set how hard on the slider. Past 10 m it does nothing.",
+  "mass": 60,
+  "prop": 0,
+  "h": 0.4,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "modules": {
+    "behave": {
+      "about": "Pushes up with as much as 20 kN, less the higher it is, none past 10 m",
+      "controls": {
+        "on": {
+          "label": "Hover",
+          "start": false
+        },
+        "strength": {
+          "label": "Strength",
+          "start": 50,
+          "step": 5,
+          "unit": "%"
+        }
+      },
+      "push": {
+        "when": "on && height < 10",
+        "force": [
+          0,
+          "max(0, strength / 100 * 20000 * (1 - height / 10) - 1.5 * climb * mass)",
+          0
+        ]
+      },
+      "lines": [
+        {
+          "text": "Height",
+          "value": "height",
+          "unit": "m",
+          "digits": 1,
+          "when": "on && height < 10"
+        },
+        {
+          "text": "Too high to push",
+          "when": "on && height >= 10"
+        }
+      ]
+    }
+  },
+  "sources": ["Made-up part, for the example mod."]
+}

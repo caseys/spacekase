@@ -1,0 +1,12 @@
+.env
+.env.local
+node_modules
+dist
+.wrangler
+.DS_Store
+.ksp
+.shots
+public/modding/mod.d.ts
+# a cloud pilot's Chrome profile, under its run record
+pilot-runs/*/browser/
+pilot-runs/*/browser.json

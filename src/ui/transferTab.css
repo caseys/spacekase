@@ -1,0 +1,92 @@
+/* The maneuver palette's tabs, and its Transfer tab (src/ui/transferTab.ts) */
+#node .nd-tabs {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+#node .nd-tabs button {
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  font-size: 12px;
+  padding: 4px 8px;
+}
+#node .nd-tabs button:first-child {
+  margin-left: -8px;
+}
+#node .nd-tabs button.on {
+  color: var(--ink);
+  background: rgba(120, 160, 210, 0.16);
+}
+.tr-tab {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.tr-chart {
+  position: relative;
+  height: 96px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  background: #0c182e;
+}
+.tr-chart canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  pointer-events: auto;
+}
+.tr-y {
+  position: absolute;
+  left: 5px;
+  top: 4px;
+  pointer-events: none;
+  text-shadow:
+    0 0 3px #000,
+    0 0 3px #000;
+  color: var(--ink) !important;
+}
+.tr-busy {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink-dim);
+  font-size: 11px;
+  pointer-events: none;
+}
+.tr-x {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.tr-x span:last-child {
+  text-align: right;
+}
+#node .tr-list .nd-item.on {
+  background: rgba(255, 180, 60, 0.14);
+  border-color: rgba(255, 180, 60, 0.6);
+}
+#node .tr-list .num {
+  font-size: 11px;
+}
+#node .tr-list .nd-val {
+  min-width: 74px;
+  text-align: right;
+}
+#node .tr-4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 2px 0 0;
+}
+.tr-tab .unit {
+  color: var(--ink-dim);
+  font-size: 10px;
+  margin-left: 3px;
+}
+.tr-tab.busy .tr-list,
+.tr-tab.busy .tr-out,
+.tr-tab.busy .tr-x {
+  visibility: hidden;
+}

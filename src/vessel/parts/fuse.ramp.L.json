@@ -1,0 +1,37 @@
+{
+  "id": "fuse.ramp.L",
+  "name": "Spaceplane cargo ramp",
+  "short": "Cargo ramp",
+  "kind": "part",
+  "category": "Structure",
+  "look": "white",
+  "desc": "The back of a cargo plane: 8 m of spaceplane hull whose belly rises to its end, with a ramp there that comes down to the ground. The air doesn't reach what is inside while it is shut.",
+  "mass": 3000,
+  "prop": 0,
+  "h": 8,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "box": [2.75, 2.15],
+  "top": true,
+  "bottom": false,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 2.75,
+  "maxTemp": 1900,
+  "shape": "shuttleramp",
+  "bay": true,
+  "modules": {
+    "deploy": {
+      "label": "Cargo ramp",
+      "seconds": 7,
+      "closedAtLaunch": true,
+      "sturdy": true
+    }
+  },
+  "lift": {
+    "area": 8
+  },
+  "sources": [
+    "Made-up part, made to fit the spaceplane hulls. The figures are game values."
+  ]
+}

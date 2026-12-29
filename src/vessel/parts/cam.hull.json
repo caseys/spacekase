@@ -1,0 +1,57 @@
+{
+  "id": "cam.hull",
+  "name": "Hull camera",
+  "short": "Camera",
+  "era": 2,
+  "kind": "part",
+  "category": "Utility",
+  "look": "dark",
+  "desc": "A small camera for the side of a ship. Look through it: out from the hull, down it or up it. The mouse wheel zooms.",
+  "mass": 2,
+  "packs": { "volume": 2 },
+  "h": 0.14,
+  "rTop": 0.07,
+  "rBot": 0.07,
+  "srfR": 0.06,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "modules": {
+    "camera": {
+      "watts": 3,
+      "views": [
+        {
+          "name": "Out",
+          "at": [0.08, 0.07, 0],
+          "dir": [1, 0, 0],
+          "up": [0, 1, 0],
+          "fov": 60,
+          "fovMin": 10,
+          "fovMax": 90
+        },
+        {
+          "name": "Down the hull",
+          "at": [0.06, -0.01, 0],
+          "dir": [0, -1, 0],
+          "up": [1, 0, 0],
+          "fov": 70,
+          "fovMin": 20,
+          "fovMax": 90
+        },
+        {
+          "name": "Up the hull",
+          "at": [0.06, 0.15, 0],
+          "dir": [0, 1, 0],
+          "up": [1, 0, 0],
+          "fov": 70,
+          "fovMin": 20,
+          "fovMax": 90
+        }
+      ]
+    }
+  },
+  "sources": [
+    "Onboard cameras of launch vehicles; size and mass are game values."
+  ]
+}

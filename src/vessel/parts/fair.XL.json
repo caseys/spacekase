@@ -1,0 +1,22 @@
+{
+  "id": "fair.XL",
+  "name": "Payload fairing 6 m",
+  "short": "Fairing",
+  "kind": "fairing",
+  "look": "white",
+  "desc": "Base ring that grows a streamlined shell around everything stacked above it. Jettison it by staging once above the thick air.",
+  "mass": 800,
+  "prop": 0,
+  "h": 0.5,
+  "rTop": 3.0,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": false,
+  "srfR": 3.0,
+  "fairing": {
+    "areal": 13
+  },
+  "sources": ["Estimate, scaled from the 3.7 m fairing."]
+}

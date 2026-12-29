@@ -1,0 +1,21 @@
+{
+  "id": "fuse.tail.up.S",
+  "name": "Upswept tail 1.8 m",
+  "short": "Upswept tail",
+  "kind": "part",
+  "category": "Aircraft",
+  "look": "white",
+  "desc": "The back of a light plane, swept up so that the tail clears the runway.",
+  "mass": 130,
+  "prop": 0,
+  "h": 3.2,
+  "rTop": 0.9,
+  "rBot": 0.32,
+  "top": true,
+  "bottom": false,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "shape": "uptail",
+  "sources": ["Light aircraft rear fuselages (public figures, rounded)."]
+}

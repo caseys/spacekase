@@ -1,0 +1,27 @@
+{
+  "id": "light.nav.white",
+  "name": "White navigation light",
+  "short": "Nav white",
+  "kind": "light",
+  "look": "dark",
+  "desc": "A steady white marker: red to port, green to starboard and white astern show which way a ship is turned. On with the lights switch.",
+  "mass": 2,
+  "packs": { "volume": 2 },
+  "prop": 0,
+  "h": 0.16,
+  "rTop": 0.08,
+  "rBot": 0.08,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.05,
+  "light": {
+    "type": "nav",
+    "color": "#f2f6ff"
+  },
+  "power": {
+    "use": 4
+  },
+  "sources": ["Spacecraft and aircraft LED lamps (public figures, rounded)."]
+}

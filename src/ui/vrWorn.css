@@ -1,0 +1,31 @@
+/* While a headset is worn (vrWorn.ts): the page shows one card, and nothing else is laid out or painted. */
+html.vr-worn body > :not(.vr-worn):not(#view) {
+  display: none !important;
+}
+/* (kept in place, only not painted: its size is the one the flat game comes back to) */
+html.vr-worn #view {
+  visibility: hidden;
+}
+.vr-worn {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  background: #05080d;
+  color: var(--ink);
+  font: 500 18px/1.4 var(--font-family);
+}
+.vr-worn button {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: 10px 22px;
+  cursor: pointer;
+}
+.vr-worn button:hover {
+  border-color: var(--cyan);
+}

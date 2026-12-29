@@ -1,0 +1,20 @@
+{
+  "id": "tank.sXM2",
+  "name": "Storable tank 1.2 × 2 m",
+  "short": "Storable tank",
+  "kind": "tank",
+  "look": "steel",
+  "mass": 170,
+  "prop": 2600,
+  "fuel": "storable",
+  "h": 2,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.6,
+  "desc": "1.2 m × 2 m storable propellant tank. 2.6 t propellant, 170 kg dry.",
+  "sources": ["As the 1.8 m storable tank."]
+}

@@ -1,0 +1,135 @@
+/* One gap to fill (gap.ts): the parts there are to choose from, what is said of them, and Fly. The rest of the builder is away. */
+#editor.one-gap
+  :is(
+    .ed-top,
+    .pt-bar,
+    .pt-info,
+    .ed-right,
+    .ed-tools,
+    .ed-mbar,
+    .ed-trash,
+    .ed-where
+  ) {
+  display: none;
+}
+#editor.one-gap > .lc,
+body:has(#editor.one-gap) .m-rail {
+  display: none !important; /* (a phone lays both out again) */
+}
+.ed-gap {
+  display: none;
+}
+#editor.one-gap .ed-gap {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 10px;
+  box-sizing: border-box;
+  width: min(560px, 100vw - 640px);
+  min-width: 340px;
+  padding: 14px 16px;
+  transform: translateX(-50%);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--font-family);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+}
+.ed-gap p {
+  min-height: 4.5em;
+  margin: 0;
+}
+.ed-gap-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+#editor .ed-gap button {
+  min-width: 96px;
+  min-height: 48px;
+  margin: 0;
+  font: 600 15px/1.2 var(--font-family);
+  border-radius: 999px;
+}
+#editor .ed-gap .go:not(:disabled) {
+  color: #1a1206;
+  background: linear-gradient(180deg, #ffc56b, #ff9d2e);
+  border-color: transparent;
+}
+#editor .ed-gap .go:disabled {
+  opacity: 0.4;
+}
+#editor.one-gap.one-gap .ed-parts {
+  top: 50%;
+  bottom: auto;
+  left: calc(18px + env(safe-area-inset-left));
+  width: 190px;
+  padding: 10px;
+  transform: translateY(-50%);
+  pointer-events: auto;
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+}
+#editor.one-gap.one-gap .ed-parts > .pt-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 0;
+}
+#editor.one-gap .part b {
+  font-size: 14px;
+  min-height: 0;
+}
+#editor.one-gap .pt-img {
+  width: 120px;
+}
+/* Little room: the parts in a row over the words, the ship above them. */
+@media (max-width: 900px), (max-height: 560px) {
+  #editor.one-gap .ed-gap {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+  #editor.one-gap.one-gap .ed-parts {
+    top: calc(8px + env(safe-area-inset-top));
+    left: 50%;
+    width: calc(100vw - 16px);
+    max-width: 460px;
+    padding: 6px;
+    transform: translateX(-50%);
+  }
+  #editor.one-gap.one-gap .ed-parts > .pt-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  #editor.one-gap .pt-img {
+    width: min(100%, 84px);
+  }
+  #editor.one-gap .part b {
+    font-size: 12px;
+  }
+}
+/* A phone on its side: the parts on the left, the words on the right. */
+@media (max-height: 560px) and (min-width: 600px) {
+  #editor.one-gap .ed-gap {
+    right: calc(8px + env(safe-area-inset-right));
+    left: auto;
+    width: 300px;
+    min-width: 0;
+    transform: none;
+  }
+  #editor.one-gap.one-gap .ed-parts {
+    left: calc(8px + env(safe-area-inset-left));
+    width: 130px;
+    transform: none;
+  }
+  #editor.one-gap.one-gap .ed-parts > .pt-grid {
+    grid-template-columns: 1fr;
+  }
+  #editor.one-gap .pt-img {
+    width: 58px;
+  }
+}

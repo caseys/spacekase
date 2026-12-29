@@ -1,0 +1,92 @@
+{
+  "id": "strut.S",
+  "kind": "part",
+  "category": "Structure",
+  "look": "steel",
+  "prop": 0,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Strut",
+  "short": "Strut",
+  "desc": "A slim brace along a wing or a hull. Each one makes the whole airframe 4% stronger against the wind, up to half again as strong with enough of them.",
+  "mass": 25,
+  "h": 1.5,
+  "rTop": 0.04,
+  "rBot": 0.04,
+  "srfR": 0.04,
+  "brace": 0.04,
+  "versions": {
+    "length": {
+      "name": "Length",
+      "options": {
+        "1.5m": {
+          "name": "1.5 m"
+        },
+        "0.5m": {
+          "name": "0.5 m",
+          "set": {
+            "h": 0.5
+          },
+          "add": {
+            "mass": -17
+          }
+        },
+        "1m": {
+          "name": "1 m",
+          "set": {
+            "h": 1
+          },
+          "add": {
+            "mass": -8
+          }
+        },
+        "2.5m": {
+          "name": "2.5 m",
+          "set": {
+            "h": 2.5
+          },
+          "add": {
+            "mass": 17
+          }
+        },
+        "4m": {
+          "name": "4 m",
+          "set": {
+            "h": 4
+          },
+          "add": {
+            "mass": 42
+          }
+        },
+        "6m": {
+          "name": "6 m",
+          "set": {
+            "h": 6
+          },
+          "add": {
+            "mass": 75
+          }
+        },
+        "9m": {
+          "name": "9 m",
+          "set": {
+            "h": 9
+          },
+          "add": {
+            "mass": 125
+          }
+        },
+        "14m": {
+          "name": "14 m",
+          "set": {
+            "h": 14
+          },
+          "add": {
+            "mass": 208
+          }
+        }
+      }
+    }
+  },
+  "sources": ["Made-up part. The figures are game values."]
+}

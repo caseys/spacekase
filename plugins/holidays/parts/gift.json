@@ -1,0 +1,13 @@
+{
+  "name": "Gift",
+  "desc": "Not to be opened before orbit.",
+  "category": "Holidays",
+  "srf": true,
+  "mass": 15,
+  "h": 0.91,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "srfR": 0.1,
+  "model": "gift.glb",
+  "sources": ["Decoration."]
+}

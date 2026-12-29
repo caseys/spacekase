@@ -1,0 +1,27 @@
+{
+  "id": "bat.deck",
+  "kind": "part",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "name": "Deck battery",
+  "short": "Battery",
+  "category": "Power",
+  "look": "steel",
+  "desc": "A low box of cells that sits on a rover deck. Other things stack on it.",
+  "mass": 45,
+  "h": 0.22,
+  "rTop": 0.45,
+  "rBot": 0.45,
+  "srfR": 0.45,
+  "box": [0.45, 0.35],
+  "shape": "pack",
+  "sources": [
+    "Spacecraft lithium-ion packs: roughly 100 to 150 Wh/kg with case and wiring (public figures)."
+  ],
+  "power": {
+    "store": 5000
+  }
+}

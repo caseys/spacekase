@@ -1,0 +1,25 @@
+{
+  "id": "own.chute",
+  "kind": "part",
+  "prop": 0,
+  "name": "Parachute pack",
+  "short": "Parachute",
+  "category": "Cargo",
+  "look": "white",
+  "desc": "A person's own parachute, packed on the back.",
+  "mass": 7,
+  "packs": { "volume": 14 },
+  "h": 0.45,
+  "rTop": 0.17,
+  "rBot": 0.17,
+  "srfR": 0.17,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "hidden": true,
+  "thing": "loose",
+  "sources": [
+    "Estimate: a reserve parachute and its container, about 7 kg (public figures)."
+  ]
+}

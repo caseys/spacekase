@@ -1,0 +1,29 @@
+{
+  "id": "sci.box",
+  "name": "Sample box",
+  "short": "Samples",
+  "era": 1,
+  "kind": "part",
+  "category": "Science",
+  "look": "steel",
+  "desc": "A cold box for six samples. Pack in what your bottles and scoops hold, and they can be filled again. What somebody on foot takes near the ship goes in too.",
+  "mass": 15,
+  "packs": { "volume": 12 },
+  "h": 0.42,
+  "rTop": 0.17,
+  "rBot": 0.17,
+  "srfR": 0.16,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "modules": {
+    "samples": {
+      "label": "Sample box",
+      "room": 6
+    }
+  },
+  "sources": [
+    "Sample return containers of Apollo and the cold bags that bring samples down from the ISS; size and mass are game values."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "id": "light.head",
+  "kind": "light",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Headlight",
+  "short": "Headlight",
+  "look": "dark",
+  "desc": "A small lamp that looks straight out: fix it to the front of a rover. On with the lights switch.",
+  "mass": 3,
+  "packs": { "volume": 4 },
+  "h": 0.2,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "srfR": 0.08,
+  "light": {
+    "type": "flood",
+    "color": "#fff4e0"
+  },
+  "power": {
+    "use": 60
+  },
+  "sources": ["Automotive LED lamps (public figures, rounded)."]
+}

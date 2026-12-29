@@ -1,0 +1,30 @@
+{
+  "id": "crate.side",
+  "kind": "part",
+  "prop": 0,
+  "name": "Material box",
+  "short": "Box",
+  "category": "Cargo",
+  "look": "white",
+  "desc": "Half a tonne of building material for the side of a stage.",
+  "mass": 35,
+  "h": 0.9,
+  "rTop": 0.35,
+  "rBot": 0.35,
+  "srfR": 0.35,
+  "box": [0.35, 0.35],
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "shape": "crate",
+  "holds": {
+    "material": 500
+  },
+  "carries": {
+    "material": 500
+  },
+  "sources": [
+    "Estimate: aluminium pallet, frame and netting, as station resupply racks are built."
+  ]
+}

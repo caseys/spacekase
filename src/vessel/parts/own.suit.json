@@ -1,0 +1,23 @@
+{
+  "id": "own.suit",
+  "kind": "part",
+  "prop": 0,
+  "name": "Suit",
+  "short": "Suit",
+  "category": "Cargo",
+  "look": "white",
+  "desc": "A person in their suit.",
+  "mass": 95,
+  "h": 1,
+  "rTop": 0.399,
+  "rBot": 0.399,
+  "srfR": 0.399,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "hidden": true,
+  "sources": [
+    "A person (66 kg) with parachute, jetpack with its propellant and radio (src/vessel/kit.ts): 95 kg. Width: for the drag of 0.45 m² that a person has outside (src/sim/evaChute.ts)."
+  ]
+}

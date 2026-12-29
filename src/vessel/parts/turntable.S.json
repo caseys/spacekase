@@ -1,0 +1,25 @@
+{
+  "id": "turntable.S",
+  "name": "Turntable 1.8 m",
+  "short": "Turntable",
+  "era": 3,
+  "kind": "part",
+  "category": "Robotics",
+  "desc": "A powered ring. It goes in line, and everything on its top turns with it, up to half a turn either way. Set where it goes in the builder's Auto tab.",
+  "mass": 320,
+  "h": 0.6,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.9,
+  "modules": {
+    "turntable": {
+      "watts": 600,
+      "hold": 320000
+    }
+  },
+  "sources": ["Made-up part. The figures are game values."]
+}

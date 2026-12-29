@@ -1,0 +1,16 @@
+{
+  "name": "spacerace-lint",
+  "private": true,
+  "type": "module",
+  "description": "ESLint, Prettier, knip and FTA, apart from the game: ESLint's TypeScript rules need TypeScript 6, the game is checked with 7.",
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.17.0",
+    "fta-cli": "^3.2.0",
+    "globals": "^17.15.0",
+    "knip": "^6.56.2",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

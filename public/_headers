@@ -1,0 +1,30 @@
+# What browsers are told about every page and built file. Where things may come from: only this site, but
+#   mods (data, never code) from any https address, or from the modder's own computer (connect-src; src/plugins/install.ts);
+#   pictures of mods from our server (img-src); the game's other addresses (frame-src).
+# blob: (and data:, the workers of mods behind the wall, which take this rule and their own) what the game makes itself: workers for textures, models and sound from mods. wasm-unsafe-eval: they and the
+#   page run WebAssembly (textures, shapes, sound). No text becomes code: public/basis, which did that, was changed for it. Scripts in the page and from elsewhere stay out, but for two, each by its hash: the walled page's own (a srcdoc frame keeps this rule too), and the game page's, which fetches it ahead (vite.config.ts).
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval' %WALLHASH% %AHEADHASH%; worker-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://%ONLINE%; media-src 'self' data: blob: %STREAMHOST%; font-src 'self' data:; connect-src 'self' wss://%ONLINE% data: blob: https: http://localhost:* http://127.0.0.1:*; frame-src 'self' %OTHERS%; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
+# Built files have a hash in their name: a browser never has to ask about one again.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# What is out now (deploy/deploy.sh): asked anew each time (src/app/updating.ts).
+/build.txt
+  Cache-Control: no-store
+/wire.txt
+  Cache-Control: no-store
+
+# The home page's film and pictures are asked for by their hash.
+/media/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The walled page for players' mods (src/wall/): it may fetch nothing, open no socket, bring in no script and evaluate nothing;
+# the mod's worker, made from its text, takes the same rule with it. Only the game's own page may frame it.
+/wall
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob: data:; base-uri 'none'; frame-ancestors 'self'

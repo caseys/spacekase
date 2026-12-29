@@ -1,0 +1,27 @@
+{
+  "id": "fuse.tail.flat.S",
+  "name": "Small spaceplane tail",
+  "short": "Flat tail",
+  "kind": "part",
+  "category": "Structure",
+  "look": "white",
+  "desc": "4.2 m from the small spaceplane's 3.6 m hull to a thin flat edge.",
+  "mass": 600,
+  "prop": 0,
+  "h": 4.2,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": false,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "maxTemp": 1900,
+  "shape": "wedgetail",
+  "lift": {
+    "area": 2.6
+  },
+  "sources": [
+    "Made-up part, made to fit the spaceplane hulls. The figures are game values."
+  ]
+}

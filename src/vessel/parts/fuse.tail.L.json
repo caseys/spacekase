@@ -1,0 +1,27 @@
+{
+  "id": "fuse.tail.L",
+  "name": "Spaceplane tail cone",
+  "short": "Tail cone",
+  "kind": "part",
+  "category": "Structure",
+  "look": "white",
+  "desc": "9 m from the 5.5 m spaceplane hull to a small round end, swept up so that the tail clears the runway. For planes with their engines under the wings.",
+  "mass": 2400,
+  "prop": 0,
+  "h": 9,
+  "rTop": 1.85,
+  "rBot": 0.5,
+  "top": true,
+  "bottom": false,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 1.85,
+  "maxTemp": 1900,
+  "shape": "shuttletail",
+  "lift": {
+    "area": 5
+  },
+  "sources": [
+    "Made-up part, made to fit the spaceplane hulls. The figures are game values."
+  ]
+}

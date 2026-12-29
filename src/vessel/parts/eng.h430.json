@@ -1,0 +1,43 @@
+{
+  "id": "eng.h430",
+  "name": "Hydrolox vacuum engine 2.4 m, strong",
+  "short": "Hydrolox vac",
+  "era": 5,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A strong hydrogen engine for the second stage of a 2.4 m rocket. 430 kN vac, Isp 450 s. Not for sea level.",
+  "mass": 900,
+  "massAt": [0, 0.85, 0],
+  "prop": 0,
+  "h": 3.6,
+  "rTop": 1.2,
+  "rBot": 1.15,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.2,
+  "engine": {
+    "thrustVac": 430000,
+    "ispVac": 450,
+    "ispSL": 200,
+    "throttleable": true,
+    "throttleMin": 0.7,
+    "starts": 5,
+    "spool": 0.6,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 1.15,
+        "len": 2.6
+      }
+    ],
+    "exhaust": "hydrolox"
+  },
+  "sources": [
+    "No real engine has these figures: it stands between Vinci (180 kN, 550 kg) and J-2X (1,310 kN, 2,470 kg). It pushes 49 times its weight. Isp as RL10.",
+    "Nozzle, lowest throttle 70% and 5 starts: game estimates.",
+    "Its weight sits high: three quarters of it above the nozzle (chamber, pumps and pipes), a quarter in the nozzle: a game estimate."
+  ]
+}

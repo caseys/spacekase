@@ -1,0 +1,22 @@
+{
+  "id": "intake.side",
+  "name": "Side intake",
+  "short": "Intake",
+  "kind": "part",
+  "category": "Aircraft engines",
+  "look": "white",
+  "desc": "Takes in air for the ship's jets. One does for a small jet; a bigger engine wants more, and the builder says when they are too few.",
+  "mass": 25,
+  "prop": 0,
+  "h": 0.9,
+  "rTop": 0.15,
+  "rBot": 0.15,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.02,
+  "shape": "scoop",
+  "intake": { "area": 0.12 },
+  "sources": ["Cheek intakes of jet trainers."]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "Verda",
+  "around": "Helios",
+  "orbit": {
+    "size": 2.3,
+    "stretch": 0.03,
+
+    "start": 190
+  },
+  "radius": 320,
+  "gravity": 4.2,
+  "day": 9.5,
+  "air": {
+    "density": 0.6,
+    "thins": 8,
+    "top": 60,
+    "sky": {
+      "rayleigh": [9e-6, 16e-6, 14e-6],
+      "mie": 9e-6,
+      "hm": 3000,
+      "cover": -0.05,
+      "coverScale": 2.4,
+      "clouds": {
+        "pattern": "storms",
+        "base": 1800,
+        "top": 5200,
+        "color": [0.95, 1, 0.94],
+        "under": [0.5, 0.62, 0.58],
+        "density": 0.8,
+        "wind": 14
+      }
+    }
+  },
+  "sea": true,
+  "seasons": { "falls": { "color": "#dff5e6" } },
+  "ground": { "like": "desert", "seed": 7, "height": 0.7 },
+  "look": {
+    "like": "desert",
+    "light": "#9db86a",
+    "dark": "#4d7048",
+    "rock": "#5d6152"
+  }
+}

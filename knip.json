@@ -1,0 +1,22 @@
+{
+  "entry": [
+    "src/main.ts",
+    "src/boot.ts",
+    "src/**/*[wW]orker.ts",
+    "plugins/*/*.ts",
+    "app/*.mjs",
+    "test/*.ts",
+    "test/fly/*",
+    "scripts/**/*.mjs",
+    "scripts/**/*.ts",
+    "src/plugins/api.ts",
+    "src/dev/pads.ts",
+    "src/dev/wall.ts",
+    "src/wall/frame.ts"
+  ],
+  "project": ["src/**/*.ts", "plugins/**/*.ts"],
+  "ignoreDependencies": ["@echogarden/espeak-ng-emscripten"],
+  "ignoreBinaries": ["wrangler", "stripe", "magick", "ffmpeg", "ffprobe"],
+  "ignoreExportsUsedInFile": true,
+  "ignoreUnresolved": ["./src/online/home/split"]
+}

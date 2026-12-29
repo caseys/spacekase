@@ -1,0 +1,31 @@
+{
+  "name": "Whip antenna",
+  "short": "Antenna",
+  "category": "Communications",
+  "desc": "A mast that swings out from the side of a stage. Enough for Selene and everything else round Tellus, as long as no moon or planet is in the way.",
+  "mass": 8,
+  "h": 1.0,
+  "rTop": 0.1,
+  "rBot": 0.1,
+  "srf": true,
+  "srfR": 0.06,
+  "model": "whip.glb",
+  "power": {
+    "use": 5
+  },
+  "modules": {
+    "deploy": {
+      "label": "Antenna out",
+      "seconds": 3,
+      "sturdy": true,
+      "openSound": "legs_deploy",
+      "closeSound": "legs_deploy"
+    },
+    "comms.antenna": {
+      "range": 100000000.0
+    }
+  },
+  "sources": [
+    "Game ranges. Deep-space missions pair a whip or patch antenna for near home with a steerable dish of 1 to 4 m (NASA Deep Space Network, public figures)."
+  ]
+}

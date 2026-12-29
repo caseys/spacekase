@@ -1,0 +1,22 @@
+{
+  "id": "tank.kXL12",
+  "name": "Kerolox tank 6 × 12 m",
+  "short": "Kerolox tank",
+  "kind": "tank",
+  "look": "white",
+  "mass": 14500,
+  "prop": 340000,
+  "fuel": "kerolox",
+  "h": 12,
+  "rTop": 3.0,
+  "rBot": 3.0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 3.0,
+  "desc": "Heavy-lift first-stage or big upper-stage tank. 340 t of kerosene and liquid oxygen.",
+  "sources": [
+    "Scaled from the 3.7 m tanks: same propellant per volume and structural fraction."
+  ]
+}

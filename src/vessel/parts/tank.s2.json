@@ -1,0 +1,22 @@
+{
+  "id": "tank.s2",
+  "name": "Storable tank 1.8 × 2 m",
+  "short": "Storable tank",
+  "kind": "tank",
+  "look": "steel",
+  "mass": 330,
+  "prop": 5800,
+  "fuel": "storable",
+  "h": 2,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "desc": "1.8 m × 2 m NTO/Aerozine tank. 5.8 t propellant, 0.33 t dry.",
+  "sources": [
+    "NTO/Aerozine-50 bulk density ~1180 kg/m³; Delta II second-stage class steel tankage."
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "cmg.L",
+  "kind": "part",
+  "category": "Command",
+  "look": "steel",
+  "shape": "gyro",
+  "prop": 0,
+  "name": "Control moment gyroscope 3.7 m",
+  "short": "Gyro",
+  "era": 6,
+  "desc": "The biggest wheels there are, on gimbals: turns a whole station or a heavy ship. Draws a lot of power while it works.",
+  "mass": 1500,
+  "h": 1.0,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "srfR": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "wheel": {
+    "torque": 500000,
+    "power": 3500
+  },
+  "power": {
+    "use": 90
+  },
+  "sources": [
+    "Made-up part. The figures are game values, set between our capsules' wheels and the station gyroscope."
+  ]
+}

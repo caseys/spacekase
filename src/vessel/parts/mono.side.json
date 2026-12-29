@@ -1,0 +1,20 @@
+{
+  "id": "mono.side",
+  "look": "white",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Monoprop tank, side",
+  "short": "Monopropellant",
+  "kind": "mono",
+  "desc": "200 kg of hydrazine in a small bottle that straps to the hull.",
+  "mass": 25,
+  "mono": 200,
+  "h": 1.0,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "srfR": 0.3,
+  "sources": ["Hydrazine ~1,004 kg/m³."]
+}

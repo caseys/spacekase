@@ -1,0 +1,12 @@
+{
+  "name": "Comet",
+  "colors": {
+    "main": "#27356b",
+    "limbs": "#27356b",
+    "trim": "#ffd250",
+    "boots": "#1a2247",
+    "helmet": "#e9ecf5",
+    "rim": "#ffd250"
+  },
+  "badge": "star.png"
+}

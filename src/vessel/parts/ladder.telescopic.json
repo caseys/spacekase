@@ -1,0 +1,50 @@
+{
+  "id": "ladder.telescopic",
+  "name": "Telescopic ladder",
+  "short": "Ladder (telescopic)",
+  "kind": "part",
+  "category": "Utility",
+  "look": "steel",
+  "desc": "A short housing that slides its rungs out 3 m down the hull and back in. Climb it once it is open.",
+  "mass": 14,
+  "packs": { "volume": 3 },
+  "prop": 0,
+  "h": 0.5,
+  "rTop": 0.05,
+  "rBot": 0.05,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.08,
+  "ladder": {
+    "base": [0, -2.5, 0],
+    "up": [0, 1, 0],
+    "out": [1, 0, 0],
+    "len": 3
+  },
+  "modules": {
+    "deploy": { "label": "Ladder", "seconds": 4, "startOpen": false }
+  },
+  "versions": {
+    "length": {
+      "name": "Length",
+      "options": {
+        "long": { "name": "3 m" },
+        "short": {
+          "name": "1 m",
+          "set": {
+            "desc": "A shallow box that drops a few rungs 1 m and takes them back, for under the door of a rover. Climb it once it is open.",
+            "h": 0.2,
+            "ladder": { "base": [0, -0.79, 0], "len": 0.99 },
+            "modules": { "deploy": { "seconds": 2, "sturdy": true } }
+          },
+          "add": { "mass": -6 }
+        }
+      }
+    }
+  },
+  "sources": [
+    "Telescoping aluminium ladder, ~5 kg/m plus the housing (Apollo LM ladder class)."
+  ]
+}

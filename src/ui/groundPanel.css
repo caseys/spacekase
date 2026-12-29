@@ -1,0 +1,122 @@
+/* The ground map (groundPanel.ts): top right in flight. */
+#ground {
+  z-index: 6;
+  top: calc(14px + env(safe-area-inset-top));
+  right: calc(14px + env(safe-area-inset-right));
+  width: 308px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--panel-bg-strong);
+  pointer-events: auto;
+}
+#ground[hidden] {
+  display: none;
+}
+#ground .gd-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 6px 7px 12px;
+  background: #28456f;
+}
+#ground .gd-hd .num {
+  margin-left: auto;
+  color: #cfe0fb;
+}
+#ground .gd-body {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+}
+#ground .gd-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr 34px 34px;
+  gap: 6px;
+}
+#ground button {
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--ink);
+  background: rgba(120, 160, 210, 0.12);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#ground button:hover {
+  background: rgba(120, 160, 210, 0.24);
+}
+#ground button.on {
+  background: #2b6078;
+  color: #fff;
+}
+#ground .gd-x {
+  min-height: 24px;
+  background: none;
+  color: #cfe0fb;
+}
+#ground canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 7px;
+  background: #05080d;
+  cursor: crosshair;
+  touch-action: none;
+}
+#ground .gd-spot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#ground .gd-spot[hidden] {
+  display: none;
+}
+#ground .gd-spot div {
+  flex: 1;
+  min-width: 0;
+}
+#ground .gd-spot b::before {
+  content: "◆ ";
+  color: var(--accent);
+}
+#ground .gd-spot small {
+  display: block;
+  color: var(--ink-dim);
+  font-size: 12px;
+}
+body.touch #ground button {
+  min-height: 38px;
+}
+/* A phone: under the buttons at the top. */
+body.mobile #ground {
+  top: calc(116px + env(safe-area-inset-top));
+  right: calc(8px + env(safe-area-inset-right));
+  width: min(300px, 78vw);
+}
+/* On its side: in the middle, between the buttons of both hands. */
+@media (max-height: 500px) {
+  body.mobile #ground {
+    top: calc(8px + env(safe-area-inset-top));
+    right: calc(226px + env(safe-area-inset-right));
+    width: 210px;
+  }
+  body.mobile #ground .gd-hd .num {
+    font-size: 11px;
+  }
+  body.mobile #ground .gd-spot {
+    flex-wrap: wrap;
+  }
+  body.mobile #ground .gd-spot div {
+    flex-basis: 100%;
+  }
+  body.mobile #ground .gd-bar {
+    grid-template-columns: 1fr 1fr 28px 28px;
+    gap: 4px;
+  }
+  body.mobile #ground button {
+    min-height: 30px;
+    padding: 0 4px;
+  }
+}

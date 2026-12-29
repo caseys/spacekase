@@ -1,0 +1,21 @@
+{
+  "id": "adapt.SM",
+  "name": "Adapter 1.8 → 2.4 m",
+  "short": "Adapter",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "1.8 m on top, 2.4 m below.",
+  "mass": 300,
+  "prop": 0,
+  "h": 1.3,
+  "rTop": 0.9,
+  "rBot": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.2,
+  "sources": ["Estimate, scaled from the other adapter cones."],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

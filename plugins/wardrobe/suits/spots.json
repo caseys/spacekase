@@ -1,0 +1,16 @@
+{
+  "name": "Polka dot",
+  "colors": {
+    "main": "#3d7fd6",
+    "limbs": "#3d7fd6",
+    "trim": "#ffc446",
+    "boots": "#27508a",
+    "gloves": "#ffc446",
+    "helmet": "#f4f7fb",
+    "rim": "#ffc446",
+    "pack": "#27508a",
+    "belt": "#27508a"
+  },
+  "cloth": "spots.png",
+  "size": 0.14
+}

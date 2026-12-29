@@ -1,0 +1,21 @@
+{
+  "id": "adapt.XLH",
+  "name": "Adapter 4.85 → 6 m, widening",
+  "short": "Adapter",
+  "kind": "adapter",
+  "look": "white",
+  "desc": "6 m on top, 4.85 m below.",
+  "mass": 1800,
+  "prop": 0,
+  "h": 2.4,
+  "rTop": 3.0,
+  "rBot": 2.425,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 2.425,
+  "sources": ["Estimate, scaled from the other adapter cones."],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

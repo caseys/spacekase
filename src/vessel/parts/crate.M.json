@@ -1,0 +1,29 @@
+{
+  "id": "crate.M",
+  "prop": 0,
+  "kind": "part",
+  "name": "Material crate 2.4 m",
+  "short": "Crate",
+  "category": "Cargo",
+  "desc": "8 t of beams, panels and tools for building a base on another world. Unload it there from its menu.",
+  "mass": 380,
+  "h": 2.0,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "srfR": 1.2,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "crate",
+  "holds": {
+    "material": 8000
+  },
+  "carries": {
+    "material": 8000
+  },
+  "look": "white",
+  "sources": [
+    "ISS module and hardware figures (public), scaled to the game's stack."
+  ]
+}

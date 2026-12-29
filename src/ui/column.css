@@ -1,0 +1,1735 @@
+/* The column at the left (ui/column.ts) and, further down, the palettes as they are inside it. */
+body.columned {
+  --col: 312px;
+}
+body.columned:is(.lc-shut, .sheet) {
+  --col: 0px;
+}
+.lc {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 312px;
+  color: var(--ink);
+  font: var(--font-ui);
+  background: #0b111b;
+  border-right: 1px solid #22304a;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body:not(.columned, .mobile) .lc,
+body.editing #leftColumn,
+body:has(#editor.infra-tab) #leftColumn {
+  display: none;
+}
+/* Shut, it stands just outside the window, with its handle inside. */
+body.lc-shut.columned:not(.sheet) .lc {
+  left: -312px;
+}
+body.lc-shut.columned:not(.sheet) .lc > :not(.lc-fold) {
+  visibility: hidden;
+}
+.lc [hidden] {
+  display: none !important;
+}
+.lc button {
+  cursor: pointer;
+}
+.lc button:focus-visible,
+.lc input:focus-visible,
+.lc select:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 1px;
+}
+
+/* ---- What stays put: the tabs, the ship, the foot ---- */
+.lc-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-ib {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  color: #a9b9d2;
+  background: #162031;
+  border: 1px solid #2a3950;
+  border-radius: 7px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-ib:hover {
+  color: #fff;
+  border-color: #4a6588;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-menu {
+  color: var(--accent);
+}
+.lc:is(#leftColumn, #builderColumn) .lc-fold {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 64px;
+  margin: -32px 0 0;
+  padding: 0;
+  color: #a9b9d2;
+  background: #0b111b;
+  border: 1px solid #22304a;
+  border-left: 0;
+  border-radius: 0 9px 9px 0;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-fold:hover {
+  color: #fff;
+  background: #1d2b41;
+}
+/* (a finger needs more of it than an eye does) */
+.lc-fold::after {
+  content: "";
+  position: absolute;
+  inset: -10px -14px -10px 0;
+}
+body.lc-shut .lc-fold svg {
+  transform: rotate(180deg);
+}
+.lc-tabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: #162031;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  margin: 0;
+  padding: 0 5px;
+  font: 600 12px/1 var(--font-family);
+  color: #a9b9d2;
+  background: none;
+  border: 0;
+  border-radius: 7px;
+}
+/* (the third may have a ship's name: the others take only what they need) */
+.lc:is(#leftColumn, #builderColumn)
+  .lc-tabs:has(:nth-child(3))
+  button:not(:nth-child(3)) {
+  flex: 0 0 auto;
+  padding: 0 8px;
+}
+.lc-tabs svg {
+  flex: none;
+}
+.lc-tabs span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-tabs button:hover {
+  color: #fff;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-tabs button.on {
+  color: #fff;
+  background: #2b5670;
+}
+.lc-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 12px 10px;
+}
+.lc-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  min-width: 0;
+}
+.lc-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lc-head small {
+  color: var(--ink-dim);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.lc-head .env-state {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lc-head .env-state.orbit {
+  color: var(--green);
+}
+/* (somebody outside: their own state says it all) */
+.lc-head .out .env-state {
+  display: none;
+}
+.lc-head .big {
+  font:
+    600 15px/1 ui-monospace,
+    Menlo,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+.lc-head .big::before {
+  content: "T+ ";
+  color: var(--ink-dim);
+  font-size: 11px;
+}
+.lc-head .warp {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 0 6px;
+}
+.lc-head .warp .lbl {
+  display: none;
+}
+.lc-head .chevs {
+  flex: 1;
+  height: 20px;
+  align-items: center;
+}
+.lc-head .chev {
+  flex: 1;
+  max-width: 13px;
+}
+.lc-head .warp .num {
+  min-width: 40px;
+  font:
+    600 12px/1 ui-monospace,
+    Menlo,
+    monospace;
+  text-align: right;
+  white-space: nowrap;
+}
+.lc-head .warp-to:empty {
+  display: none;
+}
+.lc-foot {
+  flex: none;
+  z-index: 4;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 9px 10px 10px;
+  background: #0f1724;
+  border-top: 1px solid #22304a;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-act {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 44px;
+  margin: 0;
+  padding: 0 10px;
+  font: 700 12.5px/1.15 var(--font-family);
+  color: var(--ink);
+  background: #1b2739;
+  border: 1px solid #3a4f70;
+  border-radius: 10px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-act > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-act small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #a9b9d2;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-act:hover {
+  border-color: #6b8bb8;
+  filter: brightness(1.08);
+}
+.lc:is(#leftColumn, #builderColumn) .lc-act.first {
+  flex-grow: 1.3;
+  color: #1a1206;
+  background: var(--accent);
+  border-color: transparent;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-act.first small {
+  color: #4a2f08;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-act.on {
+  color: #fff;
+  background: #14291f;
+  border-color: #3d7a55;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-act.on span::before {
+  content: "✓ ";
+  color: var(--green);
+}
+.lc-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.lc-grip,
+.lc-strip,
+.lc-hand {
+  display: none;
+}
+/* The panes over it that don't scroll. */
+.lc-dock {
+  flex: none;
+  z-index: 4;
+  max-height: 60%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.lc-dock:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+/* ---- The panes ---- */
+.lc-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: #04070c;
+  scrollbar-gutter: stable;
+}
+.lc-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.lc-scroll::-webkit-scrollbar-thumb {
+  background: #33465f;
+  border-radius: 3px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 31px;
+  margin: 0;
+  padding: 0 10px 0 8px;
+  font: var(--font-ui);
+  color: var(--ink);
+  text-align: left;
+  background: #1d2b41;
+  border: 0;
+  border-top: 3px solid #04070c;
+  border-radius: 0;
+  box-shadow: inset 0 1px 0 #30435f;
+  cursor: pointer;
+}
+.lc-scroll.sticks .lc-title {
+  position: sticky;
+  z-index: 3;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-title.gap {
+  height: 38px;
+  border-top-width: 10px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-title:hover {
+  background: #26374f;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-title:focus-visible {
+  outline-offset: -2px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-title.open {
+  background: #2c4668;
+  box-shadow: inset 0 1px 0 #4a6a94;
+}
+.lc-title strong {
+  flex: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: #dbe5f4;
+}
+.lc-title.open strong {
+  color: #fff;
+}
+.lc-ch,
+.lc-ic {
+  flex: none;
+  display: flex;
+}
+.lc-ch {
+  color: #a9b9d2;
+  transition: transform 0.12s;
+}
+.lc-title.open .lc-ch {
+  transform: rotate(90deg);
+}
+.lc-ic {
+  color: #8fd0f2;
+}
+.lc-fig {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font:
+    600 11.5px/1.2 ui-monospace,
+    Menlo,
+    monospace;
+  color: #c3d0e4;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lc-fig.warn {
+  color: var(--warn);
+}
+.lc-fig.danger {
+  color: #ff8a82;
+}
+.lc-body {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 7px 12px 11px;
+  background: #0b111b;
+  box-shadow:
+    inset 2px 0 0 #2c4668,
+    inset -1px 0 0 #2c4668;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-ch {
+    transition: none;
+  }
+}
+/* What stands in the middle of the view: in the middle of what the column leaves. */
+body.columned
+  :is(
+    #msg,
+    #caption,
+    .hose-bar,
+    #mapbar,
+    #mapfunds,
+    .fl-bar,
+    .eva-say,
+    .wa-name,
+    .vo-ship
+  ) {
+  left: calc(50% + var(--col) / 2);
+}
+body.columned:not(.editing):not(:has(#splash)) {
+  --lane-l: calc(var(--col) + 30px);
+  --lane-r: 12px;
+}
+body.columned .wa-back {
+  left: calc(var(--col) + 24px);
+}
+/* Rows of its own: a name and a figure, and buttons of which one is on. */
+.lc-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lc-kv span {
+  color: #a9b9d2;
+}
+.lc-seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #162031;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-seg button {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  margin: 0;
+  padding: 0 8px;
+  overflow: hidden;
+  font: 600 12px/1 var(--font-family);
+  color: #a9b9d2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-seg button:hover {
+  color: #fff;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-seg button.on {
+  color: #fff;
+  background: #2b5670;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-btn {
+  height: 28px;
+  margin: 0;
+  padding: 0 12px;
+  font: 600 12px/1 var(--font-family);
+  color: var(--ink);
+  background: #162031;
+  border: 1px solid #2a3950;
+  border-radius: 7px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-btn:hover {
+  border-color: #4a6588;
+}
+
+/* ---- The palettes in it: no cards, no corners, as wide as the column ---- */
+body.columned #navpal,
+body.columned:not(.mobile) .m-rail {
+  display: none !important;
+}
+.lc :is(.pal, #node, #mapinfo, #navCluster, #crewStrip, #evaPanel) {
+  position: static;
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  transform: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.lc .lbl {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+}
+.lc .num {
+  font: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+.lc :is(.row, .env-body .row) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Flight: the ball at the left, figures beside it, the buttons under both. */
+.lc-flight {
+  padding-top: 20px;
+}
+.lc #navCluster {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 6px 10px;
+  align-items: center;
+}
+.lc .nc-ball {
+  width: 140px;
+  height: 140px;
+  margin: 0 5px 8px;
+}
+/* (as small as its box, so the throttle and G arcs go round it, not over it) */
+.lc #navball {
+  transform: scale(0.795);
+}
+.lc #navball .nb-read {
+  font-size: 15px !important;
+}
+/* (in the corners under the ball, clear of it) */
+.lc .nc-thr-pct {
+  left: -5px;
+  bottom: -8px;
+}
+.lc .nc-thr-pct.nc-g {
+  left: auto;
+  right: -5px;
+}
+.lc .nc-col {
+  display: contents;
+}
+.lc .nc-speed {
+  order: 1;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: -13px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.lc .nc-ctl {
+  order: 2;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lc .nc-ctl .nc-btn,
+.lc .nc-ctl .nc-input {
+  background-color: #162031;
+  box-shadow: none;
+}
+.lc .nc-ctl .nc-orbit {
+  display: inline-flex;
+}
+.lc .nc-ctl .nc-orbit.lit {
+  color: var(--cyan);
+  border-color: rgba(89, 210, 255, 0.45);
+}
+/* (with many switches they are narrower, so that what comes next still fits beside them) */
+.lc .nc-ctl:has(> .nc-btn:nth-child(6 of .nc-btn:not([hidden]))) > .nc-btn {
+  width: 26px;
+}
+/* (what SAS is asked for has a line of its own over the buttons, which stay where they are) */
+.lc .nc-ctl .nc-input {
+  order: -1;
+  flex: 0 0 100%;
+  height: 26px;
+}
+.lc .nc-ctl .nc-raterow {
+  gap: 4px;
+  padding: 0 6px;
+}
+.lc .nc-ctl .nc-raterow .nc-lbl {
+  display: block;
+  margin-right: auto;
+}
+.lc .nc-ctl .nc-aim {
+  justify-content: center;
+  padding: 0;
+  font-size: 11px;
+  white-space: normal;
+}
+/* (the ship's switches are in a pane of their own) */
+.lc .nc-ctl [data-hint="ship"] {
+  display: none;
+}
+.lc .nc-ctl .step-btn {
+  display: flex;
+  width: auto;
+  height: 28px;
+  margin-left: auto;
+  padding: 0 10px;
+  gap: 5px;
+}
+.lc .nc-ctl .step-btn svg {
+  width: 14px;
+  height: 14px;
+}
+.lc .nc-ctl .step-btn.fire {
+  padding-bottom: 4px;
+}
+.lc .nc-ctl .step-btn.fire::after {
+  height: 4px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-burn {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: -10px 0 28px;
+  color: #1a1206;
+  background: var(--accent);
+  border-color: transparent;
+}
+/* (right above its button: navCluster.ts says where) */
+.lc .nc-sasmenu {
+  position: fixed;
+  inset: auto auto var(--pop-y) var(--pop-x);
+  margin: 0;
+}
+/* The readouts: level with the top of the ball, a line each. AP and PE never move; under them it is the radar near the ground, else INC. */
+.lc .nc-speed .nc-sub {
+  padding: 0;
+  border: 0;
+}
+.lc .nc-speed .env-page {
+  display: grid;
+  gap: 4px;
+  padding-top: 5px;
+  border-top: 1px solid #24334a;
+}
+.lc .nc-radar.off,
+.lc .nc-speed:not(:has(.nc-radar.off)) .apsis.inc {
+  display: none;
+}
+.lc .nc-speed :is(.nc-radar, .nc-land) {
+  order: 1;
+}
+/* (the time to it is what goes when there's no room: it wraps out of sight) */
+.lc .nc-speed .apsis {
+  position: relative;
+  flex-flow: row-reverse wrap;
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 0 6px;
+  height: 15px;
+  padding-left: 24px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.lc .nc-speed .apsis .lbl {
+  position: absolute;
+  left: 0;
+  bottom: 1px;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+.lc .nc-speed .apsis .num {
+  font-size: 11px;
+  line-height: 15px;
+}
+.lc .nc-speed .apsis .num.short {
+  color: var(--warn);
+}
+.lc .nc-speed .eta {
+  font: var(--font-num);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 15px;
+  color: var(--ink-dim);
+}
+/* The one to fly by, larger; what says nothing yet, faint (leftColumn.ts: leads). */
+.lc [data-lead="ap"] .apsis.ap,
+.lc [data-lead="pe"] .apsis.pe {
+  height: 18px;
+}
+.lc [data-lead="ap"] .apsis.ap .num,
+.lc [data-lead="pe"] .apsis.pe .num,
+.lc [data-lead="land"] .nc-vs,
+.lc [data-lead="land"] .nc-radar .nc-num {
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: -0.03em;
+}
+.lc [data-lead="ap"] .apsis.ap .lbl,
+.lc [data-lead="pe"] .apsis.pe .lbl {
+  bottom: 3px;
+  color: var(--ink);
+}
+.lc
+  :is([data-lead="ground"], [data-lead="land"], [data-lead="wings"])
+  .apsis:is(.ap, .pe) {
+  opacity: 0.45;
+}
+.lc-flight .env-figures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 18px;
+  padding-top: 8px;
+  border-top: 1px solid #24334a;
+}
+.lc-flight .env-figures[hidden] {
+  display: none;
+}
+.lc-flight .env-figures .row {
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.lc-flight .env-figures .lbl {
+  font-size: 9px;
+  text-transform: uppercase;
+}
+.lc-flight .env-figures .num {
+  font-size: 11px;
+}
+.lc-flight .events {
+  margin: -8px 0 28px;
+  padding-top: 0;
+  border: 0;
+}
+.lc-flight .events:empty {
+  margin: 0;
+}
+.lc :is(.env-none, .events:empty) {
+  color: var(--ink-dim);
+}
+
+/* Ship: every switch there is, side by side. */
+.lc .nc-shipmenu {
+  position: static;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.lc .nc-shipmenu .nc-item {
+  min-height: 28px;
+  gap: 6px;
+  background-color: #162031;
+  border-color: #2a3950;
+}
+.lc .nc-shipmenu .nc-item.dis {
+  display: none;
+}
+.lc #actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* Staging */
+.lc #stages {
+  display: block;
+}
+.lc #stages > .pal-hd {
+  display: none;
+}
+.lc .stg-list {
+  overflow: visible;
+}
+.lc .sup-page {
+  display: grid;
+  gap: 6px;
+}
+
+/* Target and burns */
+.lc #node .pal-hd:not(:has(button)),
+.lc #node .nd-foot [data-act="warp"],
+.lc .mi-hd .pal-title,
+.lc #node .pal-hd > .pal-title {
+  display: none;
+}
+.lc #mapinfo#mapinfo .mi-sel {
+  width: 100%;
+  font-size: 12px;
+  height: 28px;
+  padding: 0 8px;
+  color: var(--ink);
+  background: #162031;
+  border: 1px solid #2a3950;
+  border-radius: 7px;
+}
+.lc .mi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+/* Picked */
+.lc .part-tabs {
+  margin: 0;
+  border: 0;
+}
+.lc .part-tabs .env-tab {
+  display: none;
+}
+.lc .part-x::after {
+  content: " Let go";
+}
+
+.lc-environment > .env-region {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #a9b9d2;
+}
+/* Environment: every page, one under the other. */
+.lc #environment > :not(.env-body, .env-ship) {
+  display: none;
+}
+.lc #environment .env-body {
+  display: grid !important;
+  gap: 7px;
+}
+.lc #environment .env-tabs,
+.lc #environment .env-alarms {
+  display: none;
+}
+.lc .env-alarm {
+  display: none;
+}
+.lc .env-alarm.lit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+/* Crew and suit */
+.lc #crewStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  visibility: visible;
+}
+.lc #evaPanel {
+  --ep-w: 100%;
+  --ep-b: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lc .ep-head {
+  order: -1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+}
+.lc #evaPanel .ep-x {
+  display: none;
+}
+.lc .ep-fuel {
+  flex: 1;
+}
+.lc #evaPanel .ep-g .num {
+  min-width: 62px;
+  text-align: right;
+}
+.lc .ep-acts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.lc #evaPanel .ep-acts button {
+  width: auto;
+  height: 38px;
+}
+.lc .ep-rare {
+  display: flex;
+}
+.lc #evaPanel .ep-more {
+  display: none;
+}
+.ep-facts:empty,
+#evaPanel:not(.lc *) .ep-facts {
+  display: none;
+}
+.ep-facts {
+  order: -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ep-facts > div {
+  display: grid;
+  gap: 2px;
+  padding: 4px 7px 5px;
+  background: #121b2a;
+  border-radius: 7px;
+}
+.lc .ep-facts .lbl {
+  letter-spacing: 0;
+}
+
+/* View: the buttons by name. */
+.lc .m-sbtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  background: #162031;
+  border: 1px solid #2a3950;
+  border-radius: 7px;
+}
+.lc .m-sbtn::after {
+  content: attr(data-name);
+  font: 600 12px/1 var(--font-family);
+}
+.lc .m-sbtn.on {
+  background: #14291f;
+  border-color: #3d7a55;
+  box-shadow: none;
+}
+.lc .m-sbtn.on::after {
+  content: attr(data-name) " ✓";
+}
+.lc .m-sbtn svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Mods */
+.lc .mods-dock {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lc .md-body {
+  max-height: none;
+  overflow: visible;
+}
+
+/* ---- The builder (editor/edColumn.ts) ---- */
+/* Its bar and its corners have nothing left in them (editor/chrome.ts makes it all there); the marks' legend and the bin stand beside the column. */
+#editor :is(.ed-top, .ed-right, .ed-tools) {
+  display: none;
+}
+body.columned #editor .ed-mbar,
+body.columned #editor .ed-trash {
+  left: calc(var(--col) + 28px);
+}
+body.columned #editor .ed-tip {
+  left: calc(var(--col) + 28px);
+  right: 12px;
+}
+#builderColumn .lc-body {
+  font: 500 12px/1.45 var(--font-family);
+}
+#builderColumn .ed-name {
+  flex: 1;
+  width: auto;
+  margin: 0 0 0 -7px;
+  padding: 2px 6px;
+  font-size: 15px;
+}
+#editor.infra-tab #builderColumn .lc-head > :last-child,
+#editor.infra-tab #builderColumn .ed-name,
+#editor.infra-tab.from-ship #builderColumn :is(.lc-foot, .lc-dock) {
+  display: none;
+}
+#editor #builderColumn .lc-line > button {
+  flex: 1;
+  height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  background: #162031;
+  border-color: #2a3950;
+  border-radius: 7px;
+}
+#editor #builderColumn .lc-line > button.icb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
+}
+#editor #builderColumn .lc-line > button.icb .ic {
+  width: 15px;
+  height: 15px;
+}
+/* Tools */
+.lc .tg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lc .tg > .tl {
+  flex: 0 0 62px;
+  font-size: 12px;
+  color: #a9b9d2;
+}
+#editor .lc .tseg {
+  flex: 1;
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 2px;
+  border-radius: 8px;
+  background: #162031;
+}
+#editor .lc .tseg button {
+  flex: 1;
+  min-width: 0;
+  min-height: 26px;
+  padding: 0 4px;
+  color: #a9b9d2;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+#editor .lc .tg-sym .tseg button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+#editor .lc .tg-sym .tseg span {
+  display: none;
+}
+#editor .lc .tg-sym svg {
+  width: 17px;
+  height: 17px;
+}
+#editor .lc .tseg button:hover {
+  color: #fff;
+}
+#editor .lc .tseg button.on {
+  color: #fff;
+  background: #2b5670;
+}
+#editor .lc .trow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  text-align: left;
+  background: #162031;
+  border-color: #2a3950;
+  border-radius: 7px;
+}
+#editor .lc .trow:hover {
+  border-color: #4a6588;
+}
+
+/* (three beside each other, by their short names) */
+.lc-tools {
+  flex-flow: row wrap;
+}
+.lc-tools > .tg {
+  flex: 0 0 100%;
+}
+#editor .lc-tools > .trow {
+  flex: 1 1 0;
+  justify-content: flex-start;
+  gap: 7px;
+  white-space: nowrap;
+}
+.lc-tools > .trow span {
+  display: none;
+}
+.lc-tools > .trow::after {
+  content: attr(data-short);
+}
+.lc-tools > .trow i {
+  width: 9px;
+  height: 9px;
+  background: none;
+  border: 1.5px solid #6b7d98;
+  border-radius: 50%;
+}
+.lc-tools > .trow i::after {
+  display: none;
+}
+#editor .lc-tools > .trow.on {
+  background: #14291f;
+  border-color: #3d7a55;
+}
+.lc-tools > .trow.on i {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+/* Parts, and what is under the palette's other tabs: the column scrolls, not they. */
+#editor .lc .ed-parts {
+  position: static;
+  width: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.lc :is(.pt-grid, .cr-list, .cg-list, .au-list, .in-pane) {
+  overflow: visible;
+}
+.lc :is(.pt-tabs, .pt-sizes, .pt-src, .pt-order) {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+#editor.crew-tab .lc .cr-pane,
+#editor .lc .in-pane {
+  display: flex;
+}
+.lc .pt-info {
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+}
+.lc :is(.ed-stages, .ed-ship) {
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+}
+.lc :is(.ed-stages, .ed-ship) .hd,
+.lc .sl-total {
+  position: static;
+  margin: 0 0 6px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.lc .sl-total {
+  margin: 8px 0 0;
+}
+#editor .lc .ed-stages .hd button {
+  margin: 0;
+}
+.lc .ed-ship .hd span {
+  text-align: left;
+}
+.lc .ed-components .pc-list {
+  position: static;
+  max-height: 40vh;
+  margin-top: 6px;
+}
+.ed-crewnote:empty {
+  display: none;
+}
+
+/* Start from. */
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.st-row > span {
+  flex: 0 0 44px;
+  color: #a9b9d2;
+}
+.st-row > .lc-seg {
+  flex: 1;
+}
+.st-row small {
+  color: var(--ink-dim);
+}
+.st-sel,
+.st-km {
+  box-sizing: border-box;
+  height: 28px;
+  color: var(--ink);
+  font: inherit;
+  background: #162031;
+  border: 1px solid #2a3950;
+  border-radius: 7px;
+}
+.st-sel {
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
+}
+.st-km {
+  width: 74px;
+  padding: 0 6px;
+  text-align: right;
+}
+#builderColumn.lc .st-opt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+  font: 600 12px/1 var(--font-family);
+  color: var(--ink);
+  text-align: left;
+  background: #121b2a;
+  border: 1px solid #2a3950;
+  border-radius: 8px;
+}
+#builderColumn.lc .st-opt:hover {
+  border-color: #4a6588;
+}
+#builderColumn.lc .st-opt.on {
+  background: #2a2113;
+  border-color: #b07c2c;
+}
+.st-opt i {
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #6b7d98;
+  border-radius: 50%;
+}
+.st-opt.on i {
+  border: 4px solid var(--accent);
+}
+.st-opt small {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--ink-dim);
+}
+
+/* ---- Fingers ---- */
+@media (pointer: coarse) {
+  .lc:is(#leftColumn, #builderColumn) .lc-title {
+    height: 40px;
+  }
+  .lc:is(#leftColumn, #builderColumn) .lc-title.gap {
+    height: 47px;
+  }
+  .lc:is(#leftColumn, #builderColumn) .lc-ib,
+  .lc:is(#leftColumn, #builderColumn) .lc-tabs button {
+    height: 36px;
+  }
+  .lc:is(#leftColumn, #builderColumn) :is(.lc-btn, .lc-seg button),
+  #editor #builderColumn .lc-line > button,
+  #editor .lc .tseg button,
+  #editor .lc .trow,
+  .lc .nc-shipmenu .nc-item,
+  .lc .m-sbtn,
+  .lc #mapinfo#mapinfo .mi-sel {
+    min-height: 36px;
+  }
+}
+
+/* ---- A phone ---- */
+/* In flight it has the dock (dock.css), and only the screens' tabs of this. */
+body.mobile .lc:is(#leftColumn, #builderColumn) .lc-menu {
+  display: none; /* (the rail has it, where it also closes the menu) */
+}
+body.mobile .lc-top {
+  padding: 8px 8px 8px 60px;
+}
+body.mobile .lc:is(#leftColumn, #builderColumn) .lc-tabs button {
+  height: 40px;
+  font-size: 13px;
+}
+body.mobile .lc-tabs {
+  border: 1px solid #22304a;
+  border-radius: 12px;
+}
+body.mobile:is(.sheet, :not(.columned)) .lc:is(#leftColumn, #builderColumn) {
+  inset: 0;
+  display: block;
+  width: auto;
+  background: none;
+  border: 0;
+  pointer-events: none;
+}
+body.mobile.editing #leftColumn,
+body.mobile:has(#editor.infra-tab) #leftColumn,
+body.mobile:has(#menu.open) .lc,
+body.mobile:is(.shot-bars, .placing) .lc,
+body.mobile:not(.columned) :is(.lc-main, .lc-head),
+body.mobile:is(.sheet, :not(.columned)) .lc-fold {
+  display: none !important;
+}
+body.mobile:is(.sheet, :not(.columned)) .lc-top {
+  position: absolute;
+  top: var(--dk-t);
+  right: var(--dk-r);
+  left: calc(var(--dk-l) + 53px);
+  padding: 0;
+  pointer-events: auto;
+}
+body.mobile:not(.sheet, .columned) .lc-top {
+  right: auto;
+  width: 300px;
+}
+body.mobile .m-rail .m-map,
+body.mobile.columned .m-rail > :not(.m-menu),
+body.mobile.columned #navCluster {
+  display: none !important;
+}
+body.mobile .m-rail,
+body.mobile.editing .m-rail,
+body.mobile.editing:not(:has(#editor.infra-tab)) #menu:not(.open) ~ .m-rail {
+  display: contents;
+}
+body.mobile.browsing:not(.placing) #menu ~ .m-rail {
+  display: contents !important; /* (worlds.css hides it, by an id) */
+}
+body.mobile .m-rail .m-menu {
+  position: fixed;
+  top: var(--dk-t);
+  left: var(--dk-l);
+  z-index: 30;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+}
+body.sheet .m-rail .m-warp:not([hidden]) {
+  top: calc(var(--dk-t) + 54px);
+}
+
+/* The sheet */
+body.sheet {
+  --sheet: 46dvh;
+}
+body.sheet .lc-main {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--sheet);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden;
+  background: #0b111b;
+  border-top: 1px solid #2a3950;
+  border-radius: 18px 18px 0 0;
+  pointer-events: auto;
+}
+body.sheet .lc.low .lc-main {
+  height: auto;
+}
+body.sheet .lc.low .lc-scroll {
+  display: none;
+}
+body.sheet .lc:is(#leftColumn, #builderColumn) .lc-grip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  touch-action: none;
+}
+.lc-grip::before {
+  content: "";
+  width: 42px;
+  height: 5px;
+  background: #4a5c78;
+  border-radius: 3px;
+}
+body.sheet .lc-strip {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 0 8px;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  border-bottom: 1px solid #1c2940;
+}
+body.sheet .lc-strip * {
+  touch-action: pan-x;
+}
+body.sheet .lc:is(#leftColumn, #builderColumn) .lc-strip .lc-title {
+  flex: 1 0 64px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: auto;
+  height: 54px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  border-radius: 9px 9px 0 0;
+  box-shadow: none;
+}
+body.sheet .lc:is(#leftColumn, #builderColumn) .lc-strip .lc-title.open {
+  background: #162338;
+  box-shadow: inset 0 -3px 0 var(--cyan);
+}
+body.sheet .lc-title .lc-ch,
+body.sheet .lc-strip .lc-fig {
+  display: none;
+}
+body.sheet .lc-strip .lc-ic svg {
+  width: 19px;
+  height: 19px;
+}
+body.sheet .lc-strip .lc-title strong {
+  font-size: 11px;
+  font-weight: 600;
+  color: #a9b9d2;
+}
+body.sheet .lc-strip .lc-title.open strong {
+  color: #fff;
+}
+/* (a figure that matters more than the name: an alarm, or the time to a burn) */
+body.sheet
+  .lc-strip
+  .lc-title:not(.open):has(.lc-fig:is(.warn, .danger, .tells):not(:empty))
+  strong {
+  display: none;
+}
+body.sheet
+  .lc-strip
+  .lc-title:not(.open)
+  .lc-fig:is(.warn, .danger, .tells):not(:empty) {
+  display: block;
+  flex: none;
+  max-width: 76px;
+  font-size: 11px;
+}
+.lc-fig.tells {
+  color: var(--accent);
+}
+body.sheet .lc-scroll {
+  background: #0b111b;
+  overscroll-behavior: contain;
+}
+body.sheet .lc-body {
+  padding: 10px 12px 14px;
+  box-shadow: none;
+}
+body.sheet .lc-foot {
+  padding: 8px 10px 10px;
+  background: #0b111b;
+  border-color: #1c2940;
+}
+/* (where a ship starts from: beside the button that goes there) */
+body.sheet .lc:is(#leftColumn, #builderColumn) .lc-foot > .lc-title {
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  background: #162031;
+  border: 1px solid #2a3950;
+  border-radius: 10px;
+  box-shadow: none;
+}
+body.sheet .lc:is(#leftColumn, #builderColumn) .lc-foot > .lc-title.open {
+  border-color: var(--cyan);
+}
+body.sheet .lc-foot > .lc-title .lc-ic {
+  display: none;
+}
+body.sheet .lc-foot > .lc-title strong {
+  font-size: 11px;
+  font-weight: 500;
+  color: #a9b9d2;
+}
+body.sheet .lc-foot > .lc-title .lc-fig {
+  flex: none;
+  max-width: 100%;
+  font: 600 12.5px/1.15 var(--font-family);
+  color: var(--ink);
+}
+/* What floats under the tabs: the name, undo and redo; on the map the clock */
+body.sheet .lc-head {
+  position: absolute;
+  top: calc(var(--dk-t) + 54px);
+  right: var(--dk-r);
+  left: var(--dk-l);
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 0;
+}
+body.sheet .lc-head > .lc-line > * {
+  pointer-events: auto;
+}
+body.sheet #leftColumn .lc-head > :first-child {
+  display: none;
+}
+body.sheet #leftColumn .lc-head > :last-child {
+  margin-left: auto;
+}
+body.sheet .lc-head .warp .chevs {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+body.sheet .lc-head .warp .chev {
+  min-width: 0;
+  width: auto;
+}
+body.sheet .lc-head .warp {
+  flex: none;
+  width: 208px;
+  height: 42px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 12px;
+  background: #0b111be0;
+  border: 1px solid #22304a;
+  border-radius: 12px;
+}
+body.sheet #editor #builderColumn .lc-head .lc-line > button.icb,
+body.sheet #editor #builderColumn .lc-files > button {
+  height: 42px;
+  border-radius: 12px;
+}
+body.sheet #editor #builderColumn .lc-head .lc-line > button.icb {
+  width: 42px;
+}
+body.sheet #builderColumn .ed-name {
+  max-width: 190px;
+  margin: 0;
+  text-shadow: 0 1px 4px #000;
+}
+/* A part in hand, or a building: the whole screen is for it */
+body.sheet #editor:is(.holding, .pt-dragging, .in-holding) .lc-main,
+body.sheet #editor:is(.holding, .pt-dragging) .lc-head {
+  display: none;
+}
+body.sheet #editor .ed-trash {
+  right: 10px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 10px;
+  height: 64px;
+  min-width: 0;
+  color: #ffb1a8;
+  background: #2a1216ee;
+  border: 2px dashed #b9574f;
+  border-radius: 14px;
+}
+body.sheet #editor.over-trash .ed-trash {
+  color: #fff;
+  background: #a5371f;
+  border-style: solid;
+  transform: none;
+}
+body.sheet #editor.holding .lc-hand {
+  position: absolute;
+  right: 10px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  left: 10px;
+  z-index: 25;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: auto;
+}
+.lc-hand .tg-sym .tl,
+.lc-hand .tg-sym .tseg span {
+  display: none;
+}
+#editor .lc-hand .tseg {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  background: #0b111bee;
+  border: 1px solid #22304a;
+  border-radius: 12px;
+}
+#editor .lc-hand .tseg button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  color: #c3d0e4;
+  background: none;
+  border: 0;
+  border-radius: 9px;
+}
+#editor .lc-hand .tseg button.on {
+  color: #fff;
+  background: #2b5670;
+}
+.lc-hand .tg-sym svg {
+  width: 19px;
+  height: 19px;
+}
+body.sheet #editor .ed-tip {
+  right: 12px;
+  bottom: calc(var(--sheet-h, 0px) + 10px);
+  left: 12px;
+}
+body.sheet #editor.holding .ed-tip {
+  bottom: calc(142px + env(safe-area-inset-bottom));
+}
+body.sheet #editor.infra-tab .in-view {
+  bottom: calc(var(--sheet-h, 0px) + 12px);
+}
+body.sheet #editor.infra-tab.in-holding .in-view {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}
+body.sheet #editor .in-hand {
+  left: 50%;
+  box-sizing: border-box;
+  max-width: 94vw;
+}
+body.sheet .in-tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+body.sheet #editor .lc .pt-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* Targets: a list in place of the menu */
+body.mobile #leftColumn #mapinfo .mi-hd {
+  display: none;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-find {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  font: 500 16px/1 var(--font-family); /* (smaller, and iOS zooms in on it) */
+  color: var(--ink);
+  background: #070b12;
+  border: 1px solid #2a3950;
+  border-radius: 10px;
+}
+.lc-list {
+  display: grid;
+  gap: 6px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-list button {
+  height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  font: 600 13.5px/1 var(--font-family);
+  color: var(--ink);
+  text-align: left;
+  background: #111b2b;
+  border: 1px solid #223048;
+  border-radius: 10px;
+}
+.lc:is(#leftColumn, #builderColumn) .lc-list button.on {
+  background: #16333f;
+  border-color: var(--cyan);
+}
+/* A burn: its numbers at once; what flies it is at the foot */
+body.sheet
+  #leftColumn
+  #node
+  :is(.nd-foot [data-act="auto"], .nd-go, .nd-edit summary) {
+  display: none;
+}
+body.sheet #leftColumn #node [data-act="remind"]::after {
+  content: " Remind me";
+}
+/* On the map: what is said, and an alarm, over the sheet */
+body.sheet.columned {
+  --dk-over: calc(var(--sheet-h, 0px) + 10px);
+}
+body.sheet.columned .m-node:not(.dk-alarm) {
+  display: none !important;
+}
+body.sheet.columned > #crewStrip {
+  display: none;
+}
+body.sheet.columned #mapbar {
+  bottom: calc(var(--sheet-h, 0px) + 10px);
+}
+body.sheet.columned .wa-name {
+  bottom: calc(var(--sheet-h, 0px) + 112px);
+}
+/* A burn being pulled about: only what comes of it */
+body.sheet.burn-drag #leftColumn .lc-main {
+  height: auto;
+}
+body.sheet.burn-drag
+  #leftColumn
+  :is(
+    .lc-grip,
+    .lc-strip,
+    .lc-foot,
+    .lc-title,
+    #node > :not(.nd-stats, .info)
+  ) {
+  display: none !important;
+}

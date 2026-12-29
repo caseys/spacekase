@@ -1,0 +1,44 @@
+{
+  "id": "cabin.S",
+  "name": "Passenger cabin 1.8 m",
+  "short": "Cabin",
+  "kind": "part",
+  "prop": 0,
+  "category": "Station",
+  "look": "white",
+  "desc": "Three seats close together and a ring of windows, to go under a capsule. For people who pay for the view: up, round and home again. Nobody flies from here, and nobody would want to live in it.",
+  "mass": 850,
+  "crash": 8,
+  "massAt": [0, -0.15, 0],
+  "locker": { "slots": 10, "volume": 400 },
+  "h": 1.5,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "srfR": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "shape": "cabin",
+  "crew": {
+    "seats": 3,
+    "hatch": [0, 0.75, -0.95]
+  },
+  "power": {
+    "use": 80
+  },
+  "modules": {
+    "lights": {
+      "label": "Cabin lights",
+      "startOn": true,
+      "watts": 20
+    }
+  },
+  "ablator": 0.2,
+  "sources": [
+    "Cabins of short flights: Soyuz descent module (three people in 4 m³) and New Shepard (six in 15 m³), public figures; mass rounded.",
+    "A thin ablative coat on the hull's own underside, as capsules have on their sides: 0.2 kg/m², 0.8 mm of a light sprayed ablator (SLA-561V class, 256 kg/m³; public figures, rounded). Enough for a hop, not for orbit: game choice.",
+    "Its weight sits a little low, a tenth of its height below the middle, so that it comes down the right way up: seats and stores are on the floor. A game choice, less than the capsules have.",
+    "It takes a blow of 8 m/s: a game choice. Pieces of airliner cabin have been dropped at 30 ft/s, 9 m/s, to see what a crash does to the people in them (FAA and NASA tests)."
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "eng.k1600",
+  "name": "Kerolox booster engine 2.4 m",
+  "short": "Kerolox",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "One strong engine for a 2.4 m first stage. 1,600 kN vac, Isp 282 s SL / 311 s vac.",
+  "mass": 1100,
+  "massAt": [0, 0.5, 0],
+  "prop": 0,
+  "h": 2.8,
+  "rTop": 1.2,
+  "rBot": 0.61,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 1.2,
+  "engine": {
+    "thrustVac": 1600000,
+    "ispVac": 311,
+    "ispSL": 282,
+    "throttleable": true,
+    "throttleMin": 0.4,
+    "starts": 4,
+    "spool": 0.8,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.61,
+        "len": 1.7
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "No real engine has these figures: it stands between Merlin 1D (914 kN) and the big kerolox engines. It pushes 148 times its weight. Isp as Merlin 1D.",
+    "Nozzle, lowest throttle 40% and 4 starts, as Merlin 1D: game estimates.",
+    "Its weight sits high: three quarters of it above the nozzle (chamber, pumps and pipes), a quarter in the nozzle: a game estimate."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "valve",
+  "look": "white",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Release valve",
+  "short": "Valve",
+  "category": "Utility",
+  "kind": "part",
+  "desc": "Sits on a tank and lets out what is in it, through a small nozzle. It takes the tank's own mixture, as it is, and gives a little push. Open it from its menu, or let it help the RCS.",
+  "mass": 12,
+  "h": 0.2,
+  "rTop": 0.06,
+  "rBot": 0.06,
+  "srfR": 0.04,
+  "valve": { "rate": 2 },
+  "sources": [
+    "Cold-gas vent: a few kg/s at about 120 m/s, so some hundreds of newtons at most."
+  ]
+}

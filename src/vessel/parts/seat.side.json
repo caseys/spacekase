@@ -1,0 +1,29 @@
+{
+  "id": "seat.side",
+  "name": "Open side seat",
+  "short": "Side seat",
+  "kind": "part",
+  "category": "Command",
+  "look": "steel",
+  "desc": "The open seat for the side of a hull, facing the nose: for rovers that lie on their wheels. Whoever sits in it flies the ship, in their suit and on their own oxygen.",
+  "mass": 40,
+  "prop": 0,
+  "h": 0.7,
+  "rTop": 0.25,
+  "rBot": 0.25,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.25,
+  "shape": "seat",
+  "crew": {
+    "seats": 1,
+    "hatch": [0.2, 0.35, 0],
+    "sit": { "at": [0.05, 0.35, 0], "up": [1, 0, 0], "face": [0, 1, 0] }
+  },
+  "power": { "store": 500, "use": 20 },
+  "sources": [
+    "Apollo Lunar Roving Vehicle seats and control console class (public figures), as one unit."
+  ]
+}

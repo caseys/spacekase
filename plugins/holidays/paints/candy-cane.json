@@ -1,0 +1,13 @@
+{
+  "name": "Candy cane",
+  "size": 3,
+  "surfaces": {
+    "skin": {
+      "image": "candy-cane.png",
+      "roughness": 0.5
+    },
+    "band": {
+      "color": "#c8202c"
+    }
+  }
+}

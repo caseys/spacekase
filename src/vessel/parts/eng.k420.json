@@ -1,0 +1,43 @@
+{
+  "id": "eng.k420",
+  "name": "Kerolox booster engine 1.2 m",
+  "short": "Kerolox",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "One engine for the first stage of a small rocket. 420 kN vac, Isp 282 s SL / 311 s vac.",
+  "mass": 350,
+  "massAt": [0, 0.25, 0],
+  "prop": 0,
+  "h": 1.6,
+  "rTop": 0.6,
+  "rBot": 0.31,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "engine": {
+    "thrustVac": 420000,
+    "ispVac": 311,
+    "ispSL": 282,
+    "throttleable": true,
+    "throttleMin": 0.4,
+    "starts": 4,
+    "spool": 0.6,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.31,
+        "len": 0.9
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "No real engine has these figures: it stands between Rutherford (25 kN) and Merlin 1D (914 kN, 470 kg). It pushes 122 times its weight. Isp as Merlin 1D.",
+    "Nozzle, lowest throttle 40% and 4 starts, as Merlin 1D: game estimates.",
+    "Its weight sits high: three quarters of it above the nozzle (chamber, pumps and pipes), a quarter in the nozzle: a game estimate."
+  ]
+}

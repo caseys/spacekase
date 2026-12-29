@@ -1,0 +1,26 @@
+{
+  "id": "pod.probe",
+  "name": "Probe core",
+  "short": "Probe",
+  "era": 2,
+  "kind": "pod",
+  "look": "gold",
+  "desc": "Uncrewed guidance unit: avionics, batteries and reaction wheels.",
+  "mass": 180,
+  "power": { "sleep": 3 },
+  "prop": 0,
+  "h": 0.5,
+  "rTop": 0.9,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "wheel": { "torque": 1500 },
+  "ablator": 0.1,
+  "sources": [
+    "Generic avionics ring; mass chosen to match small upper-stage guidance units.",
+    "A thin ablative coat on the hull's own underside, as capsules have on their sides: 0.1 kg/m², 0.4 mm of a light sprayed ablator (SLA-561V class, 256 kg/m³; public figures, rounded). From low orbit a probe core alone chars 0.12 to 0.7 kg/m² away, from a hop 300 km high at 1,500 m/s sideways 0.07 at most: enough for a hop, not for orbit."
+  ]
+}

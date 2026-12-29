@@ -1,0 +1,11 @@
+{
+  "$schema": "https://example.com/modding/plugin.schema.json",
+  "id": "code-starter",
+  "name": "Code starter",
+  "version": "2.0.0",
+  "api": 5,
+  "author": "SpaceKase",
+  "description": "An example with code: a panel, a button in every engine's menu, and a question before launch.",
+  "can": ["fly", "physics"],
+  "files": ["ui.js"]
+}

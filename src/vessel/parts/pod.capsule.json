@@ -1,0 +1,39 @@
+{
+  "id": "pod.capsule",
+  "name": "Crew capsule",
+  "short": "Capsule",
+  "era": 1,
+  "kind": "pod",
+  "look": "capsule",
+  "desc": "One-seat capsule, Soyuz descent-module shape. Its thin ablative coat is enough for a hop: from orbit it needs a heat shield under it.",
+  "mass": 2800,
+  "massAt": [0, -0.39, 0],
+  "locker": { "slots": 4, "volume": 120 },
+  "prop": 0,
+  "h": 2.6,
+  "rTop": 0.32,
+  "rBot": 0.9,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 0.9,
+  "wheel": { "torque": 25000 },
+  "ablator": 0.2,
+  "sources": [
+    "Its weight sits low, toward the shield, as in a real capsule: Apollo's command module had its centre of mass about a third of its height above the shield (public figures); here 0.15 of the height below the middle.",
+    "Soyuz descent module: ~2.9 t, 2.2 m diameter (public figures, rounded); scaled to the 1.8 m stack.",
+    "Crushable seats and shock-absorbing structure: game rating 9 m/s touchdown (with parachute).",
+    "Ablative heat shields: phenolic/ablator surfaces survive ~2500\u20133000 K at the face (game rating 2800 K).",
+    "A thin ablative coat on the hull's own underside, as capsules have on their sides: 0.2 kg/m², 0.8 mm of a light sprayed ablator (SLA-561V class, 256 kg/m³; public figures, rounded). Alone from low orbit the capsule for one chars about 1.2 kg/m² away, that for three 0.5, the cabin for two 0.3; from a hop 300 km high at 1,500 m/s sideways 0.18 at most: enough for a hop, not for orbit."
+  ],
+  "crew": { "seats": 1, "hatch": [0, 0.94, -0.75] },
+  "ladder": {
+    "base": [0, 0.3, -0.88],
+    "up": [0, 0.9628, 0.2702],
+    "out": [0, 0.2702, -0.9628],
+    "len": 0.9
+  },
+  "tough": true,
+  "hatches": { "top": 0.6 }
+}

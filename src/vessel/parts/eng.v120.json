@@ -1,0 +1,43 @@
+{
+  "id": "eng.v120",
+  "name": "Kerolox vacuum engine 1.2 m",
+  "short": "Kerolox vac",
+  "era": 4,
+  "kind": "engine",
+  "look": "dark",
+  "desc": "A small kerolox engine for a second stage, with a wide nozzle for space. 120 kN vac, Isp 345 s. Weak at sea level.",
+  "mass": 170,
+  "massAt": [0, 0.44, 0],
+  "prop": 0,
+  "h": 2.1,
+  "rTop": 0.6,
+  "rBot": 0.55,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "engine": {
+    "thrustVac": 120000,
+    "ispVac": 345,
+    "ispSL": 180,
+    "throttleable": true,
+    "throttleMin": 0.6,
+    "starts": 5,
+    "spool": 0.6,
+    "nozzles": [
+      {
+        "x": 0,
+        "z": 0,
+        "r": 0.55,
+        "len": 1.4
+      }
+    ],
+    "exhaust": "kerolox"
+  },
+  "sources": [
+    "No real engine has these figures: it stands between Rutherford (25 kN) and Merlin 1D Vacuum (981 kN, 490 kg). It pushes 72 times its weight. Isp close to Merlin 1D Vacuum's 348 s.",
+    "Nozzle, lowest throttle 60% and 5 starts: game estimates.",
+    "Its weight sits high: three quarters of it above the nozzle (chamber, pumps and pipes), a quarter in the nozzle: a game estimate."
+  ]
+}

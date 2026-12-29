@@ -1,0 +1,2 @@
+The voice the watch speaks in is a Piper voice of our own (the Piper format: https://github.com/OHF-Voice/piper1-gpl;
+none of Piper's code is used). The model is not part of the source and not under its license: all rights reserved.

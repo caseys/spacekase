@@ -1,0 +1,22 @@
+{
+  "id": "tank.hL16",
+  "name": "Hydrolox tank 3.7 × 16 m",
+  "short": "Hydrolox tank",
+  "kind": "tank",
+  "look": "foam",
+  "desc": "3.7 m × 16 m foam-insulated liquid hydrogen/LOX tank. 60 t propellant, 6 t dry.",
+  "mass": 6000,
+  "prop": 60000,
+  "fuel": "hydrolox",
+  "h": 16,
+  "rTop": 1.85,
+  "rBot": 1.85,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true,
+  "srfR": 1.85,
+  "sources": [
+    "LH2/LOX bulk density ~361 kg/m³ at O/F 6, 3% ullage; ~10% dry fraction with spray-on foam insulation (Delta IV / SLS core class)."
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "shield.XM",
+  "name": "Heat shield 1.2 m",
+  "short": "Heat shield",
+  "kind": "shield",
+  "look": "dark",
+  "desc": "An ablative heat shield for a 1.2 m stack. It wears away. The usual load is good for several returns from the moon, or for one from any planet. Set a thin one to save weight.",
+  "mass": 74,
+  "prop": 0,
+  "h": 0.25,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "srfR": 0.6,
+  "shieldTemp": 3400,
+  "ablator": 12,
+  "sources": [
+    "Apollo command module heat shield: about 850 kg at 3.9 m, so about 56 kg per square metre of diameter squared (public figures, rounded). Less here by the ablator it doesn't carry: 23 kg/m² of its face.",
+    "Ablator: Apollo's Avcoat 5026-39, 513 kg/m³; 12 kg/m² is about 2.3 cm of it, where Apollo had up to 7: coming home here brings less heat. How fast it is used up is as measured (src/sim/limits.ts)."
+  ]
+}

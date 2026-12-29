@@ -1,0 +1,8 @@
+{
+  "model": "hat.glb",
+  "at": "tip",
+  "size": 1.075,
+  "lift": -0.1,
+  "turn": 34,
+  "option": ["dress", "christmas"]
+}

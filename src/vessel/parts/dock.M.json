@@ -1,0 +1,21 @@
+{
+  "id": "dock.M",
+  "look": "dark",
+  "prop": 0,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "name": "Docking port 2.4 m",
+  "short": "Port",
+  "kind": "dock",
+  "desc": "A 2.4 m docking port. It only fits another of its own size.",
+  "mass": 700,
+  "h": 0.55,
+  "rTop": 1.2,
+  "rBot": 1.2,
+  "srfR": 1.2,
+  "sources": ["Estimate, scaled from the other ports."],
+  "hatches": { "top": 0.72, "bottom": 0.72 },
+  "through": true
+}

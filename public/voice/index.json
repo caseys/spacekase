@@ -1,0 +1,1608 @@
+{
+ "welcome": {
+  "files": [
+   "welcome.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. Today's job: get this bird to orbit. Start the countdown when you're ready, and we'll do the rest together.",
+  "bytes": 114461
+ },
+ "cd3": {
+  "files": [
+   "cd3.mp3"
+  ],
+  "text": "Three.",
+  "bytes": 11329
+ },
+ "cd2": {
+  "files": [
+   "cd2.mp3"
+  ],
+  "text": "Two.",
+  "bytes": 10389
+ },
+ "cd1": {
+  "files": [
+   "cd1.mp3"
+  ],
+  "text": "One.",
+  "bytes": 10389
+ },
+ "ignition": {
+  "files": [
+   "ignition_1.mp3",
+   "ignition_2.mp3"
+  ],
+  "text": "Ignition!",
+  "bytes": 17285
+ },
+ "clamps": {
+  "files": [
+   "clamps.mp3"
+  ],
+  "text": "Hold-down release, and liftoff!",
+  "bytes": 40482
+ },
+ "tower": {
+  "files": [
+   "tower.mp3"
+  ],
+  "text": "Tower clear. You're flying now.",
+  "bytes": 33586
+ },
+ "speed_fact": {
+  "files": [
+   "speed_fact.mp3"
+  ],
+  "text": "Here's a secret: getting up is easy. The hard part is going sideways, at several kilometres every second. That's what makes an orbit.",
+  "bytes": 116342
+ },
+ "maxq_approach": {
+  "files": [
+   "maxq_approach.mp3"
+  ],
+  "text": "Approaching max Q. That's the most air pressure the rocket will feel. She's rattling, so ease the throttle back a touch.",
+  "bytes": 100041
+ },
+ "maxq": {
+  "files": [
+   "maxq.mp3"
+  ],
+  "text": "Max Q! That's the peak. Pressure's falling from here.",
+  "bytes": 55842
+ },
+ "alt_20": {
+  "files": [
+   "alt_20.mp3"
+  ],
+  "text": "Look how high you're getting! Nearly all the air is already below you. Drag is fading fast.",
+  "bytes": 81860
+ },
+ "alt_40": {
+  "files": [
+   "alt_40.mp3"
+  ],
+  "text": "Way up there now. There's hardly any air left at all. Your engine bells are breathing easy now.",
+  "bytes": 82800
+ },
+ "alt_70": {
+  "files": [
+   "alt_70.mp3"
+  ],
+  "text": "That's the top of the atmosphere. Above here there's no drag, no weather, and no heat on the way up.",
+  "bytes": 82800
+ },
+ "stage_sep": {
+  "files": [
+   "stage_sep_1.mp3",
+   "stage_sep_2.mp3"
+  ],
+  "text": "Stage separation confirmed! Dropping dead weight means the rocket gets lighter and quicker. Nicely done.",
+  "bytes": 92205
+ },
+ "stage_light": {
+  "files": [
+   "stage_light.mp3"
+  ],
+  "text": "Upper stage ignition, let's go.",
+  "bytes": 33586
+ },
+ "fairing": {
+  "files": [
+   "fairing.mp3"
+  ],
+  "text": "Fairing separation confirmed. We're not hiding the payload from the sky anymore.",
+  "bytes": 65246
+ },
+ "burnout": {
+  "files": [
+   "burnout.mp3"
+  ],
+  "text": "Propellant depleted. Stage, and light the next engine.",
+  "bytes": 53021
+ },
+ "ap_ok": {
+  "files": [
+   "ap_ok.mp3"
+  ],
+  "text": "Apoapsis is above the atmosphere! Cut the engine. We'll coast up to the top of the arc.",
+  "bytes": 73083
+ },
+ "not_yet": {
+  "files": [
+   "not_yet.mp3"
+  ],
+  "text": "Don't cut yet! We're high enough, but nowhere near fast enough sideways. Bring the nose down east, nearly to the horizon, and keep burning till I call it.",
+  "bytes": 125746
+ },
+ "burn_soon": {
+  "files": [
+   "burn_soon.mp3"
+  ],
+  "text": "Apoapsis is coming right up. Set SAS to prograde, and get ready to burn.",
+  "bytes": 74023
+ },
+ "burn_now": {
+  "files": [
+   "burn_now.mp3"
+  ],
+  "text": "Circularization burn, now! Full throttle. We're raising the periapsis, the other side of the orbit.",
+  "bytes": 84681
+ },
+ "pe_ok": {
+  "files": [
+   "pe_ok.mp3"
+  ],
+  "text": "Periapsis is above the atmosphere. Cut the engine! Orbital insertion confirmed. Nice flying!",
+  "bytes": 94085
+ },
+ "orbit_fact": {
+  "files": [
+   "orbit_fact.mp3"
+  ],
+  "text": "You're not floating because gravity's gone. You're falling around the planet, and just missing it, forever. That's all an orbit is.",
+  "bytes": 104743
+ },
+ "overheat_hint": {
+  "files": [
+   "overheat_hint.mp3"
+  ],
+  "text": "Hot, hot, hot! Slow down, or point the heat shield into the wind.",
+  "bytes": 66500
+ },
+ "fuel_low": {
+  "files": [
+   "fuel_low.mp3"
+  ],
+  "text": "Propellant's getting low, partner. Think about where you want to cut the engine.",
+  "bytes": 55842
+ },
+ "touchdown_ok": {
+  "files": [
+   "touchdown_ok.mp3"
+  ],
+  "text": "Touchdown! Smooth as butter. Welcome home.",
+  "bytes": 54902
+ },
+ "crash": {
+  "files": [
+   "crash.mp3"
+  ],
+  "text": "We lost the vehicle. That's rocketry for you. Go again, and we'll get her next time.",
+  "bytes": 72143
+ },
+ "pitch_too_much": {
+  "files": [
+   "pitch_too_much.mp3"
+  ],
+  "text": "Easy, partner, that's too much tip too soon. Let the rocket do the turning. Ease back toward prograde.",
+  "bytes": 91264
+ },
+ "pitch_follow": {
+  "files": [
+   "pitch_follow.mp3"
+  ],
+  "text": "Now set SAS to prograde and let her follow her own path. The arc bends over all by itself.",
+  "bytes": 86562
+ },
+ "pitch_45": {
+  "files": [
+   "pitch_45.mp3"
+  ],
+  "text": "Halfway over and looking good. Keep following prograde.",
+  "bytes": 54902
+ },
+ "pitch_horizon": {
+  "files": [
+   "pitch_horizon.mp3"
+  ],
+  "text": "Nose on the horizon. Now you're building sideways speed, and sideways is what makes an orbit.",
+  "bytes": 79666
+ },
+ "pitch_fast": {
+  "files": [
+   "pitch_fast.mp3"
+  ],
+  "text": "Whoa, slow that turn! Small taps, partner. She's moving fast through thick air.",
+  "bytes": 75904
+ },
+ "climb": {
+  "files": [
+   "climb.mp3"
+  ],
+  "text": "She's on her way. Keep the throttle at full, partner.",
+  "bytes": 44244
+ },
+ "coast": {
+  "files": [
+   "coast.mp3"
+  ],
+  "text": "Coasting. Open the map. In the maneuver panel, pick Circularize at apoapsis, and that plans our burn for us.",
+  "bytes": 101922
+ },
+ "node_set": {
+  "files": [
+   "node_set.mp3"
+  ],
+  "text": "There's our burn, marked on the map. Now hit Auto burn, and the flight computer will fly it for us.",
+  "bytes": 80606
+ },
+ "auto_on": {
+  "files": [
+   "auto_on.mp3"
+  ],
+  "text": "The computer has the stick now. It'll point us along the burn, light the engine on time, and shut it down when the orbit's round. Sit back and watch.",
+  "bytes": 114461
+ },
+ "auto_lit": {
+  "files": [
+   "auto_lit.mp3"
+  ],
+  "text": "There's the burn. We're adding sideways speed up here, and that lifts the low side of our orbit clear of the air.",
+  "bytes": 90324
+ },
+ "pe_ok_auto": {
+  "files": [
+   "pe_ok_auto.mp3"
+  ],
+  "text": "Periapsis is above the atmosphere. Orbital insertion confirmed. Nice flying!",
+  "bytes": 77785
+ },
+ "reentry": {
+  "files": [
+   "reentry.mp3"
+  ],
+  "text": "Entry interface. Set SAS to retrograde, heat shield first. And leave that parachute packed. Open it now and you'll lose it.",
+  "bytes": 109445
+ },
+ "chute_wait": {
+  "files": [
+   "chute_wait.mp3"
+  ],
+  "text": "Not yet on the chute. Let the thick air slow us down first. I'll call it.",
+  "bytes": 65246
+ },
+ "chute_now": {
+  "files": [
+   "chute_now.mp3"
+  ],
+  "text": "Now! Open that parachute.",
+  "bytes": 30765
+ },
+ "chute_open": {
+  "files": [
+   "chute_open.mp3"
+  ],
+  "text": "Good canopy! She opens small first, then blooms all the way. Sit tight and enjoy the ride down.",
+  "bytes": 97220
+ },
+ "splashdown": {
+  "files": [
+   "splashdown.mp3"
+  ],
+  "text": "Splashdown! Welcome home, flyer.",
+  "bytes": 42363
+ },
+ "crash_burnup": {
+  "files": [
+   "crash_burnup.mp3"
+  ],
+  "text": "Well, she's extra crispy. Next time, come in heat shield first, and don't dive so steep.",
+  "bytes": 83741
+ },
+ "crash_aero": {
+  "files": [
+   "crash_aero.mp3"
+  ],
+  "text": "Well, now we've got two half rockets. Next time, turn gently while the air's thick.",
+  "bytes": 78725
+ },
+ "crash_debris": {
+  "files": [
+   "crash_debris.mp3"
+  ],
+  "text": "Hit by our own trash. Next time, let a dropped stage drift clear before you turn.",
+  "bytes": 79666
+ },
+ "crash_nochute": {
+  "files": [
+   "crash_nochute.mp3"
+  ],
+  "text": "Say, next time you might bring a parachute. They're real handy. Or save some fuel to slow down.",
+  "bytes": 84681
+ },
+ "crash_vacuum": {
+  "files": [
+   "crash_vacuum.mp3"
+  ],
+  "text": "No air out here, so only the engine was going to stop us. Next time, start braking sooner, and save some fuel for it.",
+  "bytes": 98160
+ },
+ "crash_chutelost": {
+  "files": [
+   "crash_chutelost.mp3"
+  ],
+  "text": "Turns out the parachute works better attached. Next time, open it low and slow.",
+  "bytes": 76845
+ },
+ "crash_packed": {
+  "files": [
+   "crash_packed.mp3"
+  ],
+  "text": "That parachute's in perfect shape, still in the bag. Next time, open it on the way down.",
+  "bytes": 75904
+ },
+ "crash_impact": {
+  "files": [
+   "crash_impact.mp3"
+  ],
+  "text": "Well, we found the ground. Next time, slow down a little before you get there.",
+  "bytes": 68381
+ },
+ "crash_tipped": {
+  "files": [
+   "crash_tipped.mp3"
+  ],
+  "text": "Timber! Next time, set her down upright and gentle, with the landing legs out.",
+  "bytes": 78725
+ },
+ "chute_torn": {
+  "files": [
+   "chute_torn.mp3"
+  ],
+  "text": "There goes the parachute! We opened it too fast, and the air ripped it right off. Wait until we're low and slow.",
+  "bytes": 95966
+ },
+ "chute_burned": {
+  "files": [
+   "chute_burned.mp3"
+  ],
+  "text": "The parachute burned up! Heat or engine flame got to it. Keep it packed until the fire's behind us.",
+  "bytes": 81860
+ },
+ "fuel_out": {
+  "files": [
+   "fuel_out.mp3"
+  ],
+  "text": "That's the last of the fuel. From here, gravity and air do the flying. Save the parachute for low and slow.",
+  "bytes": 91264
+ },
+ "fuel_out_nochute": {
+  "files": [
+   "fuel_out_nochute.mp3"
+  ],
+  "text": "That's the last of the fuel, and there's no parachute aboard. Without one, this is going to be a hard landing.",
+  "bytes": 87503
+ },
+ "fuel_out_vacuum": {
+  "files": [
+   "fuel_out_vacuum.mp3"
+  ],
+  "text": "That's the last of the fuel, and there's no air out here to slow us down. Hold on to something.",
+  "bytes": 73083
+ },
+ "vac_can": {
+  "files": [
+   "vac_can.mp3"
+  ],
+  "text": "Good news, partner: you can land from here. Set SAS to retrograde, and leave it there. That takes out your sideways speed along with the fall. Hold your burn till I call it.",
+  "bytes": 139225
+ },
+ "vac_tight": {
+  "files": [
+   "vac_tight.mp3"
+  ],
+  "text": "You can get this one down, but it'll be close. Set SAS to retrograde, don't waste a drop, and hold your burn till I call it.",
+  "bytes": 108505
+ },
+ "vac_brake_soon": {
+  "files": [
+   "vac_brake_soon.mp3"
+  ],
+  "text": "Your burn's coming up quick. Stay retrograde, and get the landing gear down.",
+  "bytes": 62425
+ },
+ "vac_brake": {
+  "files": [
+   "vac_brake.mp3"
+  ],
+  "text": "Now! Full throttle. Kill that speed.",
+  "bytes": 44244
+ },
+ "vac_straight": {
+  "files": [
+   "vac_straight.mp3"
+  ],
+  "text": "Sideways speed's about gone. Now ride her straight down. Ease off the throttle so you touch down soft, just a few metres a second.",
+  "bytes": 110386
+ },
+ "vac_no_fuel": {
+  "files": [
+   "vac_no_fuel.mp3"
+  ],
+  "text": "I hate to tell you this, partner. There isn't enough fuel aboard to stop before the ground. If there's still time, burn prograde and get back up.",
+  "bytes": 105684
+ },
+ "vac_no_thrust": {
+  "files": [
+   "vac_no_thrust.mp3"
+  ],
+  "text": "I've run the numbers, and that engine can't stop a ship this heavy before the ground. Burn prograde while you can, and get clear.",
+  "bytes": 95026
+ },
+ "vac_no_late": {
+  "files": [
+   "vac_no_late.mp3"
+  ],
+  "text": "I'm sorry, partner. It's too late to stop her from here. Burn with everything you've got. It'll soften the blow.",
+  "bytes": 88443
+ },
+ "vac_no": {
+  "files": [
+   "vac_no.mp3"
+  ],
+  "text": "Bad news. The way she's set up, this one isn't going to be a landing. Burn prograde if you can, and we'll think it over from orbit.",
+  "bytes": 100982
+ },
+ "land_cleared": {
+  "files": [
+   "land_cleared.mp3"
+  ],
+  "text": "Mission Control here. You've got the fuel to get down and back up again. You're cleared to land anywhere you like.",
+  "bytes": 83114
+ },
+ "land_cleared_base": {
+  "files": [
+   "land_cleared_base.mp3"
+  ],
+  "text": "Mission Control here. You've got the fuel to get down and back up again. You're cleared to land at the base, or anywhere else you like.",
+  "bytes": 95966
+ },
+ "land_base_only": {
+  "files": [
+   "land_base_only.mp3"
+  ],
+  "text": "Listen up. You've the fuel to get down here, but not to get back up. Put her down at the base. That's your only option.",
+  "bytes": 90951
+ },
+ "land_no_return": {
+  "files": [
+   "land_no_return.mp3"
+  ],
+  "text": "I wouldn't land here. You could get down, but not back up, and there's no base down there. Stay in orbit.",
+  "bytes": 83114
+ },
+ "land_no_fuel": {
+  "files": [
+   "land_no_fuel.mp3"
+  ],
+  "text": "Don't try to land here. There isn't the fuel to get down safely. Stay in orbit.",
+  "bytes": 62111
+ },
+ "land_no_power": {
+  "files": [
+   "land_no_power.mp3"
+  ],
+  "text": "Don't try to land. The batteries are too low to fly her down. Get some sun on those panels first.",
+  "bytes": 76218
+ },
+ "land_no_control": {
+  "files": [
+   "land_no_control.mp3"
+  ],
+  "text": "Don't try to land. We haven't got proper control of her right now. Sort that out first.",
+  "bytes": 65560
+ },
+ "land_no_engine": {
+  "files": [
+   "land_no_engine.mp3"
+  ],
+  "text": "I'd not land this one. That engine's too weak to hold her up down there.",
+  "bytes": 52080
+ },
+ "land_no_legs": {
+  "files": [
+   "land_no_legs.mp3"
+  ],
+  "text": "I'd not land this one. She's got nothing to stand on.",
+  "bytes": 42990
+ },
+ "vac_oneway": {
+  "files": [
+   "vac_oneway.mp3"
+  ],
+  "text": "You can get down from here, but you won't get back up, and there's no base. If you'd like to go home, burn prograde while you can.",
+  "bytes": 106624
+ },
+ "pod_away": {
+  "files": [
+   "pod_away.mp3"
+  ],
+  "text": "Pod's sealed and away. That's you in there now, partner. Snug as a bug.",
+  "bytes": 66500
+ },
+ "pod_air_5d": {
+  "files": [
+   "pod_air_5d.mp3"
+  ],
+  "text": "Heads up. The pod's only got a few days of air left. Time to get somebody out there.",
+  "bytes": 65246
+ },
+ "pod_air_1d": {
+  "files": [
+   "pod_air_1d.mp3"
+  ],
+  "text": "That pod's air is running mighty low. If there's a rescue coming, it had better come now.",
+  "bytes": 74023
+ },
+ "pod_air_1h": {
+  "files": [
+   "pod_air_1h.mp3"
+  ],
+  "text": "The pod's almost out of air. Whatever you're going to do, do it now.",
+  "bytes": 60544
+ },
+ "pod_lost": {
+  "files": [
+   "pod_lost.mp3"
+  ],
+  "text": "The pod's out of air. We've lost them.",
+  "bytes": 36720
+ },
+ "pod_falling": {
+  "files": [
+   "pod_falling.mp3"
+  ],
+  "text": "No parachute, and that pod doesn't need one. She'll bounce. Hang on tight.",
+  "bytes": 68381
+ },
+ "pod_down": {
+  "files": [
+   "pod_down.mp3"
+  ],
+  "text": "Down, and bounced like a beach ball. Everybody in one piece? That pod earned its keep.",
+  "bytes": 78725
+ },
+ "crash_pod": {
+  "files": [
+   "crash_pod.mp3"
+  ],
+  "text": "Even that pod has its limits. Nothing survives hitting that hard.",
+  "bytes": 56783
+ },
+ "no_chute": {
+  "files": [
+   "no_chute.mp3"
+  ],
+  "text": "We're coming down with no parachute. Use any fuel you've got to slow her before the ground.",
+  "bytes": 73083
+ },
+ "maxq_approach_eased": {
+  "files": [
+   "maxq_approach_eased.mp3"
+  ],
+  "text": "Approaching max Q, and you've already eased off the throttle. Nicely flown.",
+  "bytes": 67440
+ },
+ "maxq_eased": {
+  "files": [
+   "maxq_eased.mp3"
+  ],
+  "text": "Max Q! That's the peak. Pressure's falling, so bring the throttle back up to full.",
+  "bytes": 73083
+ },
+ "climb_full": {
+  "files": [
+   "climb_full.mp3"
+  ],
+  "text": "She's on her way, and you've got her at full throttle. Just the way we like it.",
+  "bytes": 68381
+ },
+ "ap_ok_cut": {
+  "files": [
+   "ap_ok_cut.mp3"
+  ],
+  "text": "Apoapsis is above the atmosphere, and your engine's off. Now we coast up to the top of the arc.",
+  "bytes": 85622
+ },
+ "burn_soon_held": {
+  "files": [
+   "burn_soon_held.mp3"
+  ],
+  "text": "Apoapsis is coming right up. Prograde's holding nicely. Get ready to burn.",
+  "bytes": 68381
+ },
+ "reentry_held": {
+  "files": [
+   "reentry_held.mp3"
+  ],
+  "text": "Entry interface, heat shield first, just right. Leave that parachute packed. Open it now and you'll lose it.",
+  "bytes": 94085
+ },
+ "coast_map": {
+  "files": [
+   "coast_map.mp3"
+  ],
+  "text": "Coasting. Here's our orbit. In the maneuver panel, hit Circularize at apoapsis, and that plans our burn for us.",
+  "bytes": 101922
+ },
+ "coast_map_t": {
+  "files": [
+   "coast_map_t.mp3"
+  ],
+  "text": "Coasting. Here's our orbit. In the maneuver panel, tap Circularize at apoapsis, and that plans our burn for us.",
+  "bytes": 105684
+ },
+ "chute_stage": {
+  "files": [
+   "chute_stage.mp3"
+  ],
+  "text": "Parachute's staged. Finally, a part of this rocket that wants to slow down!",
+  "bytes": 69321
+ },
+ "meco": {
+  "files": [
+   "meco.mp3"
+  ],
+  "text": "Meeko! Main engine cut off.",
+  "bytes": 33586
+ },
+ "seco": {
+  "files": [
+   "seco.mp3"
+  ],
+  "text": "Seeko! Second engine cut off.",
+  "bytes": 36720
+ },
+ "alt_40_coast": {
+  "files": [
+   "alt_40_coast.mp3"
+  ],
+  "text": "Way up and coasting. There's hardly a whisper of air left above us.",
+  "bytes": 62425
+ },
+ "burn_coming": {
+  "files": [
+   "burn_coming.mp3"
+  ],
+  "text": "Burn's coming up. Close the map and get back to the flight view.",
+  "bytes": 53021
+ },
+ "h_10000": {
+  "files": [
+   "h_10000.mp3"
+  ],
+  "text": "Ten thousand metres.",
+  "bytes": 21360
+ },
+ "h_5000": {
+  "files": [
+   "h_5000.mp3"
+  ],
+  "text": "Five thousand metres.",
+  "bytes": 21987
+ },
+ "h_1000": {
+  "files": [
+   "h_1000.mp3"
+  ],
+  "text": "One thousand metres.",
+  "bytes": 21360
+ },
+ "h_500": {
+  "files": [
+   "h_500.mp3"
+  ],
+  "text": "Five hundred metres.",
+  "bytes": 18539
+ },
+ "h_100": {
+  "files": [
+   "h_100.mp3"
+  ],
+  "text": "One hundred metres.",
+  "bytes": 18853
+ },
+ "h_20": {
+  "files": [
+   "h_20.mp3"
+  ],
+  "text": "Twenty.",
+  "bytes": 8508
+ },
+ "h_10": {
+  "files": [
+   "h_10.mp3"
+  ],
+  "text": "Ten.",
+  "bytes": 7881
+ },
+ "h_5": {
+  "files": [
+   "h_5.mp3"
+  ],
+  "text": "Five.",
+  "bytes": 9449
+ },
+ "h_3": {
+  "files": [
+   "h_3.mp3"
+  ],
+  "text": "Three metres.",
+  "bytes": 15091
+ },
+ "h_1": {
+  "files": [
+   "h_1.mp3"
+  ],
+  "text": "One metre.",
+  "bytes": 13210
+ },
+ "land_fast": {
+  "files": [
+   "land_fast_1.mp3",
+   "land_fast_2.mp3"
+  ],
+  "text": "Slow it down!",
+  "bytes": 18226
+ },
+ "land_waste": {
+  "files": [
+   "land_waste.mp3"
+  ],
+  "text": "You're wasting fuel. Let her drop.",
+  "bytes": 30451
+ },
+ "land_drift": {
+  "files": [
+   "land_drift.mp3"
+  ],
+  "text": "You're drifting sideways!",
+  "bytes": 21360
+ },
+ "land_gear": {
+  "files": [
+   "land_gear.mp3"
+  ],
+  "text": "Gear! Get the landing gear down.",
+  "bytes": 29511
+ },
+ "touchdown_away": {
+  "files": [
+   "touchdown_away.mp3"
+  ],
+  "text": "Touchdown! Smooth as butter.",
+  "bytes": 40482
+ },
+ "touchdown_hard": {
+  "files": [
+   "touchdown_hard.mp3"
+  ],
+  "text": "We're down! That was a hard one, but you're in one piece.",
+  "bytes": 57723
+ },
+ "welcome_moon": {
+  "files": [
+   "welcome_moon.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. Selene it is! I'll talk you all the way there and back. Start the countdown when you're ready.",
+  "bytes": 105684
+ },
+ "moon_can_land": {
+  "files": [
+   "moon_can_land.mp3"
+  ],
+  "text": "You've got landing legs and the fuel to use them. We can set down on Selene and come home.",
+  "bytes": 76845
+ },
+ "moon_can_orbit": {
+  "files": [
+   "moon_can_orbit.mp3"
+  ],
+  "text": "This rocket can orbit Selene and come home. It can't land there, so we'll enjoy the view.",
+  "bytes": 79666
+ },
+ "welcome_hop": {
+  "files": [
+   "welcome_hop.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. Oh, I see you brought the little hopper. So it's a suborbital run: up, have a look around, and back down. Start the countdown when you're ready.",
+  "bytes": 148943
+ },
+ "welcome_orbit": {
+  "files": [
+   "welcome_orbit.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. I see you've got yourself an orbit rocket, so I figure we're going round the planet today. Start the countdown when you're ready.",
+  "bytes": 119163
+ },
+ "welcome_selene": {
+  "files": [
+   "welcome_selene.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. Well, look at the size of that. You must be headed out around Selene. Set it as your target and I'll talk you there. Start the countdown when you're ready.",
+  "bytes": 148002
+ },
+ "welcome_lander": {
+  "files": [
+   "welcome_lander.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. Landing gear and all that fuel? You must be going to set down on Selene. Set it as your target and I'll talk you there. Start the countdown when you're ready.",
+  "bytes": 144240
+ },
+ "welcome_far": {
+  "files": [
+   "welcome_far.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. Now that's a deep space rig. Going somewhere a long way off, I take it. Start the countdown when you're ready.",
+  "bytes": 120103
+ },
+ "moon_small": {
+  "files": [
+   "moon_small.mp3"
+  ],
+  "text": "This rocket hasn't the fuel to reach Selene and come back. Try a bigger ship, or build a bigger upper stage.",
+  "bytes": 89383
+ },
+ "moon_spent": {
+  "files": [
+   "moon_spent.mp3"
+  ],
+  "text": "We burned a lot getting up here. There isn't enough left for Selene and back.",
+  "bytes": 59604
+ },
+ "moon_plan": {
+  "files": [
+   "moon_plan.mp3"
+  ],
+  "text": "We're in orbit. Open the map and hit Intercept. It picks the moment to leave for Selene.",
+  "bytes": 74964
+ },
+ "moon_leave": {
+  "files": [
+   "moon_leave.mp3"
+  ],
+  "text": "Departure burn's set. Hit Warp to skip up to it, or Auto burn and the computer will fly it.",
+  "bytes": 79666
+ },
+ "moon_more": {
+  "files": [
+   "moon_more.mp3"
+  ],
+  "text": "You can lay out the whole trip now. Hit plus, add Circularize at periapsis, then Return home, and we'll check the fuel.",
+  "bytes": 107565
+ },
+ "moon_over": {
+  "files": [
+   "moon_over.mp3"
+  ],
+  "text": "Careful. That plan takes more fuel than we've got.",
+  "bytes": 47065
+ },
+ "moon_now": {
+  "files": [
+   "moon_now.mp3"
+  ],
+  "text": "Burn now! Throttle up.",
+  "bytes": 32645
+ },
+ "moon_coast": {
+  "files": [
+   "moon_coast.mp3"
+  ],
+  "text": "Nice burn. We're on our way to Selene. It's a long ride, so run up the time warp.",
+  "bytes": 77785
+ },
+ "moon_miss": {
+  "files": [
+   "moon_miss.mp3"
+  ],
+  "text": "This path misses Selene. Open the map and hit Intercept again to fix it.",
+  "bytes": 69321
+ },
+ "moon_wide": {
+  "files": [
+   "moon_wide.mp3"
+  ],
+  "text": "We'll pass Selene a long way out. Hit Intercept again for a small correction.",
+  "bytes": 64306
+ },
+ "moon_low": {
+  "files": [
+   "moon_low.mp3"
+  ],
+  "text": "Careful, this path runs into Selene! Hit Intercept again to lift it.",
+  "bytes": 64306
+ },
+ "moon_arrive": {
+  "files": [
+   "moon_arrive.mp3"
+  ],
+  "text": "Selene's got hold of us. Open the map and hit Circularize at periapsis, or we'll sail right past.",
+  "bytes": 85622
+ },
+ "moon_arrive_set": {
+  "files": [
+   "moon_arrive_set.mp3"
+  ],
+  "text": "Selene's got hold of us. Your capture burn's set. Don't miss it.",
+  "bytes": 59604
+ },
+ "moon_low_near": {
+  "files": [
+   "moon_low_near.mp3"
+  ],
+  "text": "We're headed into the ground! Point radial out and give it a short burn, until the low point clears.",
+  "bytes": 75904
+ },
+ "moon_around": {
+  "files": [
+   "moon_around.mp3"
+  ],
+  "text": "We're in orbit around Selene! Take a good look. When you're ready, hit Return home.",
+  "bytes": 76845
+ },
+ "moon_again": {
+  "files": [
+   "moon_again.mp3"
+  ],
+  "text": "Back in orbit. Nicely done. Hit Return home when you're ready.",
+  "bytes": 60544
+ },
+ "moon_down": {
+  "files": [
+   "moon_down.mp3"
+  ],
+  "text": "We're in orbit around Selene! To land, point retrograde and burn until the path dips to the ground. Then brake on the way down, legs out.",
+  "bytes": 119163
+ },
+ "moon_no_land": {
+  "files": [
+   "moon_no_land.mp3"
+  ],
+  "text": "Hold on. There isn't the fuel to land and still get home. Stay up here, and hit Return home.",
+  "bytes": 85622
+ },
+ "moon_landed": {
+  "files": [
+   "moon_landed.mp3"
+  ],
+  "text": "You're standing on Selene! Step outside if you like. To leave, throttle up and lean over east.",
+  "bytes": 89383
+ },
+ "moon_up": {
+  "files": [
+   "moon_up.mp3"
+  ],
+  "text": "Off we go. Lean over early, there's no air to push through here.",
+  "bytes": 59604
+ },
+ "moon_home": {
+  "files": [
+   "moon_home.mp3"
+  ],
+  "text": "We're headed home. Warp through the coast, and meet the air heat shield first.",
+  "bytes": 60544
+ },
+ "moon_home_high": {
+  "files": [
+   "moon_home_high.mp3"
+  ],
+  "text": "This path misses the air. Burn a touch backward to bring the low point down.",
+  "bytes": 67440
+ },
+ "moon_home_steep": {
+  "files": [
+   "moon_home_steep.mp3"
+  ],
+  "text": "We're coming in steep. Burn a touch forward to raise the low point.",
+  "bytes": 54902
+ },
+ "moon_fuel": {
+  "files": [
+   "moon_fuel.mp3"
+  ],
+  "text": "Watch your fuel. Burn much more and we won't make it home.",
+  "bytes": 53021
+ },
+ "welcome_glider": {
+  "files": [
+   "welcome_glider.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. A glider! No engine and no throttle, just you and the air. The winch pulls you up. Hook on when you're ready.",
+  "bytes": 130761
+ },
+ "welcome_plane": {
+  "files": [
+   "welcome_plane.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. A fine day for flying. Start her up, open the throttle, and lift the nose once she's running fast.",
+  "bytes": 115401
+ },
+ "winch_on": {
+  "files": [
+   "winch_on.mp3"
+  ],
+  "text": "Cable's on. Keep the wings level and let the winch do the work. It lets go by itself at the top.",
+  "bytes": 80606
+ },
+ "winch_off": {
+  "files": [
+   "winch_off.mp3"
+  ],
+  "text": "Off the cable. From here you only go down, so spend your height gently. Turn easy, and stay near the runway.",
+  "bytes": 101922
+ },
+ "wing_slow": {
+  "files": [
+   "wing_slow.mp3"
+  ],
+  "text": "You're too slow! Nose down, and let her pick up speed.",
+  "bytes": 54902
+ },
+ "wing_line_up": {
+  "files": [
+   "wing_line_up.mp3"
+  ],
+  "text": "Getting low now. Wings level, and pick your spot.",
+  "bytes": 49886
+ },
+ "wing_flare": {
+  "files": [
+   "wing_flare.mp3"
+  ],
+  "text": "Ease the nose up, nice and gentle.",
+  "bytes": 39542
+ },
+ "wheels_down": {
+  "files": [
+   "wheels_down.mp3"
+  ],
+  "text": "Wheels are down. Brake, and hold it till she stops.",
+  "bytes": 48005
+ },
+ "welcome_fast": {
+  "files": [
+   "welcome_fast.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. This one likes a long runway. Start her up, full throttle, and let her run. I'll call it when it's time to lift the nose.",
+  "bytes": 127940
+ },
+ "welcome_space": {
+  "files": [
+   "welcome_space.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. A spaceplane! She leaves like a plane, and gets to orbit like a rocket. Start her up, full throttle, and let her run.",
+  "bytes": 136404
+ },
+ "wing_rotate": {
+  "files": [
+   "wing_rotate.mp3"
+  ],
+  "text": "That's fast enough. Ease the nose up.",
+  "bytes": 35780
+ },
+ "wing_gear": {
+  "files": [
+   "wing_gear.mp3"
+  ],
+  "text": "We're flying! Wheels up.",
+  "bytes": 31705
+ },
+ "wing_wide": {
+  "files": [
+   "wing_wide.mp3"
+  ],
+  "text": "She turns wide, so start every turn early.",
+  "bytes": 51140
+ },
+ "wing_cruise": {
+  "files": [
+   "wing_cruise.mp3"
+  ],
+  "text": "Nice and high. Bring the nose level, and ease the throttle back.",
+  "bytes": 58663
+ },
+ "wing_home": {
+  "files": [
+   "wing_home.mp3"
+  ],
+  "text": "That's half your height gone. Turn for the runway.",
+  "bytes": 44244
+ },
+ "wing_fuel": {
+  "files": [
+   "wing_fuel.mp3"
+  ],
+  "text": "Fuel's getting low. Pick a runway, and head for it.",
+  "bytes": 47065
+ },
+ "wing_glide": {
+  "files": [
+   "wing_glide.mp3"
+  ],
+  "text": "You're a glider now. Nose just below level, and pick your place to land.",
+  "bytes": 63365
+ },
+ "wing_land": {
+  "files": [
+   "wing_land.mp3"
+  ],
+  "text": "Coming in to land? Throttle low, wheels down, and line her up straight.",
+  "bytes": 64306
+ },
+ "wing_flaps": {
+  "files": [
+   "wing_flaps.mp3"
+  ],
+  "text": "Flaps out for landing.",
+  "bytes": 24182
+ },
+ "school_flaps_up": {
+  "files": [
+   "school_flaps_up.mp3"
+  ],
+  "text": "Flaps in now.",
+  "bytes": 23241
+ },
+ "wing_fast": {
+  "files": [
+   "wing_fast.mp3"
+  ],
+  "text": "Too fast to land. Hold her level, and let her slow down.",
+  "bytes": 53021
+ },
+ "wing_high": {
+  "files": [
+   "wing_high.mp3"
+  ],
+  "text": "Nose is too high! Push it down before she stalls.",
+  "bytes": 49886
+ },
+ "wing_dive": {
+  "files": [
+   "wing_dive.mp3"
+  ],
+  "text": "You're diving! Pull the nose up.",
+  "bytes": 36720
+ },
+ "wing_sink": {
+  "files": [
+   "wing_sink.mp3"
+  ],
+  "text": "Coming down too fast. Nose up a little.",
+  "bytes": 43303
+ },
+ "wing_over": {
+  "files": [
+   "wing_over.mp3"
+  ],
+  "text": "She's rolling over! Switch on Fly level, and she'll right herself.",
+  "bytes": 54902
+ },
+ "wing_bail": {
+  "files": [
+   "wing_bail.mp3"
+  ],
+  "text": "If you can't save her, bail out!",
+  "bytes": 32645
+ },
+ "space_east": {
+  "files": [
+   "space_east.mp3"
+  ],
+  "text": "Now swing her east, and hold the nose just above level. Speed first, height later.",
+  "bytes": 79666
+ },
+ "space_steep": {
+  "files": [
+   "space_steep.mp3"
+  ],
+  "text": "Too steep. Bring the nose down. She needs speed before height.",
+  "bytes": 60544
+ },
+ "space_rocket": {
+  "files": [
+   "space_rocket.mp3"
+  ],
+  "text": "She's a rocket now! Nose up, about thirty degrees.",
+  "bytes": 53961
+ },
+ "space_entry": {
+  "files": [
+   "space_entry.mp3"
+  ],
+  "text": "Here comes the air. Nose up high, belly first, and hold it till she slows.",
+  "bytes": 73083
+ },
+ "space_skip": {
+  "files": [
+   "space_skip.mp3"
+  ],
+  "text": "We're skipping back up. Bank her over, and she'll come down.",
+  "bytes": 51140
+ },
+ "wing_low": {
+  "files": [
+   "wing_low.mp3"
+  ],
+  "text": "You're low. You'll come down short of the runway.",
+  "bytes": 42363
+ },
+ "wing_left": {
+  "files": [
+   "wing_left.mp3"
+  ],
+  "text": "You're left of the runway. Ease over to the right.",
+  "bytes": 42363
+ },
+ "wing_right": {
+  "files": [
+   "wing_right.mp3"
+  ],
+  "text": "You're right of the runway. Ease over to the left.",
+  "bytes": 44244
+ },
+ "touchdown_off": {
+  "files": [
+   "touchdown_off.mp3"
+  ],
+  "text": "Down in one piece. Shame about missing the runway.",
+  "bytes": 48946
+ },
+ "wing_long": {
+  "files": [
+   "wing_long.mp3"
+  ],
+  "text": "You're long. Go around, or brake hard.",
+  "bytes": 45184
+ },
+ "wing_off_left": {
+  "files": [
+   "wing_off_left.mp3"
+  ],
+  "text": "You're running off to the left. Steer right.",
+  "bytes": 39542
+ },
+ "wing_off_right": {
+  "files": [
+   "wing_off_right.mp3"
+  ],
+  "text": "You're running off to the right. Steer left.",
+  "bytes": 39542
+ },
+ "hazard_part": {
+  "files": [
+   "hazard_part.mp3"
+  ],
+  "text": "We're losing parts! Something out there is eating the ship. Get her clear.",
+  "bytes": 60544
+ },
+ "hazard_warn": {
+  "files": [
+   "hazard_warn.mp3"
+  ],
+  "text": "That suit is wearing through. Get back inside, quick as you can.",
+  "bytes": 54902
+ },
+ "hazard_lost": {
+  "files": [
+   "hazard_lost.mp3"
+  ],
+  "text": "The suit gave out. We've lost them. I'm so sorry.",
+  "bytes": 53961
+ },
+ "brief_turn": {
+  "files": [
+   "brief_turn.mp3"
+  ],
+  "text": "When I call it, tip the nose east. Then set SAS to prograde, and she'll fly the curve.",
+  "bytes": 82800
+ },
+ "brief_quick": {
+  "files": [
+   "brief_quick.mp3"
+  ],
+  "text": "She's a quick one, so the turn comes early. Be ready for my call.",
+  "bytes": 54902
+ },
+ "brief_heavy": {
+  "files": [
+   "brief_heavy.mp3"
+  ],
+  "text": "She's heavy today, so she'll take her time. Wait for my call to turn.",
+  "bytes": 63365
+ },
+ "turn_5": {
+  "files": [
+   "turn_5.mp3"
+  ],
+  "text": "Pitch over, now! Nose east, about five degrees.",
+  "bytes": 54902
+ },
+ "turn_10": {
+  "files": [
+   "turn_10.mp3"
+  ],
+  "text": "Pitch over, now! Nose east, about ten degrees.",
+  "bytes": 53961
+ },
+ "turn_20": {
+  "files": [
+   "turn_20.mp3"
+  ],
+  "text": "Pitch over, now! Nose east, about twenty degrees.",
+  "bytes": 53021
+ },
+ "turn_hold": {
+  "files": [
+   "turn_hold.mp3"
+  ],
+  "text": "That's the angle. Now SAS to prograde, and let her fly the curve.",
+  "bytes": 69321
+ },
+ "turn_more": {
+  "files": [
+   "turn_more.mp3"
+  ],
+  "text": "A little further over. Keep that nose going east.",
+  "bytes": 46125
+ },
+ "turn_late": {
+  "files": [
+   "turn_late.mp3"
+  ],
+  "text": "We're late on that turn, so lean her over harder. East, now!",
+  "bytes": 59604
+ },
+ "turn_flat": {
+  "files": [
+   "turn_flat.mp3"
+  ],
+  "text": "We're too flat, too low. Bring the nose up a little.",
+  "bytes": 49886
+ },
+ "stage_soon": {
+  "files": [
+   "stage_soon.mp3"
+  ],
+  "text": "This stage is almost dry. Be ready to stage.",
+  "bytes": 48005
+ },
+ "orbit_short": {
+  "files": [
+   "orbit_short.mp3"
+  ],
+  "text": "We won't make orbit on what's left. Enjoy the view, and let's plan the ride down.",
+  "bytes": 66500
+ },
+ "joy_1": {
+  "files": [
+   "joy_1.mp3"
+  ],
+  "text": "It looks like you're taking a joyride. Have fun, flyer. I'll keep quiet.",
+  "bytes": 64306
+ },
+ "joy_2": {
+  "files": [
+   "joy_2.mp3"
+  ],
+  "text": "Well, that's not the way to orbit, but it sure looks like fun. She's all yours.",
+  "bytes": 71202
+ },
+ "joy_3": {
+  "files": [
+   "joy_3.mp3"
+  ],
+  "text": "I'm putting the flight plan back in the drawer. Enjoy the ride, partner.",
+  "bytes": 54902
+ },
+ "joy_4": {
+  "files": [
+   "joy_4.mp3"
+  ],
+  "text": "Out for a Sunday drive, I see. I'll just sit back and watch.",
+  "bytes": 53961
+ },
+ "joy_back": {
+  "files": [
+   "joy_back.mp3"
+  ],
+  "text": "Well now, this is starting to look like an orbit. I'm back with you.",
+  "bytes": 53961
+ },
+ "room_hello": {
+  "files": [
+   "room_hello.mp3"
+  ],
+  "text": "Howdy, flyer, Mission Control here. Welcome to the workshop! I'll show you around, and then she's all yours.",
+  "bytes": 94085
+ },
+ "room_turn": {
+  "files": [
+   "room_turn.mp3"
+  ],
+  "text": "That's your parts catalog, right there in your hand. Give it a turn and see what's on the other sides.",
+  "bytes": 74023
+ },
+ "room_take": {
+  "files": [
+   "room_take.mp3"
+  ],
+  "text": "Now pick yourself a part. Point at it, hold on tight, and pull it on out.",
+  "bytes": 69321
+ },
+ "room_click": {
+  "files": [
+   "room_click.mp3"
+  ],
+  "text": "Bring it up close to the ship, and let go. She'll click right into place.",
+  "bytes": 59604
+ },
+ "room_wrist": {
+  "files": [
+   "room_wrist.mp3"
+  ],
+  "text": "Take hold of a part again, and turn your wrist. The part turns right along with you.",
+  "bytes": 66500
+ },
+ "room_copy": {
+  "files": [
+   "room_copy.mp3"
+  ],
+  "text": "Need another one just like it? Keep hold of that part, and squeeze with your other finger too.",
+  "bytes": 70262
+ },
+ "room_copy_hands": {
+  "files": [
+   "room_copy_hands.mp3"
+  ],
+  "text": "Need another one just like it? Tap the part, and hit Copy.",
+  "bytes": 53961
+ },
+ "room_set": {
+  "files": [
+   "room_set.mp3"
+  ],
+  "text": "Now just tap a part, and don't hold on. That's where you set its size, its paint, and its fuel.",
+  "bytes": 84681
+ },
+ "room_move": {
+  "files": [
+   "room_move.mp3"
+  ],
+  "text": "Grab hold of the air beside her, and pull. Use both hands, and you can make her bigger.",
+  "bytes": 73083
+ },
+ "room_out": {
+  "files": [
+   "room_out.mp3"
+  ],
+  "text": "That's all there is to it, partner. If something goes wrong, undo it. When she's ready, hit roll out.",
+  "bytes": 85622
+ },
+ "room_skip": {
+  "files": [
+   "room_skip.mp3"
+  ],
+  "text": "Copy that. I'll leave you to it.",
+  "bytes": 31705
+ },
+ "map_turn": {
+  "files": [
+   "map_turn.mp3"
+  ],
+  "text": "Here's the whole neighborhood. Grab hold and pull it around. Both hands will bring it closer.",
+  "bytes": 74964
+ },
+ "map_pick": {
+  "files": [
+   "map_pick.mp3"
+  ],
+  "text": "Point at a world and give it a tap. The glass in your hand will tell you about it.",
+  "bytes": 61485
+ },
+ "map_burn": {
+  "files": [
+   "map_burn.mp3"
+  ],
+  "text": "That bright line is your path. Give it a tap, and we can plan a burn right there.",
+  "bytes": 69321
+ },
+ "map_back": {
+  "files": [
+   "map_back.mp3"
+  ],
+  "text": "When you've seen enough, head on back to the ship.",
+  "bytes": 37661
+ },
+ "turn_flat_tap": {
+  "files": [
+   "turn_flat_tap.mp3"
+  ],
+  "text": "Too flat, too low. Nose up, but in small taps: the air would tear her apart.",
+  "bytes": 84681
+ },
+ "drop_dry": {
+  "files": [
+   "drop_dry.mp3"
+  ],
+  "text": "Those on the sides are empty. Stage, and let them go!",
+  "bytes": 56783
+ },
+ "drop_dry_line": {
+  "files": [
+   "drop_dry_line.mp3"
+  ],
+  "text": "What's below is empty. Stage, and let it go!",
+  "bytes": 55842
+ },
+ "burn_plan": {
+  "files": [
+   "burn_plan.mp3"
+  ],
+  "text": "Time for the burn we planned! SAS to maneuver, and full throttle.",
+  "bytes": 63365
+ },
+ "burn_point": {
+  "files": [
+   "burn_point.mp3"
+  ],
+  "text": "Time to burn! SAS to prograde first, then full throttle.",
+  "bytes": 67440
+ },
+ "burn_late": {
+  "files": [
+   "burn_late.mp3"
+  ],
+  "text": "We're late, and falling! Nose up, well above the horizon, and full throttle.",
+  "bytes": 74023
+ },
+ "burn_saved": {
+  "files": [
+   "burn_saved.mp3"
+  ],
+  "text": "Climbing again. Back to prograde, and keep burning.",
+  "bytes": 52080
+ },
+ "home_how": {
+  "files": [
+   "home_how.mp3"
+  ],
+  "text": "Ready to go home? SAS to retrograde, and burn till periapsis is down to 30 kilometers.",
+  "bytes": 86562
+ },
+ "home_drop": {
+  "files": [
+   "home_drop.mp3"
+  ],
+  "text": "That brings us down. Now drop the engine and tanks, and keep the heat shield in front.",
+  "bytes": 70262
+ },
+ "home_bare": {
+  "files": [
+   "home_bare.mp3"
+  ],
+  "text": "That brings us down. Heat shield in front, and leave the parachute packed.",
+  "bytes": 60544
+ }
+}

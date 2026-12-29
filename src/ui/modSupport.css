@@ -1,0 +1,487 @@
+/* What a converted mod supports: a line to each kind. */
+.sup-g {
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 11px;
+  border: 1px solid transparent;
+  color: #a9bfdc;
+}
+.sup-g.f {
+  background: #14503a;
+  color: #7dffc4;
+  border-color: #2a8f68;
+}
+.sup-g.p {
+  background: #4f3f10;
+  color: #ffd36b;
+  border-color: #9a7a20;
+}
+.sup-g.n {
+  color: #7a8aa3;
+  border: 1px dashed #51607a;
+}
+.sup-det {
+  display: grid;
+  gap: 5px;
+  margin: 4px 0 2px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.sup-row {
+  display: grid;
+  grid-template-columns: 22px 64px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.sup-t {
+  color: #a9bfdc;
+}
+/* The list of mods: the line on top, the rows, and what is said when there are none. */
+.menu-mods {
+  container: mods / inline-size;
+}
+.mod-seg,
+.mod-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.mod-seg {
+  gap: 6px;
+  min-height: 36px;
+}
+.mod-tabs {
+  flex: none;
+}
+.mod-seg .gap {
+  flex: 1;
+}
+:is(#menu, .sp-mods) .mod-seg button {
+  flex: none;
+  width: auto;
+  height: 36px;
+  min-height: 0;
+  padding: 0 9px;
+  font: 600 13px/1 var(--font-family);
+  color: #8fb4dc;
+  background: none;
+  border: 0;
+  border-radius: 9px;
+}
+:is(#menu, .sp-mods) .mod-seg button:hover {
+  color: #fff;
+}
+:is(#menu, .sp-mods) .mod-tabs button[aria-selected="true"] {
+  color: #fff;
+  background: rgba(120, 160, 210, 0.22);
+}
+.mod-seg svg {
+  flex: none;
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:is(#menu, .sp-mods) .mod-seg .mod-ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  padding: 0;
+  color: #cfe0ff;
+}
+:is(#menu, .sp-mods) .mod-seg .mod-word {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 112px;
+  height: 32px;
+  padding: 0 7px 0 10px;
+  font-size: 12px;
+  color: #fff;
+  background: rgba(89, 210, 255, 0.2);
+  border: 1px solid rgba(89, 210, 255, 0.6);
+  border-radius: 999px;
+}
+.mod-word span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mod-seg .mod-word svg {
+  width: 12px;
+  height: 12px;
+}
+.mod-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 6px 0 10px;
+  color: #8fb4dc;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(89, 210, 255, 0.6);
+  border-radius: 9px;
+}
+:is(#menu, .sp-mods) .mod-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font: 500 13px/1 var(--font-family);
+  color: #e6efff;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+.mod-on {
+  white-space: nowrap;
+  font-size: 12px;
+  color: #8fb4dc;
+}
+.mod-pick {
+  position: relative;
+  flex: 0 1 auto;
+  display: flex;
+  min-width: 0;
+  height: 34px;
+  box-sizing: border-box;
+  color: #cfe0ff;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(140, 170, 210, 0.3);
+  border-radius: 9px;
+}
+.mod-pick[hidden],
+.mod-pick svg {
+  display: none;
+}
+.mod-pick::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  right: 9px;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+:is(#menu, .sp-mods) .mod-pick select {
+  appearance: none;
+  field-sizing: content;
+  min-width: 0;
+  max-width: 150px;
+  margin: 0;
+  padding: 0 24px 0 9px;
+  font: 600 12px/1 var(--font-family);
+  text-overflow: ellipsis;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 9px;
+}
+.mod-pick:has(:focus-visible),
+.mod-search:focus-within {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.mod-pick option {
+  color: #e6efff;
+  background: #0b1424;
+}
+/* Little room, as in the menu and on a phone: the lists to choose from are a picture each, lit when something is chosen. */
+@container mods (max-width: 470px) {
+  .mod-seg {
+    gap: 2px;
+  }
+  .mod-seg > .mod-on {
+    display: none;
+  }
+  :is(#menu, .sp-mods) .mod-tabs button {
+    padding: 0 6px;
+    font-size: 12.5px;
+  }
+  :is(#menu, .sp-mods) .mod-seg .mod-ic {
+    width: 32px;
+  }
+  .mod-pick-i {
+    flex: none;
+    justify-content: center;
+    align-items: center;
+    width: 32px;
+    border-color: transparent;
+    background: none;
+  }
+  .mod-pick-i::after {
+    display: none;
+  }
+  .mod-pick-i svg {
+    display: block;
+  }
+  :is(#menu, .sp-mods) .mod-pick-i select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    opacity: 0;
+  }
+  .mod-pick-i:has(option:checked:not(:first-child)) {
+    background: rgba(89, 210, 255, 0.2);
+    border-color: rgba(89, 210, 255, 0.6);
+  }
+  :is(#menu, .sp-mods) .mod-seg .mod-word {
+    max-width: 78px;
+  }
+}
+.mod-none {
+  display: grid;
+  gap: 6px;
+  place-content: center;
+  justify-items: center;
+  min-height: 220px;
+  padding: 16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #8fb4dc;
+}
+.mod-none > b {
+  font-size: 15px;
+  color: var(--ink);
+}
+:is(#menu, .sp-mods) .mod-none .mod-link {
+  display: inline;
+  width: auto;
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: #cfe0ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+}
+.mod-foot {
+  display: flex;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(140, 170, 210, 0.16);
+}
+:is(#menu, .sp-mods) .mod-foot button {
+  flex: 1 1 0;
+  width: auto;
+  min-height: 40px;
+  padding: 0 4px;
+  text-align: center;
+  white-space: nowrap;
+  color: #cfe0ff;
+  background: none;
+  border: 0;
+}
+:is(#menu, .sp-mods) .mod-foot button:hover {
+  background: rgba(120, 160, 210, 0.16);
+}
+.mod-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.mod-list .mod-row {
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 2px 0;
+}
+.mod-list .mod-row + .mod-row {
+  border-top: 1px solid rgba(140, 170, 210, 0.08);
+}
+.mod-list .mod-text {
+  gap: 1px;
+}
+.mod-list .mod-text {
+  flex: 1;
+}
+.mod-list .mod-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.mod-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #8fb4dc;
+}
+.mod-line em {
+  font-style: normal;
+}
+.mod-line em.good {
+  color: var(--green);
+}
+.mod-line em.warn {
+  color: #ffb36b;
+}
+.mod-pic {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--ink-faint);
+  background: rgba(150, 185, 235, 0.08);
+}
+.mod-pic img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+:is(#menu, .sp-mods) .mod-row .mod-get {
+  flex: none;
+  min-width: 68px;
+  min-height: 32px;
+  padding: 0 10px;
+  text-align: center;
+  white-space: nowrap;
+  background: rgba(89, 210, 255, 0.2);
+  border-color: rgba(89, 210, 255, 0.6);
+}
+.mod-has {
+  flex: none;
+  min-width: 68px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+:is(#menu, .sp-mods) .mod-row .mod-more-b {
+  flex: none;
+  width: 32px;
+  height: 40px;
+  margin-left: -6px;
+  padding: 0;
+  text-align: center;
+  font-size: 18px;
+  background: none;
+  border: 0;
+}
+:is(#menu, .sp-mods) .mod-row .mod-late {
+  justify-self: start;
+  padding: 3px 0;
+  font-size: 12px;
+  color: #ffc98a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+}
+:is(#menu, .sp-mods) .mod-more {
+  margin: 8px 0;
+  min-height: 40px;
+}
+.mod-find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.mod-find > .mod-note:empty {
+  display: none;
+}
+/* The field for an address is there once it is asked for; while a mod is fetched, looked through or added, the list makes way. */
+.mod-new:not(.asks, .at-it) > :is(.dock, .mod-last),
+.mod-new:not(.asks, .at-it):not(:has(> .ksp:not(:empty))) {
+  display: none;
+}
+.menu-mods:has(.mod-new.at-it, .ksp-list)
+  > :is(.mod-find, .mod-list, .mod-none, .mod-foot) {
+  display: none;
+}
+/* What its menu says of a mod: to be read, not a readout. */
+.mod-says {
+  max-width: 236px;
+  font: 500 12.5px/1.45 var(--font-family);
+  color: #b9c9e6;
+}
+.mod-says.warn {
+  color: #ffb36b;
+}
+.sp-mods .menu-mods {
+  padding: 6px 8px 0;
+  border: 0;
+}
+.sp-mods .mod-list {
+  padding-bottom: 8px;
+}
+/* On the title the rows scroll, and what is around them stays. In a low window all of it scrolls. */
+@media (min-height: 621px) {
+  .sp-mods:not([hidden]) {
+    display: flex;
+    overflow: hidden;
+  }
+  .sp-mods .menu-mods,
+  .sp-mods .mod-find {
+    flex: 1;
+    gap: 8px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .sp-mods .mod-none {
+    flex: 1;
+  }
+  .sp-mods .mod-foot {
+    margin-top: auto;
+  }
+  .sp-mods .menu-mods > :not(.mod-find, .mod-list, .mod-none, .mod-new.at-it),
+  .sp-mods .mod-find > :not(.mod-list) {
+    flex: none;
+  }
+  .sp-mods .mod-new.at-it,
+  .sp-mods .mod-new:has(.ksp-list) {
+    min-height: 0;
+    overflow: hidden auto;
+  }
+  .sp-mods .mod-list {
+    flex: 0 1 auto;
+    min-height: 60px;
+    padding: 0 8px 8px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+}
+/* A finger's worth, and no zoom on focus in iOS. */
+@media (pointer: coarse) {
+  .mod-list .mod-row {
+    min-height: 52px;
+  }
+  :is(#menu, .sp-mods) .mod-row :is(.mod-get, .tog) {
+    min-height: 40px;
+  }
+  :is(#menu, .sp-mods) :is(.mod-pick select, .mod-search input) {
+    font-size: 16px;
+  }
+}

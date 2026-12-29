@@ -1,0 +1,24 @@
+{
+  "id": "hinge.XS",
+  "name": "Hinge 0.6 m",
+  "short": "Small hinge",
+  "era": 3,
+  "kind": "part",
+  "category": "Robotics",
+  "desc": "A powered elbow. It goes in line, and everything on its top bends with it, up to a right angle either way. Set where it goes in the builder's Auto tab.",
+  "mass": 40,
+  "h": 0.68,
+  "rTop": 0.3,
+  "rBot": 0.3,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.3,
+  "modules": {
+    "hinge": { "pivot": 0.34, "watts": 200, "hold": 25000 }
+  },
+  "sources": [
+    "Made-up part. Its joint is as strong as those of a large space station arm would have to be on the ground; the figures are game values."
+  ]
+}

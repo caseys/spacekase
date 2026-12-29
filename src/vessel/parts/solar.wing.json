@@ -1,0 +1,32 @@
+{
+  "id": "solar.wing",
+  "prop": 0,
+  "name": "Large solar wing",
+  "short": "Solar wing",
+  "era": 4,
+  "desc": "Six wide leaves that unfold to 11 m, for a station. Open it makes 5 kW in full sun. Fold it before an engine burn in the air or a reentry.",
+  "mass": 190,
+  "h": 2.0,
+  "rTop": 0.35,
+  "rBot": 0.35,
+  "srf": true,
+  "srfR": 0.08,
+  "model": "solar.wing.glb",
+  "category": "Power",
+  "power": {
+    "make": 5000,
+    "source": "sun"
+  },
+  "modules": {
+    "deploy": {
+      "label": "Wing open",
+      "seconds": 12,
+      "openSound": "legs_deploy",
+      "closeSound": "legs_deploy",
+      "closedAtLaunch": true
+    }
+  },
+  "sources": [
+    "Rigid folding arrays with mechanism: roughly 200 W/m² and 8 kg/m² (public figures)."
+  ]
+}

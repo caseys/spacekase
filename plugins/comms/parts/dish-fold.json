@@ -1,0 +1,30 @@
+{
+  "name": "Folding dish 1.2 m",
+  "short": "Dish",
+  "category": "Communications",
+  "desc": "Lies flat on the hull and swings out. It reaches the inner planets and Ochre. Leave one in a high orbit as a relay for what is behind a moon.",
+  "mass": 35,
+  "h": 1.4,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "srf": true,
+  "srfR": 0.06,
+  "model": "dish.glb",
+  "power": {
+    "use": 40
+  },
+  "modules": {
+    "deploy": {
+      "label": "Dish open",
+      "seconds": 5,
+      "openSound": "legs_deploy",
+      "closeSound": "legs_deploy"
+    },
+    "comms.antenna": {
+      "range": 450000000000.0
+    }
+  },
+  "sources": [
+    "Game ranges. Deep-space missions pair a whip or patch antenna for near home with a steerable dish of 1 to 4 m (NASA Deep Space Network, public figures)."
+  ]
+}

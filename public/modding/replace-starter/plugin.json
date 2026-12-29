@@ -1,0 +1,13 @@
+{
+  "$schema": "https://example.com/modding/plugin.schema.json",
+  "id": "replace-starter",
+  "name": "Direct signal",
+  "version": "1.0.0",
+  "api": 7,
+  "author": "SpaceKase",
+  "description": "An example that replaces Communications: a ship hears the ground when its best open antenna reaches Tellus. No relays, and planets don't get in the way.",
+  "needs": ["comms"],
+  "replaces": ["comms"],
+  "runs": ["flight", "map"],
+  "files": ["ui.js"]
+}

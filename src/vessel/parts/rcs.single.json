@@ -1,0 +1,25 @@
+{
+  "id": "rcs.single",
+  "look": "white",
+  "prop": 0,
+  "top": false,
+  "bottom": false,
+  "srf": true,
+  "srfTarget": false,
+  "name": "RCS thruster, single",
+  "short": "RCS",
+  "era": 2,
+  "kind": "rcs",
+  "desc": "One 440 N thruster firing straight out from the hull, for sideways pushes. Burns monopropellant.",
+  "mass": 16,
+  "packs": { "volume": 8 },
+  "h": 0.24,
+  "rTop": 0.08,
+  "rBot": 0.08,
+  "srfR": 0.05,
+  "rcs": {
+    "F": 440,
+    "dirs": [[-1, 0, 0]]
+  },
+  "sources": ["R-4D class bipropellant/monopropellant thruster, 440 N."]
+}

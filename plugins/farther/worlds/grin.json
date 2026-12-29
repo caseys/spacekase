@@ -1,0 +1,21 @@
+{
+  "name": "Grin",
+  "around": "verda",
+  "orbit": { "size": 17000, "stretch": 0.01, "lean": 4, "start": 200 },
+  "radius": 110,
+  "gravity": 0.9,
+  "locked": true,
+  "ground": {
+    "like": "selene",
+    "seed": 5,
+    "picture": "grin-height.png",
+    "low": -2600,
+    "high": 3400
+  },
+  "look": {
+    "like": "moon",
+    "picture": "grin-color.png",
+    "light": "#e2b14f",
+    "rock": "#8a6a3a"
+  }
+}

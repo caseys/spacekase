@@ -1,0 +1,23 @@
+{
+  "id": "fuse.tank.L",
+  "name": "Long fuselage tank",
+  "short": "Long fuel",
+  "kind": "tank",
+  "category": "Aircraft",
+  "look": "white",
+  "top": true,
+  "bottom": true,
+  "srf": false,
+  "srfTarget": true,
+  "desc": "A 2.4 m length of 1.2 m fuselage holding 400 kg of jet fuel. Lighter than two short ones.",
+  "mass": 62,
+  "prop": 400,
+  "fuel": "kerosene",
+  "h": 2.4,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "srfR": 0.6,
+  "sources": [
+    "Light aircraft fuel tanks (Cessna 172 class: about 150 kg of fuel, public figures)."
+  ]
+}

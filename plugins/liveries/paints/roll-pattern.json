@@ -1,0 +1,12 @@
+{
+  "name": "Roll pattern",
+  "for": ["tank", "solid", "adapter"],
+  "surfaces": {
+    "skin": {
+      "image": "roll-pattern.png",
+      "roughness": 0.55,
+      "metalness": 0.05
+    },
+    "band": { "color": "#16171a" }
+  }
+}

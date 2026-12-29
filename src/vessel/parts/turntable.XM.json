@@ -1,0 +1,25 @@
+{
+  "id": "turntable.XM",
+  "name": "Turntable 1.2 m",
+  "short": "Turntable",
+  "era": 3,
+  "kind": "part",
+  "category": "Robotics",
+  "desc": "A powered ring. It goes in line, and everything on its top turns with it, up to half a turn either way. Set where it goes in the builder's Auto tab.",
+  "mass": 110,
+  "h": 0.4,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": false,
+  "srfR": 0.6,
+  "modules": {
+    "turntable": {
+      "watts": 300,
+      "hold": 100000
+    }
+  },
+  "sources": ["Made-up part. The figures are game values."]
+}

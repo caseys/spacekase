@@ -1,0 +1,14 @@
+{
+  "name": "Side tank",
+  "desc": "A small kerosene/LOX tank from the starter mod. Stack it, or attach it to the side of a bigger stage.",
+  "kind": "tank",
+  "mass": 110,
+  "prop": 1600,
+  "h": 1.6,
+  "rTop": 0.6,
+  "rBot": 0.6,
+  "top": true,
+  "bottom": true,
+  "srf": true,
+  "srfTarget": true
+}

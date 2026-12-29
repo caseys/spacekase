@@ -1,0 +1,10 @@
+{
+  "name": "Snack",
+  "desc": "Mostly food.",
+  "mass": 0.2,
+  "volume": 0.4,
+  "stack": 6,
+  "shape": "box",
+  "color": "#e8641f",
+  "use": { "label": "Eat", "spends": true }
+}
