@@ -9,7 +9,7 @@ You may not need to change the game at all: parts, paints, sounds and behaviour 
 By the seat of its pants. Casey decides what gets in, and how. There is no roadmap yet.
 
 - **Every change needs a review by Fable**, Anthropic's Claude model, before it is taken in. Have it review your change, fix what it finds, and put its review in the pull request.
-- **You choose whether the online game may use your work.** Without that it goes into the `community` branch: see [Where your change goes](#where-your-change-goes).
+- **You choose whether to ask for your work to be in the online game too.** Without that it goes into the `community` branch: see [Where your change goes](#where-your-change-goes).
 - **What is released here stays open.** The license can't be taken back from a version that is out.
 
 ## Running it
@@ -39,17 +39,16 @@ Keep a pull request to one thing, and say how you tried it out.
 
 ## Where your change goes
 
-SpaceKase Online is made from `main` and isn't open source. It pays for much of the work on this game, so we hope you let it use your change. But that is up to you, for each pull request, with one box in its form.
+SpaceKase Online is made from `main` and isn't open source. It pays for much of the work on this game, so we hope you ask to include your change there. But that is up to you, for each pull request, with one box in its form.
 
-| Your choice                   | Where it goes | What that means                                                                                                              |
-| ----------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| SpaceKase Online may use it   | `main`        | It is in this game, in the online one and in the apps. You agree to the [online agreement](CONTRIBUTOR_AGREEMENT.md) for it. |
-| It may not, or you didn't say | `community`   | It is under this project's public license alone. The online game and the apps we give out never have it.                     |
+| Your choice                           | Where it goes | What that means                                                                                                              |
+| ------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Ask to include it in SpaceKase Online | `main`        | It is in this game, in the online one and in the apps. You agree to the [online agreement](CONTRIBUTOR_AGREEMENT.md) for it. |
+| Leave the box empty                   | `community`   | It is under this project's public license alone. The online game and the apps we give out never have it.                     |
 
 - **`community` is the whole game:** everything in `main`, with these changes on top. `main` is merged into it regularly. To play it, check it out and run it as above.
 - **Both are reviewed the same way,** and Casey decides what is merged into either.
-- **You can change your mind later** and let the online game use it: say so in the pull request. Whoever else wrote part of it has to agree as well.
-- **The online agreement is still a draft.** Until it is final, nothing by others goes into `main`. A change meant for it can wait, or go into `community` first.
+- **You can ask later** to have it included in the online game: say so in the pull request. Whoever else wrote part of it has to agree as well.
 - **A mod needs none of this.** It can live in your own repository, under your own license.
 
 ## License of contributions

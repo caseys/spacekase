@@ -1,12 +1,10 @@
 # Online agreement
 
-**Draft. It isn't in force until a lawyer has looked at it and the owner's name is filled in.**
-
 This is optional. You can contribute without it: your change then goes into the `community` branch, under this project's public license alone ([CONTRIBUTING.md](CONTRIBUTING.md) says how that works).
 
-With it, SpaceKase Online may use your change too. That game isn't open source, and it pays for much of the work on this one.
+With it, you ask to include your change in SpaceKase Online too. That game isn't open source, and it pays for much of the work on this one.
 
-It is between you and [the owner's legal name] ("the owner"), who runs SpaceKase. It covers **one pull request**, the one in which you agree to it ("the contribution"), and nothing else you have sent or will send.
+It is between you and the owner of SpaceKase ("the owner"). It covers **one pull request**, the one in which you agree to it ("the contribution"), and nothing else you have sent or will send.
 
 1. **It stays yours.** You keep the copyright, and may use the contribution however you like.
 2. **It stays open.** If the contribution is taken in, it is released in the public SpaceKase repository under its public license, and that can't be taken back.
